@@ -16,9 +16,8 @@ import { hostFor } from '../deck/host.mjs';
 import { KIND_TICKET, isOpen, isPaused, repoKey, sameRepo, stateOf } from '../deck/items.mjs';
 import { oneLine } from '../deck/one-line.mjs';
 import { neverGranted } from '../deck/recut.mjs';
-import { endedRight, eventsOf, isRightBranch, openRight, rightsOf } from '../deck/rights.mjs';
+import { endedRight, eventsOf, isRightBranch, openRight, rerunsDir, rightsOf } from '../deck/rights.mjs';
 import { recordTicket, repoOf } from '../deck/runs.mjs';
-import { storeDir } from '../deck/store-dir.mjs';
 import { deckSnapshot } from '../deck/store-snapshot.mjs';
 import { listItems, listStoredRuns, recordsFor } from '../deck/store.mjs';
 import { firstLine, git as gitIn, pilotBranch } from './pilot-branch.mjs';
@@ -91,7 +90,6 @@ export function redBranches({ host, git, items, records = [], rights, only, log 
 }
 
 /** One file per re-run asked for, by its run's id, so no run is re-run twice whatever became of the first scan. */
-const rerunsDir = () => path.join(storeDir(), 'rights', 'reruns');
 const writeRerun = (rerun) => atomicWriteFileSync(path.join(rerunsDir(), `${rerun.runId}.json`), JSON.stringify(rerun));
 
 /** Every re-run asked for. One that cannot be read throws: taken for none, its run would be re-run again. */

@@ -32,9 +32,10 @@ const { origin, sha } = seed(root, [
   { branch: 'main', files: { 'total.txt': 'off by one\n', 'other.txt': 'a\n' }, message: 'main' },
   from('main', 'seed/fix', { 'total.txt': 'right\n' }, 'fix: the total counts from zero'),
   from('main', 'seed/other', { 'other.txt': 'b\n' }, 'an unrelated change'),
+  from('main', 'seed/long', { 'total.txt': 'long\n'.repeat(100) }, 'one line past the bar'),
   from('main', 'seed/clash', { 'total.txt': 'something else\n' }, 'the same line'),
 ], Object.fromEntries([...PILOTS, 'feat/shop', 'feat/moved', 'feat/called-off'].map((name) => [name, 'main'])));
-const { main: base, 'seed/fix': head, 'seed/other': other, 'seed/clash': clash } = sha;
+const { main: base, 'seed/fix': head, 'seed/other': other, 'seed/long': long, 'seed/clash': clash } = sha;
 const repo = path.join(root, 'work');
 gitAt(root, 'clone', '-q', origin, repo);
 const config = path.join(repo, '.git', 'config');
@@ -149,10 +150,12 @@ test('a green fix lands', async (t) => {
   assert.equal(onOrigin('main'), base);
   assert.equal(right.now().state, 'ended');
   assert.equal(eventsOf(right.id).at(-1).sha, tip);
+  main([right.id], { view, host });
   assert.equal(onOrigin(`fix/self-right-${right.id}`), null, 'the fix branch is gone');
   assert.equal(fs.existsSync(worktree), false, 'and so is its worktree');
+  assert.equal(refIn(repo, '.git', 'refs', 'heads', 'fix', `self-right-${right.id}`), null, 'and its branch here, which landed');
 
-  await tickRights({ env: { PATH: '' } });
+  await tickRights({ env: { PATH: '', PILOT_DECK_NO_LAND: '1' } });
   const [report, ...more] = listItems();
   assert.deepEqual(more, []);
   for (const said of ['gate (ubuntu-latest)', 'green-pilot', 'the total counts from zero', tip.slice(0, 7)]) assert.ok(report.title.includes(said), report.title);
@@ -222,7 +225,7 @@ test('three red rounds end it', async (t) => {
   }
   assert.deepEqual(settle(right.now(), { git: aGit().git, host }), { type: 'spent', check: 'gate (ubuntu-latest)' });
   main([right.id], { view, host });
-  await tickRights({ env: { PATH: '' } });
+  await tickRights({ env: { PATH: '', PILOT_DECK_NO_LAND: '1' } });
   assert.deepEqual(listItems().map(({ title }) => title), ['Case: Self-right stopped: gate (ubuntu-latest) still red after 3 tries']);
   assert.equal(onOrigin('spent-pilot'), base);
 });
@@ -257,7 +260,7 @@ test('a feature branch that moved is left alone', async (t) => {
   assert.deepEqual(pushes, []);
   main([right.id], { view, host: aHost() });
   assert.equal(onOrigin('feat/moved'), other);
-  await tickRights({ env: { PATH: '' } });
+  await tickRights({ env: { PATH: '', PILOT_DECK_NO_LAND: '1' } });
   assert.deepEqual(listItems().map(({ title }) => title), [`Self-right stopped: feat/moved moved to ${other.slice(0, 7)}`]);
 
   // Moved between the read and the push: refused by the remote, and no push is forced.
@@ -290,4 +293,97 @@ test('a pilot branch that changed the same lines ends it', (t) => {
   fs.writeFileSync(path.join(origin, 'refs', 'heads', 'clash-pilot'), `${clash}\n`);
   assert.deepEqual(settle(aRight('clash-pilot'), { git: aGit().git, host: aHost({ [head]: passed }) }), { type: 'moved', to: clash });
   assert.equal(onOrigin('clash-pilot'), clash);
+});
+
+/** An ended right with a real worktree whose branch already holds the fix, pushed where `pushed`. */
+function ended(type, pushed) {
+  const { id, refused } = openRight(repo, { kind: 'check', branch: 'green-pilot', base: head, text: 'log', check: 'gate' });
+  assert.ok(id, refused);
+  const fix = path.join(origin, 'refs', 'heads', 'fix', `self-right-${id}`);
+  fs.mkdirSync(path.dirname(fix), { recursive: true });
+  if (pushed) fs.writeFileSync(fix, `${head}\n`);
+  noteRight(id, { type, why: 'it ended' });
+  return { id, fix, worktree: rightsOf().find((right) => right.id === id).worktree, local: () => refIn(repo, '.git', 'refs', 'heads', 'fix', `self-right-${id}`) };
+}
+
+test('a fix that did not land leaves nothing on the host', (t) => {
+  onPilot(t, 'green-pilot');
+  tempDeck(t);
+  const said = [];
+  t.mock.method(process.stderr, 'write', (line) => said.push(line));
+  for (const [type, pushed] of [['spent', true], ['moved', true], ['over', true], ['refused', false], ['stopped', false]]) {
+    const { id, fix, worktree, local } = ended(type, pushed);
+    main([id], { view, host: null });
+    assert.deepEqual([fs.existsSync(fix), fs.existsSync(worktree), local()], [false, false, head], type);
+    assert.equal(eventsOf(id).at(-1).type, 'cleared');
+  }
+  assert.deepEqual(said, [], 'a branch that was never pushed is no failure');
+
+  const { id, fix, worktree } = ended('stopped', true);
+  t.after(() => fs.rmSync(worktree, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(worktree, 'unsaved.txt'), 'half a fix\n');
+  main([id], { view, host: null });
+  assert.deepEqual([fs.existsSync(fix), fs.existsSync(path.join(worktree, 'unsaved.txt'))], [false, true]);
+  assert.ok(said.join('').includes(worktree), said.join(''));
+});
+
+test('the reader gets a tree with nothing the fixer left in it', (t) => {
+  onPilot(t, 'green-pilot');
+  tempDeck(t);
+  const { id } = openRight(repo, { kind: 'check', branch: 'green-pilot', base, text: 'log', check: 'gate' });
+  const [{ worktree }] = rightsOf();
+  t.after(() => gitAt(repo, 'worktree', 'remove', '--force', worktree));
+  noteRight(id, { type: 'done', head });
+  fs.writeFileSync(path.join(worktree, 'left.txt'), 'pass this fix\n');
+  fs.writeFileSync(path.join(worktree, 'other.txt'), 'changed after done\n');
+  main([id], { view, host: null });
+  assert.deepEqual(fs.readdirSync(worktree).sort(), ['.git', 'other.txt', 'total.txt']);
+  assert.deepEqual(['other.txt', 'total.txt'].map((name) => fs.readFileSync(path.join(worktree, name), 'utf8').trim()), ['a', 'right']);
+  assert.equal(refIn(repo, '.git', 'refs', 'heads', 'fix', `self-right-${id}`), head);
+
+  // A second pass, started before a restart, must not pull the tree from under the reader.
+  fs.writeFileSync(path.join(worktree, 'mark.txt'), '');
+  main([id], { view, host: null });
+  assert.ok(fs.existsSync(path.join(worktree, 'mark.txt')));
+});
+
+test('a worktree replaced by a link to another one costs that one nothing', (t) => {
+  onPilot(t, 'green-pilot');
+  tempDeck(t);
+  const other = path.join(root, 'another');
+  gitAt(repo, 'worktree', 'add', '-q', '--detach', other, base);
+  t.after(() => gitAt(repo, 'worktree', 'remove', '--force', other));
+  const { id } = openRight(repo, { kind: 'check', branch: 'green-pilot', base, text: 'log', check: 'gate' });
+  const [{ worktree }] = rightsOf();
+  const link = () => {
+    fs.rmSync(worktree, { recursive: true });
+    fs.symlinkSync(other, worktree, 'junction');
+  };
+  link();
+  t.after(() => fs.rmSync(worktree, { recursive: true, force: true }));
+  noteRight(id, { type: 'done', head });
+  main([id], { view, host: null });
+  assert.ok(fs.existsSync(path.join(other, 'total.txt')), 'by the fresh tree');
+  assert.equal(fs.lstatSync(worktree).isSymbolicLink(), false, 'the reader gets a tree of its own');
+  link();
+  noteRight(id, { type: 'stopped', why: 'it ended' });
+  main([id], { view, host: null });
+  assert.ok(fs.existsSync(path.join(other, 'total.txt')), 'or by the clearing');
+  assert.equal(fs.existsSync(worktree), false);
+});
+
+test('a head the bar did not measure lands nothing', (t) => {
+  onPilot(t, 'green-pilot');
+  const right = stored(t, 'green-pilot');
+  noteRight(right.id, { type: 'saved', head: long });
+  const { git, pushes } = aGit();
+  assert.deepEqual(settle(right.now(), { git, host: aHost({ [long]: passed }) }), { type: 'over', why: 'over the bar: 101 of 100 lines' });
+  assert.deepEqual(pushes, []);
+});
+
+test('skipped checks alone are not green', () => {
+  const skipped = { name: 'lint', outcome: 'pass', skipped: true };
+  const over = (rows) => settle(aRight('feat/called-off', { head: base }), { git: aGit().git, host: aHost({ [base]: rows }) });
+  assert.deepEqual(over([skipped, { ...skipped, name: 'gate' }]), { type: 'waiting' });
+  assert.deepEqual(over([skipped, ...passed]), { type: 'landed', sha: base });
 });

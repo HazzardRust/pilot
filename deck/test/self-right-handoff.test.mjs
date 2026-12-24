@@ -214,7 +214,7 @@ test('an agent that hangs is stopped, and three of them end the right', (t) => {
 test('a reader that hung is no start of the next round\'s fixer', (t) => {
   const right = aRight(t);
   const { calls, deps } = aSpawn(t);
-  for (const type of ['saved', 'done']) noteRight(right.id, { type, head: shaOf(1) });
+  for (const type of ['saved', 'done', 'fresh']) noteRight(right.id, { type, head: shaOf(1) });
   assert.deepEqual(ensureRightAgent(right.now(), 'read', deps), { started: true });
   ensureRightAgent(right.now(), 'read', { ...deps, now: () => Date.now() + 4 * HOUR_MS, kill: () => calls.at(-1).exit() });
   noteRight(right.id, { type: 'passed', head: shaOf(1) });
@@ -224,6 +224,30 @@ test('a reader that hung is no start of the next round\'s fixer', (t) => {
     calls.at(-1).exit();
   }
   assert.equal(ensureRightAgent(right.now(), 'fix', deps).why, 'capped');
+});
+
+test('the reader reads what the bar measured', (t) => {
+  const right = aRight(t);
+  const { calls, deps } = aSpawn(t);
+  ensureRightAgent(right.now(), 'fix', deps);
+  for (const type of ['saved', 'done', 'fresh']) noteRight(right.id, { type, head: shaOf(1) });
+  assert.deepEqual(ensureRightAgent(right.now(), 'read', deps), { started: false, why: 'live' }, 'the fixer is still running');
+  calls[0].exit();
+  noteRight(right.id, { type: 'saved', head: shaOf(2) });
+  assert.equal(ensureRightAgent(right.now(), 'read', deps).started, false, 'its tree is of another head');
+  assert.equal(calls.length, 1);
+  noteRight(right.id, { type: 'fresh', head: shaOf(2) });
+  assert.deepEqual(ensureRightAgent(right.now(), 'read', deps), { started: true });
+  assert.equal(calls.length, 2);
+});
+
+test('a fixer that hangs after its done is stopped, so its reader can start', (t) => {
+  const right = aRight(t);
+  const { calls, deps } = aSpawn(t);
+  ensureRightAgent(right.now(), 'fix', deps);
+  for (const type of ['saved', 'done', 'fresh']) noteRight(right.id, { type, head: shaOf(1) });
+  ensureRightAgent(right.now(), 'read', { ...deps, now: () => Date.now() + 4 * HOUR_MS, kill: () => calls[0].exit() });
+  assert.deepEqual(ensureRightAgent(right.now(), 'read', deps), { started: true });
 });
 
 test('a pid that is no longer the agent is never stopped', (t) => {

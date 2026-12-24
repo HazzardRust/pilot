@@ -119,29 +119,40 @@ const notRead = () => {
 };
 
 /**
- * Start `right`'s agent for `role` unless one is live: `{ started }`, and `why` when it was not. 'live' is also the answer
- * when the process table cannot say, with `unplaced: true`, so an agent is never doubled. 'capped' ends the right: `START_CAP` starts in this
- * round moved nothing on. An agent past `AGENT_LIMIT_MS` is stopped by the pid of its own start, only while that pid is
- * known to be it, and the next call replaces it. `deps` carries `now` (ms), `alive`, `table`, `kill` and `startHeadless`'s seams.
+ * What `right` waits on while its last agent, of any role and round, still runs in its worktree; null once that is gone.
+ * 'live' is also the answer when the process table cannot say, with `unplaced: true`, so an agent is never doubled. One
+ * past `AGENT_LIMIT_MS` is stopped by the pid of its own start, only while that pid is known to be it.
+ */
+export function liveAgent(right, { now = Date.now, alive = isRunning, table = notRead, kill = (pid) => process.kill(pid) } = {}) {
+  const last = eventsOf(right.id).findLast(({ type }) => type === 'started');
+  if (last === undefined) return null;
+  const { role, round, pid, at } = last;
+  const owner = processOwner({ pid, startedAt: at }, { alive, table, now: now(), heard: new Set([listening.get(right.id)]) });
+  if (owner === 'gone') return null;
+  if (owner === 'unknown') return { started: false, why: 'live', unplaced: true };
+  if (now() - Date.parse(at) > AGENT_LIMIT_MS) {
+    kill(pid);
+    noteRight(right.id, { type: 'hung', role, round, pid });
+  }
+  return { started: false, why: 'live' };
+}
+
+/**
+ * Start `right`'s agent for `role` unless `liveAgent` finds one: `{ started }`, and `why` when it was not. 'capped' ends
+ * the right: `START_CAP` starts in this round moved nothing on. A reader starts only in a tree made fresh at the head it
+ * judges, which `self-right-land.mjs` makes once the fixer is gone. `deps` carries `now` (ms), `alive`, `table`, `kill` and `startHeadless`'s seams.
  */
 export function ensureRightAgent(right, role, deps = {}) {
-  const { now = Date.now, alive = isRunning, table = notRead, kill = (pid) => process.kill(pid) } = deps;
+  const live = liveAgent(right, deps);
+  if (live) return live;
+  if (role === 'read' && !right.fresh) return { started: false, why: 'its worktree is not made fresh yet' };
   const its = (type) => (event) => event.type === type && event.role === role && event.round === right.round;
   const isStart = its('started');
-  const last = eventsOf(right.id).findLast(isStart);
-  const heard = new Set([listening.get(right.id)]);
-  const owner = last ? processOwner({ pid: last.pid, startedAt: last.at }, { alive, table, now: now(), heard }) : 'gone';
-  if (owner === 'ours' && now() - Date.parse(last.at) > AGENT_LIMIT_MS) {
-    kill(last.pid);
-    noteRight(right.id, { type: 'hung', role, round: right.round, pid: last.pid });
-  }
-  if (owner === 'unknown') return { started: false, why: 'live', unplaced: true };
-  if (owner === 'ours') return { started: false, why: 'live' };
   // Read after the agent is known gone: its last word may have come since the caller read the right.
   const events = eventsOf(right.id);
   if (rightState(events) !== right.state) return { started: false, why: 'the right has moved on' };
   if (idleStarts(events, isStart, its('hung')) >= START_CAP) {
-    // `case` hands it to the opportunity analyst: the tick's report adds the cause and the worktree.
+    // `case` hands it to the opportunity analyst: the tick's report adds the cause and the commit.
     const why = `its ${role === 'read' ? 'reader' : 'agent'} ended ${START_CAP} times running with ${role === 'read' ? 'no verdict' : 'nothing saved or hung'}`;
     noteRight(right.id, { type: 'stopped', why, case: why });
     return { started: false, why: 'capped' };

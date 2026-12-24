@@ -38,7 +38,7 @@ import { held, mark } from './hold-log.mjs';
 import { holdIdle } from './idle.mjs';
 import { reconcileLanders } from './lander.mjs';
 import { adoptLandings, closeLandedAtStart, landingsRunning } from './landing.mjs';
-import { rightsRunning } from './rights.mjs';
+import { dropOldRights, rightsRunning } from './rights.mjs';
 import { tickRights } from './self-righter.mjs';
 import { announceChange } from './server-wait.mjs';
 import { judgeOffMain } from './liveness.mjs';
@@ -322,6 +322,11 @@ export async function main() {
       if (moved.length) console.error(`[deck] archived ${moved.length} closed item${moved.length === 1 ? '' : 's'} over a day old`);
     } catch (err) {
       console.error('[deck] the old closed items could not be archived:', err.message);
+    }
+    try {
+      dropOldRights(Date.now());
+    } catch (err) {
+      console.error('[deck] the old self-rights could not be dropped:', err.message);
     }
   };
   timed('archive', setInterval)(archive, ARCHIVE_EVERY_MS).unref();
