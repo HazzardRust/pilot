@@ -18,7 +18,9 @@ import { laneOf } from './lanes.mjs';
 import { postedStep } from './posted-step.mjs';
 import { FINISHED_CLEAN } from './runs.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
-import { DeckRefusal, MAX_TEXT_BYTES, deckLanes, listItems, postItem, recordFor, takeTicket } from './store.mjs';
+import { readDeck } from './store-core.mjs';
+import { takeTickets } from './store-tickets.mjs';
+import { DeckRefusal, MAX_TEXT_BYTES, deckLanes, listItems, noteLaneFilled, postItem, recordFor, takeTicket } from './store.mjs';
 import { pastAdvisoryFor } from './usage.mjs';
 
 /** A reply somebody said, as against the deck's own close and reopen markers (items.mjs). */
@@ -116,16 +118,20 @@ export function chainNext(repo, { pastMark = pastAdvisoryFor, session } = {}) {
 /**
  * Take the head of each of this directory's queued stage lanes in place, concluding first, and post nothing
  * (gate2-frees-lane spec 1, L2): the Sign off press and `chainNext` under the mark share it. A held or switching lane
- * is left alone, and a paused deck takes nothing. Answers the ids taken, in the order taken.
+ * is left alone, a refused take is logged and stops no other lane, and a paused deck takes nothing. The takes and the
+ * line on the press's `gate2Id` that names them are one write. Answers the ids taken, in the order taken.
  */
-export function fillLanes(repo) {
-  if (pauseOf(deckSnapshot()) !== null) return [];
-  const items = listItems();
-  const switching = deckLanes().switches[repoKey(repo)];
-  const taken = STAGE_LANES.map((lane) => laneOf(items, repo, lane, { switching }))
+export function fillLanes(repo, gate2Id) {
+  const deck = readDeck(); // its own copy: the takes are written on it
+  if (pauseOf(deck) !== null) return [];
+  const { items } = deck;
+  const switching = deck.switches?.[repoKey(repo)];
+  const heads = STAGE_LANES.map((lane) => laneOf(items, repo, lane, { switching }))
     .filter(({ state }) => state === 'queued')
     .map(({ next }) => next.id);
-  for (const id of taken) takeTicket(id);
+  if (heads.length === 0) return [];
+  const { taken, refused } = takeTickets(deck, heads, gate2Id && ((ids) => noteLaneFilled(gate2Id, ids, deck)));
+  for (const err of refused) console.error(`[deck] ${gate2Id ? `the press on ${gate2Id}` : repo} filled no lane:`, err);
   return taken;
 }
 

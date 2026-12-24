@@ -9,6 +9,7 @@
  *   node scripts/bench-deck.mjs --press [--presses 10] [--gap 2500] --store <deck.json> [--root <tree>]
  *   -> per client press-to-refreshed median/max <ms>  health max <ms>  parses/press main=<n>
  *   -> health per press <ms each>  max over presses 2-N <ms>
+ *   -> before press 1 <ms>  held by <name> <ms>  and  slowest press <n> <ms>  held by <name> <ms>   (off deck.log)
  *   node scripts/bench-deck.mjs --record --repo <dir> --store <deck.json> [--root <tree>]
  *   -> record median <ms>  health max <ms>  (30 s: record every 2 s, health every 100 ms)
  *
@@ -30,6 +31,9 @@
  * `changed`, one fetch at a time, again once more if a change came in mid-fetch. `--presses` replies on the chat
  * `--gap` ms apart while `/api/health` is pinged every 100 ms. press-to-refreshed is from the press's POST to the
  * end of the client's first refetch begun after it; parses/press the median main-thread parses per press.
+ * It is measured with what once froze the deck (deck-never-blocks S6): a run no deck has judged, and a recorded lander
+ * only the process list can place, a sleeping process of the bench's own. Pings start before anything asks for a view.
+ * `--log <file>` keeps the daemon's `deck.log` there, in any mode.
  *
  * `--store` is only ever read: it is copied (with the `machine.json` beside it, if any) into a temp
  * directory, and a daemon is started on that copy, on a free port, never the user's 4321. The daemon
@@ -41,7 +45,8 @@
  * once, while `/api/health` and an unauthorised `/api/view` (a 401) are pinged one after another
  * throughout. views/s is the median of the reps' n / elapsed; worst health and worst 401 the slowest
  * ping over all reps; rss the largest `/api/health` rss read after each rep.
- * Every landing in the copy is dropped first, so the scratch daemon starts none on a real repository.
+ * `seedCopy` first drops every landing, lander and session of the copy and closes its signed gate2s, so the scratch
+ * daemon starts nothing on a real repository and asks after no process of the user's.
  * `--waits` waits are parked on a repository no reply names, so each change wakes them without
  * answering them. Each run is one reply on the copy's first chat, pressed as the Rune deck does:
  * the POST, the `changed` event, then the view fetched again.
@@ -62,6 +67,10 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { KIND_GATE2, SIGN_OFF, chosenOf, repoKey } from '../deck/items.mjs';
+import { newRun } from '../deck/runs.mjs';
+import { readDeck, storeFile, writeDeck } from '../deck/store-core.mjs';
 
 const THIS_TREE = fileURLToPath(new URL('..', import.meta.url));
 const PARSE_MARK = 'bench-deck-parse';
@@ -94,7 +103,7 @@ function argsOf(argv) {
       continue;
     }
     if (value === undefined) throw new Error(`${flag} takes a value`);
-    if (flag === '--store' || flag === '--root' || flag === '--repo') given[flag.slice(2)] = value;
+    if (flag === '--store' || flag === '--root' || flag === '--repo' || flag === '--log') given[flag.slice(2)] = value;
     else if (['--waits', '--runs', '--clients', '--presses', '--gap', '--agents', '--polls'].includes(flag)) given[flag.slice(2)] = Number(value);
     else throw new Error(`unknown flag ${flag}`);
   }
@@ -106,12 +115,13 @@ function argsOf(argv) {
   if (!Number.isInteger(given.presses) || given.presses < 1 || !Number.isInteger(given.gap) || given.gap < 0) {
     throw new Error('--presses is a whole number from 1 and --gap a whole number of ms from 0');
   }
-  if (typeof given.store !== 'string') throw new Error('usage: node scripts/bench-deck.mjs --store <deck.json> [--waits 5] [--runs 5] [--clients 20] [--press [--presses 10] [--gap 2500]] [--crew [--agents 5] [--polls 16]] [--record --repo <dir>] [--root <tree>]');
+  if (typeof given.store !== 'string') throw new Error('usage: node scripts/bench-deck.mjs --store <deck.json> [--waits 5] [--runs 5] [--clients 20] [--press [--presses 10] [--gap 2500]] [--crew [--agents 5] [--polls 16]] [--record --repo <dir>] [--root <tree>] [--log <file>]');
   if (!Number.isInteger(given.waits) || given.waits < 0 || !Number.isInteger(given.runs) || given.runs < 1) {
     throw new Error('--waits is a whole number from 0 and --runs from 1');
   }
   if (!Number.isInteger(given.clients) || given.clients < 0 || given.clients > 200) throw new Error('--clients is a whole number from 0 to 200');
   if (given.record && typeof given.repo !== 'string') throw new Error('--record asks for the record of --repo <dir>');
+  if (given.log !== undefined && fs.existsSync(given.log)) throw new Error(`--log ${given.log} is there already`);
   // --root names a pilot checkout; only its deck/daemon.mjs is run, as a file, never through a shell.
   given.daemon = path.join(path.resolve(given.root), 'deck', 'daemon.mjs');
   if (!fs.statSync(given.daemon, { throwIfNoEntry: false })?.isFile()) throw new Error(`--root ${given.root} holds no deck/daemon.mjs`);
@@ -136,17 +146,59 @@ function freePort() {
   });
 }
 
-/** The copy the daemon runs on, with every landing dropped so it starts none. */
-function copyStore(store) {
+/**
+ * `deck`, as `readDeck` answers it, made safe to run a daemon on and changed in place: no landing, no signed gate2 left
+ * open, no lander and no session of the user's. With `runPid` and `lander`, one run under that pid and that lander on
+ * record, both in the newest gate2's repository, since the lander tick asks about no other.
+ */
+export function seedCopy(deck, { runPid, lander } = {}) {
+  for (const item of deck.items) {
+    delete item.landing;
+    if (item?.kind === KIND_GATE2 && chosenOf(item) === SIGN_OFF) item.resolvedAt = new Date().toISOString();
+  }
+  // A copied pid is the user's own: the daemon would judge it, or kill a lander whose copied record reads idle.
+  deck.runs = (deck.runs ?? []).map(({ pid, session, lastSeenAt, ...run }) => run);
+  deck.landers = {};
+  if (runPid === undefined && lander === undefined) return deck;
+  const repo = deck.items.findLast((item) => item?.kind === KIND_GATE2 && typeof item.repo === 'string')?.repo;
+  if (repo === undefined) throw new Error('the store holds no gate2, so no tick would ask after the recorded lander');
+  deck.runs.push(newRun({ repo, pid: runPid }));
+  deck.landers[repoKey(repo)] = lander;
+  return deck;
+}
+
+/** The copy the daemon runs on, seeded by `seedCopy`; none is left behind when it cannot be made. */
+function copyStore(store, seeds) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-deck-'));
-  const deck = JSON.parse(fs.readFileSync(store, 'utf8'));
-  for (const item of deck.items ?? []) delete item.landing;
-  fs.writeFileSync(path.join(dir, 'deck.json'), JSON.stringify(deck));
-  const machine = path.join(path.dirname(store), 'machine.json');
-  if (fs.existsSync(machine)) fs.copyFileSync(machine, path.join(dir, 'machine.json'));
-  const chat = deck.items.find((item) => item?.kind === 'chat' && typeof item.id === 'string');
-  if (!chat) throw new Error(`${store} holds no chat to reply on`);
-  return { dir, chat: chat.id, items: deck.items.length };
+  try {
+    fs.copyFileSync(store, path.join(dir, 'deck.json'));
+    const machine = path.join(path.dirname(store), 'machine.json');
+    if (fs.existsSync(machine)) fs.copyFileSync(machine, path.join(dir, 'machine.json'));
+    process.env.PILOT_DECK_DIR = dir;
+    if (path.dirname(storeFile()) !== dir) throw new Error(`the store is ${storeFile()}, not the copy in ${dir}`);
+    const deck = seedCopy(readDeck(), seeds);
+    writeDeck(deck);
+    const chat = deck.items.find((item) => item?.kind === 'chat' && typeof item.id === 'string');
+    if (!chat) throw new Error(`${store} holds no chat to reply on`);
+    return { dir, chat: chat.id, items: deck.items.length };
+  } catch (err) {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    throw err;
+  }
+}
+
+/** A process that only sleeps, to stand on record as the lander. It ends with the bench's own end of its stdin, whatever ends the bench. */
+function sleeper() {
+  const child = spawn(process.execPath, ['-e', 'process.stdin.resume()'], { stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true });
+  child.unref();
+  child.stdin.unref();
+  return child;
+}
+
+/** The longest hold `log` names, as `{ ms, name }`, or null. */
+function longestHold(log) {
+  const holds = [...log.matchAll(/^\[deck\] held (\d+) ms by (.+)$/gm)].map(([, ms, name]) => ({ ms: Number(ms), name }));
+  return holds.reduce((longest, hold) => (longest === null || hold.ms > longest.ms ? hold : longest), null);
 }
 
 /**
@@ -235,7 +287,7 @@ async function crewBench(base, headers, dir, { agents, polls }) {
 }
 
 /** The `--press` mode: four refetching clients, `presses` replies `gap` ms apart, health pinged throughout. */
-async function pressBench(base, headers, chat, parses, hangups, { presses, gap }) {
+async function pressBench(base, headers, chat, parses, hangups, { presses, gap, logFile }) {
   const id = encodeURIComponent(chat);
   const clients = {
     'rune-thread': `${base}/api/view?screen=thread&id=${id}`,
@@ -251,6 +303,33 @@ async function pressBench(base, headers, chat, parses, hangups, { presses, gap }
   const fail = (err) => {
     failed ??= err;
   };
+  let pinging = true;
+  // The slowest ping per press, by the press under way when it was sent (press-read-once S3): press 1 alone may be cold,
+  // and 0 is the stretch before it.
+  let current = 0;
+  const worstOf = Array.from({ length: presses + 1 }, () => 0);
+  // Where deck.log stood as each stretch began, since its lines carry no time.
+  const logLength = () => fs.statSync(logFile, { throwIfNoEntry: false })?.size ?? 0;
+  const logAt = [logLength()];
+  const pinger = (async () => {
+    let worst = 0;
+    while (pinging) {
+      const start = performance.now();
+      const during = current;
+      const response = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(30_000) });
+      await response.arrayBuffer();
+      if (response.status !== 200) throw new Error(`/api/health answered ${response.status}`);
+      const took = performance.now() - start;
+      worst = Math.max(worst, took);
+      worstOf[during] = Math.max(worstOf[during], took);
+      await sleep(100);
+    }
+    return worst;
+  })().catch((err) => {
+    fail(err);
+    return 0;
+  });
+
   for (const [name, url] of Object.entries(clients)) {
     const stream = new AbortController();
     hangups.push(stream);
@@ -288,36 +367,14 @@ async function pressBench(base, headers, chat, parses, hangups, { presses, gap }
   }
   await sleep(500);
 
-  let pinging = true;
-  // The slowest ping per press, by the press under way when it was sent (press-read-once S3): press 1 alone may be cold.
-  let current = -1;
-  const worstOf = Array.from({ length: presses }, () => 0);
-  const pinger = (async () => {
-    let worst = 0;
-    while (pinging) {
-      const start = performance.now();
-      const during = current;
-      const response = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(30_000) });
-      await response.arrayBuffer();
-      if (response.status !== 200) throw new Error(`/api/health answered ${response.status}`);
-      const took = performance.now() - start;
-      worst = Math.max(worst, took);
-      if (during >= 0) worstOf[during] = Math.max(worstOf[during], took);
-      await sleep(100);
-    }
-    return worst;
-  })().catch((err) => {
-    fail(err);
-    return 0;
-  });
-
   const mainParses = () => parses.main + parses.otherMain;
   const perPress = [];
   const replies = [];
   for (let press = 0; press < presses; press += 1) {
     if (failed) throw failed;
     const counted = mainParses();
-    current = press;
+    logAt.push(logLength());
+    current = press + 1;
     pressedAt = performance.now();
     const body = new URLSearchParams({ id: chat, text: `bench press ${press + 1}` });
     const response = await fetch(`${base}/reply`, { method: 'POST', headers: { ...headers, 'content-type': 'application/x-www-form-urlencoded' }, body, redirect: 'manual' });
@@ -337,8 +394,16 @@ async function pressBench(base, headers, chat, parses, hangups, { presses, gap }
     console.log(`press ${name}  press-to-refreshed median ${ms(median(times))}  max ${ms(Math.max(...times))}`);
   }
   console.log(`health max ${ms(health)}  parses/press main=${median(perPress)}  reply median ${ms(median(replies))}  (${presses} presses ${gap} ms apart)`);
-  const later = presses > 1 ? `  max over presses 2-${presses} ${ms(Math.max(...worstOf.slice(1)))}` : '';
-  console.log(`health per press ${worstOf.map(ms).join(' ')}${later}`);
+  const later = presses > 1 ? `  max over presses 2-${presses} ${ms(Math.max(...worstOf.slice(2)))}` : '';
+  console.log(`health per press ${worstOf.slice(1).map(ms).join(' ')}${later}`);
+  const log = fs.existsSync(logFile) ? fs.readFileSync(logFile) : Buffer.alloc(0);
+  const say = (name, stretch) => {
+    const holder = longestHold(log.subarray(logAt[stretch], logAt[stretch + 1]).toString('utf8'));
+    console.log(`${name} ${ms(worstOf[stretch])}  ${holder ? `held by ${holder.name} ${holder.ms}` : 'no hold over 200 ms in deck.log'}`);
+  };
+  const slowest = worstOf.indexOf(Math.max(...worstOf.slice(1)), 1);
+  say('before press 1', 0);
+  say(`slowest press ${slowest}`, slowest);
   // The change notices by source over the run (press-read-once S2): which sent, and which carried no store write.
   const { notices } = await (await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(30_000) })).json();
   console.log(`notices ${JSON.stringify(notices ?? {})}`);
@@ -391,8 +456,11 @@ export function daemonEnv(dir, port) {
 }
 
 async function main() {
-  const { store, waits, runs, clients, daemon: entry, press, record, repo, presses: pressCount, gap, crew, agents, polls } = argsOf(process.argv.slice(2));
-  const { dir, chat, items } = copyStore(store);
+  const { store, waits, runs, clients, daemon: entry, press, record, repo, presses: pressCount, gap, crew, agents, polls, log } = argsOf(process.argv.slice(2));
+  const lander = press ? sleeper() : null;
+  const at = new Date().toISOString();
+  const { dir, chat, items } = copyStore(store, press ? { runPid: process.pid, lander: { pid: lander.pid, startedAt: at, lastMoveAt: at, moveless: 0 } } : {});
+  const logFile = path.join(dir, 'deck.log');
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
   const daemon = spawn(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(PRELOAD)}`, entry], {
@@ -427,7 +495,9 @@ async function main() {
       await sleep(100);
       try {
         secret = fs.readFileSync(path.join(dir, 'deck.secret'), 'utf8').trim();
-        if (!(await fetch(`${base}/api/view?screen=home`, { headers: { authorization: `Bearer ${secret}` } })).ok) secret = null;
+        // `--press` asks for no view until it pings, since the first one judges the seeded run.
+        const ready = press ? '/api/health' : '/api/view?screen=home';
+        if (!(await fetch(`${base}${ready}`, { headers: { authorization: `Bearer ${secret}` } })).ok) secret = null;
       } catch {
         secret = null;
       }
@@ -457,7 +527,7 @@ async function main() {
 
     if (press) {
       console.log(`store ${path.basename(store)}: ${items} items, ${(fs.statSync(store).size / 1e6).toFixed(2)} MB; ${waits} waits; daemon ${entry}`);
-      return await pressBench(base, headers, chat, parses, hangups, { presses: pressCount, gap });
+      return await pressBench(base, headers, chat, parses, hangups, { presses: pressCount, gap, logFile });
     }
     if (record) {
       console.log(`store ${path.basename(store)}: ${items} items, ${(fs.statSync(store).size / 1e6).toFixed(2)} MB; ${waits} waits; daemon ${entry}`);
@@ -515,8 +585,13 @@ async function main() {
   } finally {
     for (const hangup of hangups) hangup.abort();
     daemon.kill();
+    lander?.kill();
     await new Promise((resolve) => (daemon.exitCode !== null ? resolve() : daemon.once('exit', resolve)));
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    try {
+      if (log !== undefined && fs.existsSync(logFile)) fs.copyFileSync(logFile, log);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
   }
 }
 
