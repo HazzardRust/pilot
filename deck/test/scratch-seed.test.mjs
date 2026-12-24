@@ -17,6 +17,7 @@ import './no-open.mjs';
 import { bearer } from '../../hooks/lib/deck-secret.js';
 import { startScratch, stopScratch } from '../scratch.mjs';
 import { packBundle } from '../store-bundle.mjs';
+import { inTurn } from '../store-takeover.mjs';
 import { storeText, textKey } from '../store-text.mjs';
 
 const CLI = fileURLToPath(new URL('../../bin/pilot.mjs', import.meta.url));
@@ -139,7 +140,8 @@ async function exportedStore(t, { withRun = false } = {}) {
       assert.equal(registered.status, 200, await registered.text());
     }
     const store = tempDir(t, 'pilot-seed-store-');
-    fs.cpSync(source.dir, store, { recursive: true });
+    // In the store's turn, so the deck's backup process has no temporary file there that goes away during the copy.
+    inTurn(source.dir, () => fs.cpSync(source.dir, store, { recursive: true }));
     const file = path.join(tempDir(t, 'pilot-seed-bundle-'), 'store.pilot-store');
     fs.writeFileSync(file, packBundle(store).bytes);
     return { store, file, titles };
