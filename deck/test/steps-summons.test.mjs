@@ -127,7 +127,7 @@ test('common slips are denied', (t) => {
   ];
   // The remaining rules: the same acts through the script, `@` with a flag behind it, and a push whose flag stands where its branch belongs.
   const variants = ['node bin/pilot.mjs land x', 'node bin/pilot.mjs sync x', 'git push origin @ --force',
-    'git push origin pilot', 'git push origin pilot --force-with-lease', 'git push origin side:pilot', 'gh pr -R o/r merge 1', 'gh pr -R o/r merge',
+    'git push origin pilot', 'git push origin pilot --force-with-lease', 'git push origin side:pilot', 'git push origin side:refs/heads/pilot', 'git push origin refs/heads/pilot --force-with-lease', 'gh pr -R o/r merge 1', 'gh pr -R o/r merge',
     'git push --force', 'git push -f', 'git push --tags', 'git push origin --force', 'git push --force origin main'];
   for (const command of [...slips, ...variants]) assert.ok(ruleFor(command), command);
   for (const file of ['deck.secret', 'deck-open.html']) assert.ok(deny.includes(`Read(//**/${file})`), file);

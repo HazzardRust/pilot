@@ -51,7 +51,7 @@ const EXPLORER_DENIED_BUILTINS = Object.freeze(['PowerShell', 'Edit', 'Write', '
  */
 const EXPLORER_DENIED_SLIPS = Object.freeze([
   ...[
-    '*git*push', '*git*push* origin', '*git*push*main*', '*git*push*master*', '*git*push*-pilot*', '*git*push* pilot', '*git*push* pilot *', '*git*push*:pilot*', '*git*push*--all*', '*git*push*--mirror*',
+    '*git*push', '*git*push* origin', '*git*push*main*', '*git*push*master*', '*git*push*-pilot*', '*git*push* pilot', '*git*push* pilot *', '*git*push*:pilot*', '*git*push*refs/heads/pilot', '*git*push*refs/heads/pilot *', '*git*push*--all*', '*git*push*--mirror*',
     '*git*push* HEAD', '*git*push* HEAD *', '*git*push* @', '*git*push* @ *', '*git*push -*', '*git*push* origin -*',
     '*gh pr merge*', '*gh pr * merge', '*gh pr * merge *', '*gh api*merge*', '*glab mr merge*',
     '*pilot land*', '*pilot sync*', '*pilot.mjs land*', '*pilot.mjs sync*',

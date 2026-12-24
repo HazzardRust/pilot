@@ -115,7 +115,8 @@ const SWEEP_MS = 30000;
  * grep per program, since it dies on a Windows program whose environment sits in a block of memory larger than Git Bash
  * can copy (seen: grep's `cmalloc would have returned NULL`), and must not hide the rest.
  * The pass fails, never "none left", when it cannot read its own environment or that of a program still there (an empty
- * one is a read that failed), unless that program ran before the start did, so is not the start's.
+ * one is a read that failed), unless that program is not the start's: it ran before the start did, or the program that
+ * started it still runs and holds no mark.
  */
 const SWEEP = [
   '/usr/bin/grep -qzxF PILOT_SWEEP=1 "/proc/$$/environ" || exit 3',
@@ -124,7 +125,8 @@ const SWEEP = [
   '    0) echo "$dir"; "$SYSTEMROOT/System32/taskkill.exe" /PID "$win" /T /F > /dev/null ;;',
   '    1) IFS= read -r -n1 said < "$dir/environ" && continue ;;&',
   '    *) born=$(/usr/bin/stat -c %W "$dir"); [ -e "$dir" ] || continue',
-  '      [ "$born" -gt 0 ] && [ "$born" -lt "$2" ] || { echo "$dir: $said" >&2; unread=1; } ;;',
+  '      [ "$born" -gt 0 ] && [ "$born" -lt "$2" ] && continue',
+  '      read -r up < "$dir/ppid"; /usr/bin/grep -qz . "/proc/$up/environ" && { /usr/bin/grep -qzxF -- "$1" "/proc/$up/environ"; [ $? = 1 ]; } || { echo "$dir: $said" >&2; unread=1; } ;;',
   '  esac',
   'done; [ -z "$unread" ] || exit 4',
 ].join('\n');
@@ -162,7 +164,7 @@ function killStart(pid, mark, opts = {}) {
       left = bashes.map((bash) => exec(bash, ['-c', SWEEP, 'sweep', mark, String(Math.floor(startedAt / 1000) - 2)], { ...options, timeout, windowsHide: true })).join('').trim();
       failure = undefined;
     } catch (err) {
-      failure = err;
+      failure ??= err; // the first since a good read: the last may only be the time running out
       left = 'unread';
       pause();
     }

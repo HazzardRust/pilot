@@ -131,17 +131,18 @@ async function aBashSleep(t, mark) {
 }
 
 test('windows: a program Git Bash started ends with its start, another start runs on', { skip: GIT_BASH_ONLY }, async (t) => {
+  const startedAt = Date.now();
   const marks = [randomUUID(), randomUUID()].map((id) => `PILOT_TEST_START=${id}`);
   const [ours, other] = await Promise.all(marks.map((mark) => aBashSleep(t, mark)));
-  killStart(ours.bash, marks[0]);
+  killStart(ours.bash, marks[0], { startedAt });
   assert.ok(await until(() => gone(ours.bash) && gone(ours.sleep), 2000), 'the shell and its sleep are gone');
   assert.deepEqual([gone(other.bash), gone(other.sleep)], [false, false], 'the other start still runs');
 });
 
 /** A native program Git Bash's grep dies on: its environment fills a block larger than Git Bash can copy. */
-async function anUnreadable(t) {
+async function anUnreadable(t, script) {
   const code = "for (let i = 0; i < 100; i++) process.env['BIG_' + i] = 'y'.repeat(30000); console.log(process.pid); setTimeout(() => {}, 60000)";
-  const bash = spawn(GIT_BASH, ['-c', `"$0" -e "$1"; true`, process.execPath, code], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+  const bash = spawn(GIT_BASH, ['-c', script, process.execPath, code], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
   let out = '';
   bash.stdout.on('data', (chunk) => (out += chunk));
   assert.ok(await until(() => /^\d+\s/.test(out)), 'the program started');
@@ -150,16 +151,26 @@ async function anUnreadable(t) {
 
 test('windows: a program that cannot be read fails the stop only if it could be this start\'s', { skip: GIT_BASH_ONLY }, async (t) => {
   const before = Date.now();
-  await anUnreadable(t);
   const mark = `PILOT_TEST_START=${randomUUID()}`;
+  await anUnreadable(t, '("$0" -e "$1" &)');
   await until(() => Date.now() >= before + 4000);
   const ours = await aBashSleep(t, mark);
   let clock = 0;
   const opts = { now: () => (clock += 7_000), pause: () => {} };
-  assert.throws(() => killStart(ours.bash, mark, { ...opts, startedAt: before }), /\/proc\/\d+: .*cmalloc/, 'it started after this start: it may be ours');
+  assert.throws(() => killStart(ours.bash, mark, { ...opts, startedAt: before }), /\/proc\/\d+: .*cmalloc/, 'it started after this start and its shell is gone: it may be ours');
   assert.ok(await until(() => gone(ours.sleep), 2000), 'what could be read is ended all the same');
   clock = 0;
   assert.doesNotThrow(() => killStart(ours.bash, mark, { ...opts, startedAt: Date.now() }), 'it ran before this start: it is not ours');
+});
+
+test('windows: a program that cannot be read is not this start\'s when its shell is another\'s', { skip: GIT_BASH_ONLY }, async (t) => {
+  const startedAt = Date.now();
+  const mark = `PILOT_TEST_START=${randomUUID()}`;
+  const ours = await aBashSleep(t, mark);
+  await anUnreadable(t, '"$0" -e "$1"; true');
+  let clock = 0;
+  killStart(ours.bash, mark, { startedAt, now: () => (clock += 7_000), pause: () => {} });
+  assert.ok(await until(() => gone(ours.sleep), 2000), 'ours is ended, and the stop is not called failed');
 });
 
 test('windows: a start that cannot be shown to be over is an error', () => {
