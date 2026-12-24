@@ -22,7 +22,6 @@ const WRAP: &str = "\u{200B}";
 /// For a source that may hold its own: a word joiner tells the drawn one on copy. It stands before
 /// the space, since the line breaks after it and a copy of one line must hold both or neither.
 const WRAP_BESIDE_OWN: &str = "\u{2060}\u{200B}";
-const JOINER: char = '\u{2060}';
 /// The most characters a cell's word keeps whole, and the most a longer one runs before it may break.
 const LONG_WORD: usize = 15;
 const RUN: usize = 8;
@@ -375,17 +374,12 @@ pub fn copy(source: &str, sel: &TextSelection) -> Option<String> {
     let cells = across_cells(source, sel);
     let drawn = cells.as_deref().unwrap_or(sel.text());
     let mut text = drawn.replace(mark, "");
-    // A double-click takes a word with the joiner after it and not the space.
-    if mark == WRAP_BESIDE_OWN && text.contains(JOINER) && !says_joiner(source) {
-        text = text.replace(JOINER, "");
+    // A double-click ends after a word's joiner and before its space. One of the source's own is
+    // lost only as the last character copied.
+    if mark == WRAP_BESIDE_OWN && text.ends_with('\u{2060}') {
+        text.pop();
     }
     (cells.is_some() || text != sel.text()).then_some(text)
-}
-
-/// Whether `source` holds a word joiner of its own, typed or as an entity.
-fn says_joiner(source: &str) -> bool {
-    source.contains(JOINER)
-        || parse(source).any(|(event, _)| matches!(event, Event::Text(t) if t.contains(JOINER)))
 }
 
 /// What `sel` copies as, break marks and all, for a markdown drawn from `source`, or `None` for

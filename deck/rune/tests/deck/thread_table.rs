@@ -410,7 +410,8 @@ fn a_part_of_a_wrapped_path_copies_without_break_marks() {
 #[test]
 fn a_double_click_in_a_wrapped_path_copies_no_break_marks() {
     let own = PATH.replacen("made_up", "made\u{200B}_up", 1);
-    for (first, path) in [("Plain", PATH), ("R&amp;D", PATH), ("Its own", &own)] {
+    let joiner = "R&amp;D a&#8288;b";
+    for (first, path) in [("Plain", PATH), (joiner, PATH), ("Its own", &own)] {
         let cell = format!("| what | where |\n| --- | --- |\n| it | {path} |\n");
         let mut rt = deck(format!("{first}\n\n{path}\n\n{cell}").leak());
         for block in ["b1", "r0/c1"] {
