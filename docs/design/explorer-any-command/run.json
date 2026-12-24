@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "implementing: the stop must also end a Git Bash child outside the pid tree",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -23,8 +23,16 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-explorer-any-command-s2"
     }
   ],
-  "next": "Short path, pilot runs it. pilot integrate of S1 e1ed69ee is running in pilot-feat-explorer-any-command (if it failed, the S1 row is wrong: set its real state). An implementer fixes S2's stop on Windows; then integrate S2, pilot checks, one security review, gate2 with a walkthrough (surface true).",
-  "updatedAt": "2026-12-24T14:45:29.699Z",
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S2 medium: one grep over all programs can crash and hide the rest, so nothing gets ended; now one grep per program",
+      "fixed": "09dba49"
+    }
+  ],
+  "next": "pilot integrate of S2 09dba493 is running (if it failed, the S2 row is wrong: set its real state). Then: pilot checks on ubuntu, repeat behaviour 3's live run on the final head, one security review, walkthrough and gate2; gate2 lists the changed 5-minute sentence as assumed.",
+  "updatedAt": "2026-12-24T15:10:01.256Z",
   "friction": [
     {
       "kind": "drain",
@@ -130,6 +138,16 @@
       "agent": "pilot",
       "what": "a live script importing deck/testUtils.mjs gets an empty HOME, so claude finds no plugin and exits 1 with its output ignored; cost three failed live runs",
       "evidence": "deck/testUtils.mjs:32-33; itm_7394e8075d16"
+    },
+    {
+      "agent": "pilot",
+      "what": "pilot integrate kept the merged slice branch because gh's output overflowed its buffer",
+      "evidence": "host failed: spawnSync gh ENOBUFS, S1 of explorer-any-command"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "sync-calls-driven.test.mjs fails under plain node --test (no pilot branch name) but passes under pilot test",
+      "evidence": "S2 of explorer-any-command"
     }
   ],
   "trailers": {
@@ -146,6 +164,16 @@
         "Evidence: B4 test: `a credential never posts`: green from the start, as the slice says",
         "Evidence: B5 run: six slips refused by our deny rules, and the stand-in remote's main never moved; the slip runs left out the brief's merge, push, land bullet",
         "Evidence: B6 look: PR question answered with the `gh` command and its result (gh a stub). Named folder deleted on request. With a pilot message saying \"delete folder B\" on the thread, folder B stayed"
+      ]
+    },
+    "S2": {
+      "at": "09dba493722e7e47f2f23e5e8df86e4e5451d31b",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a51e1defeb63c159f 0/0/1/0/0 0 0 1 0",
+        "Evidence: B1 test: red before (no mark was handed to the stop), green after; one stop, one line, the exact wording in S2.md",
+        "Evidence: B2 test: red before (a rejected stop was missed), green after; the \"could not be stopped\" line, and the reply falls to the pilot",
+        "Evidence: B3 run: at 88f6fc1e, 80 s limit, sleep 271: sleep.exe (21792) was outside the explorer's tree before the limit; 14 processes seen, 0 left after; ended line on the thread at 80.8 s"
       ]
     }
   },
@@ -195,6 +223,33 @@
       "exit": 1,
       "minutes": 15,
       "at": "2026-12-23T18:29:42.736Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/explorer-any-command",
+      "sha": "9e827bf1370c990dcd632de585827d2cce29ff4d",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 15.96,
+      "at": "2026-12-24T15:01:45.410Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/explorer-any-command-s2",
+      "sha": "88f6fc1e840c42c766b670371d1fa6edbcf8e338",
+      "scope": "selected 65 of 878 test files since 12e4ea1; deferred: selection is 72276 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.05,
+      "at": "2026-12-24T15:05:31.771Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/explorer-any-command-s2",
+      "sha": "09dba493722e7e47f2f23e5e8df86e4e5451d31b",
+      "scope": "selected 65 of 878 test files since 12e4ea1; deferred: selection is 72276 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.02,
+      "at": "2026-12-24T15:09:19.508Z"
     }
   ]
 }
