@@ -127,10 +127,11 @@ test('common slips are denied', (t) => {
   ];
   // The remaining rules: the same acts through the script, `@` with a flag behind it, and a push whose flag stands where its branch belongs.
   const variants = ['node bin/pilot.mjs land x', 'node bin/pilot.mjs sync x', 'git push origin @ --force',
+    'git push origin pilot', 'git push origin pilot --force-with-lease', 'git push origin side:pilot', 'gh pr -R o/r merge 1', 'gh pr -R o/r merge',
     'git push --force', 'git push -f', 'git push --tags', 'git push origin --force', 'git push --force origin main'];
   for (const command of [...slips, ...variants]) assert.ok(ruleFor(command), command);
   for (const file of ['deck.secret', 'deck-open.html']) assert.ok(deny.includes(`Read(//**/${file})`), file);
-  for (const command of ['git push origin side', 'git push origin side -u', 'gh pr view 1']) assert.equal(ruleFor(command), undefined, command);
+  for (const command of ['git push origin side', 'git push origin side -u', 'gh pr view 1', 'gh pr view 1 --json mergedAt']) assert.equal(ruleFor(command), undefined, command);
 });
 
 /** The text inside the prompt's `name` fence, and the fence itself: the longest, since a message may forge a shorter one. */
@@ -329,21 +330,25 @@ const aRunningStart = (t, stop, more = {}) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const stopped = [];
   const marks = [];
+  const times = [];
   addReply(summons.steps.id, 'Rebuild it.');
-  summonExplorer(summons.steps.id, { ...summons.deps, ...more, stop: (pid, mark) => { stopped.push(pid); marks.push(mark); return stop?.(); } });
+  summonExplorer(summons.steps.id, { ...summons.deps, ...more, stop: (pid, mark, startedAt) => { stopped.push(pid); marks.push(mark); times.push(startedAt); return stop?.(); } });
   const [{ child }] = summons.calls;
   child.emit('spawn');
-  return { ...summons, child, stopped, marks, deckLines: () => reread(summons.steps.id).replies.filter((reply) => reply.author === 'deck').map((reply) => reply.text) };
+  return { ...summons, child, stopped, marks, times, deckLines: () => reread(summons.steps.id).replies.filter((reply) => reply.author === 'deck').map((reply) => reply.text) };
 };
 
 test('the limit ends the tree and says so', async (t) => {
-  const { calls, child, stopped, marks, deckLines } = aRunningStart(t);
+  const asked = Date.now();
+  const { calls, child, stopped, marks, times, deckLines } = aRunningStart(t);
+  const running = Date.now();
   t.mock.timers.tick(OWNER_ANSWER_MS - 1);
   assert.deepEqual([stopped, deckLines()], [[], []], 'nothing before the limit');
   t.mock.timers.tick(1);
   assert.deepEqual(stopped, [child.pid]);
   assert.match(marks[0], /^[\da-f-]{36}$/);
   assert.equal(marks[0], calls[0].options.env.PILOT_EXPLORER_START, 'the stop knows the start by what its commands inherit');
+  assert.ok(times[0] >= asked && times[0] <= running, 'and by when it began');
   assert.deepEqual(deckLines(), [], 'nothing is said before the stop is over');
   await settled();
   assert.deepEqual(deckLines(), ['The explorer was stopped after 5 minutes. A command it started may be half done, and a program it left running separately may still be going: check before running it again.']);
