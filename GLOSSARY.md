@@ -135,7 +135,7 @@ Pilot's private folder of run files, `plans/` under the pilot folder: one local 
 _Avoid_: Plan store, private repository
 
 **Run folder**:
-One run's files in the run store: its artefact, slice files, brief, notes, principles report and `run.json`.
+One run's files in the run store: its artefact, slice files, brief, notes, principles report and run record.
 _Avoid_: Design folder, plan directory
 
 **Plan version**:
@@ -147,7 +147,7 @@ A commit in the user's own repository; the field is `sha`.
 _Avoid_: Plan version, artefact sha
 
 **Old-style run**:
-A run whose artefact path starts `docs/design/`; its files stay committed in the repository until it ends.
+A run whose artefact is committed in the user's repository; its files stay there until it ends.
 _Avoid_: Legacy run, committed run
 
 **Personal text**:
