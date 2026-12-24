@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import net from 'node:net';
 import path from 'node:path';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 
 import { ensureSecret } from '../hooks/lib/deck-secret.js';
 import { hostPlatform, isWindows } from '../hooks/lib/platform.js';
@@ -92,7 +93,8 @@ export const tempDeck = (t) => {
   );
   // The store's secret, as a deck that has run once leaves it, so a client under test has one to send.
   ensureSecret(dir);
-  t.after(() => {
+  t.after(async () => {
+    for (let pass = 0; pass < 3; pass += 1) await nextTurn(); // a landing's last step, out in a turn of its own, ends on this store
     if (previous === undefined) delete process.env.PILOT_DECK_DIR;
     else process.env.PILOT_DECK_DIR = previous;
     fs.rmSync(dir, { recursive: true, force: true });

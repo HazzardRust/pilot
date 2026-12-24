@@ -610,11 +610,11 @@ const MAX_LANDING_NOTE = 300;
  * A landing's outcome on the ticket's feature row, the row named by its record's slug (clean-landing
  * spec 12): `landed: <line>` or `refused: <line>` (land's `NOT landed:` dropped), the line's tail, a credential withheld as the
  * gate2's thread withholds it. The record gains the row if it had none; every run in the directory
- * whose table holds it too, as the page draws that. A table the merge refuses keeps what it had; no record, no write.
+ * whose table holds it too, as the page draws that. A table the merge refuses keeps what it had; no record, no write. `unwritten` is a deck the caller writes.
  */
-export function noteLanding(repo, ticketId, { ok, line }) {
+export function noteLanding(repo, ticketId, { ok, line }, unwritten) {
   if (typeof repo !== 'string' || repo.trim() === '') return;
-  const deck = readDeck();
+  const deck = unwritten ?? readDeck();
   const record = recordsOf(deck).findLast((entry) => entry?.repo === repoKey(repo) && entry?.record?.ticket === ticketId)?.record;
   if (typeof record?.slug !== 'string') return;
   const said = String(line ?? '').replace(/\s+/g, ' ').trim().replace(/(^|\s)NOT landed: /, (_, space) => (space ? '; ' : ''));
@@ -637,7 +637,7 @@ export function noteLanding(repo, ticketId, { ok, line }) {
     const holds = Array.isArray(run.slices) && run.slices.some((cells) => String(cells?.slice ?? '').trim().toLowerCase() === row.slice.trim().toLowerCase());
     if (holds && sameRepo(run.repo, repo)) run.slices = noted(run.slices);
   }
-  writeDeck(deck);
+  if (!unwritten) writeDeck(deck);
 }
 
 /** The run records on a deck, tolerating one written before records existed. */

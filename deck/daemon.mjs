@@ -22,6 +22,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { atomicWriteFileSync, privateDir } from '../hooks/lib/atomic-write.js';
@@ -33,15 +34,17 @@ import { holdAwake } from './awake.mjs';
 import { healthOf } from './health.mjs';
 import { writeOpenFile } from './launch.mjs';
 import { createDeckHttpServer, DECK_HOST, deckPort, deckUrl } from './server.mjs';
+import { held, mark } from './hold-log.mjs';
 import { holdIdle } from './idle.mjs';
 import { reconcileLanders } from './lander.mjs';
-import { adoptLandings, closeLandedAtStart, landingsRunning, startQueued } from './landing.mjs';
+import { adoptLandings, closeLandedAtStart, landingsRunning } from './landing.mjs';
 import { announceChange } from './server-wait.mjs';
+import { judgeOffMain } from './liveness.mjs';
+import { offMain, readTable } from './off-main.mjs';
 import { oneLine } from './one-line.mjs';
 import { holdLeash, leashFrom } from './leash.mjs';
 import { readMachine, rootsOf } from './machine.mjs';
 import { probeDeck } from './probe.mjs';
-import { processTable } from './procs.mjs';
 import { STALL_AGE_S, noteStall, reapStalled } from './stalled-waits.mjs';
 import { archiveOld, listItems, listLiveRuns, postItem, storeDir } from './store.mjs';
 import { toStored } from './store-codec.mjs';
@@ -53,6 +56,7 @@ import { startLoopSampler } from './slow-read.mjs';
 import { startCallLog } from './call-log.mjs';
 import { startUsageLog } from './telemetry.mjs';
 import { readUsageSwitch } from './usage-switch.mjs';
+import { holdWrites, startTurns } from './write-line.mjs';
 import { storePid } from './store-restore.mjs';
 import { searchPathOnly } from '../scripts/pilot-branch.mjs';
 
@@ -121,14 +125,26 @@ function logToStore() {
   return file;
 }
 
+/** The entries of a list (items, records) one part of the warm-up encodes. */
+const WARM_ENTRIES = 40;
+
 /**
  * The store encoder run once over the deck the readers share, its result dropped (press-read-once S3): its first call
- * in a process costs ~170 ms on a 7 MB store and later ones ~15, so without this the first press's write pays it.
+ * in a process costs up to 1 s on a 7 MB store and later ones ~15, so without this the first write pays it.
+ * In parts, a turn of the event loop before each, so no request waits for the whole (deck-never-blocks S13).
  * Writes nothing and announces nothing; a failure is logged and the first write runs the encoder cold instead.
  */
-export function warmEncoder({ read = deckSnapshot, log = console.error } = {}) {
+export async function warmEncoder({ read = deckSnapshot, log = console.error } = {}) {
   try {
-    toStored(read(), rootsOf(readMachine(storeDir()), os.homedir(), hostPlatform()));
+    const deck = read();
+    const roots = rootsOf(readMachine(storeDir()), os.homedir(), hostPlatform());
+    for (const [field, value] of Object.entries(deck)) {
+      const list = Array.isArray(value);
+      for (let from = 0; from === 0 || (list && from < value.length); from += WARM_ENTRIES) {
+        await nextTurn();
+        held('start:warm', () => toStored({ [field]: list ? value.slice(from, from + WARM_ENTRIES) : value }, roots));
+      }
+    }
   } catch (err) {
     log(`[deck] the store encoder was not warmed, so the first write runs it cold: ${err.message}`);
   }
@@ -151,7 +167,7 @@ export function startDaemon({ port = deckPort(), host = DECK_HOST, exit } = {}) 
  * The user's deck's idle rule (L2): every request stamps the clock, and `onIdle` runs once 10
  * minutes pass with no request, no landing and no `claude` process. Returns stop().
  */
-export function holdUsersDeckIdle(server, onIdle, { now = Date.now, table = processTable, landings = landingsRunning, intervalMs } = {}) {
+export function holdUsersDeckIdle(server, onIdle, { now = Date.now, table = readTable, landings = landingsRunning, intervalMs } = {}) {
   let lastRequestAt = now();
   server.on('request', () => {
     lastRequestAt = now();
@@ -216,6 +232,10 @@ export async function main() {
   // Read before the port is bound: a bad --leash must not leave a deck nobody holds.
   const leash = leashFrom(process.argv.slice(2), process.env, { ppid: process.ppid, daemonFile: fileURLToPath(import.meta.url) });
 
+  // Before the first page or timer asks which runs are live: that check never reads the process list on this thread
+  // (deck-never-blocks L3), and a run the read finds dead repaints the pages.
+  judgeOffMain({ read: readTable, onDead: () => announceChange('run-dead') });
+
   let server;
   try {
     // The exit route closes the deck through the same shutdown a signal runs, declared below.
@@ -226,6 +246,11 @@ export async function main() {
     process.exitCode = 1;
     return;
   }
+  // Before the first request is read, and here, not in `startDaemon`, which the suite calls: a request with a body waits
+  // its turn until the encoder is warm, so none encodes the rest of the store in one hold (deck-never-blocks S15).
+  const warmed = holdWrites(warmEncoder());
+  // This start's own writes come behind those requests, one to a turn, so they are no hold of their own (spec 4).
+  const turn = startTurns(warmed);
 
   console.error(`[deck] serving ${deckUrl()} (pid ${process.pid})`);
   // The code this deck runs, as its health route names it, so a trace says which deck took each step (crew-handoff-trace spec 9).
@@ -263,16 +288,19 @@ export async function main() {
 
   // Here and not in `startDaemon`, which the suite calls: a test daemon must never tick (L1).
   startLoopSampler();
-  startUsageLog();
-  startCallLog();
-  startMemoryLog('daemon');
-  // Before any press is read: a live land child is re-adopted (never-stuck spec 21) and every other landing reads
-  // interrupted (spec 7), in adoptLandings' one sweep, so no second sweep can interrupt a child that exits between them.
-  void adoptLandings({ announce: announceChange });
+  mark('start'); // the rest of this start, up to its first await or tick
+  const timed = (name, schedule) => (fn, ms) => schedule(() => held(`timer:${name}`, fn), ms);
+  startUsageLog({ schedule: timed('usage-log', setTimeout) });
+  startCallLog({ schedule: timed('call-log', setTimeout) });
+  startMemoryLog('daemon', { schedule: timed('memory-log', setInterval) });
+  // Noted before any press is read, written on its turn: a live land child is re-adopted (never-stuck spec 21) and every other landing reads
+  // interrupted (spec 7), in adoptLandings' one sweep, so no second sweep can interrupt a child that exits between them;
+  // the queued ones start after it. A press while its list is read lands as any other (deck-never-blocks L8).
+  void adoptLandings({ announce: announceChange, table: readTable, turn });
   // The recorded lander is adopted, never doubled, and a hung one killed by its pid; each minute after, the same pass
   // hears an exit this daemon has no listener for (standing-lander spec 10, A4).
-  reconcileLanders();
-  setInterval(reconcileLanders, LANDER_RECONCILE_MS).unref();
+  void turn('landers').then(() => reconcileLanders());
+  timed('landers', setInterval)(reconcileLanders, LANDER_RECONCILE_MS).unref();
   // Old closed items move to the month archive here and daily, never from writeDeck or startDaemon (store-durability L4).
   const archive = () => {
     try {
@@ -282,8 +310,7 @@ export async function main() {
       console.error('[deck] the old closed items could not be archived:', err.message);
     }
   };
-  archive();
-  setInterval(archive, ARCHIVE_EVERY_MS).unref();
+  timed('archive', setInterval)(archive, ARCHIVE_EVERY_MS).unref();
   // A wait stuck past the stall age under a live registered run is stopped and its repository told (wait-deadlines S3, A1).
   const stallAgeS = stallAgeOf(process.env, Boolean(leash));
   const note = (repo, line) => {
@@ -293,35 +320,29 @@ export async function main() {
       console.error(`[deck] ${line}, and the line could not be noted:`, err.message);
     }
   };
-  const reap = () => {
+  const stop = (rows, table) => offMain('./stalled-waits.mjs', 'stopStalled', rows, table);
+  let reaping = false;
+  const reap = async () => {
+    if (reaping) return; // the last scan is still reading or stopping
+    reaping = true;
     try {
-      for (const line of reapStalled({ read: processTable, runs: listLiveRuns, note, stallAgeS })) console.error(`[deck] ${line}`);
+      for (const line of await reapStalled({ read: readTable, runs: listLiveRuns, stop, note, stallAgeS })) console.error(`[deck] ${line}`);
     } catch (err) {
       console.error('[deck] the stalled-wait scan failed:', err?.message ?? err); // a scan never takes the deck down
+    } finally {
+      reaping = false;
     }
   };
-  setInterval(reap, Math.min(STALL_SCAN_MS, stallAgeS * 1000)).unref();
+  timed('stalled-waits', setInterval)(reap, Math.min(STALL_SCAN_MS, stallAgeS * 1000)).unref();
   // A gate2 that landed under the last daemon and was left open is resolved; never a report (lander S15).
-  try {
-    closeLandedAtStart();
-  } catch (err) {
-    console.error('[deck] the landed gate2s a restart left open could not be resolved:', err.message);
-  }
+  closeLandedAtStart({ turn, announce: announceChange }).catch((err) => console.error('[deck] the landed gate2s a restart left open could not be resolved:', err.message));
   // An export since the last notice is told once, where the user is (portable-store spec 10); never a refusal to start.
-  try {
-    noticeExported(storeDir(), postItem);
-  } catch (err) {
-    console.error('[deck] the store export could not be noticed:', err.message);
-  }
-  // A press the last daemon queued starts (gate2-frees-lane spec 7).
-  try {
-    startQueued();
-  } catch (err) {
-    console.error('[deck] the landings a restart left queued could not start:', err.message);
-  }
+  turn('exported')
+    .then(() => noticeExported(storeDir(), postItem) && announceChange('exported'))
+    .catch((err) => console.error('[deck] the store export could not be noticed:', err.message));
   console.error(readUsageSwitch().enabled ? `[deck] logging on, ${storeDir()}` : '[deck] logging off (pilot logging on)');
-  // After the listen, so it delays nothing but itself; here and not in `startDaemon`, which the suite calls.
-  warmEncoder();
+  // The start's archive pass writes behind the requests that waited for the warm-up: a reply among them may reopen a thread it would move.
+  void turn('archive').then(archive);
 
   // Parked `deck_wait` requests hold their connections open, so a plain close would sit here
   // until every one of them timed out. They are all long polls with nothing to lose: cut them and go.
@@ -346,7 +367,7 @@ export async function main() {
       shutdown();
     });
     // Only the user's deck keeps the machine awake while work is in flight (stay-awake L2); its holder dies with it.
-    const awake = holdAwake({ facts: awakeFacts, spawn, platform: hostPlatform(), pid: process.pid });
+    const awake = holdAwake({ facts: () => held('timer:awake', awakeFacts), spawn, platform: hostPlatform(), pid: process.pid });
     process.on('exit', () => awake.stop());
   }
   // Last, once `shutdown` exists: a crash closes the deck the way a signal does, and exits 1 (L1).
