@@ -8,6 +8,7 @@ use pilot_deck::regions::reply::Local;
 use rune::{Env, Runtime, TextEdit};
 
 use crate::support::texts_of;
+use pilot_deck::theme::type_;
 
 /// Every text the thread draws, after one frame.
 fn drawn(body: &str, messages: serde_json::Value) -> Vec<String> {
@@ -91,9 +92,8 @@ fn replies(said: &str) -> serde_json::Value {
     ])
 }
 
-/// The most any text of the thread, in the whole window `width` wide, is cut by: its drawn width
-/// less its visible width. Tall enough that nothing is scrolled out of sight.
-fn hidden(thread: serde_json::Value, reply: Local, width: f32) -> f32 {
+/// The whole window `width` wide on `thread`, tall enough that nothing is scrolled out of sight.
+fn window(thread: serde_json::Value, reply: Local, width: f32) -> Runtime<State> {
     let state = State {
         view: View {
             screen: "thread".into(),
@@ -113,6 +113,11 @@ fn hidden(thread: serde_json::Value, reply: Local, width: f32) -> f32 {
     let mut rt = Runtime::new(state, app::view, (width, 4000.0), Env::new(true, 1.0));
     rt.frame(0.0);
     rt.frame(1.0);
+    rt
+}
+
+/// The most any text of the thread is cut by: its drawn width less its visible width.
+fn hidden_in(rt: &Runtime<State>) -> f32 {
     let all = rt.elements();
     let page = all
         .iter()
@@ -123,6 +128,10 @@ fn hidden(thread: serde_json::Value, reply: Local, width: f32) -> f32 {
         .filter(|e| e.text.is_some() && e.path.starts_with(&inside))
         .map(|e| e.rect[2] - e.visible[2])
         .fold(0.0, f32::max)
+}
+
+fn hidden(thread: serde_json::Value, reply: Local, width: f32) -> f32 {
+    hidden_in(&window(thread, reply, width))
 }
 
 /// `hidden` at each of the four window widths.
@@ -155,6 +164,43 @@ fn the_sending_reply_fits() {
     };
     let cut = hidden_at_each(&view, sending);
     assert!(cut.iter().all(|&px| px < 0.5), "px hidden: {cut:?}");
+}
+
+/// A cell clips a word wider than its column inside the text's own box, which `hidden` cannot see:
+/// the path's text must be as many lines tall as its width needs.
+#[test]
+fn a_path_in_a_cell_wraps() {
+    let path = long_path();
+    for cell in [path.clone(), format!("`{path}`")] {
+        let said = format!("| what | where |\n| --- | --- |\n| report | {cell} |\n");
+        let view = thread("Fixture.", replies(&said), None);
+        for width in WIDTHS {
+            let rt = window(view.clone(), Local::default(), width);
+            let all = rt.elements();
+            let found = all
+                .iter()
+                .find(|e| {
+                    e.text
+                        .as_deref()
+                        .is_some_and(|t| t.replace('\u{200B}', "").contains("C:"))
+                })
+                .expect("the path's text");
+            // The cell beside it holds one short word, one line tall.
+            let beside = found.path.replace("/c1/", "/c0/");
+            let line = all
+                .iter()
+                .find(|e| e.path == beside)
+                .expect("the cell beside")
+                .rect[3];
+            let drawn = found.rect;
+            let natural = rune::text::measure(&path, &[], type_::BODY, None).0;
+            assert!(
+                drawn[3] >= (natural / drawn[2]).ceil() * line - 0.5,
+                "{cell} at {width}: {drawn:?}, {natural} of path on lines {line} tall"
+            );
+            assert!(hidden_in(&rt) < 0.5, "{cell} at {width}");
+        }
+    }
 }
 
 #[test]

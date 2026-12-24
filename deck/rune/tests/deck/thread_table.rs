@@ -294,3 +294,34 @@ fn a_br_outside_a_table_draws_as_rune_kit_draws_it() {
     let text = |rt: &Runtime<State>| find(rt, "b0").text;
     assert_eq!(text(&deck(src)), text(&kit(src)));
 }
+
+const PATH: &str = "C:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt";
+
+/// A path too long for its column, plain and as inline code (status-line-tabs S5).
+const LONG: &str = "| what | where |\n| --- | --- |\n| plain | C:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt |\n| code | `C:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt` |\n";
+
+/// Just inside the start of the first line and the end of the last of the text at `path_end`, and
+/// its height. By its box: a path's `_` and `.` sit too low for `glyphs` to order by line.
+fn ends(rt: &Runtime<State>, path_end: &str) -> ((f32, f32), (f32, f32), f32) {
+    let [x, y, w, h] = find(rt, path_end).rect;
+    ((x + 1.0, y + 10.0), (x + w - 1.0, y + h - 10.0), h)
+}
+
+#[test]
+fn a_wrapped_path_copies_as_it_was_written() {
+    for row in ["r0", "r1"] {
+        let mut rt = deck(LONG);
+        let (from, to, height) = ends(&rt, &format!("{row}/c1"));
+        assert!(height >= 40.0, "{row}: the path wraps");
+        assert_eq!(copy(&mut rt, from, to), PATH, "{row}");
+    }
+}
+
+#[test]
+fn a_drag_across_wrapped_cells_copies_no_break_marks() {
+    let mut rt = deck(LONG);
+    let (from, to) = (ends(&rt, "r0/c0").0, ends(&rt, "r1/c1").1);
+    let copied = copy(&mut rt, from, to);
+    assert!(copied.contains(PATH), "{copied:?}");
+    assert!(!copied.contains('\u{200B}'), "{copied:?}");
+}
