@@ -20,6 +20,7 @@ import path from 'node:path';
 import { KIND_CHAT, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, isOpen } from '../deck/items.mjs';
 import { readMachine, rootsOf } from '../deck/machine.mjs';
 import { decodePath } from '../deck/store-codec.mjs';
+import { hostPlatform } from '../hooks/lib/platform.js';
 
 const FROZEN_MS = 50;
 const WAITS = 8;
@@ -60,28 +61,8 @@ export function timesStore(deck, n) {
   return { ...deck, items, records };
 }
 
-// Loaded into the daemon with --import, its workers included: no child ever starts (no git, no lander, no session, no
-// process list) and no process is signalled, only asked after. Each start fails as a missing program does.
-const NO_CHILDREN = `import cp from 'node:child_process';
-import { EventEmitter } from 'node:events';
-import { syncBuiltinESMExports } from 'node:module';
-import { PassThrough } from 'node:stream';
-const refused = () => Object.assign(new Error('bench: no children'), { code: 'ENOENT' });
-cp.spawnSync = () => ({ status: 1, error: refused(), stdout: '', stderr: '', signal: null, pid: 0, output: [null, '', ''] });
-cp.execSync = cp.execFileSync = () => { throw refused(); };
-cp.spawn = cp.execFile = cp.exec = cp.fork = (...args) => {
-  const child = Object.assign(new EventEmitter(), { stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough(), ref() {}, unref() {}, kill() {} });
-  const done = args.at(-1);
-  setImmediate(() => {
-    if (typeof done === 'function') return done(refused(), '', '');
-    child.emit('error', refused());
-    child.emit('close', 1);
-  });
-  return child;
-};
-const kill = process.kill.bind(process);
-process.kill = (pid, signal) => { if (signal !== 0) throw refused(); return kill(pid, 0); };
-syncBuiltinESMExports();`;
+/** Loaded into the daemon with --import: it can start no process and signal none. */
+const NO_CHILDREN = new URL('./test/lib/no-children.mjs', import.meta.url).href;
 
 /** What a day's hooks, status lines and crew ask of the deck, by weight. */
 const MIX = [
@@ -114,7 +95,7 @@ function copyFor(store, dir, times, seedCopy) {
   const machine = readMachine(path.dirname(store));
   const sessions = Object.fromEntries(Object.entries(machine.sessions).map(([run, session]) => [run, { ...session, pid: process.pid }]));
   fs.writeFileSync(path.join(dir, 'machine.json'), JSON.stringify({ ...machine, sessions, landingPids: {} }));
-  return { chat: chat.id, repo: decodePath(chat.repo, rootsOf(machine, os.homedir(), process.platform)), items: grown.items.length };
+  return { chat: chat.id, repo: decodePath(chat.repo, rootsOf(machine, os.homedir(), hostPlatform())), items: grown.items.length };
 }
 
 /** `ask(method, route, body)` on the deck at `port`, each on a connection of its own as a hook's is; status 0 is no answer. */
@@ -280,7 +261,7 @@ export async function replay({ store, daemon: entry, times, secs, log }, { seedC
   try {
     const { chat, repo, items } = copyFor(store, dir, times, seedCopy);
     const port = await freePort();
-    daemon = spawn(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(NO_CHILDREN)}`, entry, '--leash', String(process.pid), '--leash-dir', dir], {
+    daemon = spawn(process.execPath, ['--import', NO_CHILDREN, entry, '--leash', String(process.pid), '--leash-dir', dir], {
       env: { ...daemonEnv(dir, port), PILOT_USAGE_FILE: path.join(dir, 'context-usage-state.json') },
       stdio: 'ignore',
       windowsHide: true,
