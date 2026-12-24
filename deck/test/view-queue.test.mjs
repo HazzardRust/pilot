@@ -263,6 +263,11 @@ test('an answered question is locked with its answer marked, until the pilot spe
   assert.deepEqual(marks(both(signed).card).slice(0, 2), [['Sign off', true, true], ['Not yet', false, false]], 'a signed gate can still be withdrawn');
 });
 
+test('an option whose own words say disabled is not locked by them', () => {
+  const { card } = both(stored('itm_0000000000c3', KIND_QUESTION, { options: ['Leave it disabled', 'Enable it'] }));
+  assert.deepEqual(marks(card), [['Leave it disabled', false, false], ['Enable it', false, false], ['Teach me', false, false]]);
+});
+
 test('a gate names what it waits on, each a way into its thread', () => {
   const ticket = stored('itm_0000000000d1', KIND_TICKET, { title: 'Ship it', state: 'red' });
   const ask = stored('itm_0000000000d2', KIND_QUESTION, { title: 'Which <port>?', ticket: ticket.id, blocking: true });

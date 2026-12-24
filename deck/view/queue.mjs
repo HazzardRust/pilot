@@ -25,7 +25,9 @@ function drawnRow(html) {
   for (const [, attrs] of html.matchAll(/<button type="submit" name="choice"([^>]*)>/g)) {
     const label = unescape(/ value="([^"]*)"/.exec(attrs)?.[1] ?? '');
     const classes = (/ class="([^"]*)"/.exec(attrs)?.[1] ?? '').split(' ');
-    if (!buttons.has(label)) buttons.set(label, { classes, locked: / disabled\b/.test(attrs) });
+    // The attribute, never the word in an option's own label.
+    const locked = / disabled\b/.test(attrs.replace(/ value="[^"]*"/, ''));
+    if (!buttons.has(label)) buttons.set(label, { classes, locked });
   }
   return buttons;
 }
