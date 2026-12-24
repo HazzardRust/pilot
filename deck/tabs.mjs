@@ -46,7 +46,7 @@ import { tabNames } from './tab-names.mjs';
  * the strip, so no ended tab can surface there; a page that grew one would have
  * to read stored runs to be honest about it.
  */
-export function tabsOf(runs, items, numbers = {}, agents = {}, added = [], lanes = { coPilots: {}, switches: {} }) {
+export function tabsOf(runs, items, agents = {}, added = [], lanes = { coPilots: {}, switches: {} }) {
   const tabs = [];
   for (const run of runs) {
     // A run 0.7.19's sub-deck registered is no tab (yellow-agent L15), as the store drops it on read.

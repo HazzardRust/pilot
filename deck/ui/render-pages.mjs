@@ -273,7 +273,7 @@ export function renderHomePage(
   ticket = null,
   pause = null,
 ) {
-  const tabs = tabsOf(runs, items, numbers, agents, added, lanes);
+  const tabs = tabsOf(runs, items, agents, added, lanes);
   const tab = selected === null ? landingFor(tabs) : tabFor(tabs, selected);
   // The whole queue is what the strip counts; home draws its cards, then the fold (nothing-hidden spec 1, 2).
   const queue = queueOf(items);
@@ -318,7 +318,7 @@ export function renderHomePage(
  * the home page gives a bare URL (D11 of run-tabs): the sole live run's, or none.
  */
 export function renderDeckPage(items, runs = [], agents = {}, lanes = { coPilots: {}, switches: {} }) {
-  const theTabs = tabsOf(runs, items, {}, agents, [], lanes);
+  const theTabs = tabsOf(runs, items, agents, [], lanes);
   // One answer to "which deck is this page", read by the panels and by the
   // readout: whichever tab this page resolved. Asking it twice is how the two
   // would come to say different things.
@@ -430,14 +430,10 @@ export function threadWalk(item, items, all, sameDeck) {
  * has registered belongs to no tab and shows no panels, which is the same
  * answer `tabFor` gives everywhere else.
  *
- * `numbers` is `listDeckNumbers()`, handed in by the route exactly as the home
- * page's is: this page draws no strip, but spec 15 puts the deck's code at the
- * header's centre, and a tab resolved without them is a deck without one.
- *
  * `refused` is a refused press's reason (`landRefusedPress`), drawn above the reply slot.
  */
-export function renderThreadPage(item, items = [], runs = [], agents = {}, numbers = {}, all = false, added = [], refused = null, lanes = { coPilots: {}, switches: {} }, archived = false) {
-  const theTabs = tabsOf(runs, items, numbers, agents, added, lanes);
+export function renderThreadPage(item, items = [], runs = [], agents = {}, all = false, added = [], refused = null, lanes = { coPilots: {}, switches: {} }, archived = false) {
+  const theTabs = tabsOf(runs, items, agents, added, lanes);
   // The same one answer the panels are drawn from, and the reason L32 puts the
   // deck token on the readout rather than reading it off the address: a thread
   // page has no `?run=` and is still a page of exactly one deck.

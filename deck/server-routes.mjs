@@ -52,7 +52,7 @@ import {
   moveTicket, cancelSwitch, refuseLaneSwitch, requestSwitch,
   recordsFor, registerRun, releaseCoPilot, removeDeck, reopenItem, setBudget, storedTabFor,
 } from './store.mjs';
-import { addedOf, decksOf } from './store-core.mjs';
+import { addedOf } from './store-core.mjs';
 import { noteCoPilotAgent } from './store-tickets.mjs';
 import { queueView } from './tickets.mjs';
 import { renderDeckPage, renderHomePage, renderThreadPage } from './ui/render.mjs';
@@ -217,7 +217,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
       // A refused press's reason (L3): drawn only for a same-origin navigation, the 303 from our
       // own POST, never for a link from elsewhere or a typed URL. Not for the page's own refresh
       // either: it fetches `location.href`, so a crafted link's query would come back same-origin.
-      renderThreadPage(item, deck.items, listRuns(deck), listAgents(), decksOf(deck), query.get('all') === '1', addedOf(deck),
+      renderThreadPage(item, deck.items, listRuns(deck), listAgents(), query.get('all') === '1', addedOf(deck),
         request.headers['sec-fetch-site'] === 'same-origin' && request.headers['sec-fetch-mode'] === 'navigate'
           ? query.get('refused')
           : null,

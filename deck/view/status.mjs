@@ -19,7 +19,7 @@ const hasTable = (record) => Array.isArray(record?.slices) && record.slices.leng
 export function statusView(reads, query = {}) {
   // `held: true`, on the table or a group, is a held ticket with no record (rune-panes S2, spec 1c).
   const { run = null, ticket: asked = null } = query;
-  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   if (tab) return tableOf(tab, reads.items, asked);
   // An empty `run` is the page's `/?run=`, the overview; only a run naming no tab has nothing.

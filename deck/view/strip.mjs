@@ -10,7 +10,7 @@ import { deckChoices, landingFor, tabFor, tabsOf } from '../tabs.mjs';
 /** `query` is `{ run, all, sessionRefused }`; no tab is the overview, where Create asks which deck. */
 export function stripView(reads, query = {}) {
   const { run = null, all = false, sessionRefused = null } = query;
-  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   // `readAlertSwitch` always answers a boolean; anything else reads as the page's button does, off.
   const weekly = reads.alerts?.weekly === true;

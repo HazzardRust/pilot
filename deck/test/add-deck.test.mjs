@@ -157,7 +157,7 @@ test('an added deck is a tab with no run and nothing open, and survives a daemon
   const dir = aDirectory(t);
   const { repo } = addDeck(dir);
 
-  const tabs = tabsOf(listStoredRuns(), listItems(), listDeckNumbers(), {}, listAdded());
+  const tabs = tabsOf(listStoredRuns(), listItems(), {}, listAdded());
   assert.equal(tabs.length, 1);
   assert.equal(tabs[0].repo, repo);
   assert.equal(tabs[0].name, path.basename(repo));
@@ -176,7 +176,7 @@ test("an added deck's chat thread has its deck's name and panels", (t) => {
   const { repo } = addDeck(aDirectory(t));
   const [chat] = listItems();
 
-  const page = renderThreadPage(chat, listItems(), [], {}, listDeckNumbers(), false, listAdded());
+  const page = renderThreadPage(chat, listItems(), [], {}, false, listAdded());
 
   assert.match(page, new RegExp(`<nav class="threads"[^>]*>.*>${path.basename(repo)}</a>`), 'the name between the arrows');
   assert.match(page, /data-live="chat"[^>]*><p class="nobody">Nothing said here yet\.<\/p><form class="chat"/, 'its chat');
@@ -199,7 +199,7 @@ test('a later registerRun in that directory lands on the same tab', (t) => {
 
   registerRun({ repo: dir, pid: process.pid });
 
-  const tabs = tabsOf(listStoredRuns(), listItems(), listDeckNumbers(), {}, listAdded());
+  const tabs = tabsOf(listStoredRuns(), listItems(), {}, listAdded());
   assert.equal(tabs.length, 1, 'one tab');
   assert.ok(sameRepo(tabs[0].repo, repo));
   assert.deepEqual(Object.values(listDeckNumbers()), [1], 'the same number in the store');
@@ -215,7 +215,7 @@ test('removeDeck drops the added entry and the tab goes', (t) => {
   removeDeck(repo);
 
   assert.deepEqual(listAdded(), []);
-  assert.deepEqual(tabsOf(listStoredRuns(), listItems(), listDeckNumbers(), {}, listAdded()), []);
+  assert.deepEqual(tabsOf(listStoredRuns(), listItems(), {}, listAdded()), []);
   assert.equal(Object.values(listDeckNumbers())[0], 1, 'the number is kept, never reused');
 });
 

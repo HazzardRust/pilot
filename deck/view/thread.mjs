@@ -180,7 +180,7 @@ export function threadView(reads, { id, all = false }) {
   const { items, lanes } = reads;
   const item = items.find((each) => each.id === id);
   if (!item) return null;
-  const tabs = tabsOf(reads.runs, items, reads.numbers, reads.agents, reads.added, lanes);
+  const tabs = tabsOf(reads.runs, items, reads.agents, reads.added, lanes);
   const tab = tabFor(tabs, item.repo);
   const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item));
   const state = threadState(item);

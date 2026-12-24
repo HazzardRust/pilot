@@ -76,7 +76,7 @@ function stepsOf(page) {
 }
 
 const threadHref = (item) => `/thread/${encodeURIComponent(item.id)}`;
-const page = (item, items, runs = RUNS, numbers = NUMBERS) => renderThreadPage(item, items, runs, {}, numbers);
+const page = (item, items, runs = RUNS) => renderThreadPage(item, items, runs, {});
 const kindOf = (html) => /<span class="kind"[^>]*>([\s\S]*?)<\/span>\s*<nav/.exec(html)?.[1] ?? '';
 
 test('the arrows walk the queue: first, middle and last, with inert ends and no wrap (L20)', () => {
@@ -214,7 +214,7 @@ test('an unnumbered deck shows its name, and a thread with no deck shows the arr
   const item = anItem();
   const orphan = anItem({ repo: undefined });
 
-  assert.equal(stepsOf(page(item, [item, orphan], RUNS, {})).code.text, 'pilot');
+  assert.equal(stepsOf(page(item, [item, orphan], RUNS)).code.text, 'pilot');
   assert.deepEqual(stepsOf(page(orphan, [item, orphan])), { prev: null, code: null, next: null }, 'a thread of no deck walks alone');
 });
 
@@ -271,7 +271,7 @@ test('the position span lands in the column reserved to mirror the kind line, ri
  * it switches to OPEN, the next navigation jumps to the next open thread in
  * that direction." The view rides in the thread's address as it does the tab's.
  */
-const pageIn = (all) => (item, items) => renderThreadPage(item, items, RUNS, {}, NUMBERS, all);
+const pageIn = (all) => (item, items) => renderThreadPage(item, items, RUNS, {}, all);
 const toggleOf = (html) => /<a class="everything[^"]*" href="([^"]*)"[^>]*>(\w+)<\/a>/.exec(html)?.slice(1);
 
 test('the Open/All toggle stands on the thread page and flips the view on the same thread', () => {

@@ -41,7 +41,7 @@ const reads = ({ items = [], weekly = true } = {}) => ({
 
 /** What the HTML right strip draws for `query`: its controls, read off the markup. */
 const page = (r, { run = null, all = false, sessionRefused = null } = {}) => {
-  const tabs = tabsOf(r.runs, r.items, r.numbers, r.agents, r.added, r.lanes);
+  const tabs = tabsOf(r.runs, r.items, r.agents, r.added, r.lanes);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   const html = renderEverything(tab, all, tabs, r.numbers, sessionRefused, r.alerts);
   return {
