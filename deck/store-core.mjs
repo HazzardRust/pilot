@@ -358,7 +358,7 @@ function decksOf(deck) {
  *
  * A number goes out once and the count only goes up, so a directory the user
  * dismissed cannot have its number handed to the next one that appears — which is the
- * single property the whole `D4` notation rests on. Nothing but that matters here, so
+ * single property a number is for. Nothing but that matters here, so
  * the floor to mint above is read off *both* the counter and the numbers already in
  * the map, and neither field can be trusted alone: this is a plain JSON file the
  * unreadable-store message invites a human to move aside and look at, and a counter
@@ -386,8 +386,8 @@ function mintDeckNumber(deck, repo) {
 }
 
 /**
- * Every deck's number, keyed as `repoKey` keys a directory — what a page reads to
- * draw `D4` on a tab, in one read rather than one per tab.
+ * Every deck's number, keyed as `repoKey` keys a directory: the folders Create offers.
+ * No page draws a number (status-line-tabs L8).
  */
 export function listDeckNumbers() {
   return { ...decksOf(readDeck()) };
@@ -687,7 +687,7 @@ export function listAdded() {
 
 /** The tab `repo` names among those the store alone draws, in any spelling of it, or null. */
 export function storedTabFor(repo, deck = readDeck()) {
-  return tabFor(tabsOf(freshRuns(runsOf(deck)), deck.items, {}, {}, addedOf(deck)), repo);
+  return tabFor(tabsOf(freshRuns(runsOf(deck)), deck.items, {}, addedOf(deck)), repo);
 }
 
 /**

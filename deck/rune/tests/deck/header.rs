@@ -1,4 +1,4 @@
-//! rune-deck-ui S16: the header. The usage figures band as the page's do, a tab press asks the deck
+//! rune-deck-ui S16: the header. The usage line is drawn as the view's segments say, a tab press asks the deck
 //! for that tab's view, and a refused add deck says why and keeps the typed path. The presses run
 //! against a scratch daemon, never 4321.
 
@@ -8,7 +8,6 @@ use pilot_deck::act::Acted;
 use pilot_deck::app::{self, State};
 use pilot_deck::client::View;
 use pilot_deck::regions::tabs;
-use pilot_deck::regions::usage::{self, Band};
 use rune::{Env, Runtime, TextEdit};
 use serde_json::{Value, json};
 
@@ -45,47 +44,294 @@ fn press(rt: &mut Runtime<State>, key: &str) {
     rt.frame(0.0);
 }
 
-#[test]
-fn the_bands_are_the_pages() {
-    assert_eq!(usage::band(0.0), Band::Fine);
-    assert_eq!(usage::band(79.0), Band::Fine);
-    assert_eq!(usage::band(80.0), Band::Warm);
-    assert_eq!(usage::band(89.0), Band::Warm);
-    assert_eq!(usage::band(90.0), Band::High);
-    assert_eq!(usage::band(95.0), Band::Critical);
-    assert_eq!(usage::band(100.0), Band::Critical);
+const HOUR_MS: i64 = 60 * 60 * 1000;
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("after 1970")
+        .as_millis() as i64
 }
 
-/// ctx's bands are the status line's three (ADR 0264): its bold red is the page's `usage-high`.
-#[test]
-fn the_ctx_bands_are_the_lines() {
-    assert_eq!(usage::ctx_band("fine"), Some(Band::Fine));
-    assert_eq!(usage::ctx_band("warm"), Some(Band::Warm));
-    assert_eq!(usage::ctx_band("critical"), Some(Band::High));
-    assert_eq!(usage::ctx_band("high"), None);
+/// One segment as `usageLine` answers it (`hooks/lib/usage-line.js`).
+fn segment(key: &str, pct: &str, band: &str, detail: Option<&str>, until: Option<i64>) -> Value {
+    json!({ "key": key, "pct": pct, "band": band, "detail": detail, "until": until })
 }
 
-#[test]
-fn the_figures_are_the_views_and_a_missing_one_is_unknown() {
-    let rt = frame(State {
-        view: view_with(&[(
-            "usage",
-            json!({ "ctx": "173k", "ctxBand": "fine", "weekly": 91, "resets": "in 2 hrs" }),
-        )]),
-        ..State::default()
-    });
+fn unknown(key: &str) -> Value {
+    json!({ "key": key, "pct": null, "band": null, "detail": null, "until": null })
+}
 
-    let shown = texts(&rt);
-    for want in [
-        "pilot ctx",
-        "173k",
-        "session",
-        "unknown",
-        "resets in 2 hrs",
-        "weekly",
-        "91%",
+/// The readings of the ticket's line, as `deck/test/usage.test.mjs` pins them.
+fn the_tickets() -> [Value; 3] {
+    let left = |hours: i64| Some(now_ms() + hours * HOUR_MS);
+    [
+        segment("ctx", "94%", "warm", Some("245k tok"), left(12)),
+        segment("ses", "5%", "fine", Some("4h 13m"), left(4)),
+        segment("wk", "13%", "fine", Some("2d 19h"), left(67)),
+    ]
+}
+
+fn line_view(line: &[Value]) -> View {
+    view_with(&[("usage", json!({ "line": line }))])
+}
+
+/// The readout alone, in the window, over `line`.
+fn readout(line: &[Value], dark: bool) -> Runtime<State> {
+    let mut rt = Runtime::new(
+        State {
+            view: line_view(line),
+            ..State::default()
+        },
+        app::view,
+        (1280.0, 800.0),
+        Env::new(dark, 1.0),
+    );
+    rt.frame(0.0);
+    rt
+}
+
+/// Each text under the element `key`, in order, with the ink it is drawn in.
+fn inks(rt: &Runtime<State>, key: &str) -> Vec<(String, rune::Color)> {
+    let all = rt.elements();
+    let root = all
+        .iter()
+        .position(|element| element.key.as_deref() == Some(key) && !element.exiting)
+        .unwrap_or_else(|| panic!("no {key} drawn"));
+    let under = |mut at: usize| loop {
+        match all[at].parent {
+            Some(parent) if parent == root => return true,
+            Some(parent) => at = parent,
+            None => return false,
+        }
+    };
+    (0..all.len())
+        .filter(|&at| !all[at].exiting && under(at))
+        .filter_map(|at| Some((all[at].text.clone()?, all[at].text_color?)))
+        .collect()
+}
+
+fn line_of(rt: &Runtime<State>) -> String {
+    let words: Vec<String> = inks(rt, "usage")
+        .into_iter()
+        .map(|(said, _)| said)
+        .collect();
+    words.join(" ")
+}
+
+/// The ink `said` is drawn in under the segment `key`.
+fn ink_of(rt: &Runtime<State>, key: &str, said: &str) -> rune::Color {
+    inks(rt, key)
+        .into_iter()
+        .find(|(text, _)| text == said)
+        .unwrap_or_else(|| panic!("no {said:?} under {key}"))
+        .1
+}
+
+/// status-line-tabs spec 1: the title bar says the line the terminal and the page say.
+#[test]
+fn the_tickets_line() {
+    let rt = readout(&the_tickets(), true);
+    assert_eq!(
+        line_of(&rt),
+        "ctx 94% 245k tok - ses 5% 4h 13m - wk 13% 2d 19h"
+    );
+}
+
+/// status-line-tabs spec 4: what is drawn when a figure is missing, over or out of date.
+#[test]
+fn every_state_is_drawn() {
+    let [ctx, ses, wk] = the_tickets();
+    let past = Some(now_ms() - 1);
+    for (what, line, want) in [
+        (
+            "a session with no reading",
+            vec![unknown("ctx"), ses.clone(), wk.clone()],
+            "ctx unknown - ses 5% 4h 13m - wk 13% 2d 19h",
+        ),
+        (
+            "the overview",
+            vec![ses.clone(), wk.clone()],
+            "ses 5% 4h 13m - wk 13% 2d 19h",
+        ),
+        (
+            "a missing limit",
+            vec![ctx.clone(), unknown("ses"), wk.clone()],
+            "ctx 94% 245k tok - ses unknown - wk 13% 2d 19h",
+        ),
+        (
+            "a limit with no reset time",
+            vec![segment("ses", "47%", "fine", None, None), wk.clone()],
+            "ses 47% - wk 13% 2d 19h",
+        ),
+        (
+            "a segment past its until",
+            vec![
+                segment("ctx", "94%", "warm", Some("245k tok"), past),
+                segment("ses", "5%", "fine", Some("4h 13m"), past),
+                wk.clone(),
+            ],
+            "ctx unknown - ses unknown - wk 13% 2d 19h",
+        ),
     ] {
-        assert!(shown.iter().any(|t| t == want), "no {want:?} in {shown:?}");
+        let rt = readout(&line, true);
+        assert_eq!(line_of(&rt), want, "{what}");
+        let quiet = pilot_deck::theme::tokens(true).quiet;
+        for (said, ink) in inks(&rt, "usage") {
+            assert!(said != "unknown" || ink == quiet, "{what}: unknown is grey");
+        }
+    }
+}
+
+/// An older deck's view has no `line`, and a region can be missing: the window stays up.
+#[test]
+fn a_view_this_build_cannot_read_is_unknown() {
+    let older = json!({ "ctx": "173k", "ctxBand": "fine", "session": 2, "weekly": 91 });
+    for regions in [vec![("usage", older)], vec![]] {
+        let rt = frame(State {
+            view: view_with(&regions),
+            ..State::default()
+        });
+        assert_eq!(line_of(&rt), "ses unknown - wk unknown", "{regions:?}");
+    }
+}
+
+/// ADR 0264's bands as the view names them: ctx past the mark is the plain red, a limit from 95%
+/// the red-backed one, and a name this build does not know is grey.
+#[test]
+fn a_percentage_is_drawn_in_its_band() {
+    for dark in [true, false] {
+        let k = pilot_deck::theme::tokens(dark);
+        let rt = readout(
+            &[
+                segment("ctx", "115%", "high", Some("300k tok"), None),
+                segment("ses", "82%", "warm", None, None),
+                segment("wk", "95%", "critical", None, None),
+            ],
+            dark,
+        );
+        assert_eq!(ink_of(&rt, "usage-ctx", "115%"), k.usage.high);
+        assert_eq!(ink_of(&rt, "usage-ses", "82%"), k.usage.warm);
+        assert_eq!(ink_of(&rt, "usage-wk", "95%"), k.usage.critical);
+        let backed = |key: &str| {
+            let r = rect(&rt, key);
+            rt.elements().into_iter().any(|element| {
+                element.fill == k.usage.critical_bg
+                    && element.rect[0] >= r[0]
+                    && element.rect[0] + element.rect[2] <= r[0] + r[2]
+            })
+        };
+        assert!(backed("usage-wk"), "dark {dark}: no red behind 95%");
+        assert!(!backed("usage-ctx"), "dark {dark}: red behind 115%");
+
+        let rt = readout(&[segment("ses", "5%", "violet", None, None)], dark);
+        assert_eq!(ink_of(&rt, "usage-ses", "5%"), k.quiet, "an unknown band");
+    }
+}
+
+/// status-line-tabs spec 2: one grey but for the percentages.
+#[test]
+fn only_percentages_are_coloured() {
+    for dark in [true, false] {
+        let k = pilot_deck::theme::tokens(dark);
+        for (said, ink) in inks(&readout(&the_tickets(), dark), "usage") {
+            assert_eq!(
+                ink != k.quiet,
+                said.ends_with('%'),
+                "dark {dark}: {said:?} in {ink:?}"
+            );
+        }
+    }
+}
+
+/// The deck stops answering: the last line stays under the banner, and the 30 s poll draws the
+/// window again, so a segment whose until has passed since reads unknown.
+#[test]
+fn a_silent_deck_keeps_the_line_until_it_ends() {
+    let [ctx, _, wk] = the_tickets();
+    let ends = now_ms() + 1500;
+    let ses = segment("ses", "5%", "fine", Some("4h 13m"), Some(ends));
+    let mut rt = readout(&[ctx, ses, wk], true);
+    let poll = |rt: &mut Runtime<State>, clock: f64| {
+        let drawn = rt.update_if(move |s, tx| app::poll(s, clock, tx));
+        rt.frame(clock);
+        drawn
+    };
+    rt.update(|s, _| s.down = true);
+    poll(&mut rt, 0.0);
+    assert_eq!(
+        line_of(&rt),
+        "ctx 94% 245k tok - ses 5% 4h 13m - wk 13% 2d 19h"
+    );
+
+    while now_ms() <= ends {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    assert!(!poll(&mut rt, 29.0), "drawn again before the 30 s are up");
+    assert!(poll(&mut rt, 30.0), "not drawn again at 30 s");
+    assert_eq!(
+        line_of(&rt),
+        "ctx 94% 245k tok - ses unknown - wk 13% 2d 19h"
+    );
+}
+
+/// Two repositories with one name: the view answers by folder, and each view's own ctx is drawn.
+#[test]
+fn a_new_view_brings_its_own_ctx() {
+    let [ctx, ses, wk] = the_tickets();
+    let mut rt = readout(&[ctx, ses.clone(), wk.clone()], true);
+    let other = segment("ctx", "35%", "fine", Some("91k tok"), None);
+    rt.update(move |s, _| s.view = line_view(&[other, ses, wk]));
+    rt.frame(1.0);
+    assert_eq!(
+        line_of(&rt),
+        "ctx 35% 91k tok - ses 5% 4h 13m - wk 13% 2d 19h"
+    );
+}
+
+/// At 800 wide the longest line is whole, on one line in the title bar, between the wordmark and
+/// the window's own buttons.
+#[test]
+fn it_fits_at_800() {
+    let line = [
+        segment("ctx", "115%", "high", Some("300k tok"), None),
+        segment("ses", "100%", "critical", Some("4h 13m"), None),
+        segment("wk", "100%", "critical", Some("6d 23h"), None),
+    ];
+    let mut rt = app::app().headless_runtime((800.0, 600.0), Env::new(true, 1.0));
+    rt.update(move |s, _| s.view = line_view(&line));
+    rt.frame(0.0);
+    rt.frame(1.0);
+
+    let (brand, usage) = (rect(&rt, "brand"), rect(&rt, "usage"));
+    let buttons = 800.0 - rt.chrome_insets().trailing;
+    if cfg!(target_os = "windows") {
+        assert!(buttons < 800.0, "no window buttons to stay clear of");
+    }
+    assert!(brand[0] + brand[2] <= usage[0], "over the wordmark");
+    let right = |r: [f32; 4]| r[0] + r[2];
+    assert!(right(usage) <= buttons, "{usage:?} under the buttons");
+    let mut end = usage[0];
+    for key in ["usage-ctx", "usage-ses", "usage-wk"] {
+        let r = rect(&rt, key);
+        assert!(r[0] >= end, "{key} overlaps the segment before it");
+        end = right(r);
+    }
+    assert!(end <= right(usage) + 0.5, "the last segment runs out");
+    // One line: no text is taller than the wordmark's row of the bar, and none is cut.
+    let one = rect(&rt, "usage-ses")[3];
+    assert!(
+        one < 2.0 * pilot_deck::theme::type_::BODY.size,
+        "wrapped: {one} high"
+    );
+    for element in rt.elements() {
+        if element
+            .key
+            .as_deref()
+            .is_some_and(|k| k.starts_with("usage"))
+        {
+            assert_eq!(element.visible, element.rect, "cut: {:?}", element.key);
+        }
     }
 }
 
@@ -105,7 +351,7 @@ fn the_header_starts_at_the_pages_top_inset() {
     use pilot_deck::theme::size;
     let rt = frame(State {
         view: view_with(&[
-            ("usage", json!({ "session": 2, "weekly": 93 })),
+            ("usage", json!({ "line": the_tickets() })),
             ("tabs", two_decks("C:/elsewhere/two")),
         ]),
         ..State::default()
@@ -135,8 +381,8 @@ fn the_header_starts_at_the_pages_top_inset() {
 fn two_decks(repo: &str) -> Value {
     json!({ "tabs": [
         { "code": "Overview", "name": "Overview", "count": 0, "selected": true },
-        { "code": "D1", "name": "one", "repo": "C:/elsewhere/one", "count": 1 },
-        { "code": "D2", "name": "two", "repo": repo, "count": 2, "ended": true },
+        { "code": "one", "name": "one", "repo": "C:/elsewhere/one", "count": 1 },
+        { "code": "two", "name": "two", "repo": repo, "count": 2, "ended": true },
     ] })
 }
 
@@ -227,6 +473,11 @@ fn a_tab_press_selects_its_deck() {
     let mut rt = support::live_window(&deck);
     rt.update(|s, _| s.view = view_with(&[("tabs", two_decks(&repo))]));
     rt.frame(0.0);
+    let recorded = |rt: &Runtime<State>| texts(rt).iter().any(|t| t == "ONE");
+    assert!(
+        recorded(&rt),
+        "the recorded tabs are drawn before the press"
+    );
 
     press(&mut rt, "tab-2");
 
@@ -239,10 +490,10 @@ fn a_tab_press_selects_its_deck() {
         rt.state.view.seq != 99
     });
     rt.frame(0.0);
-    let shown = texts(&rt);
     assert!(
-        !shown.iter().any(|t| t == "D1"),
-        "the recorded tabs are gone, the scratch deck's view is drawn: {shown:?}"
+        !recorded(&rt),
+        "the recorded tabs are gone, the scratch deck's view is drawn: {:?}",
+        texts(&rt)
     );
 }
 
@@ -315,7 +566,8 @@ fn the_daemons_refusal_of_a_typed_path_reaches_the_box() {
     assert_eq!(state.query.run, None, "no deck is selected");
 }
 
-/// The strip's tabs as the daemon's view names them: long names among short ones.
+/// The strip's tabs, long names among short ones, as a deck from before the names sends them: its
+/// `code` is still a number, which today's window never draws.
 fn crowded() -> Value {
     json!({ "tabs": [
         { "code": "Overview", "name": "Overview", "count": 0, "selected": true },
@@ -372,6 +624,34 @@ fn no_tab_covers_the_next() {
             );
         }
     }
+}
+
+#[test]
+fn a_tab_draws_its_name_and_never_its_code() {
+    let shown = texts(&crowded_at(1280.0));
+    assert!(shown.iter().any(|t| t == "FUNDAMENTALIST"), "{shown:?}");
+    for code in ["D1", "D2", "D3", "D4"] {
+        assert!(
+            !shown.iter().any(|t| t == code),
+            "{code} is drawn: {shown:?}"
+        );
+    }
+}
+
+#[test]
+fn a_short_tab_name_takes_only_its_own_room() {
+    let tabs = json!({ "tabs": [{ "code": "ill", "name": "ill", "repo": "C:/elsewhere/ill", "count": 1 }] });
+    let state = State {
+        view: view_with(&[("tabs", tabs)]),
+        ..State::default()
+    };
+    let mut rt = Runtime::new(state, app::view, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    let name = rect(&rt, "tab-0-name");
+    let own = rune::text::lend(&mut rune::text::TextSystem::default(), || {
+        rune::text::measure("ILL", &[], pilot_deck::theme::type_::BODY.mono(), None).0
+    });
+    assert!((name[2] - own).abs() < 0.5, "{name:?} for {own} of letters");
 }
 
 #[test]
