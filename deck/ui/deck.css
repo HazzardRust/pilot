@@ -132,8 +132,8 @@ body[data-item] .checkout-banner {
 }
 
 /*
- * The header's centre on a thread: `‹ D3 ›`, the arrows either side of the
- * code of the thread's deck (spec 15, L20). An end the walk cannot go past is
+ * The header's centre on a thread: `‹ pilot ›`, the arrows either side of the
+ * name of the thread's tab (spec 15, L20), cut with an ellipsis when long. An end the walk cannot go past is
  * drawn quiet. It is placed by the thread page's header grid below, in the
  * flow, so a long kind line wraps beside it instead of running under it.
  */
@@ -141,9 +141,11 @@ body[data-item] .checkout-banner {
   align-items: baseline;
   display: flex;
   gap: 0.75rem;
+  min-width: 0;
 }
 
 .threads a, .threads span { text-decoration: none; }
+.threads > a:not(:first-child, :last-child) { max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .threads > :is(a, span):first-child, .threads > :is(a, span):last-child { font-size: 1.25rem; line-height: 1; }
 .threads [aria-disabled] { color: var(--quiet); }
 

@@ -381,8 +381,8 @@ fn the_header_starts_at_the_pages_top_inset() {
 fn two_decks(repo: &str) -> Value {
     json!({ "tabs": [
         { "code": "Overview", "name": "Overview", "count": 0, "selected": true },
-        { "code": "D1", "name": "one", "repo": "C:/elsewhere/one", "count": 1 },
-        { "code": "D2", "name": "two", "repo": repo, "count": 2, "ended": true },
+        { "code": "one", "name": "one", "repo": "C:/elsewhere/one", "count": 1 },
+        { "code": "two", "name": "two", "repo": repo, "count": 2, "ended": true },
     ] })
 }
 
@@ -473,6 +473,11 @@ fn a_tab_press_selects_its_deck() {
     let mut rt = support::live_window(&deck);
     rt.update(|s, _| s.view = view_with(&[("tabs", two_decks(&repo))]));
     rt.frame(0.0);
+    let recorded = |rt: &Runtime<State>| texts(rt).iter().any(|t| t == "ONE");
+    assert!(
+        recorded(&rt),
+        "the recorded tabs are drawn before the press"
+    );
 
     press(&mut rt, "tab-2");
 
@@ -485,10 +490,10 @@ fn a_tab_press_selects_its_deck() {
         rt.state.view.seq != 99
     });
     rt.frame(0.0);
-    let shown = texts(&rt);
     assert!(
-        !shown.iter().any(|t| t == "D1"),
-        "the recorded tabs are gone, the scratch deck's view is drawn: {shown:?}"
+        !recorded(&rt),
+        "the recorded tabs are gone, the scratch deck's view is drawn: {:?}",
+        texts(&rt)
     );
 }
 
@@ -561,7 +566,8 @@ fn the_daemons_refusal_of_a_typed_path_reaches_the_box() {
     assert_eq!(state.query.run, None, "no deck is selected");
 }
 
-/// The strip's tabs as the daemon's view names them: long names among short ones.
+/// The strip's tabs, long names among short ones, as a deck from before the names sends them: its
+/// `code` is still a number, which today's window never draws.
 fn crowded() -> Value {
     json!({ "tabs": [
         { "code": "Overview", "name": "Overview", "count": 0, "selected": true },
@@ -617,6 +623,18 @@ fn no_tab_covers_the_next() {
                 "tab-{i} runs past the strip at {width}: {tab:?} {strip:?}"
             );
         }
+    }
+}
+
+#[test]
+fn a_tab_draws_its_name_and_never_its_code() {
+    let shown = texts(&crowded_at(1280.0));
+    assert!(shown.iter().any(|t| t == "FUNDAMENTALIST"), "{shown:?}");
+    for code in ["D1", "D2", "D3", "D4"] {
+        assert!(
+            !shown.iter().any(|t| t == code),
+            "{code} is drawn: {shown:?}"
+        );
     }
 }
 
