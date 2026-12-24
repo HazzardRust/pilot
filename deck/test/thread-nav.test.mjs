@@ -177,7 +177,7 @@ test("the name between the arrows is the deck's tab link, reading as the tab doe
   const strip = /<nav class="runs-strip" data-live="tabs">([\s\S]*?)<\/nav>/.exec(
     renderHomePage(items, RUNS, '', false, NUMBERS),
   )[1];
-  const tabs = [...strip.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)</g)].map(([, href, text]) => ({ href, text }));
+  const tabs = [...strip.matchAll(/<a href="([^"]+)"[^>]*><span class="name">([^<]+)</g)].map(([, href, text]) => ({ href, text }));
 
   for (const [item, name] of [
     [mine, 'pilot'],

@@ -235,7 +235,7 @@ const COUNT = /<span class="count">(\d+)<\/span>/;
 const linksIn = (strip) =>
   [...strip.matchAll(/<a href="([^"]*)"([^>]*)>(.*?)<\/a>/g)].map((link) => ({
     href: link[1],
-    text: link[3].replace(COUNT, ''),
+    text: link[3].replace(COUNT, '').replace(/^<span class="name">([^<]*)<\/span>/, '$1'),
     count: link[3].match(COUNT)?.[1] ?? null,
     current: link[2].includes('aria-current="page"'),
   }));
