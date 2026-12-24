@@ -5,6 +5,14 @@
   "branch": "feat/status-line-tabs",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-status-line-tabs",
+  "qa": {
+    "branch": "qa/status-line-tabs",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-status-line-tabs",
+    "url": "http://127.0.0.1:4391",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-yBishK",
+    "pid": 11332,
+    "command": "pilot deck --scratch --port 4391"
+  },
   "artefact": "docs/design/status-line-tabs/architecture.md",
   "slices": [
     {
@@ -33,7 +41,7 @@
     },
     {
       "slice": "S4 Tabs carry the repository's name and no deck number",
-      "state": "pushed 5645725",
+      "state": "integrated",
       "after": [
         "S3"
       ],
@@ -48,28 +56,34 @@
     },
     {
       "slice": "Status line and tab names",
-      "state": "implementing",
+      "state": "in QA",
       "after": [
         "S1",
         "S2",
         "S3",
         "S4",
-        "S5"
+        "S5",
+        "S6"
       ],
       "branch": "feat/status-line-tabs",
       "pr": 291
+    },
+    {
+      "slice": "S6 Long words outside tables wrap in Rune",
+      "state": "pushed 567c28f",
+      "after": [
+        "S5"
+      ],
+      "branch": "slice/status-line-tabs-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-status-line-tabs-s6"
     }
   ],
   "findings": [
     {
       "source": "reviewer",
       "decision": "kept",
-      "what": "S4-R1 simplify — deck/rune/src/regions/tabs.rs KEPT_ADVANCE 0.7 reserves too much width, so names of 8 letters or fewer show an uneven gap before the count; found by S4's Rune look; for QA's fix round"
-    },
-    {
-      "source": "reviewer",
-      "decision": "kept",
-      "what": "S5-R1 check — co-pilot's RECONSTRUCTION from the diff, original text lost: thread_table.rs copied_cell keeps the drawn break marks when the source has its own zero-width space, so a long path copies with hidden characters. Read, not run: QA reproduces it, fixes only if it shows. Also look: draws_breaks parses any body with a | on each view build"
+      "what": "S6-R1 high: Rune's rich-text (text/html) copy of a wrapped path keeps the hidden break marks; plain-text copy is clean. Assumed: known limit, named at Gate 2",
+      "notFixed": "rune 7cba77c builds the HTML in copy_html() without calling our copy hook, so the fix is a change in that library; spec 9 asks only for wrapping"
     }
   ],
   "humanSteps": [
@@ -77,8 +91,8 @@
       "text": "Turn the neon plugin off everywhere but electrical-sales: PowerShell `claude plugin disable neon@claude-community --scope user`, then in C:\\Users\\jrylk\\Projects\\electrical-sales `claude plugin enable neon@claude-community --scope local`."
     }
   ],
-  "next": "S4 pushed at 5645725, gate green. Integrate it, then in one message spawn fundamentalist, bug finder, security reviewer (hooks/ and agents/ change) and QA. To QA: S4-R1, the S5-R1 reconstruction, a stale featureOf comment at deck/test/tabs.test.mjs:357, and two Rune sights: an empty box before spec in Tickets, no ctx on a thread opened with --open",
-  "updatedAt": "2026-12-24T07:19:52.400Z",
+  "next": "pilot integrate --dir feat slice/status-line-tabs-s6 (trailers recorded at 567c28f4); then ci waits and fresh QA from qa refs: kept rows not fixed by S6 + `Security: approve`. HTML copy limit goes in Gate 2. Walkthrough: /usage first, idle ctx. Limits shared, assumed (itm_8a447e78254b): Gate 2 says two-account case unproven",
+  "updatedAt": "2026-12-24T09:42:59.360Z",
   "friction": [
     {
       "kind": "drain",
@@ -209,6 +223,76 @@
       "agent": "pilot:pilot-implementer",
       "what": "a full run took 27 min while another session's full gate overlapped it",
       "evidence": "S4 on fcbbd408: 27.39 min"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the feature's selection passes 24000 characters of argv, so each integration of S2 and S4 ran the whole suite",
+      "evidence": "about 28 min and 25 min; 47864 and 63215 characters"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a docs push to feat cancelled the full CI wait on the tip before it, and pilot checks calls the cancelled run red",
+      "evidence": "gate (windows-latest) cancelled at ad1bae7b, printed as red"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot checks --wait 45 ended unread on one gh timeout instead of asking again",
+      "evidence": "checks unread at ad1bae7: spawnSync gh ETIMEDOUT"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the Chrome DevTools tools were not loaded, so QA drove its own headless Chrome",
+      "evidence": "qa refs message"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "Git Bash rewrote the slash of claude -p \"/usage\", so one run reached the model",
+      "evidence": "QA report, spec 10"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "pilot evidence spends its budget before it answers",
+      "evidence": "about 17 min, 142 of 178 test files skipped, all 6 mutants timed out"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "the evidence runner cannot check Rust here",
+      "evidence": "Cargo.toml is in deck/rune, not the root"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "check-slices.mjs fails on this artefact",
+      "evidence": "S2.md and S4.md at 61 and 62 lines, over its limit of 60"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S6.md asked for the sending reply to wrap but did not list thread.rs, which cost one question",
+      "evidence": "S6 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "first cargo build and first clippy in a new worktree are slow",
+      "evidence": "S6: about 5 min and 2 min 12 s"
+    },
+    {
+      "agent": "pilot:rust-reviewer",
+      "what": "a fresh throwaway worktree cannot run the Rune deck tests that start the pilot CLI without npm ci",
+      "evidence": "S6 re-read: 26 failed, ERR_MODULE_NOT_FOUND @modelcontextprotocol/sdk"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the Rune deck binary takes 157 to 284 s per run and was run whole three times",
+      "evidence": "S6 double-click fix"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "rune's copy hook covers only plain text, which no test had checked, so the HTML leak was found in the third review",
+      "evidence": "rune 7cba77c runtime/selection/selectable.rs:692"
+    },
+    {
+      "agent": "pilot:rust-reviewer",
+      "what": "the double-click test may not click past the end of a longer first line, so the check took a throwaway worktree and a cold build",
+      "evidence": "S6 re-review of 567c28f4"
     }
   ],
   "trailers": {
@@ -283,7 +367,30 @@
         "Evidence: B5 look: at 1280 the Rune cells wrap, dark and light, path in cell included; the web deck shows the same table whole.",
         "Evidence: B6 test: path in a cell red (one line, 20 tall, for 1598 px of path; copy test red on \"the path wraps\"), then green: wraps plain and as inline code, copies as written."
       ]
+    },
+    "S6": {
+      "at": "567c28f44ca7012332fa594dff25a4285e961138",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: BLOCK on 684e628e..d017117a: the text/html copy keeps the break marks, taken as a known limit",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE on d017117a..567c28f4, the last commit",
+        "Review: pilot:rust-reviewer a02cdebd6e54b49b5 0/1/0/3/0 1 0 2 2",
+        "Review: validator a598590ed2250978c 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:rust-reviewer ac499b21b5ce504d0 0/1/0/0/0 0 0 1 0",
+        "Review: pilot:rust-reviewer aa814d589b85cfd16 0/2/0/2/0 2 0 1 2",
+        "Review: validator a4f3fb15c4f8f9cd0 0/1/0/0/0 1 0 0 0",
+        "Review: validator a04bae8a905c43c20 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:rust-reviewer a88fe5bef98df0798 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: a_long_word_wraps and a_long_word_still_sending_wraps count lines at 800, 1000, 1280 and 1600 wide; red on base (1598 px of path on one 20 px line in a 369 px box), green now",
+        "Evidence: B2 test: plain text only: a wrapped path copies as written when plain, in code or with bold inside, in part, by line, in a list and by double-click (red with a trailing U+2060, then green). The text/html form Rune also puts on the clipboard still holds the marks: known limit",
+        "Evidence: B3 test: a_sources_own_zero_width_space_is_copied_alone, for a cell, prose and an entity; red on base, green now. A source's own U+2060 is lost only as the last character copied",
+        "Evidence: B4 test: links_code_blocks_and_short_words_get_no_break_marks leaves 13 sources untouched; passes on base too, as a guard",
+        "Evidence: B5 look: QA's seven strings at 800 and 1280 wide, light and dark, all wrap; taken before the review fixes and not looked at again since"
+      ]
     }
+  },
+  "principles": {
+    "ran": true,
+    "at": "ad1bae7b527b6de8db25dccbaa8138b52e5ec0a3"
   },
   "gate1At": "2026-12-23T06:58:34.648Z",
   "agents": [
@@ -346,6 +453,49 @@
       "slice": "S4",
       "start": "2026-12-24T06:37:30.000Z",
       "end": "2026-12-24T07:19:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "start": "2026-12-24T07:47:30.000Z",
+      "end": "2026-12-24T08:21:30.000Z"
+    },
+    {
+      "agent": "pilot:bug-finder",
+      "start": "2026-12-24T07:47:30.000Z",
+      "end": "2026-12-24T07:51:00.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "start": "2026-12-24T07:47:30.000Z",
+      "end": "2026-12-24T07:49:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-24T07:47:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-24T08:10:30.000Z",
+      "end": "2026-12-24T08:35:30.000Z"
+    },
+    {
+      "agent": "pilot:rust-reviewer",
+      "slice": "S6",
+      "start": "2026-12-24T08:38:00.000Z",
+      "end": "2026-12-24T08:45:22.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-24T08:46:30.000Z",
+      "end": "2026-12-24T09:35:00.000Z"
+    },
+    {
+      "agent": "pilot:rust-reviewer",
+      "slice": "S6",
+      "start": "2026-12-24T09:35:19.000Z",
+      "end": "2026-12-24T09:42:20.000Z"
     }
   ],
   "tests": [
@@ -474,6 +624,51 @@
       "exit": 0,
       "minutes": 3.58,
       "at": "2026-12-24T07:19:11.609Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-tabs",
+      "sha": "fdbb6348f93fc7cd5379621486861cf7a89a876a",
+      "scope": "full suite: selection is 63215 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 26.28,
+      "at": "2026-12-24T07:46:15.487Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-tabs-s6",
+      "sha": "18e565306e745717a6d2206fba41b8ee5a1ef324",
+      "scope": "selected 46 of 878 test files since 684e628",
+      "exit": 0,
+      "minutes": 1.29,
+      "at": "2026-12-24T08:26:35.712Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-tabs-s6",
+      "sha": "2e78150c005b85b94730c9bddcbd6e775ac63af3",
+      "scope": "selected 46 of 878 test files since 684e628",
+      "exit": 0,
+      "minutes": 1.35,
+      "at": "2026-12-24T08:30:58.553Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-tabs-s6",
+      "sha": "2e78150c005b85b94730c9bddcbd6e775ac63af3",
+      "scope": "selected 46 of 878 test files since 684e628",
+      "exit": 0,
+      "minutes": 1.31,
+      "at": "2026-12-24T09:18:00.071Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-tabs-s6",
+      "sha": "d017117abef35578aac72f5e0afe3b77c615f80c",
+      "scope": "selected 46 of 878 test files since 684e628",
+      "exit": 0,
+      "minutes": 1.77,
+      "at": "2026-12-24T09:34:13.326Z"
     }
   ]
 }
