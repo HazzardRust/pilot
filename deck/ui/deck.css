@@ -290,7 +290,8 @@ body[data-item] [data-live='reply'] {
  * The usage line, in the words and the colours of the status line in the
  * terminal (spec 2 of status-line-tabs): one grey, and only the percentages bold
  * and coloured. Its own line under the heading, the way the strip of runs takes
- * one. A narrow window breaks it between segments, never inside one.
+ * one. A narrow window breaks it between segments, and inside one only where the
+ * segment alone is wider than its column.
  */
 .usage {
   color: var(--quiet);
@@ -298,7 +299,7 @@ body[data-item] [data-live='reply'] {
   width: 100%;
 }
 
-.usage [data-usage] { white-space: nowrap; }
+.usage [data-usage] { display: inline-block; }
 .usage strong { font-weight: 700; }
 
 /*
