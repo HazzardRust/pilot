@@ -68,7 +68,7 @@
     },
     {
       "slice": "S9 Screens never answer unavailable while loading",
-      "state": "pushed f810b9a",
+      "state": "pushed f810b9a, reviewed; frozen 0 ms, press to view 91 ms, save 16 ms at low load, not measured under heavy load",
       "after": [
         "S1",
         "S5",
@@ -81,7 +81,7 @@
     },
     {
       "slice": "S10 No save is lost while the store is being replaced",
-      "state": "failed gate: checks red at 0fcb3c8: floor; S12 fixes it",
+      "state": "integrated; known gap, Linux and macOS: a save between the two file moves of store import --replace ends only in the set-aside store: weigh it with the review findings",
       "after": [
         "S6"
       ],
@@ -99,27 +99,34 @@
     },
     {
       "slice": "S12 The failing-save tests fail a save on Node 22.13 too",
-      "state": "pushed d999e2a",
+      "state": "integrated at 22abac0b, 7088 pass, 0 fail; CI there unread",
       "after": [
         "S10"
       ],
       "branch": "slice/deck-in-memory-s12",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s12"
+    },
+    {
+      "slice": "Feature QA",
+      "state": "planned; no deck on a raw store copy (can stop the real lander); store export writes exported.json into the store it reads; use the worktree's bin/pilot.mjs; leave deck.lock; see the refused-save message in Rune",
+      "after": [
+        "S9 Screens never answer unavailable while loading",
+        "S13"
+      ]
+    },
+    {
+      "slice": "S13 The backup process no longer upsets two tests",
+      "state": "implementing",
+      "after": [
+        "S9"
+      ],
+      "branch": "slice/deck-in-memory-s13",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s13"
     }
   ],
-  "next": "self-pause at 226k; integrating S12 (d999e2a) onto 0fcb3c8f; next: settle two one-off reds that may be S6's backup process (slow-read:87, scratch-seed ENOENT); S11 (daf00de), S9 (f810b9a); full CI wait; bug sweep, security (trigger hit), principles, QA on PR 297",
-  "updatedAt": "2026-12-24T22:58:01.740Z",
+  "next": "S11 daf00de is integrating; then S9 f810b9a once its last commit is reviewed, then S13 (settles slow-read:87 and the scratch-seed ENOENT). Read the CI job `floor` too. Then full CI wait, bug sweep, security (trigger hit), principles, QA on PR 297.",
+  "updatedAt": "2026-12-24T23:18:42.746Z",
   "friction": [
-    {
-      "agent": "pilot-architect",
-      "what": "A plain node --test bypasses the machine's test slots; three whole deck suites ran that way beside a landing",
-      "evidence": "pid 24088, --test-concurrency=10, started 11:34:53"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "Context full before the artefact was started",
-      "evidence": "245028 tokens, 51 tool uses, 43 min"
-    },
     {
       "agent": "pilot-architect",
       "what": "deck/store-core.mjs (791 lines) and deck/items.mjs (799) sit at the 800-line limit, so every addition goes to a new file",
@@ -324,6 +331,16 @@
       "agent": "pilot:pilot-implementer",
       "what": "scratch-seed.test.mjs failed once with ENOENT while copying its temporary store; possibly the new backup process or lock files come and go during the copy (not tested)",
       "evidence": "S12: 7087 pass, 1 fail; alone 10 of 10"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "`pilot checks --leg ubuntu-latest` does not show the floor job, which was red from S4 to S10 while the wait read green",
+      "evidence": "deck-in-memory, PR 297"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "the crew-handoff item stood open 19 minutes while the co-pilot drained a full test run, so the user pressed Handoff failed",
+      "evidence": "itm_48e734683b08"
     }
   ],
   "trailers": {
@@ -442,7 +459,9 @@
       "at": "f810b9a259ff159627671c6e3bca718baadd8508",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE, before the commit that fixes three of its LOW rows",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE on f810b9a2, that commit",
         "Review: pilot:typescript-reviewer a56bc8c2e0dfea2ed 0/0/0/7/0 0 0 3 4",
+        "Review: pilot:typescript-reviewer ab425df4dbcf7e128 0/0/0/0/0 0 0 0 0",
         "Evidence: B1 test: a view waits through a 400 ms load with a 200 ms limit; red, no answer in 200 ms, then green",
         "Evidence: B2 test: ViewUnavailable after loadMs, and the next view gets a new worker; red then green",
         "Evidence: B3 test: 20 of 20 views held the reply just saved; red only because pool.start was missing",
@@ -613,6 +632,17 @@
       "slice": "S12",
       "start": "2026-12-24T22:15:00.000Z",
       "end": "2026-12-24T22:58:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S13",
+      "start": "2026-12-24T23:17:00.000Z"
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "slice": "S9",
+      "start": "2026-12-24T23:17:00.000Z",
+      "end": "2026-12-24T23:18:00.000Z"
     }
   ],
   "tests": [
@@ -813,6 +843,15 @@
       "exit": 1,
       "minutes": 13.44,
       "at": "2026-12-24T22:29:15.514Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "0fcb3c8ffd6d7e6304a5e682576e4933cd2e0579",
+      "scope": "full suite: selection is 40818 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.99,
+      "at": "2026-12-24T23:15:10.211Z"
     }
   ]
 }
