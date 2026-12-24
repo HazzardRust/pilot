@@ -33,6 +33,7 @@ import { markDelivered } from './store-runs.mjs';
 import { TOOLS } from './tools.mjs';
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { isWindows } from '../hooks/lib/platform.js';
+import { LEGACY_PILOT } from '../scripts/pilot-branch.mjs';
 import { PLUGIN_ID } from '../scripts/reach.mjs';
 
 /** The one deck tool the explorer may call: its answer, or its pass with `to` (L5). */
@@ -51,7 +52,8 @@ const EXPLORER_DENIED_BUILTINS = Object.freeze(['PowerShell', 'Edit', 'Write', '
  */
 const EXPLORER_DENIED_SLIPS = Object.freeze([
   ...[
-    '*git*push', '*git*push* origin', '*git*push*main*', '*git*push*master*', '*git*push*-pilot*', '*git*push* pilot', '*git*push* pilot *', '*git*push*:pilot*', '*git*push*refs/heads/pilot', '*git*push*refs/heads/pilot *', '*git*push*--all*', '*git*push*--mirror*',
+    '*git*push', '*git*push* origin', '*git*push*main*', '*git*push*master*', '*git*push*-pilot*', '*git*push*--all*', '*git*push*--mirror*',
+    ...[` ${LEGACY_PILOT}`, ` ${LEGACY_PILOT} *`, `:${LEGACY_PILOT}*`, `refs/heads/${LEGACY_PILOT}`, `refs/heads/${LEGACY_PILOT} *`].map((target) => `*git*push*${target}`),
     '*git*push* HEAD', '*git*push* HEAD *', '*git*push* @', '*git*push* @ *', '*git*push -*', '*git*push* origin -*',
     '*gh pr merge*', '*gh pr * merge', '*gh pr * merge *', '*gh api*merge*', '*glab mr merge*',
     '*pilot land*', '*pilot sync*', '*pilot.mjs land*', '*pilot.mjs sync*',
