@@ -4,9 +4,10 @@ Handed over 2026-12-24 at the architect's context notice.
 
 ## Done
 - Research, the accepted spec, §3 to §7, a draft cut in §8.
-- Four questions posted: itm_eb926009937b (merge), itm_cbeab374b888 (A1), itm_ee4f2e7bbd3a (A2), itm_71f7594f3454 (QA target; the pilot holds it).
+- Four questions posted: itm_eb926009937b (merge), itm_cbeab374b888 (A1), itm_ee4f2e7bbd3a (A2), itm_71f7594f3454 (QA target; closed, L8).
 
 ## Not done, in order
+0. Post A8 as a question: running the unlanded deck affects every session on this computer. `agents/pilot-qa.md` tells QA to use a scratch deck and a scratch clone for this package, so QA's brief must state the exception. `brief.md` carries L8 too.
 1. Settle A2. The user sees layers and slices as two different things, so "Part" and L4's one-id rule may need the deck to say which each part is.
 2. Write §2.1, the red team in §6, §9, §10 and the Reviewers and File columns of §8.
 3. Write `slices/S1.md` to `S3.md` and `docs/adr/NNNN-build-in-layers.md` (it amends ADR 0168's count rule, ADR 0037's 60-line cap; ADR 0062 is touched).
@@ -30,3 +31,4 @@ Handed over 2026-12-24 at the architect's context notice.
 - A past run whose transcripts are gone, or no past feature of similar size.
 - An old plan re-cut after this lands has no `Why separate` column, so the check refuses it until one is added.
 - A builder that hands over twice.
+- My count of past features with `Review:` rows returned 0, yet deck-never-blocks S17 carries them, so the query was wrong. Read them with `scripts/review-stats.mjs`' parser.

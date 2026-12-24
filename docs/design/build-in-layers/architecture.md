@@ -25,7 +25,7 @@ Accepted by the pilot as the working spec, 2026-12-24.
 | 2 | Every extra layer states why it is separate: too big for one agent, parts that need not agree, or a risky part proven first | Test: a split with no reason is refused. A sample two-page plan gives 1 reason per split |
 | 3 | When split layers must agree, one agent first builds what they share, and the others start from it | A sample two-page plan: the shared part blocks both pages |
 | 4 | Two independent layers can be built at once and joined later. The plan says where they meet before either starts. They share 0 files; the join may change both | Test: side-by-side layers naming one file are refused. A sample plan shows both layers, then the join |
-| 5 | A layer gets every check a feature gets today: evidence per behaviour, a reviewer who did not build it, and QA | One small real ticket built through the crew on its own branch: 1 evidence row per behaviour, 1 fresh review, 1 QA pass |
+| 5 | A layer gets every check a feature gets today: evidence per behaviour, a reviewer who did not build it, and QA | One small real ticket from the queue, built through the crew on its own branch (L8): 1 evidence row per behaviour, 1 fresh review, 1 QA pass |
 | 6 | The builder shows the first behaviour working on real data before building the rest. practitioner: a senior engineer proves the riskiest connection first | Same run: 1 commit holding the first behaviour, dated before the later ones |
 | 7 | A layer that outgrows its agent is finished by a fresh agent on the same branch, not cut up | A handed-over layer ends as 1 branch and 1 integrated commit |
 | 8 | The closing report of each of the first 5 layer-built features shows time, usage and faults found beside past features of similar size, and how many it compares with. The user decides on slices from it | A report with the 3 figures and the count; a missing figure reads "not recorded", never 0 |
@@ -82,7 +82,8 @@ Read at f1eaf935. Measured 2026-12-24 on this machine, read only.
 - **L5** Existing slice rules are reworded or deleted; no parallel set for layers. The pilot.
 - **L6** "Too big" is marked as a guess in the rule itself, and line 8's report shows what would correct it. The pilot.
 - **L7** Planned and signed now, built after Picture first has landed or its trial has failed. The pilot. Rejected: Gate 1 waiting for it, which holds planning for days.
-- **L8** QA proves this on a small real ticket, built on its own branch. The user, itm_71f7594f3454, over the default of a sample project. Which deck it runs on is open; the pilot holds the thread.
+- **L8** QA runs against a real ticket from the queue, on the user's own deck. The user pressed "A real ticket" twice, itm_71f7594f3454; "own deck" is the pilot's reading of it, and the Gate 1 body says so.
+  overridden: QA runs before the rules are signed, so that ticket is built by rules that may still change and may need rebuilding, and this feature cannot finish until it is built.
 - **L9** Faults found are review, QA and user finds that were fixed. The pilot.
 
 ## 6. Assumed decisions
@@ -114,6 +115,18 @@ Level: technical.
 - **A7** Usage and time come from `pilot analytics <slug> --compare`, run by the pilot for its `Findings:` reply.
 Tradeoff: a few minutes at the end of a run. Rejected: the deck reading transcripts, which would block it.
 Level: technical.
+
+- **A8** For L8, the real ticket's session loads the new rules from this feature's worktree with `claude --plugin-dir <worktree>`, and the user's deck is started from that worktree with `pilot deck --from <worktree>`. The installed plugin is not swapped. The deck is shared, so every session on this computer uses the unlanded deck until it is put back.
+Tradeoff: a fault in the new deck code reaches all of the user's work while QA runs. Rejected: leaving the installed deck running, which would count one layer as a short path and skip the QA that line 5 must show; swapping the installed plugin, which would also change the rules of every session.
+Level: functionality. Question: not posted yet.
+
+### How QA runs the real ticket (L8, A8)
+
+1. When QA starts, pick the smallest queued ticket that expects more than 300 changed lines, so it gets QA, and that touches none of this feature's files. The pilot names it to the user before it starts.
+2. It has its own Gate 1, branch, QA and Gate 2. Nothing of it lands with this feature, and this feature's Sign off does not land it.
+3. If QA fails: start the installed deck again, end the session that loaded the worktree, and keep the ticket's branch unlanded. Its plan is re-cut under whichever rules stand.
+
+**Unconfirmed**, for QA to prove on a scratch deck first: that the installed deck reads a ticket the new deck wrote; the exact command that puts the installed deck back; that `--plugin-dir` overrides the installed copy without loading both (ADR 0170 saw both load at reach `everything`); and which copy of `rules/vertical-execution.md` that session reads.
 
 ## 7. Out of scope
 
