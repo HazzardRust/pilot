@@ -126,6 +126,9 @@ export function takeOver(dir, done = () => {}) {
   });
   const read = readFileDeck(dir);
   if (read) keepOriginal(file, read.raw, read.version);
+  else if (fs.existsSync(`${file}.bak`)) { // the store was moved away for a fresh deck, whose own backup comes next
+    console.error(`[deck] no deck in ${dir}, so a fresh one starts; the last one's backup is kept as ${setAside(`${file}.bak`, 'replaced')}`);
+  }
   done('kept');
 
   for (const end of ['', ...BESIDE]) fs.rmSync(path.join(dir, BUILDING + end), { force: true });

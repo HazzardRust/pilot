@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { openDatabase } from '../sqlite.mjs';
 import { backUpStore } from '../store-back.mjs';
 import { recoverStore } from '../store-recovery.mjs';
 import { closeStore, loadTree } from '../store-rows.mjs';
@@ -106,6 +107,20 @@ test('a missing database comes back from the backup, its marker whole or not', a
   }
 });
 
+test('a fresh deck keeps the backup of the one before it, and says where', (t) => {
+  tempDeck(t);
+  const errors = quiet(t);
+  const { dir, database } = aBackedUpDatabase();
+  const bak = read(`${storeFile()}.bak`);
+  fs.rmSync(database);
+  fs.rmSync(storeFile());
+  assert.deepEqual(served(dir).items, [], 'both files moved away start a fresh deck');
+  backUpStore(dir);
+  const aside = `${storeFile()}.bak.replaced-${today()}`;
+  assert.deepEqual(read(aside), bak);
+  assert.equal(lines(errors).filter((line) => line.includes(aside)).length, 1);
+});
+
 test('a damaged database with no backup is refused, and nothing changes', async (t) => {
   for (const [name, damage] of Object.entries(DAMAGE)) {
     await t.test(name, (t) => {
@@ -127,11 +142,14 @@ test('a database another program holds is not damaged: it is refused, never set 
   quiet(t);
   const { dir, database } = aBackedUpDatabase();
   const bytes = read(database);
-  t.mock.method(process.getBuiltinModule('node:sqlite').DatabaseSync.prototype, 'prepare', () => {
-    throw Object.assign(new Error('database is locked'), { code: 'ERR_SQLITE_ERROR', errcode: 5 });
-  });
-  assert.throws(() => openOrRecover(dir), /database is locked/);
-  t.mock.restoreAll();
+  const holder = openDatabase(database);
+  holder.exec('PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE');
+  try {
+    assert.throws(() => openOrRecover(dir), /database is locked/);
+  } finally {
+    holder.exec('ROLLBACK');
+    holder.close();
+  }
   assert.deepEqual(read(database), bytes);
   assert.deepEqual(corruptIn(dir), []);
   assert.equal(served(dir).items.length, 2);
