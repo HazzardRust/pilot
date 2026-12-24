@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3 Rune shows the same line",
-      "state": "pushed b98af73",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -33,7 +33,7 @@
     },
     {
       "slice": "S4 Tabs carry the repository's name and no deck number",
-      "state": "pushed 7d702ac, reviewed, looked at in both clients; its gate, wider run and Rune suite wait for main",
+      "state": "pushed 5645725",
       "after": [
         "S3"
       ],
@@ -77,8 +77,8 @@
       "text": "Turn the neon plugin off everywhere but electrical-sales: PowerShell `claude plugin disable neon@claude-community --scope user`, then in C:\\Users\\jrylk\\Projects\\electrical-sales `claude plugin enable neon@claude-community --scope local`."
     }
   ],
-  "next": "S1, S2, S5 integrated, feat at affab181. Integrating S3; then a fresh agent brings S4 (7d702ac) up to that tip and runs its gate, wider run and Rune suite, and S4 goes in last. Then review and QA; S4-R1 and the S5-R1 reconstruction go to QA, with two Rune sights: an empty box before spec in Tickets, no ctx on a thread opened with --open",
-  "updatedAt": "2026-12-24T06:33:31.832Z",
+  "next": "S4 pushed at 5645725, gate green. Integrate it, then in one message spawn fundamentalist, bug finder, security reviewer (hooks/ and agents/ change) and QA. To QA: S4-R1, the S5-R1 reconstruction, a stale featureOf comment at deck/test/tabs.test.mjs:357, and two Rune sights: an empty box before spec in Tickets, no ctx on a thread opened with --open",
+  "updatedAt": "2026-12-24T07:19:52.400Z",
   "friction": [
     {
       "kind": "drain",
@@ -199,6 +199,16 @@
       "agent": "pilot:pilot-implementer",
       "what": "a commit was chained after a test run without checking its result, so a red commit was pushed and fixed by the next one",
       "evidence": "S4: a71123c6, 10 named tests failing; fixed in 7d702acb"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "'every deck module is listed' was not caught before S4 was first pushed, so it cost a second gate",
+      "evidence": "deck/README.md had no row for deck/tab-names.mjs; full run 6951 pass, 1 fail"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a full run took 27 min while another session's full gate overlapped it",
+      "evidence": "S4 on fcbbd408: 27.39 min"
     }
   ],
   "trailers": {
@@ -243,7 +253,7 @@
       ]
     },
     "S4": {
-      "at": "7d702acb845a7c272de4f7783e4aa427beae9df2",
+      "at": "56457257d5f5d94f3b6cf82890d141cf9f5138c8",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Reviewed-by: pilot:rust-reviewer: APPROVE",
@@ -254,6 +264,7 @@
         "Evidence: B3 test: a chained finish sent through the client leaves its stamp, on the new answer",
         "Evidence: B4 test: a_tab_draws_its_name_and_never_its_code red with \"D1 is drawn\", green after; whole binary 434 passed, 0 failed, 1 ignored",
         "Evidence: B5 look: both clients, home, thread and Tickets, with a live run (\"Faster search\") and both clashes (work/app and home2/app; pilot and pilot (design-x)); Rune headless at 1280 and 800 wide, light and dark for home, dark for the rest",
+        "Evidence: B5 look: merged web deck, scratch store, headless Chrome at 1280 wide: tabs read OVERVIEW, PILOT, WORK/APP, HOME/APP; clicking WORK/APP moved the page and asked /api/usage within the 2.5 s I watched; the thread's arrows read `‹ work/app ›`; no `D<n>`, no sideways overflow, no script exception.",
         "Evidence: B6 read: agents/pilot.md now ends its numbering at \"an assumed one A<n>\"; the glossary says \"shown nowhere and never written\"; 0 instructions to write a number"
       ]
     },
@@ -329,6 +340,12 @@
       "slice": "S4",
       "start": "2026-12-24T04:17:00.000Z",
       "end": "2026-12-24T04:19:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T06:37:30.000Z",
+      "end": "2026-12-24T07:19:00.000Z"
     }
   ],
   "tests": [
@@ -430,6 +447,33 @@
       "exit": 0,
       "minutes": 7.63,
       "at": "2026-12-24T06:31:14.914Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-tabs",
+      "sha": "affab18125789e9d70154e8c64d401c97d73058a",
+      "scope": "selected 47 of 877 test files since affab18",
+      "exit": 0,
+      "minutes": 4.48,
+      "at": "2026-12-24T06:36:13.037Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-tabs-s4",
+      "sha": "fcbbd408fde37a10a8771bbacb35b31805205b47",
+      "scope": "full suite: selection is 66009 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 27.39,
+      "at": "2026-12-24T07:12:17.289Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-tabs-s4",
+      "sha": "56457257d5f5d94f3b6cf82890d141cf9f5138c8",
+      "scope": "selected 174 of 878 test files since fdbb634; deferred: selection is 66009 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 3.58,
+      "at": "2026-12-24T07:19:11.609Z"
     }
   ]
 }
