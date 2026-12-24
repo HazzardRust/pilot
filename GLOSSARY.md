@@ -289,18 +289,18 @@ The status-table column naming the user's next action for a slice, rendered from
 _Avoid_: Action, todo
 
 **Store**:
-The deck's threads and records on disk in the pilot's folder of the user's Claude home: `deck.db`, with a marker in `deck.json`. The daemon is its only writer.
+The deck's threads and records on disk in the pilot's folder of the user's Claude home: a database beside a marker file. The daemon is its only writer.
 _Avoid_: State file
 
 **Marker**:
-The small `deck.json` left once the store is a database: version 5, where the threads are, and the deck numbers. A `deck.json` that holds a real deck wins over the database.
+The small JSON file left under the old store file's name once the store is a database: version 5, where the threads are, and the deck numbers. A file of that name that holds a real deck wins over the database.
 
 **Take-over**:
-Moving a real `deck.json` into the database, at the daemon's start or the first save, never on a read.
-_Avoid_: Migration, which is a version upgrade of `deck.json`
+Moving a JSON store file that holds a real deck into the database, at the daemon's start or the first save, never on a read.
+_Avoid_: Migration, which is a version upgrade of the JSON store file
 
 **Write-back**:
-`pilot store write-back`: the database written out as a version 4 `deck.json` and `machine.json`, so the previous version opens it.
+`pilot store write-back`: the database written out as the version 4 JSON store file and its machine file, so the previous version opens it.
 
 **Owner (media)**:
 The ticket a media file belongs to, or the item itself when it has no ticket; its files sit in one folder of the store's media folder and go at its close unless kept.
