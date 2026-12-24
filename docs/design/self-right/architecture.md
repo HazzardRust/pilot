@@ -175,6 +175,7 @@ The 6 are S3, S4, S5, S6, S7 and S9. S1 and S8 start together, once deck-message
 | [S11](slices/S11.md) The new agent and its store files pass the whole-tree tests (added) | – | the archive's store file list, `scripts/test/shell-rules.test.mjs`, `scripts/test/agents-worktrees.test.mjs` | – | `pilot:typescript-reviewer` |
 | [S12](slices/S12.md) Rune shows a closing report's whole line (added) | 7 | `deck/rune/src/regions/reports.rs` | S9 | `pilot:rust-reviewer` |
 | [S13](slices/S13.md) The deck never waits on a self-right's git or process reads (added) | – | `deck/daemon.mjs`, `deck/server-routes.mjs`, `scripts/gate.mjs`, `deck/self-righter.mjs`, `deck/right-agents.mjs` | S3 (`deck/self-righter.mjs`), S5 (`deck/right-agents.mjs`) | `pilot:typescript-reviewer` |
+| [S14](slices/S14.md) An ended fix leaves nothing behind, and only a measured, finished one is read and landed (added) | – | `scripts/self-right-land.mjs`, `deck/self-righter.mjs`, `deck/right-agents.mjs`, `deck/rights.mjs`, `scripts/self-right-scan.mjs`, `deck/daemon.mjs`, `deck/host.mjs`, `deck/host-github.mjs` | S4 (`scripts/self-right-scan.mjs`), S13 (`deck/right-agents.mjs`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` |
 
 New test files are in the slice files. Files shared with runs not yet landed:
 
@@ -210,4 +211,5 @@ New test files are in the slice files. Files shared with runs not yet landed:
 | S11 | planned (added) | – | – | – | – | – |
 | S12 | planned (added) | – | – | – | S9 | 7 |
 | S13 | planned (added) | – | – | – | S3, S5 | – |
-| feature | planned | feat/self-right | – | – | S1-S13 | 1-13 |
+| S14 | planned (added) | – | – | – | S4, S13 | – |
+| feature | planned | feat/self-right | – | – | S1-S14 | 1-13 |
