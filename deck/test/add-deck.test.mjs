@@ -160,7 +160,7 @@ test('an added deck is a tab with no run and nothing open, and survives a daemon
   const tabs = tabsOf(listStoredRuns(), listItems(), listDeckNumbers(), {}, listAdded());
   assert.equal(tabs.length, 1);
   assert.equal(tabs[0].repo, repo);
-  assert.equal(tabs[0].number, 1);
+  assert.equal(tabs[0].name, path.basename(repo));
   assert.deepEqual(tabs[0].runs, []);
   assert.deepEqual(tabs[0].open, []);
 
@@ -168,17 +168,17 @@ test('an added deck is a tab with no run and nothing open, and survives a daemon
   await first.close();
   const second = await daemon(t);
   const page = await (await fetch(`${second.base}/`, { headers: bearer() })).text();
-  assert.match(theStrip(page), new RegExp(`D1 ${path.basename(repo)}`));
+  assert.match(theStrip(page), new RegExp(`>${path.basename(repo)}<`));
 });
 
-test("an added deck's chat thread has its D-number and its deck's panels", (t) => {
+test("an added deck's chat thread has its deck's name and panels", (t) => {
   tempDeck(t);
-  addDeck(aDirectory(t));
+  const { repo } = addDeck(aDirectory(t));
   const [chat] = listItems();
 
   const page = renderThreadPage(chat, listItems(), [], {}, listDeckNumbers(), false, listAdded());
 
-  assert.match(page, /<nav class="threads"[^>]*>.*>D1<\/a>/, 'the code between the arrows');
+  assert.match(page, new RegExp(`<nav class="threads"[^>]*>.*>${path.basename(repo)}</a>`), 'the name between the arrows');
   assert.match(page, /data-live="chat"[^>]*><p class="nobody">Nothing said here yet\.<\/p><form class="chat"/, 'its chat');
 });
 
@@ -202,7 +202,7 @@ test('a later registerRun in that directory lands on the same tab', (t) => {
   const tabs = tabsOf(listStoredRuns(), listItems(), listDeckNumbers(), {}, listAdded());
   assert.equal(tabs.length, 1, 'one tab');
   assert.ok(sameRepo(tabs[0].repo, repo));
-  assert.equal(tabs[0].number, 1, 'the same number');
+  assert.deepEqual(Object.values(listDeckNumbers()), [1], 'the same number in the store');
   assert.equal(tabs[0].runs.length, 1);
   assert.equal(listItems().filter((item) => item.kind === 'chat').length, 1, 'one chat');
 });

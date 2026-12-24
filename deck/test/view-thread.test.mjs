@@ -85,7 +85,7 @@ test('the walk is the page\'s walk, open and all=1', () => {
         page,
         `${item.title}, all=${all}`,
       );
-      assert.equal(nav.code, 'D1', 'the code between the arrows is the deck the thread belongs to');
+      assert.equal(nav.code, 'pilot', 'the name between the arrows is the deck the thread belongs to');
       assert.equal(nav.run, MINE, 'and Escape goes back to that deck');
     }
   }

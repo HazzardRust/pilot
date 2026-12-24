@@ -9,7 +9,6 @@ import {
 import { foldSummary } from '../ui/render-pages.mjs';
 import { renderByline, renderCardClose } from '../ui/render-parts.mjs';
 import { ENDED_NOTE } from '../ui/render-rail.mjs';
-import { tabCode } from '../ui/render-strip.mjs';
 import { confirmWords, optionsOf } from './reply.mjs';
 import { ticketLineOf, titled } from './thread.mjs';
 
@@ -48,7 +47,7 @@ export function cardOf(item, { items, lanes, tab, back, all }) {
     ...(ticket ? { ticket } : {}),
     // Cut first, then titled as the thread's body is (spec 12), so a cut never splits a written link.
     excerpt: titled(excerptOf(item.body), items),
-    ...(tab ? { tab: { code: tabCode(tab), href: hrefFor(tab, all) } } : {}),
+    ...(tab ? { tab: { code: tab.name, href: hrefFor(tab, all) } } : {}),
     options: isOpen(item) ? cardOptions(item) : [],
     closable: renderCardClose(item, back) !== '',
     // An open steps thread: the card's Done, one press closing it and its ticket (steps-done-prune).

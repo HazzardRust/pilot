@@ -3,7 +3,7 @@
  *
  * The title moves to the top-left over the rail, the way back takes its place
  * at the start of the header, the kind line loses its "on", and the header's
- * centre is `‹ D3 ›`: the thread's deck, between two arrows that walk that
+ * centre is `‹ pilot ›`: the thread's deck, between two arrows that walk that
  * deck's open threads in the overview's own order (one deck's, rune-polish S6). A chat is never a step,
  * because it is never in the overview's queue (L6), and there is no wrap.
  *
@@ -166,11 +166,11 @@ test("the walk stays in the thread's own deck, in the overview's order, and the 
     }
     return walked;
   };
-  assert.deepEqual(walkFrom(a), [[threadHref(a), 'D1'], [threadHref(c), 'D1']]);
-  assert.deepEqual(walkFrom(b), [[threadHref(b), 'D2'], [threadHref(d), 'D2']]);
+  assert.deepEqual(walkFrom(a), [[threadHref(a), 'pilot'], [threadHref(c), 'pilot']]);
+  assert.deepEqual(walkFrom(b), [[threadHref(b), 'kettle'], [threadHref(d), 'kettle']]);
 });
 
-test("the code is the deck's tab link, and the tab's label is that code and the name (L20)", () => {
+test("the name between the arrows is the deck's tab link, reading as the tab does (L20)", () => {
   const mine = anItem();
   const theirs = anItem({ repo: THEIRS });
   const items = [mine, theirs];
@@ -186,7 +186,7 @@ test("the code is the deck's tab link, and the tab's label is that code and the 
     const { code } = stepsOf(page(item, items));
     const tab = tabs.find((each) => each.href === code.href);
     assert.ok(tab, `the code on ${name}'s thread goes exactly where ${name}'s tab goes`);
-    assert.equal(tab.text, `${code.text} ${name}`, 'one spelling of the code, read by both');
+    assert.deepEqual([tab.text, code.text], [name, name], 'one name, read by both');
   }
 });
 

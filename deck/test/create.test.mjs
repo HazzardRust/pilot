@@ -298,7 +298,7 @@ test('on the overview the confirm step asks which known repository (spec 3a)', (
   const strip = rightStrip(renderHomePage(listItems(), [run], '', false, listDeckNumbers()));
 
   assert.match(strip, /<select name="repo" required>/);
-  assert.match(strip, /<option value="[^"]*alpha">D1 /i);
+  assert.match(strip, /<option value="[^"]*alpha">alpha<\/option>/i);
   assert.ok(strip.indexOf('<select') > strip.indexOf('class="step sure"'), 'the pick is on the confirm step');
 });
 

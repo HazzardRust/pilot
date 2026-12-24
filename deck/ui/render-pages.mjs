@@ -37,7 +37,7 @@ import {
   renderRuns,
   renderHumanSteps,
 } from './render-cards.mjs';
-import { renderLink, tabCode, renderStrip, renderEverything, renderToggle } from './render-strip.mjs';
+import { renderLink, renderStrip, renderEverything, renderToggle } from './render-strip.mjs';
 import { renderStrips, renderUsage, ENDED_NOTE } from './render-rail.mjs';
 
 // --- the settled threads, a day at a time (spec 35) ------------------------
@@ -352,12 +352,12 @@ function renderStep(step, glyph, label, all) {
 }
 
 /**
- * The header's centre on a thread: `‹ D3 ›` (spec 15). The arrows walk every
+ * The header's centre on a thread: `‹ pilot ›` (spec 15). The arrows walk every
  * deck's open threads in the overview's own order — `queueOf`, which is what
- * the overview lists and which never holds a chat (L6) — so the code between them is this thread's deck and changes as the walk crosses from one run to
- * the next (L20). The code is the tab's own link, spelled by `tabCode` and
+ * the overview lists and which never holds a chat (L6) — so the name between them is this thread's deck and changes as the walk crosses from one run to
+ * the next (L20). It is the tab's own link, reading the tab's name and
  * addressed by `hrefFor`, so the centre and the strip cannot disagree; a thread
- * with no tab shows the arrows and no code.
+ * with no tab shows the arrows and no name.
  *
  * A thread that is not in the queue — settled, or a chat — has no place in it:
  * › is the queue's first, and ‹ goes nowhere for a chat (see `all` below for
@@ -387,13 +387,13 @@ function renderStep(step, glyph, label, all) {
  */
 function renderThreadNav(item, items, tab, all = false, tabs = []) {
   const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item));
-  const code = tab ? renderLink(hrefFor(tab, all), tabCode(tab)) : '';
+  const deck = tab ? renderLink(hrefFor(tab, all), tab.name) : '';
   const position = at === -1 ? '' : `<span class="position" data-live="position">${at + 1}/${list.length}</span>`;
   const which = all ? 'thread' : 'open thread';
   return (
     '<nav class="threads" data-live="nav">' +
     renderStep(prev, '‹', `Previous ${which}`, all) +
-    code +
+    deck +
     renderStep(next, '›', `Next ${which}`, all) +
     '</nav>' +
     position
@@ -457,7 +457,7 @@ export function renderThreadPage(item, items = [], runs = [], agents = {}, numbe
     // The header's line of provenance — what this item is and when it arrived,
     // now led by the same coloured state a card draws (`renderThreadState`),
     // so it reads inside the thread and not only on the way in. Whose deck it
-    // came from is the centre's to say now (spec 15), as the code between the
+    // came from is the centre's to say now (spec 15), as the name between the
     // arrows, so the line no longer says "on" anything. Then whose thread it is
     // (ADR 0041), on a line of its own and drawn as a message's byline, in its
     // kind's colour with no label (the user's words at Gate 2, itm_8dc56c0d58cd).

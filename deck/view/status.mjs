@@ -80,9 +80,9 @@ function tableOf(tab, items, asked) {
       : held.map(({ stage, ticket }) => ({ id: ticket.id, name: ticket.title, lane: stage, chosen: ticket.id === chosen.id }));
   // A held ticket with no record: the page's "no slice table yet" (`renderStrips`), drawn by the window off `held`.
   if (rows.length === 0) return { tickets, rows, ...(chosen && !record && { held: true }) };
-  // The heading `renderStrips` gives the table and its graph: the record's own feature, else the tab's name,
+  // The heading `renderStrips` gives the table and its graph: the table's own feature, else the tab's name,
   // and when the newest run started (QA F1).
-  const heading = record?.feature || tab.name;
+  const heading = (record ?? run).feature || tab.name;
   const started = clock(record ? (tab.runs.at(-1)?.startedAt ?? record.updatedAt) : run.startedAt);
   return { tickets, rows, heading, started };
 }

@@ -3,11 +3,9 @@
  * from `deck/ui/render.mjs`, which is now the facade over its siblings.
  */
 
-import path from 'node:path';
-
 import { isWindows } from '../../hooks/lib/platform.js';
-import { sameRepo } from '../items.mjs';
 import { graphOf, yoursFor } from '../status.mjs';
+import { deckChoices } from '../tabs.mjs';
 import { escapeHtml, renderUrl } from './markdown.mjs';
 import { renderTime, nothing } from './render-parts.mjs';
 import { hrefFor } from './render-cards.mjs';
@@ -55,13 +53,9 @@ function renderSliceRow(run, row, index) {
 }
 
 /**
- * One run and its table, headed by the name of the tab it is in rather than by
- * the run's own: the strip says "deck-tree" the moment the pilot names its run,
- * and a heading still reading "Hazzard" underneath it would be the same run
- * called two things on one page (spec 4). `run.name` is the directory and stays
- * the fallback the tab's name falls back to, never a second name. Two sessions
- * on one repository are one tab (D3 of run-tabs), so their two tables carry one name, which
- * is what tells the user they are two halves of one piece of work.
+ * One run and its table, headed by `name`: the feature the table is for, else the
+ * tab's name (`renderStrips`). The strip says which repository; the heading is
+ * where the page says what is being built in it (status-line-tabs A10).
  *
  * The panel carries no dismiss. It did, beside the rows it takes off the
  * screen, and spec 8 is the user asking for it to stop: this is the panel they
@@ -199,22 +193,6 @@ function renderStripLink(href, text, count, current, ended, unacknowledged = fal
 }
 
 /**
- * A deck's code: `D4`, the one spelling of it anywhere (L20). A deck that has
- * no number — one that has not registered since numbering arrived (A5) — is
- * called by its name instead, rather than by a code nobody has given it yet.
- */
-const tabCode = (tab) => (tab.number ? `D${tab.number}` : tab.name);
-
-/**
- * What a tab reads: `D4 deck-workspace` — the deck's code, then the name it
- * already had (spec 10). Two words of one label rather than a badge of its own,
- * because the strip is a line of words and this is the deck's own name for
- * itself said in front of the pilot's. An unnumbered deck's code already is its
- * name, so it reads exactly as it did before numbering.
- */
-const tabLabel = (tab) => (tab.number ? `${tabCode(tab)} ${tab.name}` : tab.name);
-
-/**
  * The strip: Overview, then one link per run, in registration order. A tab's
  * link carries the repository the deck holds and never the `run` the browser
  * sent, so an unresolvable one is not echoed back into the page in any branch
@@ -248,7 +226,7 @@ function renderStrip(tabs, current, queue, all, refused) {
     false,
   );
   const links = tabs.map((tab) =>
-    renderStripLink(hrefFor(tab, all), tabLabel(tab), tab.open.length, tab === current, tab.ended, tab.unacknowledged),
+    renderStripLink(hrefFor(tab, all), tab.name, tab.open.length, tab === current, tab.ended, tab.unacknowledged),
   );
   const plus = renderAddDeck(hrefFor(current, all), refused);
   return `<nav class="runs-strip" data-live="tabs">${overview}${links.join('')}${plus}</nav>`;
@@ -330,16 +308,13 @@ function renderToggle(href, all) {
  * Create, under the toggle (independence spec 1, 2, 3a): a name, then a confirm
  * step that `js/confirm.mjs` shows in place, then one POST. On a tab the thread
  * goes to that tab's repository; on the overview the confirm step asks which of
- * the repositories the deck numbers (A6), named as their tabs are.
+ * the repositories the deck knows (A6), named by the tabs' own rule.
  */
 function renderCreate(tab, tabs, numbers) {
-  const option = ([key, number]) => {
-    const known = tabs.find((each) => sameRepo(each.repo, key));
-    return `<option value="${escapeHtml(key)}">${escapeHtml(known ? tabLabel(known) : `D${number} ${path.basename(key)}`)}</option>`;
-  };
+  const option = ({ repo, label }) => `<option value="${escapeHtml(repo)}">${escapeHtml(label)}</option>`;
   const where = tab
     ? `<input type="hidden" name="repo" value="${escapeHtml(tab.repo)}" />`
-    : `<select name="repo" required>${Object.entries(numbers).map(option).join('')}</select>`;
+    : `<select name="repo" required>${deckChoices(tabs, numbers).map(option).join('')}</select>`;
   return [
     '<details class="create"><summary>Create</summary>',
     '<form class="create confirm" method="post" action="/create" data-in-place="move">',
@@ -349,7 +324,7 @@ function renderCreate(tab, tabs, numbers) {
     '<button type="submit" class="next">Next</button><button type="button" class="cancel">Cancel</button>',
     '</div>',
     '<div class="step sure" hidden>',
-    `<p>Open <b class="named"></b> ${tab ? `on ${escapeHtml(tabCode(tab))}?` : 'on which deck?'}</p>`,
+    `<p>Open <b class="named"></b> ${tab ? `on ${escapeHtml(tab.name)}?` : 'on which deck?'}</p>`,
     tab ? '' : where,
     '<button type="submit">Create</button><button type="button" class="cancel">Cancel</button>',
     '</div>',
@@ -381,7 +356,7 @@ function renderRemove(tab) {
     repoField,
     '<button type="submit" data-confirm>Close</button>',
     '<div class="step sure" hidden>',
-    `<p>Close ${escapeHtml(tabCode(tab))}? Its open items are archived and its tab leaves the strip; ` +
+    `<p>Close ${escapeHtml(tab.name)}? Its open items are archived and its tab leaves the strip; ` +
       'nothing is deleted, and they still list under Everything.</p>',
     '<button type="submit">Confirm</button>',
     '</div>',
@@ -416,11 +391,11 @@ function renderSessionForm(tab, verb, what, reason) {
     `<input type="hidden" name="repo" value="${escapeHtml(tab.repo)}" />`,
     `<button type="submit" data-confirm>${verb}</button>`,
     '<div class="step sure" hidden>',
-    `<p>${verb} ${escapeHtml(tabCode(tab))}? ${escapeHtml(what)}</p>`,
+    `<p>${verb} ${escapeHtml(tab.name)}? ${escapeHtml(what)}</p>`,
     '<button type="submit">Confirm</button>',
     '</div>',
     '</form></details>',
   ].join('');
 }
 
-export { renderRunStatus, renderLink, renderRunGraph, tabCode, renderStrip, renderEverything, renderToggle, URL_IN_TEXT };
+export { renderRunStatus, renderLink, renderRunGraph, renderStrip, renderEverything, renderToggle, URL_IN_TEXT };
