@@ -4,18 +4,17 @@
  * this runs once the page is parsed, which is where the end-of-body inline
  * script ran.
  *
- * It is the only module that touches `window`: it hands it to `page.mjs`,
- * which installs every region, and then starts the usage readout, whose poll
- * a test of anything else would only have to wait out, and Copy, which writes
- * the clipboard on a press (fewest-user-steps L10).
+ * It is the only module that touches `window`: it starts the usage readout,
+ * whose poll a test of anything else would only have to wait out, hands its ask
+ * and `window` to `page.mjs`, which installs every region, and then Copy, which
+ * writes the clipboard on a press (fewest-user-steps L10).
  */
 
 import { install } from './page.mjs';
 import { install as installUsage } from './usage.mjs';
 import { install as installCopy } from './copy.mjs';
 
-const page = install(window);
-page.onUsageMoved(installUsage(window).ask);
+install(window, installUsage(window).ask);
 installCopy(window);
 
 /*

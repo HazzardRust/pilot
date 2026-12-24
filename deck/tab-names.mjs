@@ -4,12 +4,13 @@
  */
 import { repoKey, repoOf } from './runs.mjs';
 
-/** Each folder's repository, read off the disk once: a page names every tab several times over. */
+/** Each folder's repository, read off the disk once found: a page names every tab several times over. A miss is asked again, since a worktree can be made after its folder is named. */
 const repositories = new Map();
 
 function repositoryOf(dir) {
-  if (!repositories.has(dir)) repositories.set(dir, repoOf(dir));
-  return repositories.get(dir);
+  const known = repositories.get(dir) ?? repoOf(dir);
+  if (known !== null) repositories.set(dir, known);
+  return known;
 }
 
 const partsOf = (dir) => (dir.replace(/[\\/]+$/, '') || dir).split(/[\\/]/);

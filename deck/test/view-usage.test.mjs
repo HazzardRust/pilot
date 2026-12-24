@@ -97,6 +97,15 @@ test("the view carries the chosen tab's line, segment for segment what the route
   assert.deepEqual(usageView(reads(), {}), view, 'no run named lands on the one live tab');
 });
 
+test("a thread opened from the overview carries its own deck's ctx", (t) => {
+  aStateFile(t, aSnapshot());
+  const thread = { ...reads(), items: [{ id: 'itm_000000000001', repo: MINE, kind: 'question', state: 'open', messages: [], createdAt: AT }] };
+
+  const view = usageView(thread, { screen: 'thread', id: 'itm_000000000001', run: '' });
+
+  assert.deepEqual(keysOf(view), ['ctx', 'ses', 'wk']);
+});
+
 test('the overview has no ctx, as the page draws none there', (t) => {
   aStateFile(t, aSnapshot());
 

@@ -639,6 +639,22 @@ fn a_tab_draws_its_name_and_never_its_code() {
 }
 
 #[test]
+fn a_short_tab_name_takes_only_its_own_room() {
+    let tabs = json!({ "tabs": [{ "code": "ill", "name": "ill", "repo": "C:/elsewhere/ill", "count": 1 }] });
+    let state = State {
+        view: view_with(&[("tabs", tabs)]),
+        ..State::default()
+    };
+    let mut rt = Runtime::new(state, app::view, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    let name = rect(&rt, "tab-0-name");
+    let own = rune::text::lend(&mut rune::text::TextSystem::default(), || {
+        rune::text::measure("ILL", &[], pilot_deck::theme::type_::BODY.mono(), None).0
+    });
+    assert!((name[2] - own).abs() < 0.5, "{name:?} for {own} of letters");
+}
+
+#[test]
 fn a_cut_tab_name_is_shorter_than_its_text_and_a_whole_one_is_not() {
     let whole = crowded_at(4000.0);
     let narrow = crowded_at(800.0);

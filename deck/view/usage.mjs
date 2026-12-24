@@ -10,11 +10,15 @@
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
 import { readUsage } from '../usage.mjs';
 
-/** `query` is `{ run }`, as the address gave it; null for the overview, or the one live tab. */
+/**
+ * `query` is as the address gave it: a null `run` is the overview, or the one live tab. A thread's line is its own
+ * deck's, not the deck it was opened from, as `tabsRegion` chooses the tab.
+ */
 export function usageView(reads, query = {}) {
   const { run = null } = query;
   const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
-  const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
+  const open = query.screen === 'thread' && query.id ? reads.items.find((item) => item.id === query.id) : undefined;
+  const tab = (open && tabFor(tabs, open.repo)) || (run === null ? landingFor(tabs) : tabFor(tabs, run));
   return readUsage(tab?.repo ?? null);
 }
 

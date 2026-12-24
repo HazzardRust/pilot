@@ -336,6 +336,10 @@ The store-dir entries a bundle may carry, nothing else.
 `D‹n›`, minted once for a working-directory path from a monotonic counter in the store and never reused; kept in the store alone, shown nowhere and never written.
 _Avoid_: Run id, tab index
 
+**Tab name**:
+What a tab reads: its repository's name, plus only what a clash with another open tab needs, a parent folder or the worktree in brackets.
+_Avoid_: Deck name, feature name
+
 **Bar line**:
 A question body's `Bar: <class> — <why>` line, where the class is one of `schema`, `trust`, `api` or `data`; a stamped poster's blocking question without one is refused.
 _Avoid_: Bar tag, cost label

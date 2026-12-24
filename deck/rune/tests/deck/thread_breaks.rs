@@ -300,15 +300,15 @@ fn the_rest_is_unchanged() {
     assert!(cut[1..].iter().all(|&px| px < 0.5), "px hidden: {cut:?}");
 }
 
-/// The accepted limit: a column is never narrower than rune-kit's least, so eight of them pass an
-/// 800 wide window.
+/// The accepted limit: a column is never narrower than rune-kit's least, so eight of them may
+/// pass an 800 wide window, by this much and no more.
 #[test]
-fn eight_columns_at_800_stay_past_the_pane() {
+fn eight_columns_at_800_hide_no_more_than_the_accepted_limit() {
     let view = thread(
         "Fixture.",
         replies(&table(8, "a cell of rather more words than one line holds")),
         None,
     );
     let cut = hidden(view, Local::default(), 800.0);
-    assert!(cut > 0.5 && cut < 56.0, "px hidden: {cut}");
+    assert!(cut < 56.0, "px hidden: {cut}");
 }

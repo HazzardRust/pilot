@@ -1683,7 +1683,7 @@ const aShell = ({ title, item = null, header, main, panels }) => {
 };
 
 /** `live.mjs` alone over `shown`, its one fetch answered with `fresh`; it hands back `refresh` and what moved. */
-const aKindPage = (shown, fresh, url) => {
+const aKindPage = (shown, fresh, url, askUsage = () => {}) => {
   // The document the script reads is the shell itself, so what the swap writes is what the test reads.
   const sandbox = aSandbox({
     document: Object.assign(shown, { activeElement: null, addEventListener() {} }),
@@ -1699,8 +1699,8 @@ const aKindPage = (shown, fresh, url) => {
     },
   });
   const notices = { rehide() {}, recount() {}, markThisThread() {} };
-  const { refresh, onUsageMoved } = installLive(sandbox, notices, { rescope() {} }, () => {}, () => {}, null);
-  return { sandbox, refresh, onUsageMoved };
+  const { refresh } = installLive(sandbox, notices, { rescope() {} }, () => {}, () => {}, null, askUsage);
+  return { sandbox, refresh };
 };
 
 const anOverview = (readout = null) =>
@@ -1781,9 +1781,8 @@ for (const [what, fresh, asks] of [
 ]) {
   test(`${what} asks for its figures ${asks.length ? 'at once, the new line up' : 'at the next poll'}`, async () => {
     const shown = anOverview(aReadout('/work/pilot', READ_USAGE));
-    const { refresh, onUsageMoved } = aKindPage(shown, fresh(), `http://127.0.0.1:${PORT}/`);
     const asked = [];
-    onUsageMoved(() => asked.push(shown.header.readout.run));
+    const { refresh } = aKindPage(shown, fresh(), `http://127.0.0.1:${PORT}/`, () => asked.push(shown.header.readout.run));
 
     refresh();
     await new Promise((resolve) => setImmediate(resolve));

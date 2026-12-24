@@ -46,6 +46,17 @@ test('a tab alone reads its repository, from the main folder or a worktree', (t)
   assert.deepEqual(tabNames([]), []);
 });
 
+test('a worktree made again after its folder was named reads its repository', (t) => {
+  const at = scratch(t);
+  const pilot = at.repo('pilot');
+  const gone = at.folder('pilot-design-x');
+  assert.deepEqual(tabNames([gone]), ['pilot-design-x']);
+
+  at.tree(pilot, 'pilot-design-x');
+
+  assert.deepEqual(tabNames([gone]), ['pilot']);
+});
+
 test('two repositories of one name climb until they differ, and no other name grows', (t) => {
   const at = scratch(t);
 

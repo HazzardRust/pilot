@@ -232,9 +232,7 @@ export function renderStateLine(line, name) {
  *
  * `numbers` is `listDeckNumbers()`, read once by the route that serves this
  * page and handed in, because this file opens nothing but its own templates.
- * It is the strip that draws them (spec 10), and the strip is this page's; the
- * thread page is handed the same map for the deck its nav names between the
- * arrows (spec 15), and `/items`, which names no one deck, is handed none.
+ * Create reads the map for its folders; no number is drawn.
  *
  * `all` is the second half of that address: the same scope, with what it has
  * already settled listed after what is waiting on it. The user asked for it as

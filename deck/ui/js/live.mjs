@@ -5,13 +5,14 @@
  * change fetched before the two are compared (deck-workspace spec 24).
  *
  * Moved unchanged out of `legacy.mjs` (S6 of deferred-ledger, ADR 0030, L12).
- * `install(env, notices, sizes, stamp, resent, chat)` reads the page's
- * globals off `env` and nothing else (L11). The other five are what the rest
+ * `install(env, notices, sizes, stamp, resent, chat, askUsage)` reads the page's
+ * globals off `env` and nothing else (L11). The other six are what the rest
  * of the page hands it to run on each fetched page and after each swap:
  * `notices` is what `notifications.mjs`'s `install` hands back, `sizes` what
- * `size.mjs`'s does, `stamp` is `time.mjs`'s, `resent` is `reply.mjs`'s and
- * `chat` is `chat.mjs`'s. It hands back `settle`, which a reply sent in place
- * calls, and `refresh`, which navigation calls.
+ * `size.mjs`'s does, `stamp` is `time.mjs`'s, `resent` is `reply.mjs`'s,
+ * `chat` is `chat.mjs`'s and `askUsage` is `usage.mjs`'s `ask`. It hands back
+ * `settle`, which a reply sent in place calls, and `refresh`, which navigation
+ * calls.
  *
  * Written in the language the deck's pages have always been written in — `var`,
  * functions, no `await` — because that is how it was written when it was
@@ -22,7 +23,7 @@ import { refoldTickets, rememberTicketFold } from './bookmarks.mjs';
 import { forEach } from './dom.mjs';
 import { keepMedia, watchPlayers, watchViewer } from './media.mjs';
 
-export function install(env, notices, sizes, stamp, resent, chat) {
+export function install(env, notices, sizes, stamp, resent, chat, askUsage) {
   var document = env.document;
   var location = env.location;
   var fetch = env.fetch;
@@ -156,8 +157,6 @@ export function install(env, notices, sizes, stamp, resent, chat) {
     if (main && main.dataset.live) names.push(main.dataset.live);
     return [root.body ? root.body.getAttribute('data-item') : null].concat(names.sort()).join(' ');
   };
-
-  var askUsage = function () {};
 
   /**
    * The usage line of a fetched page, which the server draws saying "unknown". `ses` and `wk` are
@@ -410,10 +409,6 @@ export function install(env, notices, sizes, stamp, resent, chat) {
   return {
     settle: settle,
     refresh: refresh,
-    /** `usage.mjs`'s ask, handed over once it is installed, after this. */
-    onUsageMoved: function (ask) {
-      askUsage = ask;
-    },
   };
 }
 

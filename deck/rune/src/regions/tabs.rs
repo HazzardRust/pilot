@@ -19,8 +19,6 @@ use crate::theme::{self, space};
 
 /// A tab name of this many characters or fewer is never cut by a crowded strip.
 const KEPT_CH: usize = 8;
-/// A glyph's advance as a share of the mono face's size, rounded up so a kept name is never short.
-const KEPT_ADVANCE: f32 = 0.7;
 
 /// The `act::send` key of the add-deck box's Add, which is also its button's.
 const ADD: &str = "add-deck-add";
@@ -165,17 +163,23 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
             .gap(space::within)
             .px(space::s4)
             .py(space::s3);
-        let name = text(tab.name.to_uppercase()).font(face).color(ink);
+        let words = tab.name.to_uppercase();
         if tab.repo.is_none() {
             // The overview's own word is never cut.
-            one = one.child(name);
+            one = one.child(text(words).font(face).color(ink));
         } else {
             // The strip shrinks a tab by its share; a short name keeps its room, a long one gives up
             // the rest of its width as "…" (DESIGN.md §3 "One line, cut with an ellipsis").
-            let kept = tab.name.chars().count().min(KEPT_CH) as f32 * face.size * KEPT_ADVANCE;
-            one = one
-                .shrink()
-                .child(name.key(format!("tab-{i}-name")).truncate().min_w(kept));
+            let head: String = words.chars().take(KEPT_CH).collect();
+            let kept = rune::text::measure(&head, &[], face, None).0;
+            one = one.shrink().child(
+                text(words)
+                    .font(face)
+                    .color(ink)
+                    .key(format!("tab-{i}-name"))
+                    .truncate()
+                    .min_w(kept),
+            );
         }
         // `.ended` keeps its case: a word about the deck, not a second name for it.
         if tab.ended {

@@ -37,21 +37,19 @@ var span = function (ms) {
 };
 
 /**
- * How long ago a moment was, or how long there is until it.
+ * How long ago a moment was.
  *
- * "ago" on the past ones, at the user's asking on walkthrough #2: a bare
+ * "ago", at the user's asking on walkthrough #2: a bare
  * "6 mins" beside a title is as easily read as how long something took as how
- * long ago it was. The future ones keep "in", which already says which way
- * they point.
+ * long ago it was.
  *
- * Under a minute either way is "now" rather than a count of seconds: the page
+ * Under a minute is "now" rather than a count of seconds: the page
  * is a queue of things to answer, not a stopwatch, and a number moving every
  * second in the corner of it is movement nobody asked for. A stamp a few
  * seconds in the future — two clocks, one file — falls in that same branch.
  */
 var relative = function (ms) {
-  if (ms > -MINUTE && ms < MINUTE) return 'now';
-  return ms < 0 ? 'in ' + span(-ms) : span(ms) + ' ago';
+  return ms < MINUTE ? 'now' : span(ms) + ' ago';
 };
 
 export { relative };

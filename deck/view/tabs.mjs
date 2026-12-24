@@ -22,7 +22,8 @@ export default function tabsRegion({ reads, query = {}, tabs, tab: asked, all })
     selected: tab === null,
   };
   const each = tabs.map((one) => ({
-    // The name again, here and in every region's `code`: an older Rune window requires the field.
+    // The name again: an older Rune window requires the field here, and today's reads the queue's, the strip's and
+    // the thread's `code` as the deck's only name.
     code: one.name,
     name: one.name,
     href: hrefFor(one, all),

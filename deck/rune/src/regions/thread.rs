@@ -19,8 +19,9 @@ use std::time::SystemTime;
 
 /// A message's left rule and its dashes: a stroke's width, not a spacing (so off the 4 grid, like the graph's).
 const RULE: f32 = 2.0;
-/// The least a cut deck code keeps, a few letters and "…": a text width, so off the 4 grid.
-const CODE_MIN: f32 = 24.0;
+/// The least a cut deck name keeps, the width of eight mono letters, so a shorter one is never cut: as
+/// the tab strip keeps (`tabs.rs` `KEPT_CH`).
+const CODE_MIN: f32 = 64.0;
 /// The least a cut state keeps, a letter or two and "…", so the line still says there is one.
 const STATE_MIN: f32 = 16.0;
 
@@ -530,7 +531,7 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         .gap(space::within)
         .child(arrow(th.nav.prev, "‹", t.text, k.quiet, dark));
     // A deck named for its worktree gives way after the ticket line and before the state: cut with
-    // "…" to a few letters, whole on hover; the arrows stay whole (S11).
+    // "…" to eight letters' width, whole on hover; the arrows stay whole (S11).
     let mut nav = nav.shrink().min_w(fit.nav);
     if let Some(code) = &th.nav.code {
         nav = nav.child(

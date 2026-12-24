@@ -353,8 +353,8 @@ test('a run whose sections the overview holds still carries its rows inside them
 test('a second session in one directory replaces the table on its tab, it does not stack one', () => {
   // Two run rows for one directory is the ordinary case: the deck retains the row of
   // the session that ended and the next one registers beside it. A tab is a deck, not
-  // a session, so it draws one table and one tree — the newest row's, which is how the
-  // tab already takes its name (`featureOf`'s `findLast`). Drawing both is the stack
+  // a session, so it draws one table and one tree — the newest row's, which is the
+  // one a tab shows. Drawing both is the stack
   // that tabs exist to end, with the older, staler copy on top.
   const earlier = aRun({ id: 'run_00000000000e', pid: exitedPid() });
   const now = aRun({ id: 'run_00000000000n', slices: [{ slice: '2 panels', state: 'merged' }] });
