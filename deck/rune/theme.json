@@ -45,7 +45,8 @@
   },
   "opacity": {
     "disabled": 0.5,
-    "picked": 0.14
+    "picked": 0.14,
+    "chip": 0.1
   },
   "radius": {
     "button": 4.0,
@@ -61,7 +62,8 @@
     "side_default": 300.0,
     "handle": 4.0,
     "badge": 16.0,
-    "ribbon": 2.0
+    "ribbon": 2.0,
+    "kind_tracking": 1.0
   },
   "type": {
     "ui": "Inter",

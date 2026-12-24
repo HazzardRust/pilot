@@ -105,13 +105,9 @@ fn inside(all: &[ElementInfo], mut at: Option<usize>, path: &str) -> bool {
 }
 
 #[test]
-fn cards_and_tabs_take_the_radius() {
+fn buttons_and_tabs_take_the_radius() {
     let (deck, id) = seeded();
     let rt = drawn(&deck, &Query::default(), true);
-    assert_eq!(
-        by_key(&rt, &format!("card-{id}")).radius,
-        theme::radius::button
-    );
     assert_eq!(by_key(&rt, "tab-0").radius, theme::radius::button);
     assert_eq!(by_key(&rt, "tab-add").radius, theme::radius::button);
     assert_eq!(

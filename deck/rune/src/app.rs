@@ -590,7 +590,13 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
         let detail = regions::archive_detail::Detail::of(region("archiveDetail"));
         body = body.child(regions::archive_detail::draw(&detail, cx));
     } else if s.query.screen != "thread" {
-        body = body.child(regions::history::draw(region("history"), &r.history, cx));
+        body = body.child(regions::history::draw(
+            region("history"),
+            &r.history,
+            &r.queue,
+            &r.drafts,
+            cx,
+        ));
     }
     let at = s.centre_y.clone();
     screen.child(

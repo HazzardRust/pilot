@@ -475,14 +475,30 @@ pub fn empty(sentence: &str, key: &str, dark: bool) -> El {
 /// one not `thread_table::copyable`, an indented block, and inline code get none. Only a source
 /// with a fence takes the frame, which, like the link handler, turns off rune-kit's parse cache.
 pub fn markdown(source: impl Into<String>, dark: bool) -> El {
-    let source: std::rc::Rc<str> = source.into().into();
+    markdown_in(source.into(), &markdown_style(dark), true, dark)
+}
+
+/// A card's cut of a body: each line typed on its own, a table as wide as the card with hairlines and no
+/// box, as the page's, and no Copy on a fence, since the cut may have ended it.
+pub fn markdown_preview(source: &str, dark: bool) -> El {
+    let style = markdown_style(dark)
+        .table_full_width(true)
+        .table_outline(None)
+        .table_header_fill(Color::TRANSPARENT)
+        .table_rules(tokens(dark).rule);
+    let source = crate::thread_table::typed_breaks(source);
+    markdown_in(source, &style, false, dark)
+}
+
+fn markdown_in(source: String, style: &MarkdownStyle, copies: bool, dark: bool) -> El {
+    let source: std::rc::Rc<str> = source.into();
     let drawn = crate::thread_table::draws_breaks(&source);
     let mut md = Markdown::new(drawn).selectable(true);
     if source.contains("](") {
         md = md.on_link_tx(open_link);
     }
     // Drawn every view build: a body with no fence marker pays one scan and no parse.
-    let fences = match source.contains("```") || source.contains("~~~") {
+    let fences = match copies && (source.contains("```") || source.contains("~~~")) {
         true => crate::thread_table::fences(&source),
         false => Vec::new(),
     };
@@ -504,7 +520,7 @@ pub fn markdown(source: impl Into<String>, dark: bool) -> El {
             }
         });
     }
-    md.render(&markdown_style(dark))
+    md.render(style)
         .selection_copy(move |sel| crate::thread_table::copy(&source, sel))
 }
 

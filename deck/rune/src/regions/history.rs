@@ -11,6 +11,7 @@ use serde::Deserialize;
 use super::queue::{self, Card};
 use crate::act::{self, Action};
 use crate::app::State;
+use crate::regions::reply::Drafts;
 use crate::theme::{self, space};
 
 /// The `act::send` key a run's dismiss goes under, before the run's id.
@@ -121,7 +122,7 @@ fn run_row(r: &RunRow, local: &Local, cx: &mut Cx<State>) -> El {
     }
 }
 
-fn day(d: &Day, local: &Local, cx: &mut Cx<State>) -> El {
+fn day(d: &Day, local: &Local, q: &queue::Local, drafts: &Drafts, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
     let (t, ui) = (theme::tokens(dark), tok::theme(dark));
     let open = local.folded.get(&d.key).copied().unwrap_or(d.open);
@@ -147,16 +148,25 @@ fn day(d: &Day, local: &Local, cx: &mut Cx<State>) -> El {
         ));
     let mut section = col().w_full().gap(space::pad).child(heading);
     if open {
-        for c in &d.cards {
-            section = section
-                .child(queue::card(c, cx))
-                .child(theme::separator(dark));
-        }
+        // No gap: each stripe runs from hairline to hairline, as in the queue.
+        let cards = d.cards.iter().fold(col().w_full(), |cards, c| {
+            cards
+                .child(queue::card(&c.in_window(q, drafts), cx))
+                .child(theme::separator(dark))
+        });
+        section = section.child(cards);
     }
     section
 }
 
-pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
+/// `q` and `drafts` are the queue's: a card asks, sends and warns here as it does on the home page.
+pub fn draw(
+    v: &serde_json::Value,
+    local: &Local,
+    q: &queue::Local,
+    drafts: &Drafts,
+    cx: &mut Cx<State>,
+) -> El {
     // A region the view cannot be read as draws empty rather than taking the window down.
     let history = History::deserialize(v).unwrap_or_default();
     let mut region = col().key("history").w_full().gap(space::between);
@@ -175,7 +185,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         region = region.child(runs);
     }
     for d in &history.days {
-        region = region.child(day(d, local, cx));
+        region = region.child(day(d, local, q, drafts, cx));
     }
     region
 }

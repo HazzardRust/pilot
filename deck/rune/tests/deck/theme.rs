@@ -368,6 +368,7 @@ fn theme_json_is_read_and_is_the_only_source() {
     is("cols.gap", serde_json::json!("s5"));
     is("opacity.disabled", n(theme::opacity::disabled));
     is("opacity.picked", n(theme::opacity::picked));
+    is("opacity.chip", n(theme::opacity::chip));
     for (path, got) in [
         ("radius.button", theme::radius::button),
         ("radius.chip", theme::radius::chip),
@@ -381,6 +382,7 @@ fn theme_json_is_read_and_is_the_only_source() {
         ("size.handle", theme::size::handle),
         ("size.badge", theme::size::badge),
         ("size.ribbon", theme::size::ribbon),
+        ("size.kind_tracking", theme::size::kind_tracking),
     ] {
         is(path, n(got));
     }
