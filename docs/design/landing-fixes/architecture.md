@@ -55,6 +55,7 @@ Lines 1 to 9 are the ticket's, accepted by the pilot with the sharpenings shown.
 | E16 | 12 | failure halfway | The hung run cannot be stopped (access denied) | the gate2 | the run's line, with `could not be stopped (<reason>)` | the pilot stops it by hand | S5 | test |
 | E17 | 13 | interrupted mid-action | The deck restarts between two test runs | the thread | the later line only, never the first again | nothing | S6 | test |
 | E18 | 13 | unsupported input | Another text in the landing's file | nothing | – dropped, only the 4 known steps are posted | nothing | S6 | test |
+| E19 | 13 | failure halfway | The landing's file is missing or cannot be read | the thread | – no progress lines; the landing goes on, and the next touch makes the file again | nothing | S5, S6 | test |
 
 None found: 2, 6; categories tried: empty, repeated, interrupted mid-action.
 
