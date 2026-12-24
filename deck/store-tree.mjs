@@ -11,8 +11,8 @@ import { draftOf, settle } from './deck-draft.mjs';
 import { readMachine } from './machine.mjs';
 import { StaleSave } from './stale-save.mjs';
 import { emptyDeck } from './store-file.mjs';
-import { DATABASE, isOf, loadTree, openRows, revisionIn, saveTree } from './store-rows.mjs';
-import { inDatabase, openOrRecover, readDatabase, readFileDeck, writeMarker } from './store-takeover.mjs';
+import { DATABASE, fileAt, heldRows, isOf, loadTree, revisionIn, saveTree, whileLocked } from './store-rows.mjs';
+import { inDatabase, openOrRecover, readDatabase, readFileDeck, serves, writeMarker } from './store-takeover.mjs';
 
 let parses = 0;
 /** `deck` is its file's stat key and `machine` its `machineKey` as the tree was read; `rows` whether the database gave it. */
@@ -41,8 +41,8 @@ function machineKey(dir) {
   return roots.key;
 }
 
-/** The identity now of the store in `dir`, never a parse of the deck: its file's stat, its roots, and the revision of its database. */
-export const keyOf = (dir) => `${dir}|${statKey(dir, 'deck.json')}|${machineKey(dir)}|${revisionIn(dir)}`;
+/** The identity now of the store in `dir`, never a parse of the deck: its file's stat, its roots, and its database's file and revision. */
+export const keyOf = (dir) => `${dir}|${statKey(dir, 'deck.json')}|${machineKey(dir)}|${fileAt(path.join(dir, DATABASE))}|${revisionIn(dir)}`;
 
 /** How often the whole store was read, for the tests that pin a started deck to none. */
 export const parsesSoFar = () => parses;
@@ -89,15 +89,18 @@ function sameIn(rows, before, file) {
 
 /**
  * Saves `next`, edited from `before`, and holds the tree a read of the rows gives. A real `deck.json` in the way is
- * taken over first. Throws `StaleSave` when the deck was saved since `before`.
+ * taken over first. Throws `StaleSave` when the deck was saved, or another put in its place, since `before`.
  */
 export function saveAt(dir, before, next) {
   const now = { dir, deck: statKey(dir, 'deck.json'), machine: machineKey(dir) };
   const ours = held.dir === dir && held.rows;
-  const standing = ours && held.deck === now.deck;
-  const rows = standing ? openRows(dir) : openOrRecover(dir);
-  const from = sameIn(rows, before, `${dir}|${now.deck}`);
-  saveTree(rows, from, next);
+  const standing = ours && held.deck === now.deck ? heldRows(dir) : undefined;
+  let file = null; // the one taken over: another process may have put it there while this one waited its turn
+  const rows = standing ?? openOrRecover(dir, () => { file = statKey(dir, 'deck.json'); });
+  const from = sameIn(rows, before, `${dir}|${file}`);
+  // The marker just looked at, untouched, is not read again: that would be a file opened at every press.
+  const stands = () => serves(dir, rows, () => standing && statKey(dir, 'deck.json') === now.deck);
+  saveTree(rows, from, next, stands);
 
   const last = ours && isOf(rows, held.tree) ? held : { ...now, tree: from };
   const tree = loadTree(rows, last.tree);
@@ -106,7 +109,7 @@ export function saveAt(dir, before, next) {
   held = { dir, deck: standing && !numbered ? now.deck : null, machine: last.machine, rows: true, tree };
   if (!numbered) return;
   try {
-    writeMarker(dir, tree);
+    whileLocked(rows, () => { if (stands()) writeMarker(dir, tree); }); // never over a deck.json written back since
   } catch (err) {
     console.error(`[deck] the deck in ${dir} is saved, but deck.json keeps the older deck numbers: ${err.message}`);
   }

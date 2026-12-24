@@ -1,23 +1,27 @@
 /**
  * A save that cannot be kept says so and loses nothing (deck-in-memory spec 4, 5, 13): two processes at once, a process
- * killed as it saves, a database another one holds, and a full disk. A power cut and a failing disk are not covered.
+ * killed as it saves, a database another one holds, a full disk, and a store another one replaces. A power cut and a
+ * failing disk are not covered.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 import { openDatabase } from '../sqlite.mjs';
+import { writeBack } from '../store-back.mjs';
 import { readDeck, storeFile, writeDeck } from '../store-core.mjs';
 import { emptyDeck } from '../store-file.mjs';
 import { deckSnapshot } from '../store-snapshot.mjs';
 import { DATABASE, closeStore, loadTree, openRows } from '../store-rows.mjs';
+import { openOrRecover } from '../store-takeover.mjs';
 import { addReply, postItem } from '../store.mjs';
-import { tempDeck } from '../testUtils.mjs';
+import { asFile, tempDeck } from '../testUtils.mjs';
 
 const WRITER = fileURLToPath(new URL('./fixtures/store-writer.mjs', import.meta.url));
 const REFUSED = { name: 'StaleSave', status: 409, message: 'Not saved: the deck changed at the same moment. Try again.' };
@@ -156,4 +160,111 @@ test('a draft read from a deck.json is refused once another save has taken that 
 
   assert.throws(() => writeDeck(older), REFUSED);
   assert.deepEqual(repliesOf(thread), ['kept']);
+});
+
+const HOLDER = fileURLToPath(new URL('./fixtures/take-over-holder.mjs', import.meta.url));
+/** Whether `text` was acknowledged as a reply to `thread`; what refused it goes to `t`. */
+const answered = (t, thread, text) => {
+  try {
+    addReply(thread, text);
+    return true;
+  } catch (err) {
+    t.diagnostic(`refused: ${err.message}`);
+    return false;
+  }
+};
+/** The replies the next start of the deck in `dir` serves. */
+const nextStart = (dir, thread) => {
+  closeStore(dir);
+  return loadTree(openOrRecover(dir)).items.find((item) => item.id === thread).replies.map(({ text }) => text);
+};
+
+for (const step of ['read', 'written']) {
+  test(`a save made while another process writes the store back is served or refused: ${step}`, { timeout: 60_000 }, async (t) => {
+    const dir = tempDeck(t);
+    const thread = aThread();
+    addReply(thread, 'before');
+    const child = spawn(process.execPath, [HOLDER, dir, step], { stdio: 'ignore' });
+    t.after(() => child.kill('SIGKILL'));
+    const over = once(child, 'exit');
+    while (!fs.existsSync(path.join(dir, 'held'))) {
+      assert.equal(child.exitCode, null, 'the write-back is still at its step');
+      await sleep(10);
+    }
+
+    fs.writeFileSync(path.join(dir, 'arrived'), '');
+    const acknowledged = answered(t, thread, 'during');
+    await over; // 1 on Windows, where a database this process holds open is not moved
+
+    assert.deepEqual(nextStart(dir, thread), acknowledged ? ['before', 'during'] : ['before']);
+    addReply(thread, 'after');
+    assert.equal(nextStart(dir, thread).at(-1), 'after');
+  });
+}
+
+test('a draft of a deck.json is refused when another one stands there by its turn', (t) => {
+  const dir = tempDeck(t);
+  const thread = aThread();
+  asFile();
+  const older = readDeck();
+  older.seq = 9;
+  // The first thing a save does on its way to its turn: here another process takes the store over, saves, and writes it back.
+  const mkdir = t.mock.method(fs, 'mkdirSync', (...args) => {
+    mkdir.mock.restore();
+    addReply(thread, 'kept');
+    writeBack(dir);
+    return fs.mkdirSync(...args);
+  });
+
+  assert.throws(() => writeDeck(older), REFUSED);
+  assert.deepEqual(nextStart(dir, thread), ['kept']);
+});
+
+const onPosix = { skip: process.platform === 'win32' && 'Windows moves no open file', timeout: 60_000 };
+
+test('a database replaced while this process holds it is the one read and saved to', onPosix, async (t) => {
+  const dir = tempDeck(t);
+  const file = path.join(dir, DATABASE);
+  const thread = aThread();
+  closeStore(dir);
+  fs.copyFileSync(file, path.join(dir, 'older.db')); // the same `user_version`
+  for (let n = 0; n < 200; n += 1) addReply(thread, 'in the replaced one'); // so its revision is the higher one
+  const older = readDeck();
+  older.seq = 9;
+
+  for (const end of ['-wal', '-shm']) fs.renameSync(file + end, path.join(dir, `aside${end}`));
+  fs.renameSync(path.join(dir, 'older.db'), file);
+  const { child, lines, said, done, start } = await aWriter(t, thread, 'other', 1e6);
+  const first = once(lines, 'line');
+  start();
+  await first;
+  child.kill('SIGKILL'); // its saves are in the log, which nothing has moved into the file
+  await done;
+  const others = repliesOf(thread);
+  assert.deepEqual(others.slice(0, said.length), kept(said), 'read from the new file, its log still there');
+  assert.ok(others.length < 200);
+
+  assert.throws(() => writeDeck(older), REFUSED);
+  addReply(thread, 'fresh');
+  assert.deepEqual(nextStart(dir, thread), [...others, 'fresh']);
+});
+
+test('the deck numbers of a save never replace a deck.json written back since', onPosix, (t) => {
+  const dir = tempDeck(t);
+  const thread = aThread();
+  addReply(thread, 'kept');
+  fs.writeFileSync(path.join(dir, 'arrived'), '');
+  const real = fs.writeFileSync;
+  t.mock.method(fs, 'writeFileSync', (file, ...rest) => {
+    if (String(file).startsWith(`${storeFile()}.`)) { // the save is stored, its marker is next
+      t.mock.restoreAll();
+      spawnSync(process.execPath, [HOLDER, dir, 'read'], { stdio: 'ignore' });
+    }
+    return real(file, ...rest);
+  });
+  const draft = readDeck();
+  draft.decks = { ...draft.decks, [path.resolve('/work/b')]: 2 };
+  writeDeck(draft);
+
+  assert.deepEqual(nextStart(dir, thread), ['kept']);
 });
