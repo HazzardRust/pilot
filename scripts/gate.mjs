@@ -179,11 +179,13 @@ const POLL_MS = 1_000;
  *   S4's host-contract.test.mjs is 28 (git 0), as its slice reported it. Not a full-suite measurement.
  *   The ceilings are 14996+91+28 / 13386+87+0. Temporary: the feature's last slice re-pins from a full run.
  * 2026-12-24, deck-never-blocks merged into self-right (S13): the ceilings are deck-never-blocks' 15109 / 13474 plus self-right's own +216 / +126 over 14899 / 13347.
- *   A sum, not a measurement. Temporary: S4 re-pins from one full run.
+ *   A sum, not a measurement; the 28 of S4 above is in it.
+ * 2026-12-24, self-right S4 rebased on S13, this machine: +4 / +2, the two scans sync-calls-driven.test.mjs's deck now starts (35 to 39: node 2, git 2) under `node scripts/gate.mjs <file>`.
+ *   The ceilings are 15325+4 / 13600+2. Temporary: the feature re-pins from one full run.
  */
-export const SPAWN_CEILING = 15325;
+export const SPAWN_CEILING = 15329;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13600;
+export const GIT_CEILING = 13602;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

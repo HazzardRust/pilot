@@ -66,7 +66,8 @@ const aCheckout = (t) => gitFixture(t, 'sync-calls-driven', (root) => {
     { branch: 'feat/x', from: 'pilot', files: { 'x.txt': 'x\n' }, message: 'a feature' },
   ], { 'feat/y': 'feat/x' });
   const work = path.join(root, 'work');
-  execFileSync('git', ['clone', '-q', origin, work], { stdio: 'pipe' });
+  // No host, so the scan the deck starts here asks none.
+  execFileSync('git', ['clone', '-q', '-c', 'pilot.host=none', origin, work], { stdio: 'pipe' });
   fs.mkdirSync(path.join(work, '.git', 'refs', 'heads', 'design'), { recursive: true });
   fs.writeFileSync(path.join(work, '.git', 'refs', 'heads', 'design', 'x'), `${sha['design/x']}\n`);
   return { origin, work, at: sha };
@@ -113,7 +114,7 @@ test('a driven daemon calls nothing else on main', { timeout: 4 * PATIENCE_MS },
   const port = await freePort();
   const { PILOT_DECK_NO_LAND: _, ...env } = process.env;
   daemon = spawn(process.execPath, ['--import', RECORDER, DAEMON, '--leash', String(process.pid)], {
-    env: { ...env, PILOT_DECK_PORT: String(port), PILOT_SELF_RIGHT: '1', [RECORD_TO]: run },
+    env: { ...env, PILOT_DECK_PORT: String(port), PILOT_SELF_RIGHT: '1', PILOT_SELF_RIGHT_BRANCH: 'feat/x', [RECORD_TO]: run },
     stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
     windowsHide: true,
   });
