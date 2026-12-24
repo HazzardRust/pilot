@@ -137,6 +137,8 @@ const WORK_OPS = {
     }
     // The ledger answers a tree it saw green, so this runs the tests only when `test` has not.
     if (suite(cwd, cause.base) !== 0) throw new Refusal('not done: the tests are not green');
+    // A `save` beside this one may have moved it: the reader's tree is made at the head noted here, and would drop that commit.
+    if (git(cwd, 'rev-parse', 'HEAD') !== head) throw new Refusal('not done: a commit was saved during the tests; run done again');
     noteRight(id, { type: 'done', head });
     out(`done at ${head.slice(0, 7)}`);
     return 0;

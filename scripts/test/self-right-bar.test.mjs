@@ -127,6 +127,22 @@ test('done past the bar says so, runs no test and ends the right', (t) => {
   assert.equal(state(), 'ended');
 });
 
+test('a commit saved while done is still testing is not dropped', (t) => {
+  const { id, cwd, said, state } = aFix(t, { 'b.js': 'mended\n' });
+  const errs = [];
+  const suite = () => {
+    fs.writeFileSync(path.join(cwd, 'c.js'), 'mended too\n');
+    return said('work', 'save', 'the other half').code;
+  };
+  assert.equal(selfRight(['work', 'done'], { cwd, out() {}, err: (line) => errs.push(line), suite }), 1);
+  assert.match(errs.join(), /run done again/);
+  assert.deepEqual(eventsOf(id).map(({ type }) => type), ['opened', 'saved', 'saved']);
+  assert.equal(state(), 'fixing');
+
+  assert.equal(said('work', 'done').code, 0);
+  assert.equal(rightsOf(repo)[0].head, eventsOf(id)[2].head, 'the later commit is the one handed on');
+});
+
 test('the reader reads the committed diff, then passes it or refuses it, once', (t) => {
   const { cwd, said, state } = aFix(t, { 'b.js': 'mended\n' });
   assert.equal(said('review', 'pass').code, 1, 'nothing to read before done');
