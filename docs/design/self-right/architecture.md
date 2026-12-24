@@ -98,7 +98,7 @@ Deletion test: without `rights.mjs` the log's fold reappears in the tick, the co
 - **Right**: one self-right from its cause to landed, stopped or case; a directory of events, never a ticket.
 - **Cause**: what started it: a red check with its log, or a confirmed problem's text.
 - **Bar**: the limits in spec 8, read from the diff.
-- **Protected path**: `.github/`, `.gitlab-ci.yml`, `FULL_TRIGGERS`, `settings*.json`, `.mcp.json`, `hooks/`, migrations, agent instructions (`CLAUDE.md` and `AGENTS.md` anywhere, `.claude/`, `.claude-plugin/`, and `.md` files under the root's `agents/`, `commands/`, `skills/` and `rules/`), the checks CI runs, and the gate, landing and self-right code with what each imports directly; an import of an import, such as `deck/items.mjs`, stays open to a fix.
+- **Protected path**: `.github/`, `.gitlab-ci.yml`, `FULL_TRIGGERS`, `settings*.json`, `.mcp.json`, `.gitattributes`, `hooks/`, migrations, agent instructions (`CLAUDE.md` and `AGENTS.md` anywhere, `.claude/`, `.claude-plugin/`, and `.md` files under the root's `agents/`, `commands/`, `skills/` and `rules/`), the checks CI runs, and the gate, landing and self-right code with what each imports directly; an import of an import, such as `deck/items.mjs`, stays open to a fix.
 - **Held branch**: a feature branch whose open ticket has a co-pilot or is concluding.
 - **Case**: a right past the bar or out of tries, handed to the opportunity analyst.
 
@@ -149,6 +149,8 @@ Grilling level: Functionality, *assumed*: the deck took the default after 20 min
   Verdict: stands
 - red team: `start` through a route would take `deck/server-routes.mjs` past 800 lines once its 2 neighbours land; L4's directory replaced it. A PR from a fix onto a feature branch would break "no PR targets `feat/<slug>`"; L5 pushes instead. Without `FULL_TRIGGERS` in the protected paths a fix could edit `scripts/gate.mjs` and pass its own tests; added.
 - red team, S4 to S9: the user's deck would stop as idle while a right waited on CI, so a running right now counts as awake (S1). A scratch deck with a copied store would have started agents on the real repositories (L9). A fix red on CI needs a new agent after the first has exited, so starts are counted per round, not per right (S1, S3). The scan had no owner for its clock; `tickScan` runs it at the deck's start and every 5 minutes (S4). A trivial change has no slices, so spec 9 could not see it: the pilot reports 1 row for it (S9). The short path's removal touched 27 files: cut into code (S8) and wording (S9).
+
+- **A15** (added while building) A fix that touches a link, a submodule, a `.gitattributes` or a path with a non-ASCII character is always a case, and so is one to a file that a link in the base puts at a protected path. Each can change what is read at a protected path without naming it. Trades: a small honest fix in such a file goes to the analyst. Rejected: resolving each one, which has to match every system's rules for names. Level: technical. Verdict: stands.
 
 ## 7. Out of scope
 

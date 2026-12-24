@@ -90,7 +90,7 @@ export const landingSubjects = (head, name) => [`Merge ${head} into ${name}`, `M
 
 /** `git` in `cwd`, argv only, its output trimmed; throws when git exits non-zero. */
 export const git = (cwd, ...args) =>
-  execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }).trim();
+  execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, maxBuffer: 256 * 1024 * 1024 }).trim();
 
 export const firstLine = (err) => String(err.stderr?.trim() || err.message).split('\n')[0];
 

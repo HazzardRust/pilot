@@ -31,12 +31,12 @@ const git = (...args) => gitAt(repo, ...args);
 git('init', '-q', '-b', 'ann-pilot');
 fs.appendFileSync(path.join(repo, '.git', 'config'), '[user]\n\tname = Ann\n\temail = ann@example.com\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n');
 
-/** Commit each of `commits`, `{ ref, from, files }`, in one git process; a file that is null is deleted. */
+/** Commit each of `commits`, `{ ref, from, files }`, in one git process; a file that is null is deleted, `{ to }` is a link, and `{ at }` a submodule. */
 function importAll(commits) {
   const data = (text) => `data ${Buffer.byteLength(text)}\n${text}\n`;
   const input = commits.map(({ ref, from, files }) => [
     `commit ${ref}\ncommitter Ann <ann@example.com> 0 +0000\n${data('change')}${from === undefined ? '' : `from ${from}\n`}`,
-    ...Object.entries(files).map(([name, text]) => (text === null ? `D ${name}\n` : `M 100644 inline ${name}\n${data(text)}`)),
+    ...Object.entries(files).map(([name, text]) => (text === null ? `D ${name}\n` : text.sha ? `M 160000 ${text.sha} ${name}\n` : `M ${text.to ? 120000 : 100644} inline ${name}\n${data(text.to ?? text)}`)),
   ].join('')).join('');
   const { status, stderr } = spawnSync('git', ['fast-import', '--quiet'], { cwd: repo, input, encoding: 'utf8', windowsHide: true });
   assert.equal(status, 0, stderr);
@@ -46,12 +46,13 @@ importAll([{ ref: 'refs/heads/ann-pilot', files: { 'src/a.js': 'start\n', 'hooks
 const base = git('rev-parse', 'ann-pilot');
 
 let cases = 0;
-/** The bar's answer for each of `changes`, each one commit on the base. */
-function bars(...changes) {
-  const commits = changes.map((files) => ({ ref: `refs/heads/case-${cases += 1}`, from: base, files }));
+/** The bar's answer for each of `changes`, each one commit on `from`. */
+function barsFrom(from, ...changes) {
+  const commits = changes.map((files) => ({ ref: `refs/heads/case-${cases += 1}`, from, files }));
   importAll(commits);
-  return commits.map(({ ref }) => barOf(git, base, ref));
+  return commits.map(({ ref }) => barOf(git, from, ref));
 }
+const bars = (...changes) => barsFrom(base, ...changes);
 
 const newFiles = (count) => Object.fromEntries(Array.from({ length: count }, (_, i) => [`src/n${i}.js`, 'x\n']));
 
@@ -69,12 +70,12 @@ test('101 lines are refused and 100 taken', () => {
   ), [over('101 of 100 lines'), { ok: true }, { ok: true }, over('101 of 100 lines'), { ok: true }, over('6 of 5 files'), { ok: true }, over('201 of 200 test lines')]);
 });
 
-test('an attribute the fix adds hides no line', (t) => {
-  // Git reads attributes from the worktree, where the fix's own file is.
+test('an attribute hides no line', (t) => {
+  // Git reads attributes from the worktree, where the base's file is.
   const [file, text] = [path.join(repo, '.gitattributes'), '*.js -diff\n'];
   fs.writeFileSync(file, text);
   t.after(() => fs.rmSync(file));
-  assert.deepEqual(bars({ '.gitattributes': text,'src/b.js': lines(1000) }), [{ ok: false, why: 'over the bar: src/b.js is binary, so its lines cannot be counted' }]);
+  assert.deepEqual(bars({ 'src/b.js': lines(1000) }), [{ ok: false, why: 'over the bar: src/b.js is binary, so its lines cannot be counted' }]);
 });
 
 test('a test is told by its place or its name', () => {
@@ -87,7 +88,7 @@ test('a test is told by its place or its name', () => {
 
 test('a protected path is refused', () => {
   for (const name of [
-    '.github/workflows/gate.yml', '.gitlab-ci.yml', 'scripts/gate.mjs', 'package.json', 'hooks/stop-gate.js', 'Hooks/stop-gate.js', '.mcp.json',
+    '.github/workflows/gate.yml', '.gitlab-ci.yml', 'scripts/gate.mjs', 'package.json', 'hooks/stop-gate.js', 'Hooks/stop-gate.js', '.mcp.json', '.gitattributes', 'apps/web/.gitattributes',
     'settings.json', '.claude/settings.local.json', 'supabase/migrations/1_a.sql', 'scripts/self-right-bar.mjs', 'scripts/test/self-right-bar.test.mjs',
     'agents/pilot-self-right-reader.md', 'deck/rights.mjs', 'deck/right-agents.mjs', 'deck/self-righter.mjs', 'scripts/sync.mjs', 'scripts/checks.mjs', 'scripts/git-view.mjs', 'scripts/worktrees.mjs', 'deck/landing.mjs',
     'scripts/adr-allocate.mjs', 'scripts/fix-proof.mjs', 'scripts/release.mjs', 'scripts/run-names.mjs', 'scripts/trailers.mjs', 'deck/store-landers.mjs',
@@ -99,6 +100,75 @@ test('a protected path is refused', () => {
 
   const refused = { ok: false, why: 'over the bar: hooks/a.js is protected' };
   assert.deepEqual(bars({ 'hooks/a.js': 'two\n' }, { 'hooks/a.js': null, 'src/moved.js': 'one\n' }), [refused, refused], 'an edit of it, and a rename out of it');
+});
+
+test('a link the fix adds is refused', () => {
+  const over = (why) => ({ ok: false, why: `over the bar: ${why}` });
+  const link = (path) => over(`${path} is a link or a submodule, and a fix may not add, change or remove one`);
+  const rule = { 'notes/rules/a.md': 'x\n' };
+  assert.deepEqual(bars(
+    { '.claude': { to: 'notes' }, ...rule },
+    { skills: { to: 'notes' }, ...rule },
+    { 'skills/a': { to: '../notes' }, ...rule },
+    { '.claude/rules': { to: '../notes/rules' }, ...rule },
+    rule,
+  ), [link('.claude'), link('skills'), link('skills/a'), over('.claude/rules is protected'), { ok: true }]);
+});
+
+test('a file the base reaches at a protected path through a link is refused', () => {
+  importAll([{ ref: 'refs/heads/linked', from: base, files: {
+    '.claude/rules': { to: '../notes/' },
+    'CLAUDE.md': { to: 'docs/House.md' },
+    'docs/house.md': { to: '../text/house.md' }, // a link to a link
+    'src/up': { to: '..' }, // a loop
+    'src/out': { to: '/notes' },
+    'notes/a.md': 'x\n', 'text/house.md': 'x\n', 'text/other.md': 'x\n', 'notes2/a.md': 'x\n',
+  } }]);
+  const linked = git('rev-parse', 'linked');
+  const reached = (path, as) => ({ ok: false, why: `over the bar: ${path} is protected, as a link makes it ${as}` });
+  assert.deepEqual(barsFrom(linked,
+    { 'notes/a.md': 'y\n' },
+    { 'notes/deep/b.md': 'y\n' },
+    { 'text/house.md': 'y\n' },
+    { 'CLAUDE.md': null, 'text/house.md': 'y\n' },
+    { 'docs/house.md': 'y\n' },
+    { 'text/other.md': 'y\n', 'notes2/a.md': 'y\n', 'src/a.js': 'y\n' },
+  ), [
+    reached('notes/a.md', '.claude/rules/a.md'), reached('notes/deep/b.md', '.claude/rules/deep/b.md'), reached('text/house.md', 'CLAUDE.md'),
+    { ok: false, why: 'over the bar: CLAUDE.md is protected' }, { ok: false, why: 'over the bar: docs/house.md is a link or a submodule, and a fix may not add, change or remove one' }, { ok: true },
+  ]);
+});
+
+test('a submodule the fix changes is refused, whatever its settings say', (t) => {
+  // Git reads `.gitmodules` from the worktree, where the fix's own file is.
+  const [file, text] = [path.join(repo, '.gitmodules'), '[submodule "a"]\n\tpath = skills/a\n\turl = https://example.com/a\n\tignore = all\n'];
+  fs.writeFileSync(file, text);
+  t.after(() => fs.rmSync(file));
+  assert.deepEqual(bars({ '.gitmodules': text, 'skills/a': { sha: base } }), [{ ok: false, why: 'over the bar: skills/a is a link or a submodule, and a fix may not add, change or remove one' }]);
+});
+
+test('a path that may be a second spelling of a protected one is refused', () => {
+  const short = (path) => ({ ok: false, why: `over the bar: ${path} may be a Windows short name of another file` });
+  assert.deepEqual(bars({ 'CLAUDE~1/rules/a.md': 'x\n' }, { 'MCP~1.JSO': 'x\n' }, { 'src/~a.js': 'x\n' }), [short('CLAUDE~1/rules/a.md'), short('MCP~1.JSO'), { ok: true }]);
+  const odd = (path) => ({ ok: false, why: `over the bar: ${JSON.stringify(path)} has a character outside plain ASCII, so it may read as another name` });
+  const names = ['skills/a\u2028b/SKILL.md', '.cla\u200cude/a.md', '\u017fkills/a.md', 'deck/se\u00dfion.mjs'];
+  assert.deepEqual(bars(...names.map((name) => ({ [name]: 'x\n' }))), names.map(odd));
+});
+
+test('links the bar cannot follow to their end are refused', () => {
+  const chain = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`l${i}`, { to: i === 6 ? 'text.md' : `l${i + 1}` }]));
+  const ups = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`src/up${i}`, { to: '..' }]));
+  importAll([
+    { ref: 'refs/heads/chain', from: base, files: { 'CLAUDE.md': { to: 'l0' }, ...chain } },
+    { ref: 'refs/heads/back', from: base, files: { alias: { to: 'docs/inner' }, 'CLAUDE.md': { to: 'alias/../house.md' } } },
+    { ref: 'refs/heads/ups', from: base, files: ups },
+  ]);
+  const whys = ['chain', 'back', 'ups'].map((ref) => barsFrom(git('rev-parse', ref), { 'text.md': 'y\n', 'docs/house.md': 'y\n' })[0].why);
+  assert.deepEqual(whys, [
+    'over the bar: text.md is protected, as a link makes it CLAUDE.md',
+    'over the bar: the link CLAUDE.md goes back through a folder, so what it reaches is not known',
+    'over the bar: docs/house.md has too many names through links to check',
+  ]);
 });
 
 test('what judges or lands a fix imports nothing a fix may touch', () => {
