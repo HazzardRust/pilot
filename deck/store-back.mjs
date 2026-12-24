@@ -1,21 +1,17 @@
 /**
  * The database written back as files the previous version reads (deck-in-memory L5, A4): a version 4 `deck.json`, and
  * `machine.json` with this machine's own state beside it. `pilot store write-back` and `pilot store restore` do it with
- * the deck stopped; the running deck keeps the same two as its backup, at most an hour old (A1).
+ * the deck stopped; the running deck keeps the same two as its backup, at most an hour old (A1, `backups.mjs`).
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { atomicWriteFileSync } from '../hooks/lib/atomic-write.js';
-import { held } from './hold-log.mjs';
+import { DeckRefusal } from './deck-refusal.mjs';
 import { readMachine, writeMachine } from './machine.mjs';
-import { offMain } from './off-main.mjs';
-import { DeckRefusal } from './store-core.mjs';
-import { storeDir } from './store-dir.mjs';
 import { DATABASE, closeStore, savedMachine, textOf } from './store-rows.mjs';
 import { damageIn, inDatabase, openOrRecover, readDatabase, setDatabaseAside } from './store-takeover.mjs';
-import { textKey } from './store-text.mjs';
 
 /** Writes the database's deck to `name` in `dir`, its machine state to `machine.json` first, each whole or not at all. */
 function writeFiles(dir, name) {
@@ -49,32 +45,4 @@ export function backUpStore(dir) {
   const why = damageIn(dir);
   if (why) throw new Error(`${path.join(dir, DATABASE)} is ${why}, so the last backup stays`);
   writeFiles(dir, 'deck.json.bak');
-}
-
-/**
- * Backs the store in use up now, then every `everyMs` when its deck has changed since, on a worker thread (A1). One that
- * fails is said on stderr and tried again the next time. Returns stop().
- */
-export function startBackups({ everyMs = 3_600_000 } = {}) {
-  const dir = storeDir();
-  let kept = null;
-  let running = false;
-  const run = async () => {
-    if (running) return;
-    running = true;
-    try {
-      const key = textKey(dir); // before the read, so a change during it is backed up the next time
-      if (key === kept) return;
-      await offMain('./store-back.mjs', 'backUpStore', dir);
-      kept = key;
-    } catch (err) {
-      console.error(`[deck] the backup was not written: ${err.message}`);
-    } finally {
-      running = false;
-    }
-  };
-  void run();
-  const timer = setInterval(() => held('timer:backup', run), everyMs);
-  timer.unref?.();
-  return () => clearInterval(timer);
 }

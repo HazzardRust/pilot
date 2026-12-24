@@ -3,10 +3,12 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import diagnostics from 'node:diagnostics_channel';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { backUpStore, startBackups, writeBack } from '../store-back.mjs';
+import { startBackups } from '../backups.mjs';
+import { backUpStore, writeBack } from '../store-back.mjs';
 import { readMachine, writeMachine } from '../machine.mjs';
 import { localDay } from '../store-recovery.mjs';
 import { closeStore, loadTree } from '../store-rows.mjs';
@@ -79,15 +81,15 @@ test('the backup follows the changes', async (t) => {
   const { id } = postItem({ kind: 'question', title: 'Backed up', body: 'A or B', repo: 'D:/work/pilot', author: '' });
   const backup = path.join(dir, 'deck.json.bak');
   const backups = () => (fs.existsSync(backup) ? read(dir, 'deck.json.bak') : '');
-  let workers = 0;
+  let started = 0;
   let live = 0;
-  const count = (worker) => {
-    workers += 1;
+  const count = ({ process: child }) => {
+    started += 1;
     live += 1;
-    worker.once('exit', () => { live -= 1; });
+    child.once('close', () => { live -= 1; });
   };
-  process.on('worker', count);
-  t.after(() => process.off('worker', count));
+  diagnostics.subscribe('child_process', count);
+  t.after(() => diagnostics.unsubscribe('child_process', count));
   /** An hour on the clock, and every backup it began over. */
   const anHour = async () => {
     t.mock.timers.tick(HOUR);
@@ -98,16 +100,16 @@ test('the backup follows the changes', async (t) => {
   const stop = startBackups();
   t.after(stop);
 
-  await until(() => workers === 1 && live === 0);
+  await until(() => started === 1 && live === 0);
   assert.ok(backups().includes('Backed up'));
   assert.deepEqual(JSON.parse(read(dir, 'machine.json')).live, ['itm_000000000005']);
 
   await anHour();
-  assert.equal(workers, 1, 'a quiet hour writes none');
+  assert.equal(started, 1, 'a quiet hour writes none');
 
   addReply(id, 'a reply to back up');
   await anHour();
-  assert.equal(workers, 2);
+  assert.equal(started, 2);
   assert.ok(backups().includes('a reply to back up'));
 
   const logged = t.mock.method(console, 'error', () => {});
@@ -122,9 +124,9 @@ test('the backup follows the changes', async (t) => {
 
   stop();
   addReply(id, 'after the stop');
-  const ran = workers;
+  const ran = started;
   await anHour();
-  assert.equal(workers, ran);
+  assert.equal(started, ran);
 });
 
 test('a backup leaves the tree the deck holds as it is', (t) => {
