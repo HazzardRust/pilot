@@ -611,7 +611,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
  * the terminal's status line uses. Every page renders it the same, and renders it
  * *unknown*: `ui/js/usage.mjs` polls `/api/usage` and patches the segments in, so
  * there is one path to a number rather than two (D16, reasoned in full in
- * `deck/usage.mjs`). In a segment the `<b>` is the percentage, the one coloured part.
+ * `deck/usage.mjs`). In a segment the `<strong>` is the percentage, the one coloured part.
  *
  * It goes in the `<header>`, which is the one part of every page that no live
  * region covers, so a change replaces the queue underneath it and the readout is
@@ -625,7 +625,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
  */
 function renderUsage(tab = null) {
   const segments = (tab === null ? ['ses', 'wk'] : ['ctx', 'ses', 'wk']).map(
-    (key) => `<span data-usage="${key}">${key} <b></b><span>unknown</span></span>`,
+    (key) => `<span data-usage="${key}">${key} <strong></strong><span>unknown</span></span>`,
   );
   const token = tab === null ? '' : ` data-run="${escapeHtml(tab.repo)}"`;
   return `<p class="usage"${token}>${segments.join(' - ')}</p>`;

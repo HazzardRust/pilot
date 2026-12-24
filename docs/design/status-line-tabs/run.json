@@ -1,0 +1,435 @@
+{
+  "slug": "status-line-tabs",
+  "feature": "Status line and tab names",
+  "ticket": "itm_8514c4dbaa75",
+  "branch": "feat/status-line-tabs",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-status-line-tabs",
+  "artefact": "docs/design/status-line-tabs/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 The command line prints the new line",
+      "state": "integrated",
+      "branch": "slice/status-line-tabs-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-status-line-tabs-s1"
+    },
+    {
+      "slice": "S2 The web deck shows the same line",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/status-line-tabs-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-status-line-tabs-s2"
+    },
+    {
+      "slice": "S3 Rune shows the same line",
+      "state": "pushed b98af73",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/status-line-tabs-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-status-line-tabs-s3"
+    },
+    {
+      "slice": "S4 Tabs carry the repository's name and no deck number",
+      "state": "pushed 7d702ac, reviewed, looked at in both clients; its gate, wider run and Rune suite wait for main",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/status-line-tabs-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-status-line-tabs-s4"
+    },
+    {
+      "slice": "S5 Replies fit the window in Rune",
+      "state": "integrated",
+      "branch": "slice/status-line-tabs-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-status-line-tabs-s5"
+    },
+    {
+      "slice": "Status line and tab names",
+      "state": "implementing",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5"
+      ],
+      "branch": "feat/status-line-tabs",
+      "pr": 291
+    }
+  ],
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S4-R1 simplify — deck/rune/src/regions/tabs.rs KEPT_ADVANCE 0.7 reserves too much width, so names of 8 letters or fewer show an uneven gap before the count; found by S4's Rune look; for QA's fix round"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S5-R1 check — co-pilot's RECONSTRUCTION from the diff, original text lost: thread_table.rs copied_cell keeps the drawn break marks when the source has its own zero-width space, so a long path copies with hidden characters. Read, not run: QA reproduces it, fixes only if it shows. Also look: draws_breaks parses any body with a | on each view build"
+    }
+  ],
+  "humanSteps": [
+    {
+      "text": "Turn the neon plugin off everywhere but electrical-sales: PowerShell `claude plugin disable neon@claude-community --scope user`, then in C:\\Users\\jrylk\\Projects\\electrical-sales `claude plugin enable neon@claude-community --scope local`."
+    }
+  ],
+  "next": "S1, S2, S5 integrated, feat at affab181. Integrating S3; then a fresh agent brings S4 (7d702ac) up to that tip and runs its gate, wider run and Rune suite, and S4 goes in last. Then review and QA; S4-R1 and the S5-R1 reconstruction go to QA, with two Rune sights: an empty box before spec in Tickets, no ctx on a thread opened with --open",
+  "updatedAt": "2026-12-24T06:33:31.832Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "the media gate2 thread with its QA comment read three times",
+      "size": 15000
+    },
+    {
+      "kind": "drain",
+      "what": "deck listener exits on its own messages (replanned, drift) and each one costs a turn",
+      "size": 6000
+    },
+    {
+      "agent": "pilot",
+      "what": "the Picture first plan was signed, then held: its trial scored only looks although the analysis had listed 7 groups of missing functions",
+      "evidence": "itm_54f03933ff50 06:29:00Z"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "four deck files sit at 799 of 800 lines, so a slice may not grow them",
+      "evidence": "status-line-tabs S4"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "usage colour thresholds are written three times (hook, web page, Rust) and were read three times",
+      "evidence": "status-line-tabs L6"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "pilot tickets prints 31 KB, most of it other tickets' evidence",
+      "evidence": "architect hand-back"
+    },
+    {
+      "agent": "pilot-problem-analyst",
+      "what": "the earlier analysis's transcript scripts were deleted and had to be rewritten",
+      "evidence": "itm_d7568f0ae559"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "pilot verdicts puts the last verdict below lines that follow the last A-row, moved by hand",
+      "evidence": "status-line-tabs A10, section 6"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a new worktree has no node_modules, so npm ci runs before any test",
+      "evidence": "94 packages added in pilot-design-status-line-tabs"
+    },
+    {
+      "agent": "pilot",
+      "what": "pilot test refuses --since=<ref>; only --since <ref> works, and the first architect read the equals form from the code",
+      "evidence": "exit 2 with the usage line"
+    },
+    {
+      "agent": "pilot",
+      "what": "the deck marked a live co-pilot's ticket as released within 5 minutes of its grant and asked for a successor; the cause is not known, a replan came between",
+      "evidence": "granted 02:09:32Z, replanned 02:10:35Z; slice/status-line-tabs-s1 a570d672 was committed seconds before the check"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot look snap refuses a surface.json outside a repository, so headless Chrome was run directly",
+      "evidence": "S1 behaviour 7"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "hooks/test/context-usage.test.js mixes the alert, state-file and line tests; reading it whole was the slice's largest read",
+      "evidence": "about 1,400 lines"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the slice gate reported green while a test file the change had broken sat in its deferred part; only a wider hand run caught it",
+      "evidence": "S2: deck/test/gate-render.test.mjs, 'selection is 48489 characters of argv, over 24000'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Chrome DevTools tools were not available to the implementer, so headless Chrome was driven by a hand-written script",
+      "evidence": "S2 behaviour 5"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "neither the slice gate nor the slice's own `--test deck thread` filter would have caught the media_box red; only the whole Rust deck binary did",
+      "evidence": "S5: media_box::a_narrow_pane_has_a_narrower_box_of_the_same_shape"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a new worktree's first cargo build and test is slow",
+      "evidence": "S5: about 4 minutes"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "thread_table.rs's glyphs test helper orders by rounded height, so _ and . in a path sort as separate lines",
+      "evidence": "S5 behaviour 6"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the web page cannot be captured headless directly: it needs the deck's secret, and Chrome never finished with --virtual-time-budget",
+      "evidence": "S3 behaviour 5: three extra runs"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "first Rune build and first clippy in a fresh worktree are slow",
+      "evidence": "S3: clippy 3m 53s"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S4 did not fit one context: it stopped at the advisory with the web half done",
+      "evidence": "226k tokens; tab names cross two clients, four 799-line files and the docs"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "npx eslint finds no config in this repository, so no lint ran",
+      "evidence": "S4 handoff"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a bare node --test on the landing-script tests fails with 'no pilot branch name', because only the gate sets PILOT_BRANCH",
+      "evidence": "S4: 109 false failures in 15 files"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a commit was chained after a test run without checking its result, so a red commit was pushed and fixed by the next one",
+      "evidence": "S4: a71123c6, 10 named tests failing; fixed in 7d702acb"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "3daa2578b307f4273454771cc6473a95d6dfe6d6",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a7db529912cc44970 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 test: lineText gives the ticket's exact text from 245,000 tokens, 5% and 13%",
+        "Evidence: B2 test: 94%, 99%, 100%, 115% at 245k, 259,999, 260k, 300k; 100% at marksFor(w).hard for a null and a 200,000 window",
+        "Evidence: B3 test: 2d 19h, 1d 0h, 4h 13m, 13m, <1m",
+        "Evidence: B4 test: null pct and band for missing, broken, reset-past and over-12-hour readings; an unreadable payload and state file print three unknown",
+        "Evidence: B5 test: the hook run as separate processes on one file: 94% and 10%, same ses and wk; a third session with no reading prints ctx unknown",
+        "Evidence: B6 test: ANSI stripped equals lineText; only percentages are bold and coloured, the rest is code 90; no model, folder or D<n>",
+        "Evidence: B7 look: headless capture of the hook's real output on a dark page: grey words, bold yellow 94%, red 115%, red-backed 96%, all-grey unknown line",
+        "Evidence: B8 run: partial. A live session 22.5 min after its last model request still had its entry refreshed 8 s earlier with 216,111 tokens; the new hook, fed those figures, prints ctx 83% 216k tok"
+      ]
+    },
+    "S2": {
+      "at": "a5add118ecef0e5e3f7ef929ad4e26c178a2b370",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer addcf46e86001ea59 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:typescript-reviewer ad1b734422f7c0fd2 0/0/0/2/0 0 0 0 2",
+        "Evidence: B1 test: a real status-line run prints the ticket's line, and readUsage's line reads the same; red then green",
+        "Evidence: B2 test: usageView equals readUsage for the chosen tab, and the overview has no ctx; red then green",
+        "Evidence: B3 test: GET /api/usage answers each deck its own line, and three unknown with no file; red then green",
+        "Evidence: B4 test: the page script fills renderUsage's own markup, across the States rows; a move to another tab or to a thread asks for its figures at once, and a change on the same page does not; red then green",
+        "Evidence: B5 look: scratch deck in a headless browser, light and dark; at 1280 one line matching the terminal's text, 115% red, 97% red-backed; at 480 it breaks between segments, never inside one"
+      ]
+    },
+    "S3": {
+      "at": "b98af735c648e58a5af86b9a67e303b6a70473b0",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:rust-reviewer a2f17f2e0e380564b 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: `the_tickets_line` red (\"session unknown weekly unknown\"), then green with spec 1's exact line",
+        "Evidence: B2 test: `every_state_is_drawn`, `a_view_this_build_cannot_read_is_unknown`, `a_percentage_is_drawn_in_its_band`, `a_silent_deck_keeps_the_line_until_it_ends`, `a_new_view_brings_its_own_ctx` all red, then green",
+        "Evidence: B3 test: `only_percentages_are_coloured`, dark and light, red then green",
+        "Evidence: B4 test: `it_fits_at_800` red then green, through the real app with its window buttons; `layout::the_frame_is_a_drag_band_with_the_content_below_it` red then green on the new keys",
+        "Evidence: B5 look: a scratch deck with made-up data, headless. Rune and web show the same words and matching colours in the ticket case (Rune both modes, web light) and the hot case 115% / 92% / 96% (dark). At 800 wide the hot line is whole and clear of the buttons"
+      ]
+    },
+    "S4": {
+      "at": "7d702acb845a7c272de4f7783e4aa427beae9df2",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a5f1edeadc10e635f 0/0/0/3/0 0 0 0 3",
+        "Review: pilot:rust-reviewer a5638a511debcb1ec 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: tab-names.test.mjs, one case per naming row, green",
+        "Evidence: B2 test: number-shown.test.mjs, the deck_status case red on \"D1:\", green after",
+        "Evidence: B3 test: a chained finish sent through the client leaves its stamp, on the new answer",
+        "Evidence: B4 test: a_tab_draws_its_name_and_never_its_code red with \"D1 is drawn\", green after; whole binary 434 passed, 0 failed, 1 ignored",
+        "Evidence: B5 look: both clients, home, thread and Tickets, with a live run (\"Faster search\") and both clashes (work/app and home2/app; pilot and pilot (design-x)); Rune headless at 1280 and 800 wide, light and dark for home, dark for the rest",
+        "Evidence: B6 read: agents/pilot.md now ends its numbering at \"an assumed one A<n>\"; the glossary says \"shown nowhere and never written\"; 0 instructions to write a number"
+      ]
+    },
+    "S5": {
+      "at": "896ed975324ecb144347f4c33eecbd77feb6e8ff",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: WARN",
+        "Review: pilot:rust-reviewer afa2c80130f7ca804 0/1/0/2/0 1 0 3 0",
+        "Review: pilot:rust-reviewer aff3c364d8cedba08 0/0/2/3/1 0 0 4 2",
+        "Review: validator a5f524ba518524f33 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:rust-reviewer a3df462945fddce71 0/0/2/1/0 0 0 0 3",
+        "Evidence: B1 test: long table red at 1255.25/1055.25/775.25/455.25 px hidden at 800/1000/1280/1600, then 0.",
+        "Evidence: B2 test: 240-character path red at 1217/1017/737/417 px, then 0.",
+        "Evidence: B3 test: sending reply red at the same figures as B2, then 0.",
+        "Evidence: B4 test: first message, resolution, short table, code block: 0 hidden from 1000 up, green before and after.",
+        "Evidence: B5 look: at 1280 the Rune cells wrap, dark and light, path in cell included; the web deck shows the same table whole.",
+        "Evidence: B6 test: path in a cell red (one line, 20 tall, for 1598 px of path; copy test red on \"the path wraps\"), then green: wraps plain and as inline code, copies as written."
+      ]
+    }
+  },
+  "gate1At": "2026-12-23T06:58:34.648Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-24T02:10:30.000Z",
+      "end": "2026-12-24T02:19:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-24T02:10:30.000Z",
+      "end": "2026-12-24T02:53:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-24T02:14:59.000Z",
+      "end": "2026-12-24T02:48:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-24T02:30:52.000Z",
+      "end": "2026-12-24T02:58:00.000Z"
+    },
+    {
+      "agent": "pilot:rust-reviewer",
+      "slice": "S5",
+      "start": "2026-12-24T02:53:30.000Z",
+      "end": "2026-12-24T02:55:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T02:55:46.000Z",
+      "end": "2026-12-24T03:06:50.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T03:07:15.000Z",
+      "end": "2026-12-24T03:20:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T04:03:40.000Z",
+      "end": "2026-12-24T04:14:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T04:17:00.000Z",
+      "end": "2026-12-24T04:19:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-tabs-s1",
+      "sha": "3daa2578b307f4273454771cc6473a95d6dfe6d6",
+      "scope": "selected 73 of 866 test files since ac26c01",
+      "exit": 0,
+      "minutes": 2.41,
+      "at": "2026-12-24T02:18:34.649Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-tabs-s5",
+      "sha": "53b26bd56e9e33377c5a70651241f6f896b53f21",
+      "scope": "selected 46 of 865 test files since ac26c01",
+      "exit": 0,
+      "minutes": 1.31,
+      "at": "2026-12-24T02:22:05.379Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-tabs-s2",
+      "sha": "5289f589855dcac87672d27f62ec5fa8bc7f2379",
+      "scope": "selected 63 of 866 test files since ac26c01; deferred: selection is 48489 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.23,
+      "at": "2026-12-24T02:29:39.884Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-tabs-s2",
+      "sha": "b071faa4b03263e0727bd9d59eeaa840c3dce11d",
+      "scope": "selected 63 of 866 test files since ac26c01; deferred: selection is 48489 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 3.26,
+      "at": "2026-12-24T02:36:46.520Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-tabs-s5",
+      "sha": "f00d711a6d46672f6be419080fc93ec0bd3c57cc",
+      "scope": "selected 46 of 865 test files since ac26c01",
+      "exit": 0,
+      "minutes": 2.7,
+      "at": "2026-12-24T02:42:16.526Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-tabs-s2",
+      "sha": "a5add118ecef0e5e3f7ef929ad4e26c178a2b370",
+      "scope": "selected 63 of 866 test files since ac26c01; deferred: selection is 48665 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 4.51,
+      "at": "2026-12-24T02:47:41.832Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-tabs-s5",
+      "sha": "896ed975324ecb144347f4c33eecbd77feb6e8ff",
+      "scope": "selected 46 of 865 test files since ac26c01",
+      "exit": 0,
+      "minutes": 1.4,
+      "at": "2026-12-24T02:49:47.633Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-tabs-s3",
+      "sha": "b98af735c648e58a5af86b9a67e303b6a70473b0",
+      "scope": "selected 63 of 866 test files since ac26c01; deferred: selection is 48578 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.18,
+      "at": "2026-12-24T02:55:02.096Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-tabs",
+      "sha": "b353d33c9f758b1de72e23b70b847685d4c39dc7",
+      "scope": "selected 111 of 877 test files since b353d33",
+      "exit": 0,
+      "minutes": 6.1,
+      "at": "2026-12-24T05:51:15.549Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-tabs",
+      "sha": "22af4221458169907aff8eaf2fd5f42e0c29a137",
+      "scope": "full suite: selection is 47864 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 30.65,
+      "at": "2026-12-24T06:22:24.538Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-tabs",
+      "sha": "23b337c787d5c232406896c7706d147ca6f3051f",
+      "scope": "selected 88 of 877 test files since 23b337c",
+      "exit": 0,
+      "minutes": 7.63,
+      "at": "2026-12-24T06:31:14.914Z"
+    }
+  ]
+}

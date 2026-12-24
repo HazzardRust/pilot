@@ -37,7 +37,7 @@ export function install(env) {
 
   /** One segment, in the elements `renderUsage` drew for it: the percentage in its band, the rest grey. */
   var draw = function (shown, segment) {
-    var pct = shown.querySelector('b');
+    var pct = shown.querySelector('strong');
     pct.textContent = segment.pct === null ? '' : segment.pct;
     pct.className = segment.pct === null ? '' : 'usage-' + segment.band;
     var rest = segment.pct === null ? 'unknown' : segment.detail === null ? '' : ' ' + segment.detail;
@@ -92,4 +92,6 @@ export function install(env) {
       askUsage();
     }, USAGE_EVERY);
   }
+
+  return { ask: askUsage };
 }

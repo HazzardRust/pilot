@@ -749,6 +749,7 @@ pub fn draw(
         let said = theme::markdown_as_typed(&message.text, dark);
         let mut body = col()
             .grow(1.0)
+            .min_w(space::s0)
             .gap(space::within)
             .padding(space::pad)
             .child(who)
@@ -789,6 +790,7 @@ pub fn draw(
                 .child(
                     col()
                         .grow(1.0)
+                        .min_w(space::s0)
                         .gap(space::within)
                         .padding(space::pad)
                         .child(who)

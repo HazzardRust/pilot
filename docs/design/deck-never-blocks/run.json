@@ -143,7 +143,7 @@
     },
     {
       "slice": "feature",
-      "state": "signed off; landing refused once on a flaky Linux test, now green at 7f6c3ae4; waiting on the lander",
+      "state": "signed off at c8e249c0; S18 on top ASSUMED (default, no answer in 20 min); 1294f012 waits on Windows CI, not landed",
       "branch": "feat/deck-never-blocks",
       "pr": 286
     },
@@ -166,8 +166,12 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s17"
     },
     {
-      "slice": "deck-never-blocks",
-      "state": "refused: checks red at 7f6c3ae: gate (ubuntu-latest); nothing pushed"
+      "slice": "S18 A burst of changes still costs few refreshes",
+      "state": "integrated",
+      "after": [
+        "S17"
+      ],
+      "branch": "slice/deck-never-blocks-s18"
     }
   ],
   "findings": [
@@ -267,54 +271,9 @@
       "what": "R2 — four of the five new hold names have no test of their own: they use the same `held` call, which is tested"
     }
   ],
-  "next": "1) UI analyst's successor is live on itm_c73dbd700294. 2) No landing by 03:09Z: reply \"land now\" on itm_698635d200b8, which starts a fresh lander. 3) On landed: see the ON LANDED rows; the itm_612560564b24 architect waits for it. Layers ticket itm_70fd73309b49 queued: not to be planned before the analyst's test has its answer.",
-  "updatedAt": "2026-12-24T02:51:20.487Z",
+  "next": "1) Windows CI at 1294f012 green. 2) No `Not yet` from the user on itm_698635d200b8: reply `Land again` there (lander told to leave it to the pilot). 3) On landed: ON LANDED rows; send co-pilot a211b79d29cace5ee `landed` with the new base tip. Waiting on the user: gate1 itm_037de2e31d2b, pick itm_e26b3ace22b1.",
+  "updatedAt": "2026-12-24T05:13:20.585Z",
   "friction": [
-    {
-      "agent": "pilot-qa",
-      "what": "QA HAND-OFF 3, once S16 is in: pilot test --as qa; 6 idle minutes; a reply right after a start (EARLY=1); a timed closing report; Sign off on a quiet machine; the Differences question, walkthrough, gate2 with `Security: approve`",
-      "evidence": "harness: the scratchpad's qa-dnb folder, rest.sh and ab.sh, one job at a time; delete run-* after. Not probed live: E1, E4, E5, E8 to E11, E14 to E20, part of E6"
-    },
-    {
-      "agent": "pilot-qa",
-      "what": "OPEN: Sign off with its worktree gone held 980, 1065, 1177 ms at 62 to 75% CPU, over 1 s in 2 of 3 (recorded miss: 684 to 896); a second Sign off 1097, 1000, 961. Repeat on a quiet machine; over 1 s there is a kept finding under spec 4",
-      "evidence": "QA at 78e5d8b3; the bench, 455, 470, 447, and gate posts, 378 to 470, are met"
-    },
-    {
-      "agent": "pilot-qa",
-      "what": "for Gate 2: ASSUMED, a lander due at a restart starts 1 to 2 s later (Q1's fix); a landed gate2 can still read open for 1 to 2 s after a start; E12's second Land again is refused in today's words, not the spec's",
-      "evidence": "QA's messages, 2026-12-23"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "S16 HAND-OFF: a8944052, 134 added, 76 removed, clean worktree, installed. Left: `pilot test --as implementer --scope slice --since origin/feat/deck-never-blocks`, whose two file-length checks were red before store-items went to 798 lines; one typescript review; push; report. The pilot took it whole, review fixes to 260 lines",
-      "evidence": "81 pass, 0 fail in six files"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "S16's notes for its review: a report refused at the write now leaves no steps thread behind; the lander's idle stamp is in the report's own write, and no test covers a stamp that throws; QA edits deck/lander.mjs:193, S16 its lines 295 to 330",
-      "evidence": "S16's hand-off; the caller search is per line and would miss a call split over lines"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "Reviews at 78e5d8b3: security-reviewer APPROVE, 0 findings (aadf18f35385397eb); bug-finder APPROVE, 0 rows (a3583cc7047155d08); no validator needed. CI green there on every leg. Q1, Q2 and S16 change routes and timers after the security review",
-      "evidence": "`Security: approve` is for that diff"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "sending `findings` in deck_status replaces the whole list: send every row each time",
-      "evidence": "Q1 to Q3 were gone from run.json after F1 to N4 went up"
-    },
-    {
-      "agent": "pilot",
-      "what": "BEFORE GATE 2: time a Sign off with its worktree gone again, 3 runs in a quiet gap at the final tip (QA had 980, 1065, 1177 ms on a busy machine). Any run over 1 s breaks spec 4: send main the numbers, it is a fix, not a recorded miss. Same runs: closing report, second Sign off, first press after a start",
-      "evidence": "co-pilot hand-back at 78e5d8b3"
-    },
-    {
-      "agent": "pilot",
-      "what": "QA's cb0b5606 and S16's a8944052 are both unreviewed and unpushed: each needs its gate and a fresh reviewer before it reaches feat/deck-never-blocks, and the security reviewer reads both diffs, since its approval was at 78e5d8b3",
-      "evidence": "git, both worktrees clean at those commits"
-    },
     {
       "agent": "pilot-implementer",
       "what": "`held` is also an ordinary word across deck/, so a plain search for F2's callers returned hundreds of unrelated lines; it took a script to list the calls",
@@ -469,6 +428,51 @@
       "kind": "drain",
       "what": "read the gate2 with all its messages twice and the test ledger for every repository, in tokens",
       "size": 35000
+    },
+    {
+      "agent": "pilot",
+      "what": "a landing conflict's kept worktree has no node_modules, so the lander's gate cannot start; the lander's allowed commands hold no install, and it neither posted Needs attention nor landed; 30 min lost until the pilot ran npm ci",
+      "evidence": "logs/20261224T031140959Z-test-lander.log: node_modules missing: run npm ci; lander pid 32568, no move after 03:11:41Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "live::a_burst_of_changes allows 8 views where a healthy deck gives 2 or 3, so it passes most runs with the regression present, and prints its count only on failure",
+      "evidence": "29 of 30 passed at 73b6eec8 with a mean of 7.20 views"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "two tests hold different line limits for the same file: line-bar 800, facades 799; one extra test run",
+      "evidence": "S18 report, server-wait.mjs"
+    },
+    {
+      "agent": "pilot",
+      "what": "AGENTS NOW: co-pilot afe9020aedb1ffc8d (status-line-tabs, itm_8514c4dbaa75) idles, all 5 slices pushed; it waits for `landed` with the new tip, then integrates S1, S2, S5, S3, S4. Analyst a180c72b411c3dc16 waits on the pick itm_e26b3ace22b1: show no E5 numbers before the answer; one repeat approved only if the user calls the one-agent build noticeably better",
+      "evidence": "this session's messages to both"
+    },
+    {
+      "agent": "pilot",
+      "what": "ON LANDED 2 is done in part: the deck-in-memory gate1 is posted, itm_037de2e31d2b at 5f05d2a0. On its Sign off: finished planned. After the landing: re-check its anchors, since S18 touched deck/write-line.mjs and deck/server-wait.mjs; S5's implementer is told a refused save answers 400, not L9's 409",
+      "evidence": "architect's report"
+    },
+    {
+      "agent": "pilot",
+      "what": "layers ticket itm_70fd73309b49 is queued third; plan it only after the pick itm_e26b3ace22b1 has its answer",
+      "evidence": "itm_75b2c612c7eb"
+    },
+    {
+      "agent": "pilot",
+      "what": "the kept landing worktree pilot-land-deck-never-blocks holds the old merge 377e8dda; the conflict is now resolved in feat itself, so the landing should merge clean. If its gate says node_modules missing, run npm ci there",
+      "evidence": "7bd79763 differs from 377e8dda only in architecture.md"
+    },
+    {
+      "kind": "drain",
+      "what": "deck_read of the gate2 returns its whole 9 kB QA comment on every read, about 5 reads",
+      "size": 20000
+    },
+    {
+      "agent": "pilot",
+      "what": "AGENTS NOW, replaces the earlier row: co-pilot afe9020aedb1ffc8d has no transcript after the clear, and itm_8514c4dbaa75 is released. On landed: `deck_ticket co-pilot` it and spawn a fresh pilot-co-pilot to integrate S1, S2, S5, S3, S4 on the landed base. Do not assume analyst a180c72b411c3dc16 is live; respawn if SendMessage fails once itm_e26b3ace22b1 is answered",
+      "evidence": "SendMessage: No transcript found for agent ID"
     }
   ],
   "trailers": {
@@ -692,6 +696,15 @@
         "Evidence: B3 test: a third Sign off in the gap starts alone and the queued one starts at the next settle; one dismissed in the gap never starts; both red on e46b862b",
         "Evidence: B4 test: the store copied in the gap reads queued, and the next start lands it once, red on e46b862b",
         "Evidence: B5 read: `settled` is gone from startQueued and startLanding with its text; write-line.mjs header reads \"a turn is the next pass of the loop, never the caller's own (S17)\""
+      ]
+    },
+    "S18": {
+      "at": "673f2bee6ae0490d420457c97f4a832764be530c",
+      "lines": [
+        "Reviewed-by: typescript-reviewer: WARN",
+        "Evidence: B1 run — views per burst over 30 runs: 2.00 without the feature, 7.20 at 73b6eec8, 2.07 with the fix",
+        "Evidence: B2 test — sixteen posts at once tell a page a few times, not once each (S18): red with 16 notices, then green",
+        "Evidence: B3 run — press bench longest health delay 204 ms, limit 700 ms"
       ]
     }
   },
@@ -1231,6 +1244,33 @@
       "exit": 0,
       "minutes": 15.15,
       "at": "2026-12-23T17:25:46.067Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s18",
+      "sha": "70091eb1edaabfce90f6020affcb833181298ddf",
+      "scope": "selected 70 of 876 test files since 73b6eec; deferred: selection is 45112 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.03,
+      "at": "2026-12-24T04:36:24.605Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s18",
+      "sha": "673f2bee6ae0490d420457c97f4a832764be530c",
+      "scope": "selected 70 of 876 test files since 73b6eec; deferred: selection is 45112 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.02,
+      "at": "2026-12-24T04:37:39.979Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "7bd7976397953f8df6e8176a863250dfcc2e2ad0",
+      "scope": "full suite: selection is 47549 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.13,
+      "at": "2026-12-24T04:58:57.805Z"
     }
   ]
 }

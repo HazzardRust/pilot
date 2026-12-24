@@ -502,7 +502,7 @@ function aPage(tab) {
   });
 
   loadPage(sandbox);
-  installUsage(sandbox);
+  const { ask } = installUsage(sandbox);
 
   const settled = async () => {
     for (let turn = 0; turn < 3; turn += 1) {
@@ -513,11 +513,12 @@ function aPage(tab) {
   return {
     timers,
     asked: sandbox.asked,
+    ask,
     /** The timer the usage poll runs on. */
     poll: () => timers.find((timer) => timer.ms === 30_000),
     /** What the header reads, and each percentage with the class its colour comes from. */
     text: () => readout.textContent,
-    bands: () => readout.all().filter((node) => node.tag === 'b').map((node) => [node.textContent, node.className]),
+    bands: () => readout.all().filter((node) => node.tag === 'strong').map((node) => [node.textContent, node.className]),
     /** The deck answers the request in flight with this body. */
     async answer(body) {
       waiting.at(-1).resolve({ ok: true, json: () => Promise.resolve(body) });
@@ -649,7 +650,7 @@ test('after a move to another tab the page asks for that tab, and never draws th
   await page.answer(anAnswer({ tokens: 245_000 }));
   assert.equal(page.text(), UNKNOWN, 'the answer was asked for the tab the user left');
 
-  page.poll().run();
+  page.ask();
   assert.equal(page.asked.at(-1), `/api/usage?run=${encodeURIComponent(another)}`);
   await page.answer(anAnswer({ tokens: 27_000 }));
   assert.equal(page.text(), 'ctx 10% 27k tok - ses unknown - wk unknown');
