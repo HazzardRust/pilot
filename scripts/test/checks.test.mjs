@@ -206,7 +206,9 @@ test('a record-only tip takes its checked parent\'s green', () => {
 
 // landing-fixes S7, spec 14: the 25 December case, the pushed run record's own checks still running.
 test('a record-only tip still being checked takes its green parent\'s', () => {
-  const host = bySha({ [PARENT]: [runAs(0, 'completed', 'success')], [TIP]: [runAs(0, 'completed', 'success'), runAs(1, 'in_progress', null)] });
+  // fc58be17's five checks, as GitHub named them.
+  const green = [UBUNTU, WINDOWS, MACOS, 'floor', 'rune-deck'].map((name) => ({ ...runAs(0, 'completed', 'success'), name }));
+  const host = bySha({ [PARENT]: green, [TIP]: green.with(1, runAs(1, 'in_progress', null)) });
   assert.deepEqual(checkedTip({ host, git: lineOf(), sha: TIP, slug: 'kept' }), { ok: true, sha: PARENT, line: 'checks green at b2c3d4e (run record to a1b2c3d)' });
   assert.deepEqual(checkedTip({ host, git: lineOf({ changed: [RECORD, 'a.txt'] }), sha: TIP, slug: 'kept' }), { ok: false, sha: TIP, line: `checks pending at a1b2c3d: ${WINDOWS}` });
 });

@@ -148,6 +148,21 @@ test('a parent that is not green waits as before', (t) => {
   ]);
 });
 
+test('a check the parent never finished is waited for', (t) => {
+  const { commit, build, git: gitOf } = scratch(t);
+  const root = rootOf(commit);
+  const tipMark = recordOn(commit)(root);
+  const at = build();
+  const [c, tip] = [at(root), at(tipMark)];
+  const other = { ...GREEN_RUN, name: 'gate (macos-latest)' };
+  const skipped = { ...GREEN_RUN, conclusion: 'skipped' };
+  refusesPending(t, gitOf, [
+    ['absent on the parent', tip, { [c]: [other] }],
+    ['skipped on the parent', tip, { [c]: [other, skipped] }],
+    ['skipped once and passed once by one name', tip, { [c]: [GREEN_RUN, skipped] }],
+  ]);
+});
+
 test('a red or unread tip is refused as before', (t) => {
   const { commit, build, git: gitOf } = scratch(t);
   const root = rootOf(commit);

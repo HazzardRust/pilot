@@ -124,10 +124,29 @@ export function runRecordOnly(git, from, to, slug) {
 }
 
 /**
+ * True when every check still pending at `sha` is a repeat: by its name it passed at `at`, and was not skipped there
+ * (landing-fixes spec 14). A check `at` lacks was never finished there. Anything the host cannot answer is false.
+ */
+function onlyRepeats(host, sha, at) {
+  const { state, pending } = checksAt({ host, sha });
+  if (state !== 'pending') return false;
+  try {
+    const before = host.checks(at);
+    return pending.every((name) => {
+      const same = before.filter((check) => check.name === name);
+      return same.length > 0 && same.every((check) => check.outcome === 'pass' && check.skipped !== true);
+    });
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The commit whose checks a landing of `sha` stands on (land-again-kept L3): `sha` itself by `checksGate`, and only
  * when `sha` reads none with CI configured, or pending (landing-fixes spec 14), its nearest first-parent ancestor C
- * with any checks, within `WALK`, if `sha` is record-only past C and C passes `checksGate`. A pending `sha` no C stands
- * in for refuses with its own pending line. Red or unread at `sha` refuse as `checksGate` does.
+ * with any checks, within `WALK`, if `sha` is record-only past C and C passes `checksGate`. For a pending `sha`, C must
+ * also have finished every check `sha` still waits for (`onlyRepeats`); else `sha` refuses with its own pending line.
+ * Red or unread at `sha` refuse as `checksGate` does.
  */
 export function checkedTip({ host, git, sha, slug }) {
   const gate = checksGate({ host, git, sha });
@@ -148,8 +167,8 @@ export function checkedTip({ host, git, sha, slug }) {
     if (!runRecordOnly(git, at, sha, slug)) return refused;
     const there = checksGate({ host, git, sha: at });
     const line = `${there.line} (run record to ${sha.slice(0, 7)})`;
-    if (there.ok) return { ok: true, sha: at, line };
-    return state === 'pending' ? refused : { ok: false, sha, line };
+    if (state === 'pending' && !(there.ok && onlyRepeats(host, sha, at))) return refused;
+    return there.ok ? { ok: true, sha: at, line } : { ok: false, sha, line };
   }
   return refused;
 }
