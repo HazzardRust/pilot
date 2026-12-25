@@ -2,14 +2,16 @@
   "slug": "private-run-files",
   "feature": "Pilot's files stay out of your repos",
   "ticket": "itm_2318753690b8",
-  "branch": "design/private-run-files",
+  "branch": "feat/private-run-files",
   "base": "hazzardrust-pilot",
-  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-design-private-run-files",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-private-run-files",
   "artefact": "docs/design/private-run-files/architecture.md",
   "slices": [
     {
       "slice": "S1 A run's files are kept and saved in a private folder",
-      "state": "planned"
+      "state": "pushed bdf8cf3",
+      "branch": "feat/private-run-files-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s1"
     },
     {
       "slice": "S2 A Gate 1 is posted and signed on a private plan",
@@ -76,8 +78,8 @@
       ]
     }
   ],
-  "next": "Architect a31edd1d88b77d290 is finishing the plan on design/private-run-files and posts the gate1. Forward answers on A1-A4 (itm_27cf4182b3f7, itm_4a4e9b0256cc, itm_68c96ab907e5, itm_a1294679d527). Co-pilot a211b79d29cace5ee is live on itm_8514c4dbaa75: S1, S2, S5 in; S3, S4 next, then review and QA.",
-  "updatedAt": "2026-12-24T06:31:35.559Z",
+  "next": "Integrate S1 (feat/private-run-files-s1 at bdf8cf3), then start S7 and S8; S2 waits for Self-right (PR #289) in the base, then merge origin/hazzardrust-pilot first",
+  "updatedAt": "2026-12-25T02:04:25.857Z",
   "friction": [
     {
       "agent": "pilot",
@@ -158,6 +160,56 @@
       "kind": "drain",
       "what": "the drafted plan and the landing's diff of three files read whole in the pilot",
       "size": 26000
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "pilot verdicts put A6's line under the Red team heading that follows A6; moved by hand",
+      "evidence": "architect's report"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "the 10 minute gate ran twice for a two-line glossary fix; node scripts/glossary.mjs check GLOSSARY.md finds it in a second",
+      "evidence": "architect's report"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "searching for the plan path missed two of the four tests that need committed plans; only a suite run with docs/design removed found them",
+      "evidence": "architect's report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "each save starts 4 to 8 git processes, so exact process ceilings in scripts/gate.mjs make every slice with git tests edit the same two lines and conflict in parallel",
+      "evidence": "SPAWN_CEILING 15153 to 15587, GIT_CEILING 13511 to 13939; the test file fell from 505 to 434 processes after trimming, 49 to 53 s alone before"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the co-pilot has no Edit or Write, but step 6 has it edit slice files and the guard refuses shell edits",
+      "evidence": "PreToolUse refused an append to notes.md; the line went through the S1 implementer"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "bdf8cf3c6bcf1f59db47ba372ebc82042260cb72",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a6400ee700bc0badb 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: 4 processes with 6 saves each: 24 commits, 0 failures",
+        "Evidence: B2 test: a process that exits holding the lock is taken over, with an old index.lock left behind; a living one is waited for, then named by pid",
+        "Evidence: B3 test: `repo` for a docs/design artefact, a plan in the checkout, and one on design/<slug> (local) or feat/<slug> (local and origin); `store` otherwise",
+        "Evidence: B4 test: one folder for a worktree and its repository, for 3 address forms, and for a repository moved with its address changed; no credential in the key",
+        "Evidence: B5 test: a save is refused while a remote is set; a push exits 1 under a global hooks path; a lost hooks setting is put back by the next save",
+        "Evidence: B6 test: CRLF, LF, mixed and globally ignored files read back equal under global autocrlf, attributes, ignore and signing",
+        "Evidence: B7 run: in a scratch repository's worktree: folder printed, save printed 5027d1d7f3f0783250d9f4e4117572716af268c1, `git status --porcelain` empty, same folder from the main checkout"
+      ]
+    }
+  },
+  "gate1At": "2026-12-24T07:21:53.078Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-25T01:46:00.000Z",
+      "end": "2026-12-25T02:03:00.000Z"
     }
   ]
 }
