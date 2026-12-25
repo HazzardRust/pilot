@@ -25,7 +25,7 @@ and the contract's `Verify` section, at most 3; a row is dropped only on `Refute
 names `validator` as its reviewer so its checked row counts once) for QA's
 `fix(<slug>): feature review` commit, in the row grammar of
 `agents/pilot-implementer.md`'s report. Unless the run is old-style no commit carries
-them: QA returns them with `fixed <sha7>`, and you re-send the last slice's recorded `trailers` whole,
+them: QA returns them in its answer, and you re-send the last slice's recorded `trailers` whole,
 same `at`, with them added (24 lines at most), since a sent slice replaces its lines.
 
 When the feature diff hits the security trigger (the list in

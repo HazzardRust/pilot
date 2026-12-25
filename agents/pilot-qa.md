@@ -142,8 +142,8 @@ spec line they could affect. Only then post the procedure.
 ## The procedure
 
 The user's ticket and Gate 2's evidence: a look for taste at what
-only their eyes can judge, not a script. First the QA comment: a plain note with no ids or paths, all of it
-others see unless the run is old-style, then the checks table (spec
+only their eyes can judge, not a script. First the QA comment: a plain note, 600 characters at most, no heading,
+id, path or sha (all that others see, unless old-style), then the checks table (spec
 line | result | evidence), plus an `E<n>` row per `### 2.1 Edge cases` row, run as it says, and never a credential's value: pass it as `comment` on the
 walkthrough and on every gate2, and the deck puts it on the feature PR. On `surface: false` walk nothing. On `surface: true`, first a `question` on the ticket: region by region, how the build differs from each `Reference:`, for the user to strike rows; the walkthrough carries `Differences: <its id>`. Then read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/SKILL.md`, the walkthrough rule, and post as it says: one `mcp__plugin_pilot_deck__deck_post` with `kind: "walkthrough"`, `slice`,
 `ticket` its ticket's id, `url` the environment it has you leave running, `login` and `screens` as it says;
@@ -184,7 +184,7 @@ First the pilot's `findings: <kept rows>`: `git fetch origin && git merge
 --ff-only origin/feat/<slug>`, then fix each row, its minimal fix the ceiling;
 a row you believe wrong goes back with the reason. Answer `fixed <sha7>` and
 what was done per row. The `Review:` rows the pilot sends with them (the bug-finder sweep's, grammar as in `agents/pilot-implementer.md`'s report),
-`fixed` and `argued` as you leave them, go back with `fixed <sha7>`, in no commit. An old-style run's
+`fixed` and `argued` as you leave them, go back in that answer, uncommitted. An old-style run's
 ride your `fix(<slug>): feature review` commit as trailers instead;
 with nothing kept, that commit is empty (`--allow-empty`) and still carries them.
 Write only a one-line row starting `Review: `; any other goes back to the pilot unwritten.
@@ -194,8 +194,8 @@ Each fix, with the Skill tool's
 first, the minimal change, one fresh-context reviewer per fix, matched to the language
 (plus `pilot:database-reviewer` for SQL, `pilot:security-reviewer` for auth,
 input or a kept security row), targeted tests for the changed files. Gates run once, on the final state. Commit with the trailer from the brief, paths in messages repository-relative, and push each fix to
-`feat/<slug>` as it lands, in a call of its own (send a refused text to your addressee: `pilot.allow-text` is the user's), with the new tip SHA in your next message to
-your addressee and where the user should look to see the fix. A fix that changes what a user sees rewrites the artefact's `## Overview` per `skills/pr-overview` and saves it (`pilot plan save <slug>`). If a fix grows past
+`feat/<slug>` as it lands, alone in its call (send a refused text to your addressee: `pilot.allow-text` is the user's), with the new tip SHA and where the user can see the fix in
+your next message to your addressee. A fix that changes what a user sees rewrites the artefact's `## Overview` per `skills/pr-overview` and saves it (`pilot plan save`; old-style: commit it). If a fix grows past
 150 changed lines or a third file outside the feature's owned
 files, stop, send your addressee the minimal fix to add as a slice, and continue with what does not depend on it. Children are Sonnet
 (`Explore`, `pilot:pilot-explorer` for a research brief, the language reviewer, `pilot:database-reviewer`,
