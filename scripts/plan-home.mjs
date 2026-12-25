@@ -285,7 +285,7 @@ const hasFiles = (dir) => fs.existsSync(dir) && fs.readdirSync(dir, { recursive:
 /**
  * Saves run `slug`'s folder, and no other's, as one version: `{ version, changed }`, the full commit. With nothing
  * new it answers the run's last version. Throws, saving nothing, for an old-style run (`artefact` as `planHome`
- * takes it), an empty folder, a run store with a remote, and a lock one living process holds past `wait` ms.
+ * takes it), an empty folder, one with a git repository inside it, a run store with a remote, and a lock one living process holds past `wait` ms.
  */
 export function savePlan({ repo, slug, message, artefact }, { wait = 30_000 } = {}) {
   const { kind, dir } = planHome({ repo, slug, artefact });
@@ -297,10 +297,19 @@ export function savePlan({ repo, slug, message, artefact }, { wait = 30_000 } = 
     settle(root);
     // Forced past the user's own ignore rules: a file left out would be lost without a word.
     storeGit(root, 'add', '-A', '-f', '--', slug);
+    refuseNested(root, slug);
     // The message is read here, under the lock: the lock's tests stop a save at this point.
     const changed = commit(root, slug, `${message ?? ''}`.trim() || `save ${slug}`);
     return { version: storeGit(root, 'rev-list', '-1', 'HEAD', '--', slug), changed };
   });
+}
+
+/** Unstages `slug` and throws when git took a folder in it as a repository of its own: only a pointer to it would be saved, and its files lost. */
+function refuseNested(root, slug) {
+  const nested = storeGit(root, 'ls-files', '-s', '-z', '--', slug).split('\0').find((line) => line.startsWith('160000 '));
+  if (!nested) return;
+  storeGit(root, 'reset', '-q', '--', slug);
+  throw new Error(`${nested.slice(nested.indexOf('\t') + 1)} is a git repository, so its files would not be saved: move it out of ${root}, or delete the .git in it; nothing saved`);
 }
 
 /** Commits what is staged of `slug`; false when there is nothing new. */

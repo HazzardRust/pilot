@@ -66,8 +66,11 @@ const baseOf = (git) => runRef(runRemote(git), pilotBranch(git));
 /** A record's run has ended: closed or given up. `planned` is a plan whose build is still to come. */
 const ended = (record) => record?.finished !== undefined && record.finished !== 'planned';
 
-/** Whether two records are of one run: a slug alone may be another repository's, or an earlier run's. */
-const sameRun = (one, other) => ['ticket', 'feature'].some((field) => typeof one[field] === 'string' && one[field] === other[field]);
+/** Whether two records are of one run, by their tickets, or by feature name when one has none: a slug alone may be another repository's, or an earlier run's. */
+function sameRun(one, other) {
+  const field = [one, other].every(({ ticket }) => typeof ticket === 'string') ? 'ticket' : 'feature';
+  return typeof one[field] === 'string' && one[field] === other[field];
+}
 
 /**
  * The committed run record's bytes say a run that has not ended, and none of the store's records of that slug, `own`, is
@@ -108,8 +111,9 @@ export function finishedRuns({ repo, deck }) {
   const why = (slug, files) => {
     if (!isSlug(slug)) return "its name is not a run's";
     const own = recorded.get(slug);
+    const named = new RegExp(`${RUNS}${slug}(?![a-z0-9-])`);
     // A ticket split off a run names that run's plan in its body, and has no plan of its own until it starts.
-    const ticket = tickets.find(({ id, plan, body }) => plan?.slug === slug || `${plan?.artefact ?? ''}\n${body ?? ''}`.replaceAll('\\', '/').includes(`${RUNS}${slug}/`)
+    const ticket = tickets.find(({ id, plan, body }) => plan?.slug === slug || named.test(`${plan?.artefact ?? ''}\n${body ?? ''}`.replaceAll('\\', '/'))
       || own.some(({ record }) => record.ticket === id));
     if (ticket) return `open ticket ${ticket.id}: ${ticket.title}`;
     const record = own.find((entry) => !ended(entry.record));
@@ -219,8 +223,9 @@ export function movePlans({ repo, deck, host, dryRun = false, log = () => {} }) 
   const { name } = namePilotBranch({ git, host });
   const runs = runRemote(git);
   const reviewer = runs === 'origin' ? host : null;
-  // Origin whatever the run remote is, even none: a `feat/` branch another clone pushed lives there.
-  for (const remote of git(['remote']).split('\n').filter((known) => known === 'origin' || known === runs)) git(['fetch', '-q', remote]);
+  // Origin whatever the run remote is, even none: a `feat/` branch another clone pushed lives there. Every branch, since a
+  // single-branch clone's own refspec fetches one.
+  for (const remote of git(['remote']).split('\n').filter((known) => known === 'origin' || known === runs)) git(['fetch', '-q', remote, `+refs/heads/*:refs/remotes/${remote}/*`]);
   const base = git(['rev-parse', '--verify', `${baseOf(git)}^{commit}`]);
   const { finished, live } = finishedRuns({ repo, deck });
   const nothing = { moved: [], left: live, pr: null, branch: null, text: null };

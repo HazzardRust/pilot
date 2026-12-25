@@ -244,6 +244,31 @@ test('a save is byte for byte', (t) => {
   });
 });
 
+test('a git repository inside a run folder is refused, by name', (t) => {
+  const repo = repository(t);
+  const plan = write(repo, 'demo', 'v1');
+  const first = savePlan({ repo, slug: 'demo' });
+  const nested = path.join(path.dirname(plan), 'notes', 'app');
+  put(path.join(nested, 'work.md'), 'kept nowhere else');
+  git(nested, 'init', '-q');
+  git(nested, 'add', '.');
+  git(nested, 'commit', '-q', '-m', 'its own');
+  write(repo, 'demo', 'v2');
+  const wrong = [];
+  const save = (slug) => main(['save', slug], { cwd: repo, log: () => {}, error: (line) => wrong.push(line) });
+  assert.equal(save('demo'), 1);
+  assert.match(wrong[0], /demo\/notes\/app is a git repository/);
+  const root = path.dirname(path.dirname(plan));
+  assert.equal(git(root, 'rev-parse', 'HEAD'), first.version, 'nothing is committed');
+  assert.equal(git(root, 'diff', '--cached', '--name-only'), '', 'nor left staged');
+
+  write(repo, 'other', 'another run');
+  assert.equal(save('other'), 0, wrong[1]);
+  fs.rmSync(path.join(nested, '.git'), { recursive: true, force: true });
+  assert.equal(save('demo'), 0, wrong[1]);
+  assert.equal(git(root, 'show', 'HEAD:demo/notes/app/work.md'), 'kept nowhere else');
+});
+
 test('a plan is read at its own folder and commit', (t) => {
   const repo = repository(t);
   const sha = 'a'.repeat(40);
