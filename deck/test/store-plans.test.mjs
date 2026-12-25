@@ -41,18 +41,26 @@ function inStore(dir, act) {
   }
 }
 
+/** The first computer: a deck with one run of `aRunStore`'s repository, in a store of this test's own, and its run store. */
+function source(t) {
+  const { repo, store, first } = aRunStore(t);
+  const dir = tempDeck(t);
+  registerRun({ repo, pid: process.pid, session: 'a-session' });
+  fs.cpSync(store, dir, { recursive: true, preserveTimestamps: true });
+  return { repo, dir, first };
+}
+
 /**
- * The first computer: a repository, a deck with one run, and a run store with `demo` saved twice (`first` is the
- * signed version), then its `run.json` changed, `fresh` never saved, and `empty` a folder `pilot plan dir` made.
+ * A repository, and a run store with `demo` saved twice (`first` is the signed version), then its `run.json` changed,
+ * `fresh` never saved, and `empty` a folder `pilot plan dir` made. No deck: an open one could not be restored in place.
  */
-const source = (t) => gitFixture(t, 'source', (root) => {
+const aRunStore = (t) => gitFixture(t, 'run-store', (root) => {
   const repo = path.join(root, 'alpha');
   fs.mkdirSync(repo);
   git(repo, ['init', '-q', '-b', 'main']);
   fs.appendFileSync(path.join(repo, '.git', 'config'), `[pilot]\n\tplans = ${KEY}\n`);
-  const dir = path.join(root, 'store');
-  return inStore(dir, () => {
-    registerRun({ repo, pid: process.pid, session: 'a-session' });
+  const store = path.join(root, 'store');
+  return inStore(store, () => {
     const home = planHome({ repo, slug: 'demo', artefact: ARTEFACT });
     fs.mkdirSync(home.file('slices'), { recursive: true });
     fs.writeFileSync(home.file('architecture.md'), 'signed\r\nas it is\n');
@@ -66,7 +74,7 @@ const source = (t) => gitFixture(t, 'source', (root) => {
     fs.mkdirSync(path.join(plans, 'fresh'));
     fs.writeFileSync(path.join(plans, 'fresh', 'brief.md'), 'never saved\n');
     fs.mkdirSync(path.join(plans, 'empty'));
-    return { repo, dir, first };
+    return { repo, store, first };
   });
 });
 
