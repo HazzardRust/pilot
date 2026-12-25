@@ -222,10 +222,11 @@ const POLL_MS = 1_000;
  *   The red, shell-write-guard's 'a prefix, keyword, …', met the hook's 3 s git timeout under load and passes alone; it stopped at the first of 12 commands, so up to 11 git are not in the count.
  *   Cause: the review's fixes and their tests, each file's own count from 14a3a28c: personal 386 to 453, scratch-seed 26 to 94, push-personal 146 to 203, feature-pr-private 250 to 276,
  *   plan-move 371 to 377, private-run 200 to 202; store-plans fell 305 to 275. The ceilings are 19859+11+12+9 / 17837+11+12+6 (A4, S7).
+ * 2026-12-26, private-run-files QA, spec 9's test: +93 / +91 over the line above, old-run.test.mjs's own count under `node scripts/gate.mjs <file>`. A sum, not a full-suite measurement.
  */
-export const SPAWN_CEILING = 19891;
+export const SPAWN_CEILING = 19984;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 17866;
+export const GIT_CEILING = 17957;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
