@@ -96,6 +96,45 @@ test('a commit and its push in one call are refused, since the commit is not the
   assert.strictEqual(call('git push && git checkout main', clean), null, 'a move after the push');
 });
 
+/** A commit message as Claude writes one: a heredoc in a `$(…)` in double quotes. */
+const said = (body, delim = "'EOF'") => `"$(cat <<${delim}\n${body}\nEOF\n)"`;
+
+test('what a message holds hides no push after it', () => {
+  for (const body of ['fix 5" disk', 'a "note # one" more', "it's (open", 'plain']) {
+    assert.match(reasonOf(call(`git commit -qm ${said(body)} && git push`, clean)), /moves the branch first/, body);
+    assert.match(reasonOf(call(`echo ${said(body)} && git push`, personal)), /a\.md:2 user folder/, body);
+    assert.strictEqual(call(`git commit -qm ${said(`${body}, then git push`)}`, personal), null, body);
+  }
+});
+
+test('a push inside a quoted substitution is read, and one only written about is not', () => {
+  for (const command of ['echo "$(git push)"', 'echo "a $(echo "$(git push)") b"', 'cat <<< "$(git push)"', 'cat <<EOF\n$(git push)\nEOF', `echo ${said('$(git push)', 'EOF')}`]) {
+    assert.match(reasonOf(call(command, personal)), /a\.md:2 user folder/, command);
+  }
+  for (const command of [`echo ${said('$(git push)')}`, 'cat <<EOF\n\\$(git push)\nEOF', 'echo "\\$(git push)"', 'echo "$((1 + 2)) git push"']) assert.strictEqual(call(command, personal), null, command);
+});
+
+test('a quote that does not close is refused where the call names a push', () => {
+  for (const command of ["echo 'it && git push", 'echo "a && git push', 'echo "$(echo a && git push']) assert.match(reasonOf(call(command, clean)), /does not close/, command);
+  assert.strictEqual(call("echo 'it", clean), null);
+});
+
+test('a push whose folder, branch or remote git takes from elsewhere is refused', () => {
+  const at = slash(personal);
+  for (const command of [`GIT_DIR=${at}/.git git push`, `export GIT_DIR=${at}/.git && git push`, `GIT_DIR=${at}/.git git -C ${slash(clean)} push`, `env -C ${at} git push`, `env --chdir=${at} git push`, `env --chdir ${at} git push`]) {
+    assert.match(reasonOf(call(command, clean)), /git -C <folder> push/, command);
+  }
+  for (const command of ['git push origin :', 'git push origin +:', 'git push --follow-tags']) assert.match(reasonOf(call(command, clean)), /each branch by name/, command);
+  assert.match(reasonOf(call('git push', tmp)), /its remote could not be read: fatal: not a git repository/);
+});
+
+test('a lane may not allow a text itself', () => {
+  for (const command of ['git config --local --add pilot.allow-text x', `git -C ${slash(clean)} config Pilot.Allow-Text x`, 'bash -c "git config pilot.allow-text x"']) {
+    assert.match(reasonOf(call(command, clean)), /Only the user/, command);
+  }
+  assert.strictEqual(call('git config user.name T', clean), null);
+});
+
 test('the hook has longer to run than it gives a scan', () => {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'hooks.json'), 'utf8'));
   const [entry] = hooks.PreToolUse.filter((each) => each.id === 'pre:bash:shell-write-guard');
