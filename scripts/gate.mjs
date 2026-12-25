@@ -182,10 +182,12 @@ const POLL_MS = 1_000;
  *   self-right-bar cases 12 / 11; hazzardrust-pilot 7e730129 5 / 0 (context-usage 4, usage 1); small-plan read 1 / 1 less. That is 131 / 125, and the 2 / 3 between it and the full runs have no cause shown.
  *   The bar's link checks (SEC6) then add 217 / 217, measured on those files before and after: self-right-bar 147, self-right-land 66, self-right-start 4.
  *   The ceilings are 15449+217+12+9 / 13798+217+12+6 (A4, S7): one full run plus a measured part, not a full run of the final tree.
+ * 2026-12-25, self-right landing merge with hazzardrust-pilot b1bbfd0, this machine: one full run read `spawns 15699 (node 1169, git 14046, other 484)`, 7073 pass, 0 fail, over 15687 / 14033.
+ *   The first full run of the final tree. The ceilings are 15699+12+9 / 14046+12+6 (A4, S7).
  */
-export const SPAWN_CEILING = 15687;
+export const SPAWN_CEILING = 15720;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 14033;
+export const GIT_CEILING = 14064;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
