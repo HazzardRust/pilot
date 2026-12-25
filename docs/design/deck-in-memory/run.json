@@ -145,7 +145,7 @@
     },
     {
       "slice": "S15 Every refused press says so instead of being sent again",
-      "state": "pushed e7d7a01",
+      "state": "integrated at 319c0f3b, 7100 pass, 0 fail",
       "after": [
         "S13"
       ],
@@ -229,8 +229,8 @@
       "what": "Q3 — one save of 1984 ms while Rune was compiling, not seen again in 190 timed replies; cause unconfirmed, the median bar holds"
     }
   ],
-  "next": "S15 is integrating; S16 (busy database, repairs the Windows CI red at 3d2af1be, takes over QA's Q2) is being built. Integrate S16, then one CI wait over every leg, and spawn a fresh QA in worktree pilot-qa-deck-in-memory with `findings:` (F4, F5, recovery LOW, thread-page redraw check), `Security: approve` and the first QA's handoff.",
-  "updatedAt": "2026-12-25T00:41:55.854Z",
+  "next": "S16 34c32be (busy database, repairs the Windows CI red at 3d2af1be, takes over QA's Q2) is integrating, the last slice. Then one CI wait over every leg, and a fresh QA in worktree pilot-qa-deck-in-memory with `findings:` (F4, F5, recovery LOW, thread-page redraw check), `Security: approve` and the first QA's handoff.",
+  "updatedAt": "2026-12-25T00:49:44.929Z",
   "friction": [
     {
       "agent": "pilot:pilot-implementer",
@@ -835,6 +835,12 @@
       "slice": "S16",
       "start": "2026-12-25T00:43:00.000Z",
       "end": "2026-12-25T00:56:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S16",
+      "start": "2026-12-25T00:34:30.000Z",
+      "end": "2026-12-25T00:43:00.000Z"
     }
   ],
   "tests": [
@@ -1143,6 +1149,15 @@
       "exit": 0,
       "minutes": 2.16,
       "at": "2026-12-25T00:41:29.120Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "f4fced882994c59ee30f8f9c1720c08451e9091f",
+      "scope": "full suite: selection is 41145 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.49,
+      "at": "2026-12-25T00:49:25.029Z"
     }
   ]
 }
