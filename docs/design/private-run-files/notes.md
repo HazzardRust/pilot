@@ -34,7 +34,7 @@ Friction: the code names the plan path in three spellings (a string, `path.join`
 
 ## S4 handoff
 
-Behaviour 1 of 6 is built, at 2f2cef43 on 833f9c6c, branch feat/private-run-files-s4. No reviewer has run and no gate has run. The full suite was on hold when this was written (another landing needed a quiet machine): run named files only until the co-pilot lifts it.
+All six behaviours are built, on 833f9c6c, branch feat/private-run-files-s4. The full suite was on hold throughout (another landing needed a quiet machine): only named files ran, so integration runs it first.
 
 ### Seam change, accepted
 
@@ -56,7 +56,7 @@ Default, accepted: a record that names no `artefact`, and whose ticket has no si
 - `deck/server-tools.mjs` (768 lines): `mirrorRecord` exported. A run is private when `record.artefact`, or else its ticket's signed plan, starts `plans/`. Private writes queue one behind another, so the newest record stands; they happen with or without a worktree. A failed write is said in the answer and in deck.log.
 - `scripts/test/private-run.test.mjs`: the fixture `repositories(t)` gives `{ origin, work, tip, folder }`: a bare origin, a clone on `feat/demo` equal to its base, `slice/demo-s1`, and `pilot.plans` already in the config.
 
-### Not done: B2 to B6, with the design settled on
+### B2 to B6, built to this design
 
 **`plan-home.mjs`, two read-only helpers.** Both answer at once with no git when `<storeDir>/plans` does not exist, which keeps the old tests at 0 extra processes.
 
@@ -78,6 +78,7 @@ Default, accepted: a record that names no `artefact`, and whose ticket has no si
 - A private record is unfinished when `finished` is undefined or `'planned'`: `planned` is only Gate 1.
 - `stateOf`: a tree on `feat/<slug>` that would be `merged-clean` is `open` while its private record is unfinished.
 - `landedRun` must also answer false then. Otherwise `prune --run` goes into its landed mode and force-removes unmoved slice trees. That is the dangerous half.
+- Changed while building: unfinished is not enough. The lander prunes a landed run before its record is finished (`agents/pilot-lander.md` step 5), so a real landing would have left its trees behind. `underWay` also asks git for the landing merge on the base (`landingsOf`, moved to `pilot-branch.mjs`).
 - Old-style runs stay as they are.
 
 **B6 (run).** A whole slice and landing in a throwaway repository against a scratch bare remote, a scratch deck and a temporary `PILOT_DECK_DIR`, with this worktree's pilot; never `pilot land` or `pilot integrate` on a real repository, never the live deck. Count paths under `docs/design` over every commit of every pushed branch, not only the tips. Importing `deck/testUtils.mjs` clears `PILOT_DECK_DIR`, so set it after that import.
@@ -88,15 +89,10 @@ Default, accepted: a record that names no `artefact`, and whose ticket has no si
 - `audit-spend` `recordsAtHead`: add `storedRecords`, newest per slug, since a moved run can be in both places.
 - `analytics`: the `docs/design` record if it is there, else the stored one. Outside a repository `storedKey` throws (git exit 128): keep today's "No slice table" line.
 
-### Then
+### Traps for a later slice
 
-1. The header comments of `integrate.mjs`, `handoff.mjs` and `worktrees.mjs`.
-2. Measure `scripts/test/private-run.test.mjs` with `node scripts/gate.mjs <file>` (one file, not the suite) and raise both ceilings in `scripts/gate.mjs` with a dated note.
-3. The slice's named tests, plus `integrate*`, `land*`, `handoff*`, `worktrees*`, `review-stats`, `audit-spend-runs`, `plan-home` and `store-bundle`. A bare `node --test` needs `PILOT_BRANCH=pilot`.
-4. One `pilot:typescript-reviewer`.
-5. A final commit with the slice subject, `feat(private-run-files): S4 a run integrates and lands with no plan in the repository`.
-
-This slice's required reading (integrate, land, worktrees, handoff, statistics, their tests) took nearly a whole context before the first edit. If it is re-cut, B2 to B4 and B5 plus statistics split cleanly.
+- `node scripts/gate.mjs <file>` runs one file as the suite does. A bare `node --test` fails the spawn pins falsely, even with `PILOT_BRANCH=pilot`.
+- `commitRecords`, `recordIn` and `reviewStats` now look for the run store, so a test that calls them needs `lib/fake-home.mjs` or `tempDeck`, or it is refused the real deck store.
 
 ### For S6 and S9
 
