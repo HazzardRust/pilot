@@ -18,8 +18,8 @@ import { fileURLToPath } from 'node:url';
 
 import { KIND_GATE2, SIGN_OFF } from '../items.mjs';
 import { landingSpawnOptions, startLanding } from '../landing.mjs';
-import { listItems, postItem, registerRun, setSlices, storeFile } from '../store.mjs';
-import { deckOnAPort, tempDeck, withTicket } from '../testUtils.mjs';
+import { listItems, postItem, registerRun, setSlices } from '../store.mjs';
+import { deckOnAPort, savesFail, tempDeck, withTicket } from '../testUtils.mjs';
 
 const PILOT_BIN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'bin', 'pilot.mjs');
 const reread = (id) => listItems().find((item) => item.id === id);
@@ -282,12 +282,10 @@ test('a running landing that cannot be written runs nothing', (t) => {
   const fake = aSpawn();
   const { repo, worktree } = aCheckout(t);
   const gate = aGate2(repo, { worktree });
-  // The store's next write goes through this temporary file: a directory in its place fails it.
-  const blocked = `${storeFile()}.${process.pid}.tmp`;
-  fs.mkdirSync(blocked);
-  t.after(() => fs.rmSync(blocked, { recursive: true, force: true }));
+  const full = savesFail();
 
   startLanding(gate.id, { spawn: fake.spawn, env: {} });
+  assert.ok(full.tries() > 0, 'the running landing was tried');
   assert.equal(fake.calls.length, 0, 'nothing spawned');
   assert.equal(reread(gate.id).landing, undefined);
 });

@@ -88,7 +88,7 @@ function freshAnswer(repo, ticket) {
   }));
 }
 
-test('one read per change: a record ask opens deck.json once after a write and not at all on a repeat', async (t) => {
+test('a record ask opens deck.json neither after a write nor on a repeat', async (t) => {
   const base = await deckOnAPort(t);
   const { chat, ticket } = aStore();
   const query = `repo=${encodeURIComponent(REPO)}`;
@@ -99,7 +99,7 @@ test('one read per change: a record ask opens deck.json once after a write and n
   addReply(chat.id, 'a write before the ticket ask');
   const ticketFirst = await opensOf(() => ask(base, `${query}&ticket=${ticket.id}`));
 
-  assert.deepEqual({ first, repeat, ticketFirst }, { first: 1, repeat: 0, ticketFirst: 1 });
+  assert.deepEqual({ first, repeat, ticketFirst }, { first: 0, repeat: 0, ticketFirst: 0 });
 });
 
 test('the answer is unchanged: yellow head, ticket record, owed, idle with wakes and lanes as a fresh read per helper gives them', async (t) => {

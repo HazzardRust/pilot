@@ -13,6 +13,7 @@ import zlib from 'node:zlib';
 
 import { eachStructuredPath, toStored } from './store-codec.mjs';
 import { isDeck } from './store-recovery.mjs';
+import { storeText } from './store-text.mjs';
 
 const BUNDLE_FORMAT = 1;
 const BUNDLE_STORE_VERSION = 4;
@@ -67,7 +68,7 @@ export function packBundle(dir, { logs = false, host = os.hostname(), now = new 
   const names = candidateNames(dir).sort();
   for (const name of names) {
     if (!allowedEntry(name, { logs })) continue;
-    const text = fileText(path.join(dir, ...name.split('/')));
+    const text = name === 'deck.json' ? storeText(dir) : fileText(path.join(dir, ...name.split('/')));
     if (text === null) continue;
     // An audit folder an older deck named by its absolute path travels under the name every machine computes (QA J1),
     // unless that name is already here, which is then the one read (audit.mjs `renameLegacyDir`).
@@ -76,7 +77,7 @@ export function packBundle(dir, { logs = false, host = os.hostname(), now = new 
     const target = renamed && `audits/${renamed}/record.json`;
     entries[target && !names.includes(target) && entries[target] === undefined ? target : name] = text;
   }
-  if (entries['deck.json'] === undefined) throw new Error(`${path.join(dir, 'deck.json')} is missing; there is no store to export`);
+  if (entries['deck.json'] === undefined) throw new Error(`${path.join(dir, 'deck.json')} is ${names.includes('deck.json') ? 'unreadable' : 'missing'}; there is no store to export`);
   const deck = JSON.parse(entries['deck.json']);
   if (deck?.version !== BUNDLE_STORE_VERSION) {
     throw new Error(`${path.join(dir, 'deck.json')} is version ${deck?.version}; start the deck once to upgrade it to ${BUNDLE_STORE_VERSION}, then export`);

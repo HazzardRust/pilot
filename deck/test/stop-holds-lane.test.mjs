@@ -13,8 +13,9 @@ import path from 'node:path';
 
 import { deckOnAPort, postStored, shapedTicketBody, takeLive } from '../testUtils.mjs';
 import { KIND_HANDOFF, repoKey } from '../items.mjs';
+import { storeText } from '../store-text.mjs';
 
-const { registerRun, storeFile } = await import('../store.mjs');
+const { registerRun, storeDir, storeFile } = await import('../store.mjs');
 
 const REPO = path.resolve('D:/work/alpha');
 
@@ -34,7 +35,7 @@ const assertListening = async (response) => {
 };
 
 const editStore = (change) => {
-  const deck = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+  const deck = JSON.parse(storeText(storeDir()));
   change(deck);
   fs.writeFileSync(storeFile(), `${JSON.stringify(deck, null, 2)}\n`);
 };
