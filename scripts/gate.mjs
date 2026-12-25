@@ -195,10 +195,12 @@ const POLL_MS = 1_000;
  *   The ceilings are 15722+12+9 / 14046+12+6 (A4, S7).
  * 2026-12-25, private-run-files S1 and S7 merged with hazzardrust-pilot 88cc819a, this machine: one full run read `spawns 16365 (node 1175, git 14683, other 507)`, 7105 pass, 0 fail, over 15743 / 14064; one Rust deck test (retry_reconnects) red, green alone.
  *   Cause: the 434 / 428 and 212 / 212 of plan-home and store-plans above. The ceilings are 16365+12+9 / 14683+12+6 (A4, S7).
+ * 2026-12-25, private-run-files S8: +537 / +518 over the line above, each file's own count under `node scripts/gate.mjs <file>`: plan-move 371 / 371, plan-move-tree 66 / 47,
+ *   and one git more a save, plan-home 434 to 519 and store-plans 212 to 227 (both all git, 85 and 15). Not a full-suite measurement.
  */
-export const SPAWN_CEILING = 16386;
+export const SPAWN_CEILING = 16923;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 14701;
+export const GIT_CEILING = 15219;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

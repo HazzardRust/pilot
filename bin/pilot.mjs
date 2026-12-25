@@ -197,7 +197,13 @@ const usage = () => `pilot — the deck for piloted runs
                  repository; a run planned under docs/design/ prints that folder
   pilot plan save <slug> [-m <message>]
                  save that folder and print its version, the last one when nothing changed;
-                 exit 1 and nothing saved for a run under docs/design/ or an empty folder
+                 exit 1 and nothing saved for a run under docs/design/, an empty folder or one
+                 with a git repository inside it
+  pilot plan move [--dry-run]
+                 move finished runs' folders out of docs/design/: each is copied to its private
+                 folder and read back, then one PR to your pilot branch removes them all; prints
+                 each folder moved or left and why; old commits keep the files; --dry-run changes
+                 nothing and prints the PR; with no host it leaves the branch for you to merge
   pilot self-right start --problem <file> [--branch <name>]
                  have an agent fix a small break on the pilot branch, or on --branch, from the
                  problem's text; it works in a worktree of its own; exit 0 opened, 1 refused, 2 usage
