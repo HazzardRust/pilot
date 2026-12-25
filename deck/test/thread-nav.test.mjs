@@ -3,7 +3,7 @@
  *
  * The title moves to the top-left over the rail, the way back takes its place
  * at the start of the header, the kind line loses its "on", and the header's
- * centre is `‹ D3 ›`: the thread's deck, between two arrows that walk that
+ * centre is `‹ pilot ›`: the thread's deck, between two arrows that walk that
  * deck's open threads in the overview's own order (one deck's, rune-polish S6). A chat is never a step,
  * because it is never in the overview's queue (L6), and there is no wrap.
  *
@@ -76,7 +76,7 @@ function stepsOf(page) {
 }
 
 const threadHref = (item) => `/thread/${encodeURIComponent(item.id)}`;
-const page = (item, items, runs = RUNS, numbers = NUMBERS) => renderThreadPage(item, items, runs, {}, numbers);
+const page = (item, items, runs = RUNS) => renderThreadPage(item, items, runs, {});
 const kindOf = (html) => /<span class="kind"[^>]*>([\s\S]*?)<\/span>\s*<nav/.exec(html)?.[1] ?? '';
 
 test('the arrows walk the queue: first, middle and last, with inert ends and no wrap (L20)', () => {
@@ -166,18 +166,18 @@ test("the walk stays in the thread's own deck, in the overview's order, and the 
     }
     return walked;
   };
-  assert.deepEqual(walkFrom(a), [[threadHref(a), 'D1'], [threadHref(c), 'D1']]);
-  assert.deepEqual(walkFrom(b), [[threadHref(b), 'D2'], [threadHref(d), 'D2']]);
+  assert.deepEqual(walkFrom(a), [[threadHref(a), 'pilot'], [threadHref(c), 'pilot']]);
+  assert.deepEqual(walkFrom(b), [[threadHref(b), 'kettle'], [threadHref(d), 'kettle']]);
 });
 
-test("the code is the deck's tab link, and the tab's label is that code and the name (L20)", () => {
+test("the name between the arrows is the deck's tab link, reading as the tab does (L20)", () => {
   const mine = anItem();
   const theirs = anItem({ repo: THEIRS });
   const items = [mine, theirs];
   const strip = /<nav class="runs-strip" data-live="tabs">([\s\S]*?)<\/nav>/.exec(
     renderHomePage(items, RUNS, '', false, NUMBERS),
   )[1];
-  const tabs = [...strip.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)</g)].map(([, href, text]) => ({ href, text }));
+  const tabs = [...strip.matchAll(/<a href="([^"]+)"[^>]*><span class="name">([^<]+)</g)].map(([, href, text]) => ({ href, text }));
 
   for (const [item, name] of [
     [mine, 'pilot'],
@@ -186,7 +186,7 @@ test("the code is the deck's tab link, and the tab's label is that code and the 
     const { code } = stepsOf(page(item, items));
     const tab = tabs.find((each) => each.href === code.href);
     assert.ok(tab, `the code on ${name}'s thread goes exactly where ${name}'s tab goes`);
-    assert.equal(tab.text, `${code.text} ${name}`, 'one spelling of the code, read by both');
+    assert.deepEqual([tab.text, code.text], [name, name], 'one name, read by both');
   }
 });
 
@@ -214,7 +214,7 @@ test('an unnumbered deck shows its name, and a thread with no deck shows the arr
   const item = anItem();
   const orphan = anItem({ repo: undefined });
 
-  assert.equal(stepsOf(page(item, [item, orphan], RUNS, {})).code.text, 'pilot');
+  assert.equal(stepsOf(page(item, [item, orphan], RUNS)).code.text, 'pilot');
   assert.deepEqual(stepsOf(page(orphan, [item, orphan])), { prev: null, code: null, next: null }, 'a thread of no deck walks alone');
 });
 
@@ -271,7 +271,7 @@ test('the position span lands in the column reserved to mirror the kind line, ri
  * it switches to OPEN, the next navigation jumps to the next open thread in
  * that direction." The view rides in the thread's address as it does the tab's.
  */
-const pageIn = (all) => (item, items) => renderThreadPage(item, items, RUNS, {}, NUMBERS, all);
+const pageIn = (all) => (item, items) => renderThreadPage(item, items, RUNS, {}, all);
 const toggleOf = (html) => /<a class="everything[^"]*" href="([^"]*)"[^>]*>(\w+)<\/a>/.exec(html)?.slice(1);
 
 test('the Open/All toggle stands on the thread page and flips the view on the same thread', () => {

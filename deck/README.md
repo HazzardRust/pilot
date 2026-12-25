@@ -45,7 +45,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `doctor-bypass.mjs` | the doctor's `bypass opt-ins` row: names every repository `pilot bypass on` opted in, or `none`; always a pass, never a write (bypass-opt-in spec 7) |
 | `doctor.mjs` | `pilot doctor`: one row per local check, `pass`, `fail` or `cannot tell` (Defender over the projects root and its admin step, Power from `power.mjs`, Node against engines, the deck dependency, the store directory writable, `gh`, `git`, `claude` on PATH); exit 1 on a fail; reads only, bar one temp file it removes (process-gc L12, daemon-lifecycle spec 10) |
 | `exit-route.mjs` | `POST /api/exit { version }`: 202 and the daemon's shutdown only for a newer caller, 409 for one not newer or while a landing runs (daemon-lifecycle L3, ADR 0156) |
-| `explorer-summons.mjs` | the summons: a page reply on a steps thread starts one headless, read-only `pilot-explorer` in its repo, the reply on stdin (steps-thread-explorer L4-L6) |
+| `explorer-summons.mjs` | the summons: a page reply on a steps thread starts one headless `pilot-explorer` in its repo, the reply on stdin as its ask; it may run any command, common slips denied (ADR 0278, ADR 0300) |
 | `exported.mjs` | reads `exported.json`, never writes it: the deck start's one notice per export (remembered in `exported-noticed.json`) and `pilot doctor`'s `exported` row (portable-store spec 10) |
 | `gc.mjs` | `pilot gc`: stops each orphan `procs.mjs` names and nothing else, a test root as a tree; one line per stop, and `pilot land` runs it once landed (process-gc L11, L14) |
 | `gate-holds.mjs` | `gateHolds`: which open questions hold a gated kind's post and which its Sign-off press and signed close, read by both (gate1-over-plain-questions L4) |
@@ -152,6 +152,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `store-runs.mjs` | the store's reads and delivery, runs, co-pilot, budget, threads, slices and records |
 | `store-snapshot.mjs` | the parsed store the view and the parked waits share: deep-frozen, parsed again only when the file changes |
 | `store.mjs` | the JSON store, read and written only inside the daemon |
+| `tab-names.mjs` | what each tab is called: its repository's name, plus only what a clash needs |
 | `tabs.mjs` | which runs the deck holds and which is on screen |
 | `ticket-shape.mjs` | checks a ticket body is in ticket-making's shape |
 | `tickets.mjs` | `pilot tickets`: the red queue a merge is judged from |

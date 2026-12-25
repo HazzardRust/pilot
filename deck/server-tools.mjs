@@ -485,8 +485,6 @@ function storeTool(name, args, deps) {
     }
     // A strike takes a step off the user's thread, so it is the pilot's alone (fewest-user-steps L3), refused on the hook's stamp.
     if (args?.strike !== undefined && args?.author !== undefined && authorKind(args.author) !== 'pilot') throw new DeckRefusal(`a strike is the pilot's, not ${authorKind(args.author)}'s`);
-    // The deck this run is in, by the number the human reads on its tab, so an agent
-    // can say which deck it means and be understood: "S2 in D4" (spec 10).
     // Checked before anything is stored: a worktree the daemon cannot write into is the
     // caller's mistake, refused like every other bad cell.
     const named = args?.worktree;
@@ -525,7 +523,7 @@ function storeTool(name, args, deps) {
       if (err instanceof RunRefusal) throw new DeckRefusal(err.message);
       throw err;
     }
-    const { deckNumber, slices, record } = saved;
+    const { slices, record } = saved;
     // A finish hands the directory's next ticket to the session after this one (L3); which
     // finishes do is the chain's to say.
     const runRepo = repoOfRun(args?.run);
@@ -544,7 +542,7 @@ function storeTool(name, args, deps) {
     const posted = chained?.handoff ? `; chained ${chained.handoff.id}` : '';
     const taken = chained?.handoff === null && chained.taken ? `; took ${chained.taken.join(' and ')} live here` : '';
     const trimmed = args?.friction !== undefined && record?.friction?.length === MAX_FRICTION ? `; friction keeps the newest ${MAX_FRICTION}` : '';
-    return asText(`D${deckNumber}: ${count} saved; ${mirrorRecord(record, runRepo)}${trimmed}${taken}${posted}.`);
+    return asText(`${count} saved; ${mirrorRecord(record, runRepo)}${trimmed}${taken}${posted}.`);
   }
   if (name === 'deck_ticket') {
     const id = threadId(args);

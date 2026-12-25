@@ -30,7 +30,7 @@ const claimsOf = (home) => path.join(home, '.claude', 'pilot-inbox', 'claims');
 
 test('the client stamps a chained id for its session', (t) => {
   const home = scratchHome(t);
-  const answer = 'D1: 0 slices saved; no mirror; chained itm_0a1b2c.';
+  const answer = '0 slices saved; no mirror; chained itm_0a1b2c.';
 
   const stamped = notePosted(answer, { env: { CLAUDE_PID: '4242' }, ppid: 7, home });
 
@@ -43,11 +43,11 @@ test('an answer without a well-shaped id stamps nothing', (t) => {
   const home = scratchHome(t);
 
   for (const answer of [
-    'D1: 0 slices saved; no mirror; chained itm_X;rm -rf.',
-    'D1: 0 slices saved; no mirror; chained ../itm_0a1b.',
-    'D1: 0 slices saved; no mirror; chained itm_.',
-    'D1: 0 slices saved; no mirror; took itm_0a1b2c live here.',
-    'D1: 0 slices saved; no mirror.',
+    '0 slices saved; no mirror; chained itm_X;rm -rf.',
+    '0 slices saved; no mirror; chained ../itm_0a1b.',
+    '0 slices saved; no mirror; chained itm_.',
+    '0 slices saved; no mirror; took itm_0a1b2c live here.',
+    '0 slices saved; no mirror.',
     '',
   ]) {
     assert.equal(notePosted(answer, { env: { CLAUDE_PID: '4242' }, ppid: 7, home }), null, answer);
@@ -59,7 +59,7 @@ test('an answer without a well-shaped id stamps nothing', (t) => {
 test('with no usable CLAUDE_PID the stamp is the parent process\'s, as the look reads it', (t) => {
   for (const env of [{}, { CLAUDE_PID: '0' }, { CLAUDE_PID: 'abc' }]) {
     const home = scratchHome(t);
-    assert.equal(notePosted('D1: 0 slices saved; no mirror; chained itm_0a1b2c.', { env, ppid: 7, home }), 'itm_0a1b2c');
+    assert.equal(notePosted('0 slices saved; no mirror; chained itm_0a1b2c.', { env, ppid: 7, home }), 'itm_0a1b2c');
     assert.deepEqual(fs.readdirSync(claimsOf(home)), ['posted-7.stamp'], JSON.stringify(env));
   }
 });

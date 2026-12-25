@@ -24,7 +24,7 @@ const OWED = [KIND_GATE1, KIND_GATE2, KIND_SIGNOFF];
 const runs = () => [{ ...registerRun({ repo: REPO, pid: process.pid }), feature: 'x' }];
 const overview = () => renderHomePage(listItems(), runs(), null, false, {}, {}, Date.now());
 const tabPage = () => renderHomePage(listItems(), runs(), REPO, false, {}, {}, Date.now());
-const threadPage = (item) => renderThreadPage(item, listItems(), runs(), {}, {}, false, []);
+const threadPage = (item) => renderThreadPage(item, listItems(), runs(), {}, false, []);
 
 const ticketWith = (title, fields) => postStored({ kind: 'ticket', title, body: shapedTicketBody(title), repo: REPO, sliceCount: 3, state: 'green', ...fields });
 const thread = (kind, ticket, title = `${kind} on ${ticket?.title ?? 'nothing'}`) =>
