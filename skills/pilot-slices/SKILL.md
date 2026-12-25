@@ -9,8 +9,8 @@ metadata:
 ### 4. Implement per slice, AFK
 
 For each slice in DAG order, spawn one `pilot-implementer` agent with a brief
-that carries only the slice: the path of `docs/design/<slug>/brief.md`, the
-path of its slice file, `docs/design/<slug>/slices/S<n>.md`, the worktree and
+that carries only the slice: the paths of `brief.md` and of its slice file,
+`slices/S<n>.md`, in the run folder `pilot plan dir <slug>` prints, the worktree and
 branch to create, and the subject, `feat(<slug>): S<n> <title>`.
 
 A signed `surface: true` gate1 gets **Shape the look**, a `question`: `pilot look shape <surface.json>`, reply with the export's path; a Sonnet fix applies it.
@@ -30,10 +30,11 @@ Sequential along the DAG is the default; two relaxations need no asking:
 
 When a slice's branch is pushed and its reviewers have cleared it, the
 co-pilot **integrates**: send `deck_status` with `slug`, the current `next` and the slice's row
-alone, state `integrated`, and the deck writes `docs/design/<slug>/run.json`
-into your `feat/<slug>` worktree once `worktree` has been named. The report's `pushed <sha7>` call
+alone, state `integrated`, and the deck writes `run.json` into the run folder (an old-style run's
+into your `feat/<slug>` worktree). The first call that names `worktree` also sends
+`artefact`, the signed plan's (`plans/<slug>/architecture.md`), or the record is committed. The report's `pushed <sha7>` call
 sends `trailers: {"S<n>": {at: <head SHA>, lines}}`: `Reviewed-by: <reviewer>: <verdict>` per
 reviewer (first word), each evidence and `Fixes:` row verbatim; who moves the tip re-sends with the new `at`.
 Then `pilot integrate --dir "<worktree>" <slice-branch>`, no `--trailer`. Set `git config pilot.test` once where there
-is no package.json; it takes the base first. On a pass it pushes and commits the run record as
-`chore(<slug>): run record`. On a failure it pushes nothing: send the row's real state and route its line.
+is no package.json; it takes the base first. On a pass it pushes and saves the run record, an old-style run's
+as the commit `chore(<slug>): run record`. On a failure it pushes nothing: send the row's real state and route its line.

@@ -260,7 +260,7 @@ Start here: [`docs/architecture.md`](docs/architecture.md) for how the directori
 | `fixtures/` | repositories-to-be with planted friction, which QA copies out and audits; never collected by `npm test` |
 | [`docs/adr/`](docs/adr/README.md) | the architecture decision records; its index is the first read |
 | `docs/INSTALL.md` | what Claude follows when you paste the prompt above |
-| `docs/design/` | the architecture artefact each feature is built from, one directory per feature |
+| `docs/design/` | the plans of older features; a new run's plan stays on your machine, in the folder `pilot plan dir <slug>` prints |
 
 ## Built on
 

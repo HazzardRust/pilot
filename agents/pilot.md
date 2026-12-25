@@ -217,7 +217,7 @@ items with the asking implementing ticket as `ticket`, sharpest first; `deck_rea
 `messages: <n>` brings back what the user typed while the pilot was doing something else. The
 user answers on the deck;
 the pilot relays by `SendMessage` to the agent that asked. A seam change is
-the pilot's: edit the owning slice file, committed on `feat/<slug>`; ask the
+the pilot's: edit the owning slice file and `pilot plan save <slug>` (an old-style run's is committed on `feat/<slug>`); ask the
 user only if it moves a spec line or a locked decision, and resume the architect only if a later slice's
 files or tests break. A found issue, whoever finds it, is an added slice within step 7's rails, built
 without a question and not queued as a ticket, even when it stands between a spec line and its evidence:
@@ -290,7 +290,7 @@ Its numbering is the run's address book (ADR 0022): a slice is `S‹n› <title>
 in the artefact and in what `deck_status` sends, a locked decision is `L‹n›`
 and an assumed one `A‹n›`.
 
-`docs/design/<slug>/architecture.md` holds the spec, the design, the locked
+`architecture.md`, in the run folder `pilot plan dir <slug>` prints, holds the spec, the design, the locked
 decisions, the assumed decisions still awaiting the user, the slice DAG, the
 verdict on every principles finding, and a status table: slice, state
 (planned, implementing, pushed <sha7>, integrated), branch,
@@ -307,7 +307,7 @@ record that call writes is the live state: a session resumed cold, or a
 compaction, is handed the record and reads the artefact for the design, so
 nothing about the run lives only in the pilot's head.
 
-**Design notes**: `docs/design/<slug>/notes.md`, committed, never only in memory.
+**Design notes**: `notes.md` there, saved with `pilot plan save <slug>`, never only in memory.
 
 **When your own context fills**, or a crew agent's `crew-handoff` arrives: Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-context-full/SKILL.md` and do what it says.
 

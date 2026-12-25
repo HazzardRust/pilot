@@ -57,7 +57,7 @@ Supabase and Postgres, API routes under `app/api/`) as the worked example:
 ## Anatomy of a slice
 
 Every ticket names twelve things, and they live together in the ticket's own file,
-`docs/design/<slug>/slices/S<n>.md`, so a brief passes a path instead of a pasted
+`slices/S<n>.md` beside the design, so a brief passes a path instead of a pasted
 section and `architecture.md` keeps only the slice list. Each field earns its
 place by removing a decision the implementing agent would otherwise make badly
 and silently.

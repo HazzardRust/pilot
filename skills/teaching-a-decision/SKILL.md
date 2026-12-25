@@ -161,8 +161,8 @@ read this part of the codebase and was not in the design conversation.
 
 Every claim about the design comes from the artefact section or the ADR the
 brief named, and every claim about the code comes from a file you have opened in
-this run. Name them by path — `docs/design/<feature>/architecture.md` and its
-section, `docs/adr/<number>-<slug>.md` — so a claim they doubt is a claim they
+this run. Name them by path — `architecture.md` in the folder
+`pilot plan dir <slug>` prints and its section, `docs/adr/<number>-<slug>.md` — so a claim they doubt is a claim they
 can check. A path you have not opened is a path you do not know is there. If the
 artefact contradicts the code, say so plainly and name both.
 

@@ -155,3 +155,30 @@ Default, accepted: a record that names no `artefact`, and whose ticket has no si
 - `land-adr.mjs` and `plan-move.mjs` push unchecked, by decision.
 - A message already pushed to the destination is not caught later.
 - With `pilot.remote` naming a second remote: `integrate` and `--trial` count what that remote's pilot branch holds as already sent, though they push to origin; `land` reads messages against that remote, though it also pushes to origin.
+
+## S9 handoff
+
+The slice's own diff starts after a07eebec, the merge of S6's df3faa9e; before it, S5 (973d978c) and S10 (cb60473c) were merged. Test runs were on hold: every test here is written and claimed neither red nor green.
+
+| Behaviour | State |
+|---|---|
+| B1 test | Written: `scripts/test/no-committed-plans.test.mjs`. A `git grep` with the same patterns finds the 22 listed files and no other; `glossary-diff.mjs`, the 23rd, names the folder in a comment only |
+| B2, B3 run | Queued, runs 5 and 6 |
+| B4 read | The reviewer's |
+
+**Decided here.**
+
+- Agent text says "run folder" and "old-style run", the glossary's words, and gets the folder from `pilot plan dir <slug>`. Saying "save" is enough for an old-style run: `pilot plan save` refuses it and says to commit.
+- QA's `Review:` rows: on a new run no commit carries them, so QA returns them with `fixed <sha7>` and the co-pilot adds them to the last slice's recorded `trailers`, where `review-stats` reads them. A slice holds at most 24 lines.
+- QA's size limit (5620.5) may not be raised, so three asides in `agents/pilot-qa.md` were cut to make room.
+- Two tests that held the old path in agent text now ask for the file name only: `ui-design` and `three-lanes-architect-wording`.
+
+**Queued runs**, from the S9 worktree, after `npm ci`:
+
+1. Red: `pilot worktrees add --run private-run-files --detach <scratch> a07eebec`, `npm ci` there, `git checkout feat/private-run-files-s9 -- scripts/test/no-committed-plans.test.mjs`, then `node scripts/gate.mjs scripts/test/no-committed-plans.test.mjs`: the first test fails and names the agent and skill files; the other two pass. Then `pilot worktrees remove <scratch>`.
+2. Green: `node scripts/gate.mjs scripts/test/no-committed-plans.test.mjs`.
+3. `node scripts/check-references.mjs`.
+4. `node scripts/gate.mjs scripts/test/ui-design.test.mjs scripts/test/three-lanes-architect-wording.test.mjs scripts/test/pilot-agents.test.mjs scripts/test/pilot-rules.test.mjs scripts/test/seam-change.test.mjs scripts/test/slice-interface.test.mjs scripts/test/review-step.test.mjs scripts/test/stuck-prose.test.mjs scripts/test/qa-preview.test.mjs scripts/test/walkthrough-media.test.mjs scripts/test/measure-prompt.test.mjs scripts/test/start-text.test.mjs hooks/test/context-size.test.js`: the neighbours that read the changed text.
+5. B2, in a throwaway repository with a temporary `PILOT_DECK_DIR` and this worktree's `bin/pilot.mjs`: `plan dir demo`, write `architecture.md`, `brief.md` and `slices/S1.md` there, `plan save demo`; then an implementer, a reviewer and QA, each an agent in its own worktree, run `plan dir demo` and quote the plan's first line. One agent also writes its file with the Write tool in the real folder's kind of place, under `.claude`, to see whether Claude Code asks for permission there.
+6. B3, the same with `docs/design/old/architecture.md` committed on `feat/old`: `plan dir old` prints that folder in each worktree, and `plan save old` refuses and says to commit.
+7. The phase gate: `pilot test --as implementer --scope slice --since origin/feat/private-run-files`.
