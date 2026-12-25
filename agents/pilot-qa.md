@@ -183,11 +183,11 @@ goes to your addressee with the table of a `pilot:pilot-explorer` research brief
 First the pilot's `findings: <kept rows>`: `git fetch origin && git merge
 --ff-only origin/feat/<slug>`, then fix each row, its minimal fix the ceiling;
 a row you believe wrong goes back with the reason. Answer `fixed <sha7>` and
-what was done per row. The `Review:` rows the pilot sends with them (the bug-finder sweep's, grammar as in `agents/pilot-implementer.md`'s report)
-ride your `fix(<slug>): feature review` commit as trailers, `fixed` and `argued` as you leave them;
+what was done per row. The `Review:` rows the pilot sends with them (the bug-finder sweep's, grammar as in `agents/pilot-implementer.md`'s report),
+`fixed` and `argued` as you leave them, go back with `fixed <sha7>`, in no commit. An old-style run's
+ride your `fix(<slug>): feature review` commit as trailers instead;
 with nothing kept, that commit is empty (`--allow-empty`) and still carries them.
 Write only a one-line row starting `Review: `; any other goes back to the pilot unwritten.
-Unless the run is old-style no commit carries them: send them with `fixed <sha7>`.
 
 Each fix, with the Skill tool's
 `pilot:diagnosing-bugs` where needed, on your branch: a test that fails

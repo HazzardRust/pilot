@@ -48,11 +48,17 @@ const expecting = (file, text) => (/\.(?:[cm]?js|rs)$/.test(file)
   ? text.split('\n').filter((line) => !/^\s*(?:\/?\*|\/\/)/.test(line)).join('\n')
   : text);
 
-/** What `text`, the contents of `file`, expects of a committed plan, or null. A join is fine on what `planRef` answered. */
+/** How many lines after a `planRef` call a join is taken to use its answer: the farthest today is 11. */
+const NEAR = 12;
+
+/** What `text`, the contents of `file`, expects of a committed plan, or null. A join is fine on what a `planRef` call just answered. */
 function expects(file, text) {
   const said = expecting(file, text);
   if (NAMED.test(said)) return 'names docs/design';
-  return JOINED.test(said) && !/\bplanRef/.test(said) ? 'joins a sha to an artefact' : null;
+  const lines = said.split('\n');
+  const byHand = lines.some((line, at) => JOINED.test(line)
+    && (/\bplan\.sha\b/.test(line) || !lines.slice(Math.max(0, at - NEAR), at + 1).some((near) => /\bplanRef\w*\(/.test(near))));
+  return byHand ? 'joins a sha to an artefact' : null;
 }
 
 function filesUnder(dir) {
@@ -87,6 +93,8 @@ test('each spelling and each join is seen, and a comment is not', () => {
     ['a.mjs', 'git(`${plan.sha}:${plan.artefact}`)'],
     ['a.mjs', "git(sha + ':' + plan.artefact)"],
     ['a.md', '`git show <sha>:<artefact>`'],
+    ['a.mjs', `planRef(x);${'\n'.repeat(NEAR + 1)}git(\`\${sha}:\${artefact}\`)`],
+    ['a.mjs', 'const ref = planRef(x); git(`${plan.sha}:${plan.artefact}`)'],
   ];
   assert.deepEqual(seen.filter(([file, text]) => expects(file, text) === null), []);
   const passed = [

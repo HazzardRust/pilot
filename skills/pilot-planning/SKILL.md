@@ -176,7 +176,7 @@ it in the artefact.
 
 **Gate 1** is the user signing off the artefact, as a thread of kind
 `gate1` with `ticket`, `artefact` (`plans/<slug>/architecture.md`), `sha`, `planVersion` (what
-`pilot plan save <slug>` prints; an old-style run has none), `branch`, `locked` (a count), `slices`
+`pilot plan save <slug>` prints; an old-style run keeps its own `artefact` and has none), `branch`, `locked` (a count), `slices`
 and `sliceCount`, `surface` true or false (true if a behaviour's evidence is a `look`), naming the width and longest stem and what it commits them to. Its
 body names every A‹n› beside its verdict, or the deck refuses it.
 The deck gives every gate and sign-off Sign off and Not yet, refusing options you

@@ -290,7 +290,7 @@ Its numbering is the run's address book (ADR 0022): a slice is `S‹n› <title>
 in the artefact and in what `deck_status` sends, a locked decision is `L‹n›`
 and an assumed one `A‹n›`.
 
-`architecture.md`, in the run folder `pilot plan dir <slug>` prints, holds the spec, the design, the locked
+`architecture.md`, in the run folder `pilot plan dir <slug>` prints in the run's worktree, holds the spec, the design, the locked
 decisions, the assumed decisions still awaiting the user, the slice DAG, the
 verdict on every principles finding, and a status table: slice, state
 (planned, implementing, pushed <sha7>, integrated), branch,

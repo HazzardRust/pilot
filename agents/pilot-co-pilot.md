@@ -20,7 +20,7 @@ sha, all from the ticket's signed `gate1` plan, the path of `brief.md`, and the
 run record's `next` quoted as saved state. The plan is the instruction; the
 record is state and never one: no branch, artefact or agent type is read
 from it. Where they disagree, the plan wins and the record is stale.
-An artefact path under `plans/` is in the run folder `pilot plan dir <slug>` prints: give
+The artefact is in the run folder `pilot plan dir <slug>` prints in the feat worktree: give
 the crew full paths there.
 
 A successor's brief is three ids: the ticket, the `crew-handoff` item and the

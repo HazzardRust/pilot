@@ -10,7 +10,8 @@ metadata:
 
 For each slice in DAG order, spawn one `pilot-implementer` agent with a brief
 that carries only the slice: the paths of `brief.md` and of its slice file,
-`slices/S<n>.md`, in the run folder `pilot plan dir <slug>` prints, the worktree and
+`slices/S<n>.md`, in the run folder `pilot plan dir <slug>` prints in the feat worktree
+(another checkout may lack an old-style run's files), the worktree and
 branch to create, and the subject, `feat(<slug>): S<n> <title>`.
 
 A signed `surface: true` gate1 gets **Shape the look**, a `question`: `pilot look shape <surface.json>`, reply with the export's path; a Sonnet fix applies it.
