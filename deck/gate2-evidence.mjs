@@ -1,13 +1,12 @@
 /**
- * A short-path ticket's gate2 carries its evidence in the body (short-path spec 2, L4, A2): one `Verdict:` line per
- * slice of the signed plan, a `Gate:` line, and a walkthrough when the plan changes a screen. A long-path gate2
- * with no walkthrough carries QA's checks table (walkthrough-surface spec 3, 4). Pure but for `featureChangedNames`, the one git read, injected: the ticket and the gate2's fields in, the gaps out, so `postItem` refuses before it writes.
+ * A planned ticket's gate2 carries its evidence, whatever its slice count (self-right A2): one with no walkthrough
+ * carries QA's checks table (walkthrough-surface spec 3, 4). Pure but for `featureChangedNames`, the one git read, injected: the ticket and the gate2's fields in, the gaps out, so `postItem` refuses before it writes.
  */
 
 import { execFileSync } from 'node:child_process';
 
 import { gate2AnswerGaps } from './gate2-answer.mjs';
-import { KIND_QUESTION, KIND_WALKTHROUGH, authorKind, isShortPath, sameRepo } from './items.mjs';
+import { KIND_QUESTION, KIND_WALKTHROUGH, authorKind, sameRepo } from './items.mjs';
 import { edgeCaseIds } from '../scripts/edge-cases.mjs';
 import { gitUnder } from '../scripts/pilot-branch.mjs';
 
@@ -47,10 +46,10 @@ function checksRows(lines) {
 }
 
 /**
- * A full run's gate2 (walkthrough-surface spec 3, 4; L11): one that names no walkthrough carries the checks table,
+ * A gate2's checks (walkthrough-surface spec 3, 4; L11): one that names no walkthrough carries the checks table,
  * and on a plan with a surface it says why there is none. A gate2 naming its walkthrough is not read.
  */
-function fullRunGaps(surface, body, walkthrough) {
+function checksGaps(surface, body, walkthrough) {
   if (walkthrough !== undefined) return [];
   const lines = body.split('\n');
   const reasoned = lines.some((line) => line.trimStart().startsWith(REASON) && line.trimStart().slice(REASON.length).trim() !== '');
@@ -133,22 +132,13 @@ export function namesOf(reads, read) {
 }
 
 /**
- * The gaps in a gate2 on `ticket`: its plain answer first (plain-words L2), then a short path's evidence lines, or a
- * full run's checks table on a plan that names `surface`, then on either path its `Security:` line, read against
- * `changedNames`; `[]` for a plan signed before `surface` existed, or no plan.
+ * The gaps in a gate2 on `ticket`: its plain answer first (plain-words L2), then its checks table or walkthrough, then
+ * its `Security:` line, read against `changedNames`; `[]` for a plan signed before `surface` existed, or no plan.
  */
 export function gate2EvidenceGaps(ticket, { body, walkthrough }, changedNames) {
-  if (!isShortPath(ticket)) return typeof ticket?.plan?.surface === 'boolean' ? [...gate2AnswerGaps(body), ...fullRunGaps(ticket.plan.surface, body, walkthrough), ...securityGaps(body, changedNames)] : [];
-  return [...gate2AnswerGaps(body), ...shortPathGaps(ticket.plan, body, walkthrough), ...securityGaps(body, changedNames)];
-}
-
-/** A short path's evidence lines: one `Verdict:` per slice, a `Gate:` line, a walkthrough on a surface. */
-function shortPathGaps({ sliceCount, surface }, body, walkthrough) {
-  const verdicts = linesStarting(body, 'Verdict:');
-  if (verdicts < sliceCount) return [`a short-path gate2 carries one Verdict: line per slice: ${verdicts} for ${sliceCount} slices`];
-  if (linesStarting(body, 'Gate:') === 0) return ["a short-path gate2 carries a Gate: line, the slice gate's pass and fail counts"];
-  if (surface === true && walkthrough === undefined) return ['a short-path gate2 with a surface names its walkthrough'];
-  return [];
+  const surface = ticket?.plan?.surface;
+  if (typeof surface !== 'boolean') return [];
+  return [...gate2AnswerGaps(body), ...checksGaps(surface, body, walkthrough), ...securityGaps(body, changedNames)];
 }
 
 /**

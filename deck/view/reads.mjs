@@ -11,11 +11,25 @@
 import { readAlertSwitch } from '../alert-switch.mjs';
 import { heldWaits, listAgents } from '../agents.mjs';
 import { pauseOf } from '../deck-pause.mjs';
+import { rightsOf } from '../rights.mjs';
 import { addedOf, decksOf, seqOf } from '../store-core.mjs';
 import { storeDir } from '../store-dir.mjs';
 import { deckLanes } from '../store.mjs';
 import { listStoredRuns } from '../store-runs.mjs';
 import { deckSnapshot } from '../store-snapshot.mjs';
+
+/** The self-rights in the store; a store that cannot be read logs and shows none, never a page that will not load. */
+function readRights() {
+  try {
+    return rightsOf();
+  } catch (err) {
+    console.error('[deck] the self-rights could not be read:', err.message);
+    return [];
+  }
+}
+
+/** The lanes as a page draws them: `deckLanes()`, plus the self-rights its Tickets list names (self-right S6). */
+export const pageLanes = () => ({ ...deckLanes(), rights: readRights() });
 
 export function readDeck({ agents, held } = { agents: listAgents(), held: heldWaits() }) {
   const deck = deckSnapshot();
@@ -28,7 +42,7 @@ export function readDeck({ agents, held } = { agents: listAgents(), held: heldWa
     added: addedOf(deck),
     alerts: readAlertSwitch(),
     pause: pauseOf(deck),
-    lanes: deckLanes(),
+    lanes: pageLanes(),
     held,
     // The store directory, so a region that reads a file beside the store (the hand-off trace) keeps `viewOf` pure.
     dir: storeDir(),

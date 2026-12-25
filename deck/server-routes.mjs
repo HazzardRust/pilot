@@ -48,7 +48,7 @@ import {
 import { clearStarting, startSession } from './session.mjs';
 import {
   DeckRefusal, addDeck, addReply, archivedItem, coPilotFor, clearAllNotices, clearNotice, closeItem, createThread, currentSeq,
-  dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckLanes, deckSnapshot,
+  dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckSnapshot,
   moveTicket, cancelSwitch, refuseLaneSwitch, requestSwitch,
   recordsFor, registerRun, releaseCoPilot, removeDeck, reopenItem, setBudget, storedTabFor,
 } from './store.mjs';
@@ -59,7 +59,7 @@ import { renderDeckPage, renderHomePage, renderThreadPage } from './ui/render.mj
 import { readUsage } from './usage.mjs';
 import { SCREENS } from './view/index.mjs';
 import { viewReply } from './view-pool.mjs';
-import { readDeck } from './view/reads.mjs';
+import { pageLanes, readDeck } from './view/reads.mjs';
 import { seeThread } from './view/thread.mjs';
 import { stepRoute } from './step-route.mjs';
 import { deckUrl } from './tools.mjs';
@@ -156,7 +156,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
 
   if (request.method === 'GET' && pathname === '/items') {
     const deck = deckSnapshot(); // one read for the page (press-read-once L2)
-    return send(response, 200, 'text/html; charset=utf-8', renderDeckPage(deck.items, listRuns(deck), listAgents(), deckLanes()));
+    return send(response, 200, 'text/html; charset=utf-8', renderDeckPage(deck.items, listRuns(deck), listAgents(), pageLanes()));
   }
 
   /**
@@ -221,7 +221,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
         request.headers['sec-fetch-site'] === 'same-origin' && request.headers['sec-fetch-mode'] === 'navigate'
           ? query.get('refused')
           : null,
-        deckLanes(), !deck.items.includes(item)),
+        pageLanes(), !deck.items.includes(item)),
     );
   }
 

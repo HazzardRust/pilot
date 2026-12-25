@@ -13,6 +13,7 @@ import path from 'node:path';
 import { KIND_GATE1, KIND_TICKET, KIND_WALKTHROUGH, SIGN_OFF } from '../items.mjs';
 import { DeckRefusal, addReply, listItems, postItem, resolveItem } from '../store.mjs';
 import { walkthroughPlanGaps } from '../gate2-evidence.mjs';
+import { renderThreadPage } from '../ui/render.mjs';
 import { shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.resolve('D:/work/surface');
@@ -48,6 +49,13 @@ test('a signed plan keeps surface false', (t) => {
   assert.equal(signed({ surface: false }).plan.surface, false);
   tempDeck(t);
   assert.equal(signed({ surface: true }).plan.surface, true);
+});
+
+test("a gate1's thread shows the surface flag, set or not", (t) => {
+  tempDeck(t);
+  assert.match(renderThreadPage(gate1(redTicket(), { surface: true }), listItems(), []), /<dt>Surface<\/dt><dd>yes: a walkthrough, or a reason line in the gate2<\/dd>/);
+  tempDeck(t);
+  assert.match(renderThreadPage(gate1(redTicket(), { surface: false }), listItems(), []), /<dt>Surface<\/dt><dd>no: its checks ride in the gate2<\/dd>/);
 });
 
 test('QA cannot walk a plan with no surface', (t) => {

@@ -113,12 +113,32 @@ function landerAdvice(mark) {
     'Said once.';
 }
 
+/**
+ * What a self-right's headless agent, started with `PILOT_SELF_RIGHT_AGENT=1`, is told at its marks (self-right spec 3).
+ * Its hand-off is a commit: the deck starts the next agent on it within a minute of its exit, and that one reads the
+ * commit subjects and the diff. Fixed words: nothing from the payload.
+ */
+function selfRightAdvice(mark) {
+  if (mark === 'advisory') {
+    return 'You are one agent of a self-right, and another carries on if you run out of context. Finish the step in ' +
+      'hand and begin no new line of enquiry. At the hard mark you will be asked to save and end your turn. This is said once.';
+  }
+  return 'You are one agent of a self-right, and the work in hand stops being finishable in the context that is left. ' +
+    'A fresh agent carries on from your commit. Do this now, and nothing after it:\n' +
+    '1. Run `pilot self-right work save "<message>"`, the message one line: what is done and the exact next step. ' +
+    'It takes unfinished work and red tests. If it says nothing changed, your last save stands. A reader has nothing ' +
+    'to save and skips this.\n' +
+    '2. End your turn. Run neither `work done`, which is for a finished fix, nor `work stop`, which ends the fix for good.\n' +
+    'This is advice and never a block. Said once.';
+}
+
 module.exports = {
   coPilotItem: coPilotItem,
   coPilotTicketOf: coPilotTicketOf,
   handoffNowIfIdle: handoffNowIfIdle,
   howFull: howFull,
   landerAdvice: landerAdvice,
+  selfRightAdvice: selfRightAdvice,
   whatComesNext: whatComesNext,
   WORK_CEILING: WORK_CEILING,
   workAdvice: workAdvice,
