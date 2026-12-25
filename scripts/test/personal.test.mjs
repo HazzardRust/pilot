@@ -194,6 +194,10 @@ test("a new file's name is read too, and a refusal never repeats it", (t) => {
   ]);
   assert.ok(refusal(hits).startsWith('<user folder>-notes-2.md:its name user folder\n'), refusal(hits));
   assert.ok(!refusal(hits).includes(NAME), 'the text itself is not repeated');
+  // An address whose own ending is also a document's.
+  const named = git(dir, 'rev-parse', 'HEAD');
+  commit({ [at('t.marwick', 'quillfen.org')]: 'x\n' }, 'an org address');
+  assert.deepEqual(scanRange(dir, named, 'HEAD'), [{ file: '<email address>', line: 0, what: 'email address' }]);
   // An edit of a file that already has the name is old text.
   const before = git(dir, 'rev-parse', 'HEAD');
   commit({ [`${flat}.md`]: 'more\n' }, 'an edit');
@@ -210,10 +214,11 @@ test('text git calls binary is read, a real binary is not', (t) => {
     'big.txt': bigEndian(`${mark}fine\r\n${TEMP}\r\n`),
     'bare.txt': Buffer.from(`fine\r\n${ADDRESS}\r\n`, 'utf16le'),
     'little.txt': Buffer.from(`${mark}\u00c9cole\r\n${ADDRESS}\r\n`, 'utf16le'),
+    'long.txt': Buffer.from(`${mark}# ${'\u6587'.repeat(5000)}\n${ADDRESS}\n`, 'utf16le'),
     'real.dat': Buffer.concat([Buffer.from([0x89, 0x50, 0x00, 0x01, 0xff]), Buffer.from(FOLDER)]),
-  }, 'text of four kinds and a binary');
+  }, 'text of five kinds and a binary');
   const line = (file, what) => ({ file, line: 2, what });
-  assert.deepEqual(scanRange(dir, base, 'HEAD'), [line('a.lock.md', 'user folder'), line('bare.txt', 'email address'), line('big.txt', 'temp folder'), line('little.txt', 'email address')]);
+  assert.deepEqual(scanRange(dir, base, 'HEAD'), [line('a.lock.md', 'user folder'), line('bare.txt', 'email address'), line('big.txt', 'temp folder'), line('little.txt', 'email address'), line('long.txt', 'email address')]);
 
   const before = git(dir, 'rev-parse', 'HEAD');
   commit({ 'little.txt': Buffer.from(`${mark}new\r\n\u00c9cole\r\n${ADDRESS}\r\n${FOLDER}\r\n`, 'utf16le') }, 'an edit round an old line');

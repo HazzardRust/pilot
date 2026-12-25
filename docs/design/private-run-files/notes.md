@@ -149,6 +149,8 @@ Default, accepted: a record that names no `artefact`, and whose ticket has no si
 **Known gaps.**
 
 - The bytes of a real binary, an image or an archive included; UTF-16 with no byte order mark that does not start with four plain characters; the text of annotated tags; a branch's name.
+- A push behind `nice`, `stdbuf`, `env` by its full path, `env -S`, `env -iC`, `bash --rcfile`, `cmd //c` or `git --config-env`; `sudo -D` keeps the old folder; a shortened long option (`--rep=x`, `--al`) is not known.
+- An old-style run's folder is exempt for a push to a URL too, and by any remote's branch as last fetched.
 - A push behind `xargs`, `eval`, backticks, `bash <<EOF` or a script; sessions that are not pilot lanes; PowerShell, until integrate.
 - `land-adr.mjs` and `plan-move.mjs` push unchecked, by decision.
 - A message already pushed to the destination is not caught later.
