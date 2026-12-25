@@ -136,6 +136,8 @@ test('a landing begun again posts none of the lines an interrupted one left', (t
   const gate = aGate2(t);
   running(gate);
   step(gate.id, 'testing main');
+  postSteps(gate.id);
+  assert.equal(itemOf(gate.id).landing.steps, 1);
   interruptLandings(() => false);
   const before = said(gate.id);
 
@@ -144,7 +146,7 @@ test('a landing begun again posts none of the lines an interrupted one left', (t
   assert.deepEqual(said(gate.id), before);
   step(gate.id, 'testing feature');
   tick();
-  assert.deepEqual(said(gate.id), [...before, FEATURE]);
+  assert.deepEqual(said(gate.id), [...before, FEATURE], 'its first line, counted from 0 again');
 });
 
 test('the closing report is unchanged', (t) => {
