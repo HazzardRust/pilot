@@ -17,14 +17,14 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { gitView, tips as branchTips } from './git-view.mjs';
-import { firstLine, git as gitAt } from './pilot-branch.mjs';
+import { firstLine, git as gitAt, gitRaw } from './pilot-branch.mjs';
 
 /** @typedef {{ line: number, what: 'user folder' | 'temp folder' | 'email address' }} Hit */
 /** @typedef {{ names: string[], emails: string[] }} Me  the home folder's name and git's `user.email` */
 /** @typedef {Hit & { file?: string, commit?: string }} RangeHit  line 0 is the file's own name; `file` never holds personal text */
 
-/** Where a home folder's name starts: `C:\Users\` with any run of slashes, `/c/Users/`, `/Users/`, `/home/`. A web path such as `site.com/Users/` is none. */
-const HOME = /(?:[A-Za-z]:[\\/]+[Uu][Ss][Ee][Rr][Ss]|\/[A-Za-z]\/Users|(?<![\p{L}\p{N}_.~)}>-])\/(?:Users|home))[\\/]+/gu;
+/** Where a home folder's name starts: `C:\Users\` with any run of slashes, `/c/Users/` in any case, `/Users/`, `/home/`. A web path such as `site.com/Users/` is none. */
+const HOME = /(?:[A-Za-z]:[\\/]+[Uu][Ss][Ee][Rr][Ss]|\/[A-Za-z]\/[Uu][Ss][Ee][Rr][Ss]|(?<![\p{L}\p{N}_.~)}>-])\/(?:Users|home))[\\/]+/gu;
 /** The same folder as Claude Code names a project by it: `C--Users-<name>-`, `/-home-<name>-`. */
 const FLAT_HOME = /(?:\b[A-Za-z]--Users|(?<=[\\/])-(?:Users|home))-/gu;
 const NAME = /^[\p{L}\p{N}_][\p{L}\p{N}_.~-]*/u;
@@ -134,7 +134,7 @@ function textLines(cwd, blob) {
   let said;
   let tooBig;
   try {
-    said = gitAt(cwd, 'cat-file', 'blob', blob);
+    said = gitRaw(cwd, 'cat-file', 'blob', blob); // untrimmed: a blank line at the top counts
   } catch (err) {
     if (err.code !== 'ENOBUFS') throw err;
     [said, tooBig] = [String(err.stdout), err];

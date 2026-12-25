@@ -87,12 +87,12 @@ test('examples pass: placeholder and runner names, example domains and noreply a
     at('noreply', 'anthropic.com'), at('1+someone', 'users.noreply.github.com'), at('no-reply', 'quillfen-post.net'),
     at('git', 'github.com:o/r.git'), at('pilot', '0.9.20'), at('T', 'localhost'), '@scope/package'];
   for (const text of passing) assert.deepEqual(kinds(`by ${text}, today`), [], text);
-  for (const text of ['/tmp/pilot-1/x', 'https://site.dev/Users/list', 'src/home/page', '~/notes', 'GET /users/12']) assert.deepEqual(kinds(text), [], text);
+  for (const text of ['/tmp/pilot-1/x', 'https://site.dev/Users/list', 'src/home/page', '~/notes', 'GET /users/12', '/users/oletta/x']) assert.deepEqual(kinds(text), [], text);
 });
 
 test("code is held to the user's own folder and address", (t) => {
   const code = (text) => kinds(text, 'code');
-  const own = [FOLDER, FOLDER.replaceAll('\\', '\\\\'), `C:/Users/${NAME}`, `/c/Users/${NAME}`, `/home/${NAME}`, `C:/users/${NAME.toUpperCase()}`,
+  const own = [FOLDER, FOLDER.replaceAll('\\', '\\\\'), `C:/Users/${NAME}`, `/c/Users/${NAME}`, `/c/users/${NAME}`, `/mnt/c/users/${NAME}`, `/home/${NAME}`, `C:/users/${NAME.toUpperCase()}`,
     ['C-', 'Users', NAME, 'Projects'].join('-')];
   for (const spelling of own) assert.deepEqual(code(`const dir = '${spelling}/notes';`), ['user folder'], spelling);
   assert.deepEqual(code(`open('${TEMP.replaceAll('\\', '/')}')`), ['temp folder']);
@@ -223,6 +223,11 @@ test('text git calls binary is read, a real binary is not', (t) => {
   const before = git(dir, 'rev-parse', 'HEAD');
   commit({ 'little.txt': Buffer.from(`${mark}new\r\n\u00c9cole\r\n${ADDRESS}\r\n${FOLDER}\r\n`, 'utf16le') }, 'an edit round an old line');
   assert.deepEqual(scanRange(dir, before, 'HEAD'), [{ file: 'little.txt', line: 4, what: 'user folder' }]);
+
+  // Blank lines at the top count.
+  const last = git(dir, 'rev-parse', 'HEAD');
+  commit({ 'b.lock.md': `\n\n${FOLDER}\n`, 'blank.txt': Buffer.from(`\r\n\r\n${ADDRESS}\r\n`, 'utf16le') }, 'blank lines first');
+  assert.deepEqual(scanRange(dir, last, 'HEAD'), [{ file: 'b.lock.md', line: 3, what: 'user folder' }, { file: 'blank.txt', line: 3, what: 'email address' }]);
 });
 
 test('every new commit is read, however the text is laid out', (t) => {
