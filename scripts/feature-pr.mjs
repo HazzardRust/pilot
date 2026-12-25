@@ -97,10 +97,16 @@ function specOf(markdown) {
   return lines.slice(start, end).join('\n');
 }
 
-/** The fenced block under the brief's `## PR footer`, or '' when there is none; an empty or unclosed one never runs on into the brief. */
+/** The fenced block under the brief's `## PR footer`, or '' when there is none. */
 function footerOf(brief) {
-  const match = /^## PR footer\s*\n+```[^\n]*\n((?:(?!```|## )[^\n]*\n)*)```/m.exec(brief.replace(/\r\n/g, '\n'));
-  return match ? match[1].replace(/\n$/, '') : '';
+  const match = /^## PR footer\s*\n+```[^\n]*\n([\s\S]*?)\n```/m.exec(brief.replace(/\r\n/g, '\n'));
+  return match ? match[1] : '';
+}
+
+/** `footerOf` for a private brief: '' too for a fence that meets a heading or another fence's opening before it closes, so an empty or unclosed one publishes no other section. */
+function privateFooterOf(brief) {
+  const match = /^## PR footer\s*\n+```[^\n]*\n((?:(?!```|#{1,6} )[^\n]*\n)*)```[ \t]*$/m.exec(brief.replace(/\r\n/g, '\n'));
+  return match ? match[1] : '';
 }
 
 /** Line ends and trailing space aside, the same text: GitHub hands a body back with CRLF. */
@@ -164,7 +170,7 @@ function privateRunBody(git, record) {
     const { dir, sha, artefact, root } = planRef({ repo: git(['rev-parse', '--show-toplevel']).trim(), plan: record.plan });
     overview = overviewOf(storeGit(dir, ['cat-file', 'blob', `${sha}:${artefact}`]));
     const brief = `${root}/brief.md`;
-    footer = storeGit(dir, ['ls-tree', '--name-only', sha, '--', brief]) ? footerOf(storeGit(dir, ['cat-file', 'blob', `${sha}:${brief}`])) : '';
+    footer = storeGit(dir, ['ls-tree', '--name-only', sha, '--', brief]) ? privateFooterOf(storeGit(dir, ['cat-file', 'blob', `${sha}:${brief}`])) : '';
   } catch (err) {
     throw new StepError(`signed plan: ${firstLine(err)}`);
   }

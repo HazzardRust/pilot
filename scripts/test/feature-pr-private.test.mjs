@@ -148,7 +148,7 @@ test("QA's table stays private", (t) => {
 
 test('nothing private rides in the footer or the title', (t) => {
   for (const [how, close] of [['empty', '```\n'], ['never closed', '']]) {
-    const made = scratch(t, OVERVIEW, `## PR footer\n\n\`\`\`\n${close}\n## Notes\n\n${MARK}\n\n\`\`\`\n${MARK}\n\`\`\`\n`);
+    const made = scratch(t, OVERVIEW, `## PR footer\n\n\`\`\`\n${close}\n### Notes\n\n${MARK}\n\n\`\`\`\n${MARK}\n\`\`\`\n`);
     firstCommit(made.work);
     const { host, writes } = recordingHost();
     sync(made, host, { feature: 'seconds, for itm_0123abcd' });
