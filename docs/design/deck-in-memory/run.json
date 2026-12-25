@@ -116,7 +116,7 @@
     },
     {
       "slice": "Feature QA",
-      "state": "walkthrough itm_c45f424f1bf1 waits on the user; d7f2177b: 7105 pass, 0 fail, CI green on every leg",
+      "state": "walkthrough itm_c45f424f1bf1 waits on the user; d7f2177b: 7105 pass, 0 fail, CI green on every leg; tip 5d407e36 adds the base: 1180 pass, 0 fail, CI unread",
       "after": [
         "S9 Screens never answer unavailable while loading",
         "S13",
@@ -187,30 +187,9 @@
       "what": "Q4 — thread page, a refused Close: the message shows, but the next change on that thread removes it; nothing is saved wrongly and the fix is not one line; a known limit for the gate2"
     }
   ],
-  "next": "walkthrough itm_c45f424f1bf1 waits on the user; main moves the ticket to concluding; QA posts the gate2 after Sign off with Security: approve; run no full suite in the QA worktree while its deck is up",
-  "updatedAt": "2026-12-25T01:38:33.002Z",
+  "next": "User owes walkthrough itm_c45f424f1bf1, gate1 itm_bba8b5bfeec9. QA a1c3afb4b5e51cdeb merges base 88cc819a here. Co-pilot abcd83d4111f79b6f live on itm_2318753690b8: it merges base, sends a sha to replan, then S2. After each lander start the lane reads released: check it is live, re-grant, spawn none. User's yellow order: itm_70fd73309b49 (L7 overruled), itm_54f03933ff50 (replan), itm_a58df08cb7b8.",
+  "updatedAt": "2026-12-25T03:35:18.231Z",
   "friction": [
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "quiet-reporter skips cancelledByParent results without naming them",
-      "evidence": "on 22.13 a test cancelled by a drained event loop is counted but not named (scripts/quiet-reporter.mjs)"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "pilot worktrees remove refuses a worktree with untracked files and has no --force",
-      "evidence": "S4 stage A, removing its throwaway base worktree"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "about 40 test files check the store by its file bytes or fs.renameSync instead of through the store, so moving the file breaks them",
-      "evidence": "S4: 100 not ok of 1240 store-related tests after the wiring; most of one context"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S1 and S3 each passed alone and were red together on store-door's file list",
-      "evidence": "S3 not integrated: 6999 pass, 1 fail, one 14 min run and an extra rebase",
-      "size": 14
-    },
     {
       "agent": "pilot:pilot-implementer",
       "what": "the brief does not say named test files need PILOT_BRANCH=pilot",
@@ -403,6 +382,26 @@
       "agent": "pilot:pilot-co-pilot",
       "what": "a CI run cancelled by the next push still reads as red, so the last tip's Windows result was lost again",
       "evidence": "run 51698884321 at d241d5d2: Windows, macOS and floor cancelled; pilot checks said red"
+    },
+    {
+      "agent": "pilot",
+      "what": "a tracked file may only be edited with Edit; the guard caught sed but not the Python scripts used earlier on scripts/gate.mjs and deck-events.test.mjs",
+      "evidence": "PreToolUse refusal on GLOSSARY-LOG.md, 25 Dec"
+    },
+    {
+      "agent": "pilot",
+      "what": "drift reads `plan <sha> gone` when a replan's sha is on feat/<slug> but the ticket's plan branch is design/<slug>",
+      "evidence": "itm_7c670d46a26d, 2e0819c6"
+    },
+    {
+      "kind": "drain",
+      "what": "full gate2 comment re-read on each deck_read of a gate2 or walkthrough",
+      "size": 12000
+    },
+    {
+      "kind": "drain",
+      "what": "each replan and drift line wakes pilot wait and asks for a reply",
+      "size": 8000
     }
   ],
   "trailers": {
@@ -1143,6 +1142,15 @@
       "exit": 0,
       "minutes": 19.81,
       "at": "2026-12-25T01:33:10.708Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "120246845be37288cbe6191fcb7549e9fe5b656a",
+      "scope": "selected 127 of 894 test files since d7f2177",
+      "exit": 0,
+      "minutes": 4.65,
+      "at": "2026-12-25T01:44:50.866Z"
     }
   ]
 }
