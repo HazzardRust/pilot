@@ -59,7 +59,7 @@ test('each exception and each retired pattern has a case', () => {
 });
 
 test('the migration may spell the old words', () => {
-  for (const file of ['deck/store-core.mjs', 'deck/runs.mjs']) {
+  for (const file of ['deck/store-file.mjs', 'deck/runs.mjs']) {
     const text = read(file);
     assert.deepEqual(retiredHits(text, file), [], file);
     assert.ok(retiredHits(text, 'deck/other.mjs').length > 0, `${file}'s text at another path`);

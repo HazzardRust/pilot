@@ -25,6 +25,7 @@ import {
 } from './items.mjs';
 import { answeredBy } from './items-answer.mjs';
 import { passedAt } from './items-pass.mjs';
+import { itemNamed } from './item-index.mjs';
 import {
   MAX_RUNS,
   RunRefusal,
@@ -126,7 +127,7 @@ export function ownerFilter(kind) {
       items = deckSnapshot().items;
       queueMicrotask(() => (items = null));
     }
-    const item = items.find((candidate) => candidate.id === reply?.itemId);
+    const item = itemNamed(items, reply?.itemId);
     // A parked green ticket's walkthrough: its QA agent has ended, so the reply is the live pilot's.
     const parked = parkedTicketOf(items, reply) !== undefined;
     if (parked && kind !== 'pilot') return false;

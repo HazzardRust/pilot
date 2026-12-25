@@ -20,6 +20,13 @@
  *   node scripts/bench-deck.mjs --crew [--agents 5] [--polls 16] --store <deck.json> [--root <tree>]
  *   -> crew agents <n> notices <n>  polls <n> notices <n>   (from /api/health notices)
  *
+ *   node scripts/bench-deck.mjs --replay --store <deck.json> [--root <tree>] [--times 1] [--secs 45]
+ *   -> frozen per 100 s <ms>  worst <ms>  press to view p50 <ms>  press save p50 <ms>  views 503 <n>  rss <MB>  load <%>
+ *
+ * `--replay` (deck-in-memory S1) is `bench-replay.mjs`: a working day's requests, on the store `--times` its size.
+ * A parse is counted as an open of `deck.json`, so a tree that keeps its threads elsewhere and leaves a marker there
+ * reads `n/a`, never 0.
+ *
  * `--crew` (wait-notices spec 1, 2) counts what a waiting crew costs the pages, off the daemon's own tally and
  * with no parked waits. The agents phase: `--agents` heartbeats a second apart at 0, 120 and 240 s, as agents
  * waiting in 2-minute rounds call a tool, counted as `roster-*` notices up to 1 s after the last. The polls
@@ -69,8 +76,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { KIND_GATE2, SIGN_OFF, chosenOf, repoKey } from '../deck/items.mjs';
+import { readMachine, rootsOf, writeMachine } from '../deck/machine.mjs';
 import { newRun } from '../deck/runs.mjs';
-import { readDeck, storeFile, writeDeck } from '../deck/store-core.mjs';
+import { toStored } from '../deck/store-codec.mjs';
+import { readDeck, storeFile } from '../deck/store-core.mjs';
+import { hostPlatform } from '../hooks/lib/platform.js';
+import { replay } from './bench-replay.mjs';
 
 const THIS_TREE = fileURLToPath(new URL('..', import.meta.url));
 const PARSE_MARK = 'bench-deck-parse';
@@ -94,28 +105,31 @@ fs.openSync = function (file, flags, ...rest) {
 };`;
 
 function argsOf(argv) {
-  const given = { waits: 5, runs: 5, clients: 0, root: THIS_TREE, press: false, record: false, presses: 10, gap: 2500, crew: false, agents: 5, polls: 16 };
+  const given = { waits: 5, runs: 5, clients: 0, root: THIS_TREE, press: false, record: false, presses: 10, gap: 2500, crew: false, agents: 5, polls: 16, replay: false, times: 1, secs: 45 };
   for (let at = 0; at < argv.length; at += 2) {
     const [flag, value] = [argv[at], argv[at + 1]];
-    if (flag === '--press' || flag === '--record' || flag === '--crew') {
+    if (flag === '--press' || flag === '--record' || flag === '--crew' || flag === '--replay') {
       given[flag.slice(2)] = true;
       at -= 1; // a switch: it takes no value
       continue;
     }
     if (value === undefined) throw new Error(`${flag} takes a value`);
     if (flag === '--store' || flag === '--root' || flag === '--repo' || flag === '--log') given[flag.slice(2)] = value;
-    else if (['--waits', '--runs', '--clients', '--presses', '--gap', '--agents', '--polls'].includes(flag)) given[flag.slice(2)] = Number(value);
+    else if (['--waits', '--runs', '--clients', '--presses', '--gap', '--agents', '--polls', '--times', '--secs'].includes(flag)) given[flag.slice(2)] = Number(value);
     else throw new Error(`unknown flag ${flag}`);
   }
-  const modes = ['press', 'record', 'crew'].filter((mode) => given[mode]);
+  const modes = ['press', 'record', 'crew', 'replay'].filter((mode) => given[mode]);
   if (modes.length > 1) throw new Error(`${modes.map((mode) => `--${mode}`).join(' and ')} are separate benches: pick one`);
   if (!Number.isInteger(given.agents) || given.agents < 1 || given.agents > 50 || !Number.isInteger(given.polls) || given.polls < 1 || given.polls > 100) {
     throw new Error('--agents is a whole number from 1 to 50 and --polls from 1 to 100');
   }
+  if (!Number.isInteger(given.times) || given.times < 1 || given.times > 20 || !Number.isInteger(given.secs) || given.secs < 10 || given.secs > 600) {
+    throw new Error('--times is a whole number from 1 to 20 and --secs from 10 to 600');
+  }
   if (!Number.isInteger(given.presses) || given.presses < 1 || !Number.isInteger(given.gap) || given.gap < 0) {
     throw new Error('--presses is a whole number from 1 and --gap a whole number of ms from 0');
   }
-  if (typeof given.store !== 'string') throw new Error('usage: node scripts/bench-deck.mjs --store <deck.json> [--waits 5] [--runs 5] [--clients 20] [--press [--presses 10] [--gap 2500]] [--crew [--agents 5] [--polls 16]] [--record --repo <dir>] [--root <tree>] [--log <file>]');
+  if (typeof given.store !== 'string') throw new Error('usage: node scripts/bench-deck.mjs --store <deck.json> [--waits 5] [--runs 5] [--clients 20] [--press [--presses 10] [--gap 2500]] [--crew [--agents 5] [--polls 16]] [--record --repo <dir>] [--replay [--times 1] [--secs 45]] [--root <tree>] [--log <file>]');
   if (!Number.isInteger(given.waits) || given.waits < 0 || !Number.isInteger(given.runs) || given.runs < 1) {
     throw new Error('--waits is a whole number from 0 and --runs from 1');
   }
@@ -134,6 +148,9 @@ const median = (values) => {
   return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** `count` as printed: `n/a` when the deck served in `dir` keeps its threads elsewhere, since only opens of `deck.json` are counted. */
+export const parsesIn = (dir, count) => (Array.isArray(JSON.parse(fs.readFileSync(path.join(dir, 'deck.json'), 'utf8')).items) ? count : 'n/a');
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -177,7 +194,11 @@ function copyStore(store, seeds) {
     process.env.PILOT_DECK_DIR = dir;
     if (path.dirname(storeFile()) !== dir) throw new Error(`the store is ${storeFile()}, not the copy in ${dir}`);
     const deck = seedCopy(readDeck(), seeds);
-    writeDeck(deck);
+    // Back as the version 4 file it was read as: no database is held open here, and an older `--root` reads it too.
+    const own = readMachine(dir);
+    const { stored, machine: seeded } = toStored(deck, rootsOf(own, os.homedir(), hostPlatform()));
+    writeMachine(dir, { ...own, ...seeded });
+    fs.writeFileSync(storeFile(), `${JSON.stringify(stored, null, 2)}\n`);
     const chat = deck.items.find((item) => item?.kind === 'chat' && typeof item.id === 'string');
     if (!chat) throw new Error(`${store} holds no chat to reply on`);
     return { dir, chat: chat.id, items: deck.items.length };
@@ -393,7 +414,7 @@ async function pressBench(base, headers, chat, parses, hangups, { presses, gap, 
     if (times.length < presses) throw new Error(`${name} refreshed after ${times.length} of ${presses} presses`);
     console.log(`press ${name}  press-to-refreshed median ${ms(median(times))}  max ${ms(Math.max(...times))}`);
   }
-  console.log(`health max ${ms(health)}  parses/press main=${median(perPress)}  reply median ${ms(median(replies))}  (${presses} presses ${gap} ms apart)`);
+  console.log(`health max ${ms(health)}  parses/press ${parsesIn(path.dirname(logFile), `main=${median(perPress)}`)}  reply median ${ms(median(replies))}  (${presses} presses ${gap} ms apart)`);
   const later = presses > 1 ? `  max over presses 2-${presses} ${ms(Math.max(...worstOf.slice(2)))}` : '';
   console.log(`health per press ${worstOf.slice(1).map(ms).join(' ')}${later}`);
   const log = fs.existsSync(logFile) ? fs.readFileSync(logFile) : Buffer.alloc(0);
@@ -410,7 +431,7 @@ async function pressBench(base, headers, chat, parses, hangups, { presses, gap, 
 }
 
 /** The `--record` mode: `GET /api/record?repo=` every 2 s for 30 s, `/api/health` every 100 ms beside it. */
-async function recordBench(base, headers, repo, parses) {
+async function recordBench(base, headers, repo, parses, dir) {
   const [seconds, every, ping] = [30, 2000, 100];
   const fetched = async (url, init) => {
     const start = performance.now();
@@ -447,7 +468,7 @@ async function recordBench(base, headers, repo, parses) {
   const health = await pinger;
   if (failed) throw failed;
   const ms = (value) => Math.round(value);
-  console.log(`record median ${ms(median(records))}  health max ${ms(health)}  (${records.length} record asks, ${parses.main + parses.otherMain - counted} main-thread store reads)`);
+  console.log(`record median ${ms(median(records))}  health max ${ms(health)}  (${records.length} record asks, ${parsesIn(dir, parses.main + parses.otherMain - counted)} main-thread store reads)`);
 }
 
 // NO_START: a signed gate2 in the copied store would otherwise start a lander in the user's real repository.
@@ -456,7 +477,9 @@ export function daemonEnv(dir, port) {
 }
 
 async function main() {
-  const { store, waits, runs, clients, daemon: entry, press, record, repo, presses: pressCount, gap, crew, agents, polls, log } = argsOf(process.argv.slice(2));
+  const given = argsOf(process.argv.slice(2));
+  if (given.replay) return replay(given, { seedCopy, daemonEnv, freePort });
+  const { store, waits, runs, clients, daemon: entry, press, record, repo, presses: pressCount, gap, crew, agents, polls, log } = given;
   const lander = press ? sleeper() : null;
   const at = new Date().toISOString();
   const { dir, chat, items } = copyStore(store, press ? { runPid: process.pid, lander: { pid: lander.pid, startedAt: at, lastMoveAt: at, moveless: 0 } } : {});
@@ -531,7 +554,7 @@ async function main() {
     }
     if (record) {
       console.log(`store ${path.basename(store)}: ${items} items, ${(fs.statSync(store).size / 1e6).toFixed(2)} MB; ${waits} waits; daemon ${entry}`);
-      return await recordBench(base, headers, repo, parses);
+      return await recordBench(base, headers, repo, parses, dir);
     }
 
     // The change stream, as the Rune deck holds it: each press is followed by the next `changed`.
@@ -576,8 +599,8 @@ async function main() {
 
     const ms = (value) => Math.round(value);
     console.log(`store ${path.basename(store)}: ${items} items, ${(fs.statSync(store).size / 1e6).toFixed(2)} MB; ${waits} waits, ${runs} runs; daemon ${entry}`);
-    console.log(`view ${ms(median(views))}  reply ${ms(median(replies))}  press-to-refetch ${ms(median(presses))}  parses/change main=${median(perChange.main)} worker=${median(perChange.worker)}`);
-    console.log(`other store reads/change ${median(otherPerChange)} (the reply's own writer and the daemon's change hooks; BENCH_DECK_TRACE=1 names each)`);
+    console.log(`view ${ms(median(views))}  reply ${ms(median(replies))}  press-to-refetch ${ms(median(presses))}  parses/change ${parsesIn(dir, `main=${median(perChange.main)} worker=${median(perChange.worker)}`)}`);
+    console.log(`other store reads/change ${parsesIn(dir, median(otherPerChange))} (the reply's own writer and the daemon's change hooks; BENCH_DECK_TRACE=1 names each)`);
     if (clients > 0) {
       const { rate, health, unauthorised, rss } = await underLoad(base, headers, clients);
       console.log(`clients ${clients}  views/s ${rate.toFixed(1)}  worst health ${ms(health)}  worst 401 ${ms(unauthorised)}  rss ${Math.round(rss / 1024 / 1024)}`);

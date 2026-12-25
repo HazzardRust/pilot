@@ -1,7 +1,7 @@
 /**
- * The machine file (portable-store spec 2, F4, L3, A4): `machine.json` beside `deck.json` holds what is bound to this
- * machine — runs' pid, session and lastSeenAt by run id, co-pilot leases, switches, live tickets, landing pids — and
- * the root overrides. `deck.secret` and `deck.pid` stay their own files (A4). A missing or unreadable file reads as
+ * The machine file (portable-store spec 2, F4, L3, A4): `machine.json` beside `deck.json` holds the root overrides, and
+ * for a `deck.json` that holds a deck what is bound to this machine: runs' pid, session and lastSeenAt by run id,
+ * co-pilot leases, switches, live tickets, landing pids. The database keeps those itself (deck-in-memory L1). `deck.secret` and `deck.pid` stay their own files (A4). A missing or unreadable file reads as
  * an empty machine, so losing it costs live sessions only; an unreadable one is set aside before it is replaced.
  */
 
@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { atomicWriteFileSync } from '../hooks/lib/atomic-write.js';
-import { defaultRoots, toStored } from './store-codec.mjs';
+import { defaultRoots } from './store-codec.mjs';
 import { refuseGateHomeWrite } from './store-dir.mjs';
 import { setAside } from './store-recovery.mjs';
 
@@ -94,16 +94,4 @@ export function writeMachine(dir, machine) {
 /** This machine's roots: the derived ones (L3) with the stored overrides over them. */
 export function rootsOf(machine, home, platform) {
   return { ...defaultRoots(home, platform), ...machine.roots };
-}
-
-/**
- * `deck` split for `writeDeck` (spec 2): its machine state written to the machine file in `dir`, keeping the root
- * overrides, and its stored form returned for `deck.json`. The machine file goes first, so a write that dies before
- * `deck.json` loses no live state: the older `deck.json` reads with the newer machine file winning.
- */
-export function storeMachine(dir, deck, home, platform) {
-  const machine = readMachine(dir);
-  const { stored, machine: live } = toStored(deck, rootsOf(machine, home, platform));
-  writeMachine(dir, { ...machine, ...live });
-  return stored;
 }

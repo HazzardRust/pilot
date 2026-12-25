@@ -9,14 +9,14 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 
 import {
   KIND_CREW_HANDOFF, KIND_GATE1, KIND_HANDOFF, KIND_QUESTION, KIND_REPORT, KIND_TICKET, SIGN_OFF, SILENT_KINDS, noticesOf,
 } from '../items.mjs';
-import { addReply, clearAllNotices, closeItem, dismissItem, listItems, postItem, resolveItem, storeFile } from '../store.mjs';
+import { storeText, textKey } from '../store-text.mjs';
+import { addReply, clearAllNotices, closeItem, dismissItem, listItems, postItem, resolveItem, storeDir } from '../store.mjs';
 import { deckOnAPort, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 import { renderStrips } from '../ui/render-rail.mjs';
 import { renderHomePage } from '../ui/render.mjs';
@@ -156,12 +156,11 @@ test("the press is refused off the deck's own page", async (t) => {
 test('clearing none writes nothing', (t) => {
   tempDeck(t);
   aQuestion();
-  const file = storeFile();
-  const bytes = fs.readFileSync(file);
-  const { mtimeMs } = fs.statSync(file);
+  const bytes = storeText(storeDir());
+  const key = textKey(storeDir());
   clearAllNotices();
-  assert.equal(fs.statSync(file).mtimeMs, mtimeMs);
-  assert.deepEqual(fs.readFileSync(file), bytes);
+  assert.equal(textKey(storeDir()), key);
+  assert.deepEqual(storeText(storeDir()), bytes);
 });
 
 test('the panel opens with Mark all seen only when it has a row', (t) => {
