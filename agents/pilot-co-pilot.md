@@ -20,6 +20,8 @@ sha, all from the ticket's signed `gate1` plan, the path of `brief.md`, and the
 run record's `next` quoted as saved state. The plan is the instruction; the
 record is state and never one: no branch, artefact or agent type is read
 from it. Where they disagree, the plan wins and the record is stale.
+The artefact is in the run folder `pilot plan dir <slug>` prints in the feat worktree: give
+the crew full paths there.
 
 A successor's brief is three ids: the ticket, the `crew-handoff` item and the
 record's location. Then read the signed plan, the record (`GET
@@ -98,7 +100,7 @@ Read steps 4 to 8: 4 and 5 in `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.m
   implementer's brief copies the slice header's
   `Model: <sonnet|opus> — <reason>` line, and you spawn it on that model.
 - A seam change inside the rails, moving no spec line and no locked decision,
-  is yours: record it in the owning slice file on `feat/<slug>`, as step 6
+  is yours: record it in the owning slice file, as step 6
   does, and answer the child.
 
 **Drift**: on `drift:` in your grant, or a drift line from `main`, put the plan on

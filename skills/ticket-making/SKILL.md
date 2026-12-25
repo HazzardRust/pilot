@@ -140,7 +140,7 @@ what is missing:
    the ticket must do, and *what shows it did it*.
 3. The proposal item's id when the ticket came from one, else the thread's id (`itm_…`).
 
-A run-split ticket passes by naming its approved `docs/design/<slug>/architecture.md`, and
+A run-split ticket passes by naming its approved `plans/<slug>/architecture.md`, and
 an audit pick by naming its saved report's path, which `pilot audit spec` appends.
 
 ## Posting

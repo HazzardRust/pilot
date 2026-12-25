@@ -80,7 +80,8 @@ Linux x64) and otherwise a page at <http://127.0.0.1:4321>. The first run downlo
 releases and runs it only if its hash matches the one in the plugin.
 
 The deck listens on your machine only and keeps its state in `~/.claude/pilot/`. That includes local logs of token
-counts, which `pilot logging off` stops. Each run's plan and record are committed to your repository under `docs/design/`.
+counts, which `pilot logging off` stops. Each run's plan and record stay there too, never in your repository;
+`pilot plan dir <slug>` prints a run's folder.
 
 Commands, branch settings, using a second device, and slow tests on Windows are in [`docs/OPERATING.md`](docs/OPERATING.md).
 
@@ -246,7 +247,8 @@ Start with [`docs/architecture.md`](docs/architecture.md) for how the parts conn
 | `agents/` | the pilot, its crew, and the reviewers and helpers they call |
 | `bin/` | the `pilot` command and its launcher |
 | `deck/` | the deck: server, store, browser page and native window; [`deck/README.md`](deck/README.md) maps it |
-| `docs/` | install and operating guides, the [decision records](docs/adr/README.md), and one design directory per feature |
+| `docs/` | install and operating guides and the [decision records](docs/adr/README.md) |
+| `docs/design/` | the plans of older features; a new run's plan stays on your machine, in the folder `pilot plan dir <slug>` prints |
 | `fixtures/` | sample repositories with planted problems, used to test the audit |
 | `hooks/` | the Claude Code hooks the plugin registers |
 | `rules/` | the crew's working rules and the language rules |

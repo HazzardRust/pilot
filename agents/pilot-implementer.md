@@ -8,7 +8,8 @@ color: green
 ---
 
 You are the implementer for one slice of a piloted feature. Read
-`docs/design/<slug>/brief.md` first: the repository, the base and PR target
+`brief.md` first, in the run folder your brief names (`pilot plan dir <slug>`
+prints it): the repository, the base and PR target
 (the feature's integration branch, `feat/<slug>`), the gate command, the known
 flaky tests, the commit trailer and the PR footer, shared by every slice.
 `<remote>` below is the brief's `Remote:` line: `origin`, another remote, or
@@ -141,7 +142,7 @@ other answer keeps it blocking. MEDIUM and LOW rows are never verified. Your rep
 counts the CRITICAL and HIGH rows across reviewers. Fix what the
 reviewer finds if it is real; if it is not, say why in the report.
 Give each reviewer your worktree's path, its diff,
-`git diff <remote>/feat/<slug>...HEAD`, and your evidence rows; it runs tests
+`git diff <remote>/feat/<slug>...HEAD`, the slice file's path, and your evidence rows; it runs tests
 there, installs nothing and changes no file there, judges the diff against the slice's behaviours,
 reports a missing test only for a `test` behaviour or one marked otherwise that
 is deterministic logic, and names the anti-pattern in
@@ -162,7 +163,11 @@ do not resolve by guesswork; send your addressee the conflicting files and carry
 with what does not depend on them.
 
 Commit with a one-line summary, a paragraph on why, and the trailer from the
-brief, exactly. Push the branch to `<remote>`; under `local` push nothing.
+brief, exactly. Push the branch to `<remote>`, its name written out, in a call
+of its own, since a check reads each push for personal text; under `local` push nothing.
+Commit messages and the `Evidence:`, `Review:` and `Reviewed-by:` rows you report name
+paths relative to the repository. A push refused for a text that must stay goes to your
+addressee: `pilot.allow-text` is the user's to run.
 Open no PR: the pushed (under `local`, the local) branch is what the pilot
 integrates into `feat/<slug>`, and your report carries what a PR body would.
 Never merge into `feat/<slug>` yourself: the pilot integrates the branch.
@@ -213,8 +218,8 @@ cost you time or tokens while you built the slice, with evidence, and
 **pushback on the brief**: what you would have decided differently, and the
 consequence. Then the tables a PR body would carry: what the slice lets a user
 do now and which spec lines that delivers, the files it owns, one evidence row
-per behaviour, `B<k> <kind>: <what was seen>`, which the pilot carries into the
-merge as an `Evidence:` trailer (an old-shape slice lists its Tests names red
+per behaviour, `B<k> <kind>: <what was seen>`, which the pilot records
+as an `Evidence:` trailer (an old-shape slice lists its Tests names red
 then green instead); a slice that fixes a red feature tip adds one row,
 `Fixes: <check>: <proof>`, the red check and one of four proofs: a test file
 tracked at the tip that fails there under `pilot.fixproof` (else `node --test`);

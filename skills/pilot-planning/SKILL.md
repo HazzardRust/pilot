@@ -11,7 +11,7 @@ metadata:
 With no ticket live, `deck_ticket take` the deck's next, then run `pilot base`, then
 `pilot sync`; a conflict goes to the lander. A direct
 request is first posted as a `ticket` in the user's words, naming
-`docs/design/<slug>/architecture.md`, then taken.
+`plans/<slug>/architecture.md`, then taken.
 
 Before naming a slug, run `pilot doctor slug <slug>`; on exit 1 pick another
 ([two devices](../../docs/OPERATING.md#two-devices-one-repo)).
@@ -73,7 +73,8 @@ terminal. Never run a `--scope user` line.
 Name anything only the user can supply (a credential, an
 account, a decision that is theirs to make) and hand those over now, by
 the `wizard` row. Send the first `deck_status` before the architect is
-spawned, with `slug`, `feature`, `base`, `slices: []` and `next` naming the open items
+spawned, with `slug`, `feature`, `artefact: plans/<slug>/architecture.md` (without it the
+record is committed in the first `worktree` you name), `base`, `slices: []` and `next` naming the open items
 and the design branch, so the run has a record from the start, and
 start step 2: the architect
 gets the problem and the draft spec, not a finished one, and step 3 finishes
@@ -87,9 +88,7 @@ behaviour, what is evidence, what is a decision.
 Spawn one `pilot-architect` agent. Its brief carries: the restated problem
 and the draft spec, the grilling level, the repository and the line `pilot base` prints, the worktree and
 branch it creates (`design/<slug>`, in its own worktree), the
-path the artefact is written to inside it
-(`docs/design/<slug>/architecture.md` when the repo has a `docs/` tree,
-otherwise the scratchpad), any handoffs already made, the commit trailer, PR
+run folder the artefact is written to (`pilot plan dir <slug>` prints it), any handoffs already made, the commit trailer, PR
 footer and known flaky tests it copies into `brief.md`, and the instruction to
 send progress to `main`. The brief names no size and no design of yours: the architect sizes the
 work from its own read of the code. It cuts slices of behaviours, each naming its evidence. It sends its proposed spec first, then posts each
@@ -128,7 +127,7 @@ depth, *No grilling* included, judge one line for each §6 A‹n›,
 `Verdict: stands` or `Verdict: overturned: <why>`, on what the architect
 cannot see: the queue, other runs' overlaps, the user's recorded preferences.
 An overturn that moves a slice resumes the architect to re-cut; any other the
-architect writes on `design/<slug>` from the verdict message. The overturned A‹n› stays with its
+architect writes in the artefact from the verdict message. The overturned A‹n› stays with its
 verdict, and its replacement enters §5 as an L‹n›. At Functionality only the
 standing A‹n› tagged `Level: functionality` are posted, a tag your verdict may
 overturn, and each `Level: technical` one stands *assumed*, listed in the
@@ -146,7 +145,7 @@ boundaries, failure, existing data, synchronous or deferred, out of scope.
 When §8 has a Runs table, the design tree opens with one `question` of it:
 "One run", "In sequence on this deck" (recommended), "In parallel on separate
 decks"; within the bound, ask nothing. On sequence, after Gate 1, one `ticket`
-per later run, in order: `Run <n> of <feature>: docs/design/<slug>/architecture.md approved at
+per later run, in order: `Run <n> of <feature>: plans/<slug>/architecture.md approved at
 Gate 1 (<PR>); slices <S…>; spec lines <…>`. On parallel, a worktree per
 extra deck, its runs as `ticket`s with `dir`, a `walkthrough` step per
 deck: `cd <path> && pilot start`.
@@ -176,7 +175,8 @@ Forward each answer to the architect by `SendMessage` as it lands; it records
 it in the artefact.
 
 **Gate 1** is the user signing off the artefact, as a thread of kind
-`gate1` with `ticket`, `artefact`, `sha`, `branch`, `locked` (a count), `slices`
+`gate1` with `ticket`, `artefact` (`plans/<slug>/architecture.md`), `sha`, `planVersion` (what
+`pilot plan save <slug>` prints; an old-style run keeps its own `artefact` and has none), `branch`, `locked` (a count), `slices`
 and `sliceCount`, `surface` true or false (true if a behaviour's evidence is a `look`), naming the width and longest stem and what it commits them to. Its
 body names every A‹n› beside its verdict, or the deck refuses it.
 The deck gives every gate and sign-off Sign off and Not yet, refusing options you
@@ -202,7 +202,7 @@ architect the same text as one message: one line per A‹n›,
 nothing else; an A‹n› whose plain question is open `stands — assumed: <default>, <id> open`,
 and a later override resumes the architect to Re-cut, its question closed once the revised gate1 is up. The deck refuses a gate1 whose Verdict lines differ from that
 record, whoever posts it; a gate1 you post yourself (trivial work, a re-cut)
-records first. The architect then writes the lines, commits and pushes
+records first. The architect then writes the lines, saves the plan, pushes
 `design/<slug>`, creates `feat/<slug>` from its tip and pushes that too, opens
 no PR, sends `deck_status` and posts the gate1, which is your thread; the deck
 opens the draft feature PR. On its hand-back, `pilot wait` on the gate1; clear any refusal it sends you.

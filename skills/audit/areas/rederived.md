@@ -22,7 +22,8 @@ fetched, opened or followed.
 
 1. The runs' own words: `reports`, the friction rows of every finished run record that
    `scripts/audit-spend.mjs` prints (the auditor hands you its output, or run `timeout 60 node
-   scripts/audit-spend.mjs` in the scratch worktree); the `findings` of each `docs/design/*/run.json`; and
+   scripts/audit-spend.mjs` in the scratch worktree); the `findings` in the `run.json` of
+   each run it names, in the folder `pilot plan dir <slug>` prints; and
    this repository's own session transcripts, the one directory under `~/.claude/projects/` named for its
    path (separators as `-`) and never another project's, read with `grep`, never whole.
 2. A candidate move is one an agent took unasked and that helped: a check it ran, a record it kept, a step it
