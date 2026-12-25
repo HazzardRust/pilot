@@ -303,6 +303,19 @@ test('a bundle that lacks a signed plan never replaces a file', (t) => {
   assert.deepEqual(fs.readFileSync(file), before);
 });
 
+test('a signed plan is held though its repository folder is gone', (t) => {
+  const { repo, dir, first } = source(t);
+  signed(repo, first);
+  const file = exported(t, dir);
+  fs.renameSync(repo, `${repo}-moved`);
+  t.after(() => fs.renameSync(`${repo}-moved`, repo));
+
+  const run = exportTo(dir, file);
+
+  assert.equal(run.code, 0, run.said);
+  assert.equal(notHeld(run).length, 0, run.said);
+});
+
 test('only an open ticket whose signed private plan is missing is named', (t) => {
   const { repo, dir, first } = source(t);
   signed(repo, first, { title: 'there' });

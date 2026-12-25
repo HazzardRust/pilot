@@ -68,18 +68,22 @@ function decodedDeck(dir) {
   return fromStored(JSON.parse(storeText(dir)), machine, rootsOf(machine, os.homedir(), hostPlatform()));
 }
 
-/** A line per open ticket whose signed private plan does not resolve in its repository's run store, so no bundle can hold it (private-run-files S12). */
-function missingPlans(dir, git) {
+/**
+ * A line per open ticket whose signed private plan no run store being bundled holds on `main`, the one ref a bundle
+ * carries (private-run-files S12). The repository is asked only to name the run's folder, since it may be gone.
+ */
+function missingPlans(dir, git, plans) {
+  const stores = plans.map(({ name }) => path.join(dir, planFolder(name), '.git'));
   const lines = [];
   for (const { kind, id, title, repo, plan, resolvedAt } of decodedDeck(dir).items) {
     if (kind !== 'ticket' || resolvedAt !== undefined || !isPrivate(plan?.artefact) || !plan.planVersion) continue;
+    if (stores.some((store) => git([`--git-dir=${store}`, 'merge-base', '--is-ancestor', plan.planVersion, 'refs/heads/main'], dir).status === 0)) continue;
     let where;
     try {
-      const { dir: store, sha, artefact, root } = planRef({ repo, plan });
-      if (git([`--git-dir=${path.join(store, '.git')}`, 'cat-file', '-e', `${sha}:${artefact}`], dir).status === 0) continue;
-      where = path.join(store, root);
-    } catch (error) {
-      where = `its run folder cannot be told (${error.message})`;
+      const ref = planRef({ repo, plan });
+      where = path.join(ref.dir, ref.root);
+    } catch {
+      where = path.posix.dirname(String(plan.artefact).replaceAll('\\', '/')); // the line still says which run
     }
     lines.push(printable(`"${title}" (${id}), ${where}: the bundle does not hold its signed plan`));
   }
@@ -135,7 +139,7 @@ export function exportStore(argv, { git, now = () => new Date(), host = os.hostn
     plans = planEntries(dir);
     bundle = packBundle(dir, { logs: parsed.logs, host, now: at, auditNames: auditRenames(dir), plans });
     try {
-      missing = missingPlans(dir, git);
+      missing = missingPlans(dir, git, plans);
     } catch (error) {
       missing = [`cannot tell whether the bundle holds every signed plan (${printable(error.message)})`];
     }
