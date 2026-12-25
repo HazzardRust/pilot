@@ -34,6 +34,7 @@ export const IMPORTED_ONLY = [
   { file: 'deck/media-attach.mjs', fn: 'worktreesOf' },
   { file: 'deck/gate2-evidence.mjs', fn: 'featureChangedNames' },
   { file: 'deck/gc.mjs', fn: 'stopper' },
+  { file: 'hooks/lib/platform.js', fn: 'killStart' },
   { file: 'hooks/lib/platform.js', fn: 'killTree' },
   { file: 'scripts/pilot-branch.mjs', fn: 'git' },
   { file: 'scripts/pilot-branch.mjs', fn: 'gitUnder' },
