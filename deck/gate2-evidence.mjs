@@ -10,6 +10,7 @@ import { KIND_QUESTION, KIND_WALKTHROUGH, authorKind, sameRepo } from './items.m
 import { edgeCaseIds } from '../scripts/edge-cases.mjs';
 import { gitUnder } from '../scripts/pilot-branch.mjs';
 import { isPrivate, planRef } from '../scripts/plan-home.mjs';
+import { NOTE_MAX_CHARS, publicNote } from '../scripts/pr-overview.mjs';
 
 /** Lines of `body` that start with `label`, leading space aside. */
 const linesStarting = (body, label) => body.split('\n').filter((line) => line.trimStart().startsWith(label)).length;
@@ -134,12 +135,13 @@ export function namesOf(reads, read) {
 
 /**
  * The gaps in a gate2 on `ticket`: its plain answer first (plain-words L2), then its checks table or walkthrough, then
- * its `Security:` line, read against `changedNames`; `[]` for a plan signed before `surface` existed, or no plan.
+ * its `Security:` line, read against `changedNames`, then the note its comment opens with (`noteGaps`); `[]` for a plan signed before `surface` existed, or no plan.
  */
-export function gate2EvidenceGaps(ticket, { body, walkthrough }, changedNames) {
+export function gate2EvidenceGaps(ticket, item, changedNames) {
+  const { body, walkthrough } = item;
   const surface = ticket?.plan?.surface;
   if (typeof surface !== 'boolean') return [];
-  return [...gate2AnswerGaps(body), ...checksGaps(surface, body, walkthrough), ...securityGaps(body, changedNames)];
+  return [...gate2AnswerGaps(body), ...checksGaps(surface, body, walkthrough), ...securityGaps(body, changedNames), ...noteGaps(ticket, item)];
 }
 
 /**
@@ -231,6 +233,15 @@ export function qaRowGaps(ticket, item, readPlan) {
   return edgeCaseIds(plan)
     .filter((id) => !lines.some((line) => new RegExp(`^(?:\\|\\s*${id}\\s*\\||${id}\\b)`).test(line)))
     .map((id) => `the comment has no line for ${id} of the plan's edge cases; run it and add its line`);
+}
+
+/**
+ * The gap in QA's gate2 on a private plan whose comment has no note to publish (private-run-files spec 11, E17):
+ * `publicNote` is all of it that other people see. An old-style run's comment is published whole, and has none.
+ */
+export function noteGaps(ticket, item) {
+  if (authorKind(item?.author) !== 'qa' || !isPrivate(ticket?.plan?.artefact) || publicNote(item.comment) !== null) return [];
+  return [`the comment opens with a plain note, the only part other people read on the pull request: above its first table, say how this was checked in 1 to ${NOTE_MAX_CHARS} characters, with no heading, ticket, slice or decision id, file path or commit`];
 }
 
 /** The text of a signed `plan` where `planRef` says it is read (`gitUnder`, so the repo's config runs no command), or null on any failure. */
