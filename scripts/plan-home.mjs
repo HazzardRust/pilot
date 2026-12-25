@@ -260,7 +260,7 @@ function keep(file, text, mode) {
 }
 
 /** Makes the run store at `root` or puts its settings right, and refuses one with a remote (L6). Under the lock. */
-function settle(root) {
+export function settle(root) {
   const gitDir = path.join(root, '.git');
   if (!['HEAD', 'objects'].every((name) => fs.existsSync(path.join(gitDir, name)))) {
     storeGit(root, 'init', '-q', '--template=', '--object-format=sha1', '-b', 'main');

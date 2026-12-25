@@ -11,11 +11,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { atomicWriteFileSync } from '../hooks/lib/atomic-write.js';
+import { atomicWriteFileSync, renameRetrying } from '../hooks/lib/atomic-write.js';
 import { hostPlatform, pathKey } from '../hooks/lib/platform.js';
+import { settle } from '../scripts/plan-home.mjs';
 import { directoryFor, legacyDirectoryFor } from './audit.mjs';
 import { emptyMachine, readMachine, rootsOf, writeMachine } from './machine.mjs';
-import { MAX_BUNDLE_BYTES, ROOT_NAME, packBundle, storeEntries, unpackBundle } from './store-bundle.mjs';
+import { MAX_BUNDLE_BYTES, ROOT_NAME, packBundle, placePlans, planEntries, planFolder, storeEntries, unpackBundle } from './store-bundle.mjs';
 import { defaultRoots, fromStored } from './store-codec.mjs';
 import { refuseGateHomeWrite, storeDir } from './store-dir.mjs';
 import { IN_FLIGHT, markGone, openWorktrees, printable, rebuildLines } from './store-gone.mjs';
@@ -100,6 +101,7 @@ export function exportStore(argv, { git, now = () => new Date(), host = os.hostn
   const at = now();
   const file = path.resolve(parsed.file ?? `pilot-store-${host.replace(/[^A-Za-z0-9.-]/g, '-')}-${localDay(at)}.pilotstore`);
   let bundle;
+  let plans;
   try {
     // A bundle written into the store dir could land on a store file (`deck.json`, `machine.json`).
     // Keyed by the parent, which exists for any file that can be written, so its realpath (macOS /private/var) is read.
@@ -107,7 +109,8 @@ export function exportStore(argv, { git, now = () => new Date(), host = os.hostn
     if (parent === pathKey(dir) || parent.startsWith(pathKey(dir) + path.sep)) throw new Error(`${file} is inside the store directory ${dir}; write the bundle elsewhere`);
     // The gate names the home store by its deck.json; the mark beside it is that store's too (as the machine file).
     refuseGateHomeWrite(path.join(dir, 'deck.json'));
-    bundle = packBundle(dir, { logs: parsed.logs, host, now: at, auditNames: auditRenames(dir) });
+    plans = planEntries(dir);
+    bundle = packBundle(dir, { logs: parsed.logs, host, now: at, auditNames: auditRenames(dir), plans });
     atomicWriteFileSync(file, bundle.bytes);
   } catch (error) {
     err(`pilot store export: ${error.message}; nothing written`);
@@ -121,7 +124,7 @@ export function exportStore(argv, { git, now = () => new Date(), host = os.hostn
   }
 
   const { counts } = bundle.manifest;
-  out(`exported ${file}: ${bundle.bytes.length} bytes, ${counts.items} items, ${counts.records} records, ${counts.archives} month archives`);
+  out(`exported ${file}: ${bundle.bytes.length} bytes, ${counts.items} items, ${counts.records} records, ${counts.archives} month archives, the plans of ${plans.length} ${plans.length === 1 ? 'repository' : 'repositories'}`);
   // Listed, never refused (as A2's unpushed list): a path under no root stays absolute, and an import refuses it (QA B1, L5).
   for (const where of bundle.rootless) out(`will not import elsewhere: ${printable(where)}`);
   let lines;
@@ -208,7 +211,7 @@ function setStoreAside(dir, names, at) {
   for (const name of names) {
     const to = path.join(aside, ...name.split('/'));
     fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.renameSync(path.join(dir, ...name.split('/')), to);
+    renameRetrying(path.join(dir, ...name.split('/')), to);
   }
   return aside;
 }
@@ -232,7 +235,9 @@ function importPlan(argv, { storePid, home, platform, hasDrive, maxBytes }) {
   const roots = mappedRoots(bundle.roots, parsed.given, { home, platform, hasDrive });
   checkDecoded(bundle.entries, roots);
   const dir = storeDir();
-  const existing = fs.existsSync(dir) ? storeEntries(dir) : [];
+  // Only a run store the bundle carries is in its way: the others stay as they are.
+  const planFolders = bundle.plans.map(({ name }) => planFolder(name)).filter((name) => fs.existsSync(path.join(dir, name)));
+  const existing = [...(fs.existsSync(dir) ? storeEntries(dir) : []), ...planFolders];
   if (existing.length > 0 && !parsed.replace) {
     throw new Error(`${dir} already holds a store (${existing.length} ${existing.length === 1 ? 'file' : 'files'}: ${existing.join(', ')}); import over it with --replace, which sets them aside under replaced-<date>/`);
   }
@@ -264,6 +269,7 @@ export function importStore(argv, deps = {}) {
   if (plan.dryRun) {
     out(`dry run: pilot store import ${file} would write into ${dir}`);
     for (const [name, bytes] of bundle.entries) out(`entry ${name} ${bytes.length} bytes`);
+    for (const { name, text } of bundle.plans) out(`entry ${name} ${text.length} bytes`);
     for (const line of rootLines) out(line);
     if (existing.length > 0) out(`would set aside ${existing.length} files under replaced-${localDay(now())}/`);
     out('dry run: 0 files written');
@@ -274,9 +280,11 @@ export function importStore(argv, deps = {}) {
   const gone = markGone(JSON.parse(bundle.entries.get('deck.json').toString('utf8')), bundle.manifest.host ?? 'the old machine', now().toISOString());
   bundle.entries.set('deck.json', Buffer.from(`${JSON.stringify(gone, null, 2)}\n`, 'utf8'));
   const staging = path.join(dir, `.import-${process.pid}-${crypto.randomBytes(6).toString('hex')}`);
+  let placed;
   try {
     fs.mkdirSync(dir, { recursive: true });
     fs.mkdirSync(staging);
+    placed = placePlans(bundle.plans, staging);
     for (const [name, bytes] of bundle.entries) {
       const to = path.join(staging, ...name.split('/'));
       fs.mkdirSync(path.dirname(to), { recursive: true });
@@ -284,7 +292,7 @@ export function importStore(argv, deps = {}) {
     }
   } catch (error) {
     fs.rmSync(staging, { recursive: true, force: true });
-    err(`pilot store import: the bundle could not be staged (${error.message}); nothing imported`);
+    err(`pilot store import: the bundle could not be staged (${printable(error.message)}); nothing imported`);
     return 1;
   }
 
@@ -294,6 +302,12 @@ export function importStore(argv, deps = {}) {
     const hasMachine = fs.existsSync(machineFile);
     if (existing.length > 0) aside = setStoreAside(dir, [...existing, ...(hasMachine ? ['machine.json'] : [])], now());
     else if (hasMachine) setAside(machineFile, 'replaced');
+    for (const { key } of placed) {
+      const to = path.join(dir, 'plans', key);
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      renameRetrying(path.join(staging, 'plans', key), to);
+      settle(to); // its hooks path names the folder it is in
+    }
     const names = [...bundle.entries.keys()].sort((a, b) => (a === 'deck.json') - (b === 'deck.json'));
     for (const name of names) {
       if (name === 'deck.json') writeMachine(dir, { ...emptyMachine(), roots: given });
@@ -310,6 +324,7 @@ export function importStore(argv, deps = {}) {
   const deck = JSON.parse(bundle.entries.get('deck.json').toString('utf8'));
   const archives = [...bundle.entries.keys()].filter((name) => name.startsWith('deck.archive-')).length;
   out(`imported ${file} into ${dir}: ${deck.items.length} items, ${Array.isArray(deck.records) ? deck.records.length : 0} records, ${archives} month archives`);
+  for (const { key, runs } of placed) out(`plans ${key}: ${runs.length} runs`);
   for (const line of rootLines) out(line);
   if (aside) out(`the store it replaced is kept in ${aside}`);
   // Printed, never run (spec 11): each open run's worktree this machine lacks.
