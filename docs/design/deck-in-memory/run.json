@@ -121,12 +121,13 @@
         "S9 Screens never answer unavailable while loading",
         "S13",
         "S14",
-        "S15"
+        "S15",
+        "S16"
       ]
     },
     {
       "slice": "S13 The backup process no longer upsets two tests",
-      "state": "integrated at 3d2af1be, 933 pass, 0 fail in the selection",
+      "state": "integrated at 3d2af1be; failed gate: checks red at 3d2af1b: gate (windows-latest), two processes lose nothing, database is locked; S16 repairs it",
       "after": [
         "S9"
       ],
@@ -135,7 +136,7 @@
     },
     {
       "slice": "S14 An import over a lone database asks first",
-      "state": "pushed 0431403",
+      "state": "integrated at f4fced88, 7097 pass, 0 fail",
       "after": [
         "S13"
       ],
@@ -150,6 +151,15 @@
       ],
       "branch": "slice/deck-in-memory-s15",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s15"
+    },
+    {
+      "slice": "S16 A save that finds the database busy is refused in plain words",
+      "state": "pushed 34c32be",
+      "after": [
+        "S14"
+      ],
+      "branch": "slice/deck-in-memory-s16",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s16"
     }
   ],
   "findings": [
@@ -219,14 +229,9 @@
       "what": "Q3 — one save of 1984 ms while Rune was compiling, not seen again in 190 timed replies; cause unconfirmed, the median bar holds"
     }
   ],
-  "next": "S14 is integrating, then S15 e7d7a01. Then spawn a fresh QA in worktree pilot-qa-deck-in-memory with `findings:` (F4, F5, recovery LOW, Q2, thread-page redraw check) and `Security: approve`, on the first QA's handoff: probes in scratchpad qa-deck-in-memory/, still to do: import and Q1 re-probe, Archive page, full run, design checklists, walkthrough. Then one CI wait on the final tip.",
-  "updatedAt": "2026-12-25T00:24:27.666Z",
+  "next": "S15 is integrating; S16 (busy database, repairs the Windows CI red at 3d2af1be, takes over QA's Q2) is being built. Integrate S16, then one CI wait over every leg, and spawn a fresh QA in worktree pilot-qa-deck-in-memory with `findings:` (F4, F5, recovery LOW, thread-page redraw check), `Security: approve` and the first QA's handoff.",
+  "updatedAt": "2026-12-25T00:41:55.854Z",
   "friction": [
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S8's CI job broke two pins in a test file the slice did not list",
-      "evidence": "scripts/test/gate-workflow.test.mjs read every job in gate.yml; scoped to the gate job"
-    },
     {
       "agent": "pilot:pilot-implementer",
       "what": "pilot test prints nothing until it ends, so an early red cannot be seen",
@@ -435,6 +440,12 @@
       "agent": "pilot:pilot-qa",
       "what": "the chrome-devtools tools are not loaded in this session, so each agent drives Chrome with its own script",
       "evidence": "QA and S15 both"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the rule that a test standing a deck up imports no-open.mjs shows only in the 2-minute selection",
+      "evidence": "S13 and S16 each cost one extra gate run",
+      "size": 2
     }
   ],
   "trailers": {
@@ -630,6 +641,17 @@
         "Evidence: B4 test: the expected text is built from new StaleSave().message",
         "Evidence: look: headless Chrome on a scratch deck, light and dark, card and arrow: message shown, one POST per press, second press accepted; the 400 was injected, no real race was hit"
       ]
+    },
+    "S16": {
+      "at": "34c32be08c00589275b38699ffd9260611062254",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE deck/test/store-safety.test.mjs is not weakened: the busy case asserts name, status and words, two processes lose nothing is unchanged",
+        "Review: pilot:typescript-reviewer abe63e144120f8483 0/0/0/0/0 0 0 0 0",
+        "Fixes: gate (windows-latest): deck/test/store-safety.test.mjs",
+        "Evidence: B1 test: a failed save changes nothing: database is locked; red on the raw error, green with the refusal; nothing written, next save stored",
+        "Evidence: B2 test: a save that finds the database busy is answered 400 in plain words; red with 500, then green",
+        "Evidence: B3 test: two processes lose nothing 20 of 20 green; 5 runs with a 1 ms wait green with 11 to 18 real busy refusals each (temporary, reverted)"
+      ]
     }
   },
   "principles": {
@@ -807,6 +829,12 @@
       "slice": "S15",
       "start": "2026-12-25T00:10:00.000Z",
       "end": "2026-12-25T00:27:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S16",
+      "start": "2026-12-25T00:43:00.000Z",
+      "end": "2026-12-25T00:56:00.000Z"
     }
   ],
   "tests": [
@@ -1088,6 +1116,33 @@
       "exit": 0,
       "minutes": 1.32,
       "at": "2026-12-25T00:21:18.123Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "3d2af1be55e3e2a62b2850094e54b49833c5e1f7",
+      "scope": "full suite: selection is 54318 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.49,
+      "at": "2026-12-25T00:32:23.992Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s16",
+      "sha": "799f8ce690be12e9b1393db104611ae42a35255b",
+      "scope": "selected 65 of 894 test files since f4fced8; deferred: selection is 50649 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 2.07,
+      "at": "2026-12-25T00:38:48.174Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s16",
+      "sha": "34c32be08c00589275b38699ffd9260611062254",
+      "scope": "selected 65 of 894 test files since f4fced8; deferred: selection is 50649 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.16,
+      "at": "2026-12-25T00:41:29.120Z"
     }
   ]
 }
