@@ -2,7 +2,7 @@
  * A test run under its own limit (landing-fixes spec 11, 12; L9, A12-A14). `spawnSync`'s own timeout leaves the tests
  * running, so a runner process, this file, keeps the clock and stops the whole tree. A clock is one file's last touch,
  * named by `PILOT_CLOCK`: a wait for a gate slot touches it, so the wait is free. The command gets the run's own clock;
- * the runner touches the one it was given, the landing's, while the run lives.
+ * the runner touches the one it was given, the landing's, while the run lives, and passes on to it the steps the command wrote.
  */
 
 import { spawn, spawnSync } from 'node:child_process';
@@ -36,6 +36,31 @@ export function lastTouch(file) {
     return fs.statSync(file).mtimeMs;
   } catch {
     return undefined;
+  }
+}
+
+/** What a landing's thread says for each step land writes to its clock file (landing-fixes L10, A15). */
+export const STEPS = Object.freeze({
+  'testing main': 'test run starting: the merge of main into your pilot branch',
+  'testing feature': 'test run starting: this feature on your pilot branch',
+  waiting: 'waiting for a turn to test: other test runs are using every place',
+  turn: 'its turn came: testing now',
+});
+
+/** Appends `step`, one of `STEPS`, to the clock `env` names. With none, or one that cannot be written, nothing: a step stops no run. */
+export function landingStep(step, env = process.env) {
+  if (!env.PILOT_CLOCK) return;
+  try {
+    fs.appendFileSync(env.PILOT_CLOCK, `${step}\n`, { mode: 0o600 });
+  } catch {}
+}
+
+/** The whole lines in the clock `file`, one still being written left out; none when it cannot be read. */
+export function clockLines(file) {
+  try {
+    return fs.readFileSync(file, 'utf8').split('\n').slice(0, -1);
+  } catch {
+    return [];
   }
 }
 
@@ -103,7 +128,15 @@ export function lateLine(limitMs, stop) {
 function runner(command, limitMs, dir) {
   const { PILOT_CLOCK: landing } = process.env;
   const clock = path.join(dir, 'clock');
+  let passed = 0;
+  const passSteps = () => {
+    for (const step of clockLines(clock).slice(passed)) {
+      passed += 1;
+      if (Object.hasOwn(STEPS, step)) landingStep(step, { PILOT_CLOCK: landing });
+    }
+  };
   const answer = (status, signal, error) => {
+    passSteps();
     fs.writeFileSync(path.join(dir, 'answer.json'), JSON.stringify({ status, signal, error }));
     process.exit();
   };
@@ -115,6 +148,7 @@ function runner(command, limitMs, dir) {
   child.on('exit', (status, signal) => answer(status, signal));
   setInterval(() => {
     touchClock(landing);
+    passSteps();
     if (Date.now() - (lastTouch(clock) ?? started) <= limitMs) return;
     // Held until its exit is read, so its pid is still its own.
     answer(null, null, { code: 'ETIMEDOUT', message: lateLine(limitMs, () => stopRun(child.pid)) });
