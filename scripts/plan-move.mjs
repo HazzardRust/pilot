@@ -66,11 +66,18 @@ const baseOf = (git) => runRef(runRemote(git), pilotBranch(git));
 /** A record's run has ended: closed or given up. `planned` is a plan whose build is still to come. */
 const ended = (record) => record?.finished !== undefined && record.finished !== 'planned';
 
-/** The committed run record's bytes say a run that has not ended; one that does not parse is unsure, so it is one. */
-function committedUnfinished(bytes) {
+/** Whether two records are of one run: a slug alone may be another repository's, or an earlier run's. */
+const sameRun = (one, other) => ['ticket', 'feature'].some((field) => typeof one[field] === 'string' && one[field] === other[field]);
+
+/**
+ * The committed run record's bytes say a run that has not ended, and none of the store's records of that slug, `own`, is
+ * that run's: the committed one is only a mirror (ADR 0028) and lags. One that does not parse is unsure, so it is unfinished.
+ */
+function committedUnfinished(bytes, own) {
   if (bytes === null) return false;
   try {
-    return !ended(JSON.parse(bytes.toString('utf8')));
+    const committed = JSON.parse(bytes.toString('utf8'));
+    return !ended(committed) && !own.some(({ record }) => sameRun(committed, record));
   } catch {
     return true;
   }
@@ -95,19 +102,19 @@ export function finishedRuns({ repo, deck }) {
   const branches = git(['for-each-ref', '--format=%(refname)', '--no-merged', base, 'refs/heads', 'refs/remotes']).split('\n')
     .map((ref) => [shortRef(ref), ref.replace(/^refs\/(?:heads|remotes\/[^/]+)\//, '')])
     .filter(([, branch]) => !branch.startsWith(MOVE));
-  // The committed record is only a mirror (ADR 0028), so it is asked where the store holds none.
-  const asked = [...folders.keys()].filter((slug) => isSlug(slug) && !recorded.get(slug).length);
+  const asked = [...folders.keys()].filter(isSlug);
   const committed = new Map(readObjects(repo, asked.map((slug) => `${base}:${RUNS}${slug}/run.json`)).map((bytes, at) => [asked[at], bytes]));
 
   const why = (slug, files) => {
     if (!isSlug(slug)) return "its name is not a run's";
     const own = recorded.get(slug);
-    const ticket = tickets.find(({ id, plan }) => plan?.slug === slug || String(plan?.artefact ?? '').replaceAll('\\', '/').startsWith(`${RUNS}${slug}/`)
+    // A ticket split off a run names that run's plan in its body, and has no plan of its own until it starts.
+    const ticket = tickets.find(({ id, plan, body }) => plan?.slug === slug || `${plan?.artefact ?? ''}\n${body ?? ''}`.replaceAll('\\', '/').includes(`${RUNS}${slug}/`)
       || own.some(({ record }) => record.ticket === id));
     if (ticket) return `open ticket ${ticket.id}: ${ticket.title}`;
     const record = own.find((entry) => !ended(entry.record));
     if (record) return `unfinished run record in ${record.repo}`;
-    if (committedUnfinished(committed.get(slug) ?? null)) return `its only run record, ${RUNS}${slug}/run.json, is unfinished`;
+    if (committedUnfinished(committed.get(slug), own)) return `its run record ${RUNS}${slug}/run.json is unfinished, and the deck holds no other of that run`;
     const branch = branches.find(([, name]) => carries(name, slug));
     if (branch) return `unmerged branch ${branch[0]}`;
     const link = files.find(({ mode }) => !mode.startsWith('100'));
@@ -212,8 +219,8 @@ export function movePlans({ repo, deck, host, dryRun = false, log = () => {} }) 
   const { name } = namePilotBranch({ git, host });
   const runs = runRemote(git);
   const reviewer = runs === 'origin' ? host : null;
-  // A `feat/` branch lives on origin whatever the run remote is.
-  if (runs !== null) for (const remote of new Set(['origin', runs])) git(['fetch', '-q', remote]);
+  // Origin whatever the run remote is, even none: a `feat/` branch another clone pushed lives there.
+  for (const remote of git(['remote']).split('\n').filter((known) => known === 'origin' || known === runs)) git(['fetch', '-q', remote]);
   const base = git(['rev-parse', '--verify', `${baseOf(git)}^{commit}`]);
   const { finished, live } = finishedRuns({ repo, deck });
   const nothing = { moved: [], left: live, pr: null, branch: null, text: null };

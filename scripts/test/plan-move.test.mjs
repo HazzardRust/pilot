@@ -35,7 +35,7 @@ const FILES = {
   'docs/design/done/architecture.md': 'the plan\r\n',
   'docs/design/done/notes.bin': NOTES,
   'docs/design/done/slices/S1.md': 'names docs/design/done/ itself\n',
-  'docs/design/done/run.json': '{"slug":"done"}', // the mirror lags the store's record, which has ended
+  'docs/design/done/run.json': '{"slug":"done","feature":"it"}', // the mirror lags the store's record, which has ended
   'docs/design/live/architecture.md': 'a live plan\n',
 };
 
@@ -57,7 +57,7 @@ function clone(t, key, files) {
 const repository = (t) => clone(t, 'repo', FILES);
 
 const record = (slug, more = {}) => ({ repo: 'c:/any/clone', record: { slug, ...more } });
-const ended = { finished: 'closing report posted' };
+const ended = { finished: 'closing report posted', feature: 'it' };
 const DECK = { items: [], records: [record('done', ended), record('live')] };
 const deck = () => DECK;
 /** What the PR's branch, or the pilot branch with none, holds under `dir`: path to blob. */
@@ -65,11 +65,12 @@ const tree = (repo, rev, dir = '.') => git(repo, 'ls-tree', '-r', rev, '--', dir
 const moves = (repo) => git(repo, 'for-each-ref', '--format=%(refname:short)', 'refs/heads/chore', 'refs/remotes/origin/chore');
 
 test('finished folders go, live ones stay', (t) => {
-  const names = ['done', 'no-record', 'planned', 'given-up', 'ticketed', 'linked', 'unfinished', 'branched', 'branch', 'mirrored', 'torn', 'Odd_Name'];
+  const names = ['done', 'no-record', 'planned', 'given-up', 'ticketed', 'linked', 'unfinished', 'branched', 'branch', 'mirrored', 'namesake', 'waited-on', 'torn', 'Odd_Name'];
   const repo = clone(t, 'live', {
     ...Object.fromEntries(names.map((name) => [`docs/design/${name}/architecture.md`, name])),
-    'docs/design/done/run.json': '{"slug":"done"}',
+    'docs/design/done/run.json': '{"slug":"done","feature":"it"}',
     'docs/design/mirrored/run.json': '{"slug":"mirrored"}',
+    'docs/design/namesake/run.json': '{"slug":"namesake","feature":"this one"}',
     'docs/design/torn/run.json': '{',
     'docs/design/loose.md': 'in no folder',
   });
@@ -83,19 +84,21 @@ test('finished folders go, live ones stay', (t) => {
       items: [
         ticket('itm_1', { plan: { slug: 'ticketed' } }),
         ticket('itm_2', {}),
+        ticket('itm_5', { body: 'built from `docs\\design\\waited-on\\architecture.md`, the second half' }),
         ticket('itm_3', { plan: { slug: 'done' }, resolvedAt: '2026-12-01T00:00:00.000Z' }),
         { id: 'itm_4', kind: 'question', title: 'no ticket', plan: { slug: 'done' } },
       ],
       records: [
         record('done', ended), record('given-up', { finished: 'abandoned by the user' }), record('planned', { finished: 'planned' }), record('linked', { ...ended, ticket: 'itm_2' }),
-        record('unfinished', ended), record('unfinished', { ticket: 'itm_3' }), record('branched', ended), record('branch', ended),
+        record('unfinished', ended), record('unfinished', { ticket: 'itm_3' }), record('branched', ended), record('branch', ended), record('namesake', ended),
       ],
     }),
   });
   assert.deepEqual(finished.sort(), ['branch', 'done', 'given-up', 'no-record']);
   const why = Object.fromEntries(live.map((run) => [run.slug, run.why]));
-  assert.deepEqual(Object.keys(why).sort(), ['Odd_Name', 'branched', 'linked', 'mirrored', 'planned', 'ticketed', 'torn', 'unfinished']);
+  assert.deepEqual(Object.keys(why).sort(), ['Odd_Name', 'branched', 'linked', 'mirrored', 'namesake', 'planned', 'ticketed', 'torn', 'unfinished', 'waited-on']);
   assert.match(why.ticketed, /open ticket itm_1: about itm_1/);
+  assert.match(why['waited-on'], /open ticket itm_5/);
   assert.match(why.linked, /open ticket itm_2/);
   assert.match(why.unfinished, /unfinished run record/);
   assert.match(why.planned, /unfinished run record/);
@@ -219,6 +222,17 @@ test('the suite needs no committed plan', (t) => {
   const run = spawnSync(process.execPath, ['--test', 'deck/test/scratch-seed.test.mjs', 'deck/test/gate2-edge-rows.test.mjs', 'scripts/test/edge-cases.test.mjs', 'scripts/test/vocabulary-guard.test.mjs'], { cwd: repo, env, encoding: 'utf8', windowsHide: true });
   assert.equal(run.status, 0, run.stdout.slice(-4000) + run.stderr.slice(-1000));
   assert.match(run.stdout, /pass [1-9]/);
+});
+
+test('with no run remote a branch pushed to origin still holds its folder', (t) => {
+  const repo = repository(t);
+  git(repo, 'config', 'pilot.remote', 'none');
+  git(repo, 'branch', PILOT);
+  const origin = path.join(repo, '..', 'origin.git');
+  git(origin, 'update-ref', 'refs/heads/feat/done', git(origin, 'commit-tree', 'main^{tree}', '-p', 'main', '-m', 'from another clone'));
+  const { moved, left } = movePlans({ repo, deck, host: null, dryRun: true });
+  assert.deepEqual(moved, []);
+  assert.match(left.find((run) => run.slug === 'done').why, /origin\/feat\/done/);
 });
 
 test('an unfinished save is not taken for a version there is', (t) => {
