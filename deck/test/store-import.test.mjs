@@ -18,6 +18,7 @@ import { directoryFor, legacyDirectoryFor } from '../audit.mjs';
 import { ticketQueueOf } from '../items.mjs';
 import { exportStore, importStore } from '../store-move.mjs';
 import { localDay } from '../store-recovery.mjs';
+import { closeStore } from '../store-rows.mjs';
 import { storeText } from '../store-text.mjs';
 import { listItems, postItem, registerRun, setSlices } from '../store.mjs';
 import { shapedTicketBody, storedDeck, tempDeck } from '../testUtils.mjs';
@@ -193,6 +194,27 @@ test('a non-empty store is kept', (t) => {
   assert.equal(anImport([file, '--replace'], home).code, 0);
   assert.deepEqual(snapshot(aside), first, 'a second replace the same day never overwrites the first');
   assert.ok(fs.existsSync(path.join(dir, 'replaced-2026-11-28-2', 'deck.json')));
+});
+
+test('a database left without its deck.json is refused by name, and --replace sets it aside', (t) => {
+  const { file } = aBundle(t);
+  const home = aHome(t, 'target');
+  const dir = tempDeck(t);
+  postItem({ kind: 'question', title: 'Left behind', body: 'b', repo: path.join(home, 'Projects', 'alpha') });
+  closeStore(dir);
+  for (const name of fs.readdirSync(dir)) if (!name.startsWith('deck.db')) fs.rmSync(path.join(dir, name), { recursive: true });
+  const before = snapshot(dir);
+
+  const refused = anImport([file], home);
+
+  assert.equal(refused.code, 1, refused.said);
+  assert.match(refused.said, /already holds a store \(\d+ files?: [^)]*\bdeck\.db\b[^)]*\).*--replace/s);
+  assert.deepEqual(snapshot(dir), before, '0 files written');
+
+  const replaced = anImport([file, '--replace'], home);
+  assert.equal(replaced.code, 0, replaced.said);
+  assert.equal(listItems().some((item) => item.title === 'Left behind'), false, 'none of the old database is in the import');
+  assert.match(storeText(path.join(dir, 'replaced-2026-11-28')), /Left behind/);
 });
 
 test('an import keeps the last backup of the deck before it under a dated name', async (t) => {

@@ -232,7 +232,7 @@ export async function main() {
     if (event === CHANGED_FOR_BROWSER) startViews();
   });
   // This start's own writes are one to a turn, behind the requests already in line, so they are no hold of their own (spec 4).
-  const turn = startTurns(Promise.resolve());
+  const turn = startTurns();
 
   console.error(`[deck] serving ${deckUrl()} (pid ${process.pid})`);
   // The code this deck runs, as its health route names it, so a trace says which deck took each step (crew-handoff-trace spec 9).

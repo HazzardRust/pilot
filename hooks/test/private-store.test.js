@@ -111,6 +111,17 @@ test('writeDeck leaves the store private', { skip: NO_MODES }, async (t) => {
   for (const name of ['deck.json', 'deck.db', 'deck.db-wal']) assert.equal(modeOf(path.join(dir, name)).toString(8), '600', name);
 });
 
+test('the copy the take-over keeps of a real deck.json is private', { skip: NO_MODES }, async (t) => {
+  const dir = path.join(tempDir(t), 'pilot');
+  fs.mkdirSync(dir, { mode: 0o700 });
+  fs.writeFileSync(path.join(dir, 'deck.json'), JSON.stringify({ version: 4, items: [], runs: [], seq: 0, deckSeq: 0, decks: {} }), { mode: 0o644 });
+  withEnv(t, { PILOT_DECK_DIR: dir });
+  const { readDeck, writeDeck } = await theStore();
+  writeDeck(readDeck());
+  const [copy] = fs.readdirSync(dir).filter((name) => /^deck\.v4-.*\.json$/.test(name));
+  assert.equal(modeOf(path.join(dir, copy)).toString(8), '600');
+});
+
 // A dir the user cannot chmod is one its owner already reaches, so refusing to write buys no privacy (A5).
 function storeChmodFails(t, code) {
   const dir = path.join(tempDir(t), 'pilot');

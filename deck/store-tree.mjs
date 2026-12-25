@@ -11,7 +11,7 @@ import { draftOf, settle } from './deck-draft.mjs';
 import { readMachine } from './machine.mjs';
 import { StaleSave } from './stale-save.mjs';
 import { emptyDeck } from './store-file.mjs';
-import { DATABASE, fileAt, heldRows, isOf, loadTree, revisionIn, saveTree, whileLocked } from './store-rows.mjs';
+import { DATABASE, fileAt, heldRows, isOf, loadTree, revisionIn, saveTree, statKey, whileLocked } from './store-rows.mjs';
 import { inDatabase, openOrRecover, readDatabase, readFileDeck, serves, writeMarker } from './store-takeover.mjs';
 
 let parses = 0;
@@ -19,12 +19,6 @@ let parses = 0;
 let held = { dir: null, deck: null, machine: null, rows: false, tree: null };
 /** Each tree read from a `deck.json`: that file, as its directory and stat key. */
 const fromFile = new WeakMap();
-
-/** A file's identity as the key spells it; an absent file is a key too, so an empty deck is held. */
-function statKey(dir, name) {
-  const stat = fs.statSync(path.join(dir, name), { bigint: true, throwIfNoEntry: false });
-  return stat ? `${stat.size}:${stat.mtimeNs}:${stat.ino}` : 'absent';
-}
 
 const NO_ROOTS = '{}';
 let roots = { stat: null, key: NO_ROOTS };

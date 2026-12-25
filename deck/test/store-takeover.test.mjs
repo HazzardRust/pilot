@@ -55,6 +55,18 @@ test('a real deck.json moves into the database, and its bytes are kept', (t) => 
   assert.deepEqual(filesLike(dir, 'deck.db.'), [], 'nothing half made is left');
 });
 
+// The mode asked for, so it is checked on win32 too; hooks/test/private-store.test.js reads it back where there are modes.
+test('the kept copy and the database being built are each made 0600 before anything is in them', (t) => {
+  const dir = aRealStore(t);
+  const write = t.mock.method(fs, 'writeFileSync');
+
+  takeOver(dir);
+
+  const made = (name) => write.mock.calls.map((call) => call.arguments).filter(([file]) => name.test(path.basename(String(file)))).map(([, data, options]) => [data.length === 0, options?.mode]);
+  assert.deepEqual(made(/^deck\.v4-.*\.tmp$/), [[false, 0o600]]);
+  assert.deepEqual(made(/^deck\.db\.new$/), [[true, 0o600]], 'made empty, before SQLite opens it');
+});
+
 const STEPS = ['kept', 'built', 'renamed', 'marked'];
 test('a kill in the take-over loses nothing', async (t) => {
   for (const killedAfter of STEPS) {
