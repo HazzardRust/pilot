@@ -132,6 +132,12 @@ test('every version travels', (t) => {
 
 test('unsaved files travel', (t) => {
   const { dir } = source(t);
+  // The user's own git may hide new files; an ordinary file may be named as a repository's is.
+  const config = process.env.GIT_CONFIG_GLOBAL;
+  t.after(() => { process.env.GIT_CONFIG_GLOBAL = config; });
+  process.env.GIT_CONFIG_GLOBAL = path.join(dir, 'gitconfig');
+  fs.writeFileSync(process.env.GIT_CONFIG_GLOBAL, '[status]\n\tshowUntrackedFiles = no\n');
+  fs.writeFileSync(path.join(dir, 'plans', KEY, 'fresh', 'head'), 'the head of the page\n');
   const entries = inStore(dir, () => planEntries(dir));
   assert.deepEqual(entries.map((entry) => entry.name), [ENTRY]);
 
@@ -181,6 +187,7 @@ test('a bad entry writes nothing', (t) => {
     ['a key Windows reads as a device', { ...good, name: 'plans/con.gitbundle' }, /not one a bundle may carry/],
     ['damaged', { ...good, text: bytes.toString('base64') }, /cannot be opened/],
     ['not a bundle', { ...good, text: 'AAAA' }, /cannot be opened/],
+    ['the address of a repository here', { ...good, text: Buffer.from(`gitdir: ${path.join(dir, 'plans', KEY, '.git')}\n`).toString('base64') }, /cannot be opened/],
     ['a .git folder in a run', { ...good, text: nested }, /cannot be opened.*\.git/i],
     ['a bare repository in a run', { ...good, text: bare }, /demo\/old\/HEAD/],
     ['a file outside any run', { ...good, text: loose }, /config/],

@@ -247,7 +247,7 @@ function unsavedRuns(root) {
   const runs = fs.readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory() && isSlug(entry.name) && holdsFile(path.join(root, entry.name))).map((entry) => entry.name);
   if (!fs.existsSync(path.join(root, '.git', 'HEAD'))) return runs;
   // The branch line comes first, so trimming the output takes nothing off a path's own line.
-  const changed = new Set(gitIn(root, 'status', '--porcelain', '--branch', '--ignored', '--no-renames', '-z').split('\0').slice(1).map((line) => line.slice(3).split('/')[0]));
+  const changed = new Set(gitIn(root, 'status', '--porcelain', '--branch', '--untracked-files=normal', '--ignored', '--no-renames', '-z').split('\0').slice(1).map((line) => line.slice(3).split('/')[0]));
   return runs.filter((run) => changed.has(run));
 }
 
@@ -280,20 +280,33 @@ export function planEntries(dir) {
   return entries;
 }
 
+/** The first `HEAD` of `names` that git would take for a bare repository's: beside `objects` and `refs`, or a `commondir` that says where they are. */
+function bareRepository(names) {
+  const lower = names.map((name) => name.toLowerCase());
+  const holds = (folder, name) => lower.some((other) => other.startsWith(`${folder}${name}`));
+  return names.find((name, at) => {
+    if (!/(^|\/)head$/.test(lower[at])) return false;
+    const folder = lower[at].slice(0, -'head'.length);
+    return lower.includes(`${folder}commondir`) || (holds(folder, 'objects/') && holds(folder, 'refs/'));
+  });
+}
+
 /**
  * The bundle `file` opened as a new run store at `root`: the runs it holds. No bundle carries a hook or a setting, but a
  * tree may hold a repository of its own, which any git started inside would obey: git's own check refuses a `.git`
- * folder, and a file named `HEAD`, which every bare repository needs, is refused here. A link is written as plain text.
+ * folder, and `bareRepository` a bare one. A link is written as plain text.
  */
 function openPlans(file, root) {
+  // Anything else git would take for an address: the text `gitdir: <path>` fetches from that repository.
+  if (!/^# v[23] git bundle\n/.test(fs.readFileSync(file, 'latin1'))) throw new Error('it is no git bundle');
   settle(root);
   gitIn(root, '-c', 'fetch.fsckObjects=true', 'fetch', '-q', '--update-head-ok', '--no-tags', '--no-write-fetch-head', '--no-recurse-submodules', file, `${MAIN}:${MAIN}`);
   const top = gitIn(root, 'ls-tree', '-z', MAIN).split('\0').filter(Boolean).map((line) => ({ folder: line.startsWith('040000 '), name: line.slice(line.indexOf('\t') + 1) }));
   const stray = top.find(({ folder, name }) => !folder || !isSlug(name));
   if (stray) throw new Error(`${JSON.stringify(stray.name)} is no run's folder`);
   gitIn(root, 'read-tree', MAIN);
-  const [head] = gitIn(root, 'ls-files', '-z', '--', ':(icase,glob)**/HEAD').split('\0');
-  if (head) throw new Error(`${JSON.stringify(head)} would make its folder a repository`);
+  const bare = bareRepository(gitIn(root, 'ls-files', '-z', '--', ...['HEAD', 'commondir', 'objects/**', 'refs/**'].map((name) => `:(icase,glob)**/${name}`)).split('\0'));
+  if (bare !== undefined) throw new Error(`${JSON.stringify(bare)} would make its folder a repository`);
   gitIn(root, '-c', 'core.symlinks=false', 'reset', '-q', '--hard');
   return top.map(({ name }) => name);
 }
