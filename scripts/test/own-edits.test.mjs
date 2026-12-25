@@ -5,7 +5,6 @@
  */
 
 import { gitFixture } from './lib/git-fixture.mjs';
-import { countGit } from './lib/count-git.mjs';
 import { fakeGh, git, mainSays, passing } from './lib/land-repos.mjs';
 import { seed } from './lib/seed.mjs';
 
@@ -16,10 +15,13 @@ import path from 'node:path';
 
 const { mergeIntoPilot } = await import('../sync.mjs');
 const { afterGreen } = await import('../land-adr.mjs');
+const { ownChecks } = await import('../own-edits.mjs');
 const { renderIndex } = await import('../adr-index.mjs');
 
 const adr = (title) => `---\nstatus: proposed\ndate: 2026-12-26\ntags: [x]\nsupersedes: []\nsuperseded_by: []\npaths: []\n---\n# ${title}\n\nWe decided ${title}.\n`;
 const red = 'node -e "process.exit(1)"';
+// Joined, so this file's own landing does not rewrite it as a citation.
+const CITES = `see ADR ${'N'.repeat(4)}\n`;
 
 /**
  * Origin's pilot holding ADR 0167 and its generated index, and three features cut from it: `a` and `b` each add
@@ -32,7 +34,7 @@ function build(dir) {
   const { origin } = seed(dir, [
     { branch: 'main', files: { 'shared.txt': 'one\n' }, message: 'main' },
     { branch: 'pilot', files: { 'docs/adr/0167-base.md': adr('the base'), 'docs/adr/README.md': renderIndex(adrs) }, message: 'adr 0167' },
-    { branch: 'feat/a', from: 'pilot', files: { 'shared.txt': 'a\n', 'docs/adr/NNNN-a.md': adr('a'), 'a.txt': 'see ADR NNNN\n' }, message: 'a' },
+    { branch: 'feat/a', from: 'pilot', files: { 'shared.txt': 'a\n', 'docs/adr/NNNN-a.md': adr('a'), 'a.txt': CITES }, message: 'a' },
     { branch: 'feat/b', from: 'pilot', files: { 'b.txt': 'b\n', 'docs/adr/NNNN-b.md': adr('b') }, message: 'b' },
     { branch: 'feat/bare', from: 'pilot', files: { 'bare.txt': 'bare\n' }, message: 'bare' },
     { branch: 'pilot', files: { 'shared.txt': 'pilot\n' }, message: 'pilot edits shared' },
@@ -145,4 +147,84 @@ if (fs.readFileSync(${JSON.stringify(runs)}, 'utf8') === 'x') {
   assert.match(out, /pilot moved/);
   assert.equal(fs.readFileSync(runs, 'utf8'), 'xx', 'tested again on the new tip');
   assert.deepEqual(adrs(origin), ['0167-base.md', '0168-other.md', '0169-b.md']);
+});
+
+test('a broken edit is refused', (t) => {
+  const { origin, b } = repos(t);
+  const tip = git(origin, 'rev-parse', 'pilot');
+  const second = (dir) => {
+    fs.renameSync(path.join(dir, 'docs/adr/NNNN-b.md'), path.join(dir, 'docs/adr/0168-b.md'));
+    fs.writeFileSync(path.join(dir, 'docs/adr/0168-twice.md'), adr('twice'));
+    git(dir, 'add', '.');
+    git(dir, 'commit', '-q', '--amend', '--no-edit');
+  };
+
+  assert.throws(
+    () => merge(b, { afterGreen: second }),
+    { message: "NOT synced: pilot's own edits broke a check: ADR 0168 is used by 0168-b.md and 0168-twice.md; nothing pushed" },
+  );
+
+  assert.equal(git(origin, 'rev-parse', 'pilot'), tip);
+  assert.equal(git(b, 'worktree', 'list').split('\n').length, 1, 'no worktree is left');
+});
+
+test('a main-cut run whose number breaks a check pushes nothing, feat included', (t) => {
+  const { origin, b } = repos(t);
+  // Front matter is read only once the ADR is numbered, so the tested commit had no such problem.
+  fs.writeFileSync(path.join(b, 'docs/adr/NNNN-b.md'), adr('b').replace('status: proposed', 'status: maybe'));
+  git(b, 'commit', '-q', '-a', '-m', 'a bad status');
+  const before = git(origin, 'for-each-ref');
+
+  assert.throws(() => merge(b, { afterGreen }), /pilot's own edits broke a check: 0168 has status "maybe"/);
+
+  assert.equal(git(origin, 'for-each-ref'), before);
+});
+
+test('two placeholders are refused before the suite runs', (t) => {
+  const { dir, b } = repos(t);
+  fs.writeFileSync(path.join(b, 'docs/adr/NNNN-c.md'), adr('c'));
+  git(b, 'add', '.');
+  git(b, 'commit', '-q', '-m', 'a second record');
+  const ran = path.join(dir, 'ran');
+
+  assert.throws(
+    () => merge(b, { test: suite(dir, `fs.writeFileSync(${JSON.stringify(ran)}, '');`) }),
+    /^Error: NOT synced: two placeholder ADRs: NNNN-b\.md, NNNN-c\.md; one per feature; nothing pushed$/,
+  );
+
+  assert.ok(!fs.existsSync(ran));
+});
+
+test('ownChecks answers only what the tested commit did not have', (t) => {
+  const { b } = repos(t);
+  assert.deepEqual(ownChecks(b, []), []);
+  fs.writeFileSync(path.join(b, 'GLOSSARY.md'), '**Record**:\nKept in docs/adr/NNNN-b.md.\n');
+  const before = ownChecks(b, []);
+  assert.deepEqual(before, ['GLOSSARY.md: Record names a path']);
+
+  fs.writeFileSync(path.join(b, 'GLOSSARY.md'), '**Record**:\nKept in docs/adr/0168-b.md.\n');
+  assert.deepEqual(ownChecks(b, before), [], 'the same problem under the new number');
+
+  fs.writeFileSync(path.join(b, 'docs/adr/0167-again.md'), adr('again'));
+  assert.deepEqual(ownChecks(b, before), ['ADR 0167 is used by 0167-again.md and 0167-base.md']);
+
+  fs.writeFileSync(path.join(b, 'docs/adr/README.md'), 'written by hand\n');
+  assert.deepEqual(ownChecks(b, before), [], 'a hand-written index is not ours to judge');
+});
+
+test('no edit, no worktree', (t) => {
+  const { dir, origin, bare } = repos(t);
+  const tested = path.join(dir, 'tested');
+  // The suite leaves a placeholder file: read from the folder, it would be numbered.
+  const run = suite(dir, `
+fs.writeFileSync(${JSON.stringify(tested)}, execFileSync('git', ['rev-parse', 'HEAD']));
+fs.writeFileSync('docs/adr/NNNN-stray.md', 'x');`);
+  const called = [];
+
+  const landed = merge(bare, { test: run, afterGreen: (at) => called.push(at) });
+
+  assert.deepEqual(called, []);
+  assert.equal(landed.adr, null);
+  assert.equal(landed.sha, fs.readFileSync(tested, 'utf8').trim());
+  assert.equal(git(origin, 'rev-parse', 'pilot'), landed.sha);
 });

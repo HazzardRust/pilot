@@ -1,8 +1,9 @@
 /**
  * ADR allocation at the landing (one-integration-line spec 5; L4, A4). A run names its own ADR
- * `docs/adr/NNNN-<slug>.md` and cites it `ADR NNNN`; inside the landing merge, before its
- * suite, `allocateAdr` renames that placeholder to the next free number and amends the merge, so
- * pilot still moves by one tested merge and two features never take the same number.
+ * `docs/adr/NNNN-<slug>.md` and cites it `ADR NNNN`; once the landing
+ * merge's suite is green, in a clean worktree at that merge (`ownEdits`; landing-fixes L3, L4), `allocateAdr` renames
+ * that placeholder to the next free number and amends the merge, so pilot still moves by one merge, a landing
+ * that stopped holds no number, and two features never take the same one.
  *
  * Citations are rewritten only in the files the feature changed: `NNNN-<slug>` and a plain
  * `ADR NNNN` in every one, and the bare `NNNN` in the front matter of a changed `docs/adr/*.md`
@@ -28,6 +29,15 @@ const TOOLING = /^scripts\/(test\/)?(land-)?adr-[^/]*\.mjs$/;
 const FRONT_MATTER = /^---\r?\n[\s\S]*?\r?\n---(?=\r?\n|$)/;
 const BARE = new RegExp(`\\b${PLACEHOLDER}\\b`, 'g');
 
+const tooMany = (found) => Object.assign(new Error(`two placeholder ADRs: ${found.join(', ')}; one per feature`), { exitCode: 1 });
+
+/** The placeholder ADR files of the commit `sha`, read from its tree in `dir`; two or more throw, as `allocateAdr` would. */
+export function placeholders(dir, sha) {
+  const found = git(dir, 'ls-tree', '--name-only', '-z', sha, '--', `${ADRS}/`).split('\0').map((f) => path.posix.basename(f)).filter((f) => PLACEHOLDER_FILE.test(f));
+  if (found.length > 1) throw tooMany(found);
+  return found;
+}
+
 /**
  * Allocates the placeholder ADR checked out in the worktree `dir`. `since` is pilot's tip.
  * `onto` 'merge' (a legacy run): HEAD is the landing merge, its second parent the feature, whose
@@ -41,7 +51,7 @@ export function allocateAdr(dir, { since, onto = 'merge' }) {
   const adrs = path.join(dir, ADRS);
   const found = fs.existsSync(adrs) ? fs.readdirSync(adrs).filter((f) => PLACEHOLDER_FILE.test(f)).sort() : [];
   if (!found.length) return null;
-  if (found.length > 1) throw Object.assign(new Error(`two placeholder ADRs: ${found.join(', ')}; one per feature`), { exitCode: 1 });
+  if (found.length > 1) throw tooMany(found);
   const from = found[0].slice(0, -'.md'.length);
   const slug = from.slice(PLACEHOLDER.length + 1);
   const branch = onto === 'branch';
@@ -50,7 +60,7 @@ export function allocateAdr(dir, { since, onto = 'merge' }) {
   try {
     amend(dir, { placeholder: found[0], slug, to, changed, branch, from });
   } catch (err) {
-    // A half-made allocation is undone: a kept worktree must not reach the next landing dirty.
+    // A half-made allocation is undone, so the caller's worktree is left as it was.
     git(dir, 'reset', '-q', '--hard', 'HEAD');
     throw Object.assign(err, { exitCode: 1 });
   }
