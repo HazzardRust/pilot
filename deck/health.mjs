@@ -4,14 +4,14 @@
  * module so the route table stays under the deck's line bar.
  */
 
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { awakeState } from './awake.mjs';
 import { noticeTally } from './notice-tally.mjs';
 import { isCheckout } from './spawn-root.mjs';
-import { currentSeq, deckSnapshot, storeDir, storeFile } from './store.mjs';
+import { storeBytes } from './store-text.mjs';
+import { currentSeq, deckSnapshot, storeDir } from './store.mjs';
 import { deckUrl } from './tools.mjs';
 import { PLUGIN_COMMIT, PLUGIN_VERSION } from './version.mjs';
 
@@ -23,19 +23,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CHECKOUT = isCheckout(ROOT);
 
 /**
- * How big the store is, for Rune's speed row (rune-polish spec 3, L2): `deck.json`'s size from a stat and
+ * How big the store is, for Rune's speed row (rune-polish spec 3, L2): its size from a stat and
  * its item count from the shared snapshot, so health never parses the store itself (ADR 0236 A3). A deck
  * that has never been written has no file and says zero.
  */
-function storeSize() {
-  let bytes = 0;
-  try {
-    bytes = fs.statSync(storeFile()).size;
-  } catch (err) {
-    if (err.code !== 'ENOENT') throw err;
-  }
-  return { bytes, items: deckSnapshot().items.length };
-}
+const storeSize = () => ({ bytes: storeBytes(storeDir()), items: deckSnapshot().items.length });
 
 export const healthOf = () => ({
   ok: true,

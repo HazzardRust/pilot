@@ -16,6 +16,7 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 
 import { KIND_GATE2, KIND_TICKET, NOT_YET, OWNER_ANSWER_MS, SIGN_OFF } from '../items.mjs';
+import { readDeck, writeDeck } from '../store-core.mjs';
 import { addPilotMessage, addReply, fallbackDue, listItems, postSteps } from '../store.mjs';
 import { explorerArgs, explorerPrompt, summonExplorer, withLiveExplorers } from '../explorer-summons.mjs';
 import { headlessEnv } from '../headless-start.mjs';
@@ -382,10 +383,10 @@ test('a failed stop is said, not thrown', async (t) => {
 
 test('a line the deck cannot write does not end the deck', async (t) => {
   const { steps, stopped } = aRunningStart(t);
-  const file = path.join(process.env.PILOT_DECK_DIR, 'deck.json');
-  const deck = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const deck = readDeck();
   // The thread is gone from the store, so the line has nowhere to go.
-  fs.writeFileSync(file, JSON.stringify({ ...deck, items: deck.items.filter((item) => item.id !== steps.id) }));
+  deck.items = deck.items.filter((item) => item.id !== steps.id);
+  writeDeck(deck);
   const logged = t.mock.method(console, 'error', () => {});
   t.mock.timers.tick(OWNER_ANSWER_MS);
   await settled();

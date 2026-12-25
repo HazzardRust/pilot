@@ -9,6 +9,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { main, planHome, savePlan } from '../plan-home.mjs';
+import { textKey } from '../../deck/store-text.mjs';
 import { finishedRuns, movePlans } from '../plan-move.mjs';
 import { fakeGh } from './lib/land-repos.mjs';
 
@@ -197,7 +198,7 @@ test('with no host the branch is left', (t) => {
   assert.match(wrong[0], /no deck store/);
 
   put(file, JSON.stringify({ version: 4, seq: 0, items: [], runs: [], records: DECK.records }));
-  const stored = fs.readFileSync(file, 'utf8');
+  const stored = textKey(STORE);
   assert.equal(plan('move', '--dry-run'), 0, wrong[1]);
   assert.deepEqual([moves(repo), fs.existsSync(path.join(STORE, 'plans'))], ['', false], 'a dry run changes nothing');
   assert.ok(said.includes('would move done') && said.some((line) => line.startsWith('left live: ')) && said.some((line) => line.includes('**What changes**')), said.join('\n'));
@@ -208,7 +209,7 @@ test('with no host the branch is left', (t) => {
   assert.ok(said.at(-1).includes(branch) && said.includes('moved done'), said.join('\n'));
   assert.equal(git(path.join(repo, '..', 'origin.git'), 'for-each-ref', 'refs/heads/chore'), '', 'nothing is pushed');
   assert.deepEqual(movePlans({ repo, deck, host: null }), { moved: [], left: finishedRuns({ repo, deck }).live, pr: null, branch, text: null }, 'and again names it');
-  assert.equal(fs.readFileSync(file, 'utf8'), stored, 'the deck is only read');
+  assert.equal(textKey(STORE), stored, 'the deck is only read');
   for (const argv of [['move', 'done'], ['move', '-m', 'x'], ['dir', 'done', '--dry-run'], ['save', 'done', '--dry-run']]) assert.equal(plan(...argv), 2, argv.join(' '));
 });
 

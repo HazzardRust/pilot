@@ -15,9 +15,8 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 
-import { deckOnAPort, tempDeck } from '../testUtils.mjs';
+import { deckOnAPort, savesFail, savesOf, tempDeck } from '../testUtils.mjs';
 
 const { addReply, createThread, currentSeq, listItems, postItem, registerRun } = await import('../store.mjs');
 const { messagesOf, ownerOf, threadState } = await import('../items.mjs');
@@ -158,26 +157,15 @@ test('a pass to a kind outside PASS_KINDS is refused', (t) => {
 test('a pass writes the message and the owner in one write', (t) => {
   tempDeck(t);
   const walk = walkthrough();
-  const realRename = fs.renameSync;
 
-  let writes = 0;
-  // The store's own rename only: the `.bak` rename before it is the backup (store-durability S1).
-  t.mock.method(fs, 'renameSync', (...args) => {
-    if (String(args[1]).endsWith('deck.json')) writes += 1;
-    return realRename(...args);
-  });
-  reply(walk.id, QA, { to: 'pilot' });
-  assert.equal(writes, 1);
+  assert.equal(savesOf(() => reply(walk.id, QA, { to: 'pilot' })).saves, 1);
   assert.equal(ownerOf(stored(walk.id)), 'pilot');
   assert.equal(messagesOf(stored(walk.id)).length, 1);
 
   const other = walkthrough();
-  t.mock.restoreAll();
-  t.mock.method(fs, 'renameSync', () => {
-    throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
-  });
+  const full = savesFail();
   assert.throws(() => reply(other.id, QA, { to: 'pilot' }), /disk full/);
-  t.mock.restoreAll();
+  full.end();
   assert.equal(ownerOf(stored(other.id)), 'qa', 'a failing write leaves the owner');
   assert.deepEqual(messagesOf(stored(other.id)), [], 'and leaves no message');
 });

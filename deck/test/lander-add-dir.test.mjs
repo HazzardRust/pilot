@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { KIND_GATE2, SIGN_OFF } from '../items.mjs';
 import { ADDED_KEPT, ensureLander, landerArgs, landerBrief } from '../lander.mjs';
 import { keptWorktree } from '../landing-replies.mjs';
+import { storeText } from '../store-text.mjs';
 import { addReply, listItems, postItem, settleLanding } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
 
@@ -83,7 +84,7 @@ function aSpawn(t) {
 /** The `--add-dir` operands of the argv `ensureLander` starts with while the store holds `items`; the store is put back after. */
 function addedFor(t, items, repo) {
   const file = path.join(process.env.PILOT_DECK_DIR, 'deck.json');
-  const was = fs.readFileSync(file, 'utf8');
+  const was = storeText(process.env.PILOT_DECK_DIR);
   fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(was), items }));
   const { calls, deps } = aSpawn(t);
   try {
