@@ -127,6 +127,20 @@ export function storedRun(repo, slug) {
   return dir && fs.existsSync(path.join(dir, 'run.json')) ? dir : null;
 }
 
+/** Every run record in `repo`'s run store that can be read, for the statistics; none with no run store. */
+export function storedRecords(repo) {
+  const root = madeStore(repo);
+  if (!root || !fs.existsSync(root)) return [];
+  return fs.readdirSync(root).filter(isSlug).flatMap((slug) => {
+    try {
+      const record = JSON.parse(fs.readFileSync(path.join(root, slug, 'run.json'), 'utf8'));
+      return record?.slug === slug ? [record] : [];
+    } catch {
+      return []; // a run with no record yet, or one a hand edit broke
+    }
+  });
+}
+
 /** Whether `slug` has a plan under `docs/design/`, in the checkout at `top` or on a branch of its run, local or fetched. */
 function isOldRun(top, slug) {
   const artefact = `${OLD}${slug}/architecture.md`;

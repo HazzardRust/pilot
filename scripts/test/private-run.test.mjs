@@ -15,6 +15,7 @@ const { callTool } = await import('../../deck/server.mjs');
 const { ensureSecret } = await import('../../hooks/lib/deck-secret.js');
 const { handoff } = await import('../handoff.mjs');
 const { commitRecords, integrate } = await import('../integrate.mjs');
+const { reviewStats } = await import('../review-stats.mjs');
 const { publicTrailers } = await import('../trailers.mjs');
 const { classify, landedRun, prune, recordIn } = await import('../worktrees.mjs');
 
@@ -48,7 +49,7 @@ function repositories(t) {
 }
 
 /** Slice S1's evidence, as the co-pilot records it. */
-const LINES = ['Evidence: B1 test: red then green', 'Reviewed-by: pilot:typescript-reviewer none', 'Review: pilot:typescript-reviewer a1 0/0/0/0/0 0 0 0 0'];
+const LINES = ['Evidence: B1 test: red then green', 'Reviewed-by: pilot:typescript-reviewer: approve', 'Review: pilot:typescript-reviewer a1 0/1/0/0/0 1 0 1 0'];
 
 /** The run's record as the deck writes it: S1 is `slice/demo-s1` at `tip`, with its evidence. */
 async function recorded({ work, tip }, more) {
@@ -128,6 +129,10 @@ test('a slice commit holds no evidence line', async (t) => {
   assert.equal(done.ok, true, done.line);
   const messages = git(origin, 'log', '--first-parent', '--format=%B', 'main..feat/demo').split('\n').filter(Boolean);
   assert.deepEqual(messages, ['feat(demo): S1 a thing', LINES[1], 'Merge base pilot', LINES[1]]);
+
+  const [row, ...others] = reviewStats({ root: work, callsDir: path.join(folder, 'none') }).rows;
+  assert.deepEqual(others, []);
+  assert.deepEqual([row.reviewer, row.spawns, row.findings, row.fixed], ['pilot:typescript-reviewer', 1, { HIGH: 1 }, 1], 'its review row is read from the record');
 });
 
 /** The run store's own history of `folder`, newest first. */
