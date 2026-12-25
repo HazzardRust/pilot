@@ -281,16 +281,15 @@ export function planEntries(dir) {
 }
 
 /**
- * The first `HEAD` of `names` that git would take for a bare repository's: beside `objects` and `refs`, which need only
- * exist, as a file or a folder, or beside a `commondir` that says where they are.
+ * The first folder in or under `run` that git would take for a bare repository: a `HEAD` beside `objects` and `refs`,
+ * which need only exist, or beside a `commondir` that says where they are. The disk is asked for each name, not the
+ * list of names: which spellings mean `refs` is the file system's to say (case, and on a Mac letters like `ſ`).
  */
-function bareRepository(names) {
-  const lower = names.map((name) => name.toLowerCase());
-  const holds = (folder, name) => lower.some((other) => other === `${folder}${name}` || other.startsWith(`${folder}${name}/`));
-  return names.find((name, at) => {
-    if (!/(^|\/)head$/.test(lower[at])) return false;
-    const folder = lower[at].slice(0, -'head'.length);
-    return lower.includes(`${folder}commondir`) || (holds(folder, 'objects') && holds(folder, 'refs'));
+function bareRepository(run) {
+  const folders = fs.readdirSync(run, { recursive: true, withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => path.join(entry.parentPath, entry.name));
+  return [run, ...folders].find((folder) => {
+    const holds = (name) => fs.existsSync(path.join(folder, name));
+    return holds('HEAD') && (holds('commondir') || (holds('objects') && holds('refs')));
   });
 }
 
@@ -310,11 +309,13 @@ function openPlans(file, root) {
   // `-d` leaves the files out: folders, and links to another repository's commit, which would arrive as empty folders.
   const link = gitIn(root, 'ls-tree', '-r', '-d', '-z', MAIN).split('\0').find((line) => line.startsWith('160000 '));
   if (link) throw new Error(`${JSON.stringify(link.slice(link.indexOf('\t') + 1))} is a link to another repository, with none of its files`);
-  gitIn(root, 'read-tree', MAIN);
-  const bare = bareRepository(gitIn(root, 'ls-files', '-z', '--', ...['HEAD', 'commondir', 'objects', 'objects/**', 'refs', 'refs/**'].map((name) => `:(icase,glob)**/${name}`)).split('\0'));
-  if (bare !== undefined) throw new Error(`${JSON.stringify(bare)} would make its folder a repository`);
   gitIn(root, '-c', 'core.symlinks=false', 'reset', '-q', '--hard');
-  return top.map(({ name }) => name);
+  const runs = top.map(({ name }) => name);
+  for (const run of runs) {
+    const bare = bareRepository(path.join(root, run));
+    if (bare !== undefined) throw new Error(`${JSON.stringify(path.relative(root, bare).replaceAll('\\', '/'))} would be a repository of its own`);
+  }
+  return runs;
 }
 
 /**

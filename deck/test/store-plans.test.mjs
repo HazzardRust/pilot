@@ -149,6 +149,9 @@ test('unsaved files travel', (t) => {
   assert.equal(Buffer.from(placed['fresh/brief.md'], 'base64').toString(), 'never saved\n');
 });
 
+/** How a hostile tree may spell `objects` and `refs`: as they are, in capitals, and with a long s, which a Mac's disk reads as an s. */
+const BARE_NAMES = { bareFiles: ['objects', 'refs'], capitals: ['OBJECTS', 'REFS'], longS: ['object\u017f', 'ref\u017f'] };
+
 /**
  * Bundles git wrote of a run holding a repository of its own, whose config names a command: one under `.git`, one bare,
  * two bare with `objects` and `refs` as empty files and as links to other repositories' commits, one with a file outside any run, and one whose run holds a link out of the store.
@@ -160,8 +163,8 @@ const hostile = (t) => gitFixture(t, 'hostile', (dir) => {
   const commit = (branch, body) => `commit refs/heads/${branch}\ncommitter a <a@example.com> 0 +0000\ndata 1\nx\n${body}`;
   git(dir, ['fast-import', '--quiet'], [
     commit('bare', file('demo/old/HEAD', 'ref: refs/heads/main\n') + file('demo/old/config', config) + file('demo/old/objects/x', '') + file('demo/old/refs/x', '')),
-    // git asks only that the two names exist, in any case where case folds.
-    commit('bareFiles', file('demo/old/HEAD', 'ref: refs/heads/main\n') + file('demo/old/config', config) + file('demo/old/Objects', '') + file('demo/old/refs', '')),
+    // git asks only that the two names exist, in any spelling the disk folds.
+    ...Object.entries(BARE_NAMES).map(([branch, names]) => commit(branch, file('demo/old/HEAD', 'ref: refs/heads/main\n') + file('demo/old/config', config) + names.map((name) => file(`demo/old/${name}`, '')).join(''))),
     commit('gitlinks', file('demo/old/HEAD', 'ref: refs/heads/main\n') + file('demo/old/config', config) + ['objects', 'refs'].map((name) => `M 160000 ${'1'.repeat(40)} demo/old/${name}\n`).join('')),
     commit('loose', file('config', config)),
     commit('link', `M 120000 inline demo/link\ndata 4\n/etc\n`),
@@ -170,7 +173,7 @@ const hostile = (t) => gitFixture(t, 'hostile', (dir) => {
   const tree = (name, inside) => git(dir, ['mktree'], `040000 tree ${inside}\t${name}\n`);
   const root = tree('demo', tree('.git', git(dir, ['rev-parse', 'parts^{tree}'])));
   git(dir, ['branch', 'nested', git(dir, ['commit-tree', '-m', 'x', root])]);
-  return Object.fromEntries(['bare', 'bareFiles', 'gitlinks', 'loose', 'link', 'nested'].map((name) => {
+  return Object.fromEntries(['bare', ...Object.keys(BARE_NAMES), 'gitlinks', 'loose', 'link', 'nested'].map((name) => {
     git(dir, ['update-ref', 'refs/heads/main', name]);
     git(dir, ['bundle', 'create', '-q', `${name}.bundle`, 'refs/heads/main']);
     return [name, fs.readFileSync(path.join(dir, `${name}.bundle`), 'base64')];
@@ -192,8 +195,8 @@ test('a bad entry writes nothing', (t) => {
     ['not a bundle', { ...good, text: 'AAAA' }, /cannot be opened/],
     ['the address of a repository here', { ...good, text: Buffer.from(`gitdir: ${path.join(dir, 'plans', KEY, '.git')}\n`).toString('base64') }, /cannot be opened/],
     ['a .git folder in a run', { ...good, text: nested }, /cannot be opened.*\.git/i],
-    ['a bare repository in a run', { ...good, text: bare }, /demo\/old\/HEAD/],
-    ['a bare repository of plain files', { ...good, text: bareFiles }, /demo\/old\/HEAD/],
+    ['a bare repository in a run', { ...good, text: bare }, /"demo\/old" would be a repository/],
+    ['a bare repository of plain files', { ...good, text: bareFiles }, /"demo\/old" would be a repository/],
     ['a link to another repository', { ...good, text: gitlinks }, /demo\/old\/objects.*repository/],
     ['a file outside any run', { ...good, text: loose }, /config/],
   ]) {
@@ -201,6 +204,23 @@ test('a bad entry writes nothing', (t) => {
     const placedFirst = why === 'a file outside any run' ? [{ ...good, name: 'plans/beta.gitbundle' }] : [];
     assert.throws(() => placePlans([...placedFirst, entry], there), check, why);
     assert.deepEqual(fs.readdirSync(there), before, why);
+  }
+});
+
+test('a bare repository in another spelling is refused wherever git would open it', (t) => {
+  const bundles = hostile(t);
+  for (const spelling of ['capitals', 'longS']) {
+    const there = tempDeck(t);
+    // Git is the judge: the same names on the same disk.
+    const probe = path.join(there, 'probe');
+    fs.mkdirSync(probe);
+    fs.writeFileSync(path.join(probe, 'HEAD'), 'ref: refs/heads/main\n');
+    for (const name of BARE_NAMES[spelling]) fs.mkdirSync(path.join(probe, name));
+    const opens = spawnSync('git', [`--git-dir=${probe}`, 'rev-parse', '--git-dir'], { windowsHide: true }).status === 0;
+    const place = () => placePlans([{ name: ENTRY, text: bundles[spelling] }], there);
+    if (opens) assert.throws(place, /"demo\/old" would be a repository/, spelling);
+    else assert.deepEqual(place(), [{ key: KEY, runs: ['demo'] }], spelling);
+    t.diagnostic(`${spelling}: git ${opens ? 'opens it, refused' : 'does not open it, imported'}`);
   }
 });
 
