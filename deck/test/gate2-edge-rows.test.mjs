@@ -33,7 +33,7 @@ test('a missing row is refused', () => {
   const read = reader(threeRows);
   const gaps = qaRowGaps(ticket, qa('| E1 | ran it | passed |\nE3: ran it, passed'), read);
   assert.deepEqual(gaps, ["the comment has no line for E2 of the plan's edge cases; run it and add its line"]);
-  assert.deepEqual(read.calls, [['C:/repo', 'abc1234', ARTEFACT]]);
+  assert.deepEqual(read.calls, [['C:/repo', ticket.plan]]);
 });
 
 test('every row passes', () => {

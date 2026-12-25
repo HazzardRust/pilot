@@ -9,6 +9,7 @@ import { gate2AnswerGaps } from './gate2-answer.mjs';
 import { KIND_QUESTION, KIND_WALKTHROUGH, authorKind, sameRepo } from './items.mjs';
 import { edgeCaseIds } from '../scripts/edge-cases.mjs';
 import { gitUnder } from '../scripts/pilot-branch.mjs';
+import { isPrivate, planRef } from '../scripts/plan-home.mjs';
 
 /** Lines of `body` that start with `label`, leading space aside. */
 const linesStarting = (body, label) => body.split('\n').filter((line) => line.trimStart().startsWith(label)).length;
@@ -180,6 +181,17 @@ export function surfaceGate1Gaps(surface, body) {
     .map((label) => `a gate1 with a surface carries a \`${label} <what>\` line in its body`);
 }
 
+/**
+ * What a gate1 owes about where its plan is read (private-run-files E6, L3): a private plan names the version it was
+ * saved as, and an old-style one, read at `sha`, names none.
+ */
+export function planVersionGaps({ artefact, planVersion }) {
+  if (isPrivate(artefact) === (planVersion !== undefined)) return [];
+  return [planVersion === undefined
+    ? `a gate1 on ${artefact} names its planVersion: run pilot plan save ${artefact.split(/[\\/]/)[1]} and post the version it prints`
+    : `a gate1 on ${artefact} takes no planVersion: that plan is read at its sha, and pilot plan save versions a plans/ one`];
+}
+
 /** The id a `Differences:` line names in `body`, or `undefined`. */
 const differencesOf = (body) => /^[ \t]*Differences:[ \t]*(itm_[0-9a-f]+)\b/m.exec(String(body))?.[1];
 
@@ -211,9 +223,9 @@ export function baseGate1Gaps(records, ticket, body) {
  * with no signed plan, a plan with no table and a plan `readPlan` cannot read (null) are not checked.
  */
 export function qaRowGaps(ticket, item, readPlan) {
-  const { artefact, sha } = ticket?.plan ?? {};
-  if (authorKind(item?.author) !== 'qa' || typeof artefact !== 'string' || typeof sha !== 'string') return [];
-  const plan = readPlan(ticket.repo ?? item.repo, sha, artefact);
+  const { plan: signed } = ticket ?? {};
+  if (authorKind(item?.author) !== 'qa' || typeof signed?.artefact !== 'string' || typeof signed.sha !== 'string') return [];
+  const plan = readPlan(ticket.repo ?? item.repo, signed);
   if (typeof plan !== 'string') return [];
   const lines = String(item.comment ?? '').split('\n').map((line) => line.trim());
   return edgeCaseIds(plan)
@@ -221,11 +233,13 @@ export function qaRowGaps(ticket, item, readPlan) {
     .map((id) => `the comment has no line for ${id} of the plan's edge cases; run it and add its line`);
 }
 
-/** The text of `file` at `sha` in `repo` (`gitUnder`, so the repo's config runs no command), or null on any failure. */
-export function planAt(repo, sha, file) {
-  if (typeof repo !== 'string' || repo === '' || !/^[0-9a-f]{7,40}$/i.test(String(sha)) || typeof file !== 'string' || file.startsWith('-')) return null;
+/** The text of a signed `plan` where `planRef` says it is read (`gitUnder`, so the repo's config runs no command), or null on any failure. */
+export function planAt(repo, plan) {
+  if (typeof repo !== 'string' || repo === '' || typeof plan?.artefact !== 'string') return null;
   try {
-    const read = gitUnder(repo, { timeout: DIFF_MS })(['cat-file', 'blob', `${sha}:${file.replaceAll('\\', '/')}`]);
+    const { dir, sha, artefact } = planRef({ repo, plan });
+    if (!/^[0-9a-f]{7,40}$/i.test(String(sha))) return null;
+    const read = gitUnder(dir, { timeout: DIFF_MS })(['cat-file', 'blob', `${sha}:${artefact.replaceAll('\\', '/')}`]);
     return read.status === 0 ? read.stdout : null;
   } catch {
     return null;
