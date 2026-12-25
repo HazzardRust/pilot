@@ -67,6 +67,7 @@ Seams, after the deepening pass:
 | Deck draft `deck/deck-draft.mjs` (new) | `draftOf(tree)`, `settle(draft)` | copy on write, freezing, sharing unchanged parts, reuse after a save | in-process |
 | Store core `deck/store-core.mjs` | `readDeck()`, `writeDeck(deck)`, `deckSnapshot()` (unchanged names) | which store file is behind them | in-process |
 | Store rows `deck/store-rows.mjs` (new) | `openRows(dir)`, `loadTree`, `saveTree`, `closeStore(dir)` | schema, row keys, order, revisions, pulling changed rows, stale check, transaction | local-substitutable (a temp directory) |
+| Store tree `deck/store-tree.mjs` (new) | `treeAt(dir)`, `saveAt`, `keyOf(dir)` | the one tree a process holds, when it is read again, the checks before a save | local-substitutable |
 | Take-over `deck/store-takeover.mjs` (new) | `takeOver(dir)`, `openOrRecover(dir)` | marker, set-asides, build and rename, recovery | local-substitutable |
 | Store text `deck/store-text.mjs` (new) | `storeText(dir)`, `textKey(dir)`, `storeBytes(dir)` | 23 direct readers' own file reads | local-substitutable |
 | Write-back `deck/store-back.mjs` (new) | `writeBack(dir)`, `backUpStore(dir)` | the old JSON writer, `machine.json`, the hourly backup | local-substitutable |
@@ -128,7 +129,7 @@ Agreed on the ticket or forced by the code; the run's ADR is `docs/adr/NNNN-deck
 
 **The build starts after deck-never-blocks lands** on `hazzardrust-pilot` and that base is merged into `feat/deck-in-memory`; no slice is cut before.
 
-Width 5; longest stem 4 (S2 → S4 → S6 → S9). 9 slices, inside the 6-9 agreed.
+Width 5; longest stem 4 (S2 → S4 → S6 → S9). 9 slices, inside the 6-9 agreed; S10-S16 were added after Gate 1.
 
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 |---|---|---|---|---|---|---|
@@ -141,6 +142,13 @@ Width 5; longest stem 4 (S2 → S4 → S6 → S9). 9 slices, inside the 6-9 agre
 | S7 | Screens look threads up instead of scanning | 8 | `deck/item-index.mjs` (new), `deck/items.mjs`, `deck/owed.mjs`, `deck/view/thread.mjs`, `deck/view/tickets.mjs`, tests | – | typescript | [S7](slices/S7.md) |
 | S8 | The deck runs on Node 22.13 and says so | 11 | `package.json`, `package-lock.json`, `deck/sqlite.mjs` (new), `.github/workflows/gate.yml`, tests | – | typescript | [S8](slices/S8.md) |
 | S9 | Screens never answer "unavailable" while loading, and the whole meets its bar | 9, 10 | `deck/view-pool.mjs`, `deck/view-worker.mjs`, `deck/daemon.mjs`, tests | S1 (`--replay`), S5 (`store-rows.mjs`), S6 (`daemon.mjs`), S7 (`indexOf`) | typescript | [S9](slices/S9.md) |
+| S10 | No save is lost while the store is being replaced | new: an acknowledged save is served after another process writes back, restores or replaces the store | `deck/store-rows.mjs`, `deck/store-tree.mjs`, `deck/store-takeover.mjs`, `deck/store-back.mjs`, `deck/store-restore.mjs`, `deck/store-move.mjs`, tests | S6 (`store-back.mjs`) | database | [S10](slices/S10.md) |
+| S11 | The run record answers without searching every thread again | 8, 10 | `deck/item-index.mjs`, `deck/store-runs.mjs`, `deck/store-tickets.mjs`, test | S10 | typescript | [S11](slices/S11.md) |
+| S12 | The failing-save tests fail a save on Node 22.13 too | 11, 13 | `deck/testUtils.mjs` | S10 | typescript | – |
+| S13 | The backup process no longer upsets two tests | 7 | two tests | S9 | typescript | – |
+| S14 | An import over a lone database asks first | 7 | `deck/store-move.mjs`, `deck/store-rows.mjs`, `deck/store-takeover.mjs`, `deck/store-text.mjs`, `deck/store-tree.mjs`, `deck/store-file.mjs`, `deck/write-line.mjs`, `deck/daemon.mjs`, tests | S13 | typescript | – |
+| S15 | Every refused press says so instead of being sent again | A2 | `deck/ui/js/inplace.mjs`, `deck/ui/js/reply.mjs`, `deck/ui/js/move.mjs`, `deck/ui/deck.css`, tests | S13 | typescript | – |
+| S16 | A save that finds the database busy is refused in plain words | 13 | `deck/store-rows.mjs`, `deck/stale-save.mjs`, test | S14 (`store-rows.mjs`) | typescript | – |
 
 Walking skeleton: S2, a real deck served from one shared copy with every write site going through a draft.
 

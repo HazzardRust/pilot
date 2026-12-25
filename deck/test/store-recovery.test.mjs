@@ -107,6 +107,40 @@ test('a missing database comes back from the backup, its marker whole or not', a
   }
 });
 
+test('a recovery stopped between any two of its steps is finished by the next start', async (t) => {
+  for (const [name, stand] of [['its marker', null], ['nothing', (file) => fs.rmSync(file)], ['a broken file', (file) => fs.writeFileSync(file, '{"version": 5, "sto')]]) {
+    await t.test(`beside ${name}`, (t) => {
+      let stops = 0;
+      for (let stopped = true; stopped;) {
+        tempDeck(t);
+        quiet(t);
+        const { dir, database } = aBackedUpDatabase();
+        DAMAGE['its header overwritten'](database);
+        stand?.(storeFile());
+        let left = stops;
+        const { renameSync } = fs;
+        const renames = t.mock.method(fs, 'renameSync', (...names) => {
+          if (left === 0) throw new Error('stopped here');
+          left -= 1;
+          renameSync(...names);
+        });
+        try {
+          openOrRecover(dir);
+          stopped = false;
+        } catch (err) {
+          assert.equal(err.message, 'stopped here');
+          stops += 1;
+        }
+        renames.mock.restore();
+        closeStore(dir);
+        assert.deepEqual(served(dir).items.map((item) => item.title), ['In hand'], `stopped at rename ${stops}`);
+        closeStore(dir);
+      }
+      assert.ok(stops >= 4, `${stops} stops tried`);
+    });
+  }
+});
+
 test('a fresh deck keeps the backup of the one before it, and says where', (t) => {
   tempDeck(t);
   const errors = quiet(t);

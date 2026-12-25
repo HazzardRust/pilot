@@ -70,11 +70,13 @@ test('a reply sent the way the page sends it writes one thread', (t) => {
   playWrites(t);
   const asked = postItem({ kind: 'question', title: 'One more?', body: 'Say so.' });
   const rows = openRows(dir);
-  const { rev } = rows.last.get();
+  const before = loadTree(rows);
 
   addReply(asked.id, 'Yes');
 
-  assert.deepEqual(rows.newer.all(rev).map(({ list, id }) => `${list}/${id}`).sort(), [`items/${asked.id}`, 'top/seq']);
+  const after = loadTree(rows, before);
+  assert.deepEqual(after.items.filter((item, i) => item !== before.items[i]).map(({ id }) => id), [asked.id], 'only its thread is a new object');
+  assert.equal(after.records, before.records);
   assert.equal(reopened(dir).items.find((item) => item.id === asked.id).replies.at(-1).text, 'Yes');
 });
 

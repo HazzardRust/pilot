@@ -208,8 +208,8 @@ export function damageIn(dir) {
 }
 
 /**
- * Puts the backup in a real `deck.json` for the take-over to move in, the database that is `why` set aside first (A1):
- * from there on a kill leaves a missing database or that `deck.json`, and the next start goes on from either.
+ * Puts the backup in a real `deck.json` for the take-over to move in, then sets the database that is `why` aside (A1):
+ * a kill leaves the damaged database or that `deck.json`, never neither, which would start as a fresh deck.
  */
 function recoverDatabase(dir, why) {
   const file = refuseGateHomeWrite(fileIn(dir));
@@ -217,9 +217,9 @@ function recoverDatabase(dir, why) {
   const raw = readDeckFile(backup);
   if (raw === null) throw refusal(dir, `${why}, and ${backup} holds no deck to recover from`);
   closeStore(dir); // Windows moves no open file
-  const aside = setDatabaseAside(dir, { why: 'corrupt' });
   if (standing(dir) === 'broken') setAside(file, 'corrupt');
   atomicWriteFileSync(file, raw);
+  const aside = setDatabaseAside(dir, { why: 'corrupt' });
   console.error(`[deck] database ${path.join(dir, DATABASE)} is ${why}: ${aside ? `set aside as ${aside} and ` : ''}restored from ${backup}`);
 }
 
