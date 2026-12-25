@@ -72,10 +72,14 @@ test('a bad argument writes nothing and exits 1', (t) => {
 test('a bundle aimed into the store directory is refused, the store unchanged', (t) => {
   const dir = tempDeck(t);
   registerRun({ repo: path.join(dir, 'repo'), pid: process.pid, session: 'a-session' });
-  const before = fs.readFileSync(path.join(dir, 'machine.json'));
+  const files = ['deck.json', 'deck.db', 'deck.db-wal'].map((name) => path.join(dir, name));
+  const before = files.map((file) => fs.readFileSync(file));
   const said = [];
-  assert.equal(exportStore([path.join(dir, 'machine.json')], { out: (line) => said.push(line), err: (line) => said.push(line) }), 1);
-  assert.deepEqual(fs.readFileSync(path.join(dir, 'machine.json')), before);
+  for (const file of [...files, path.join(dir, 'machine.json')]) {
+    assert.equal(exportStore([file], { out: (line) => said.push(line), err: (line) => said.push(line) }), 1);
+  }
+  assert.deepEqual(files.map((file) => fs.readFileSync(file)), before);
+  assert.equal(fs.existsSync(path.join(dir, 'machine.json')), false, 'nor is a machine file made');
   assert.equal(fs.existsSync(path.join(dir, 'exported.json')), false);
 });
 

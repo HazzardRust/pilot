@@ -64,7 +64,7 @@ import { look } from '../deck/look.mjs';
 import { main as listProcesses, processTable } from '../deck/procs.mjs';
 import { main as collectGarbage, deckPidNow, landSweep } from '../deck/gc.mjs';
 import { main as doctor, slugsWarning } from '../deck/doctor.mjs';
-import { main as restoreStore, storePid } from '../deck/store-restore.mjs';
+import { main as restoreStore, mainWriteBack, storePid } from '../deck/store-restore.mjs';
 import { exportStore, importStore } from '../deck/store-move.mjs';
 import { main as waitForReply } from '../deck/wait.mjs';
 import { main as waitForFile } from '../deck/wait-for.mjs';
@@ -305,8 +305,13 @@ const usage = () => `pilot — the deck for piloted runs
                  stopped <pid> <kind> <worktree|-> (<why>) or could not stop <pid>: <reason>;
                  exit 0 always. \`pilot land\` runs it once it has landed
   pilot store restore
-                 with the deck stopped: swap deck.json and deck.json.bak, keeping the
-                 replaced store as deck.json.replaced-<date>; run it again to undo it
+                 with the deck stopped: swap the store and deck.json.bak, the backup of at
+                 most an hour ago, keeping the replaced store as deck.json.replaced-<date>;
+                 run it again before the deck starts to undo it
+  pilot store write-back
+                 with the deck stopped, before going back to a version that keeps its store
+                 in deck.json: write that file from the database, which is set aside as
+                 deck.db.replaced-<date>. That version refuses the store without it
   pilot store export [<file>] [--logs]
                  write the store's portable part to one bundle (default
                  pilot-store-<host>-<yyyy-mm-dd>.pilotstore here), never machine.json,
@@ -776,6 +781,11 @@ export async function run(argv, deps) {
 
   if (command === 'store' && flag === 'restore') {
     process.exitCode = await restoreStore(argv.slice(2));
+    return undefined;
+  }
+
+  if (command === 'store' && flag === 'write-back') {
+    process.exitCode = await mainWriteBack(argv.slice(2));
     return undefined;
   }
 

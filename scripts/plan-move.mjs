@@ -14,7 +14,9 @@ import path from 'node:path';
 import { hostFor } from '../deck/host.mjs';
 import { KIND_TICKET, isOpen } from '../deck/items.mjs';
 import { isSlug } from '../deck/runs.mjs';
-import { readDeck, readOnlyStore, storeFile } from '../deck/store-core.mjs';
+import { readDeck, readOnlyStore } from '../deck/store-core.mjs';
+import { storeDir } from '../deck/store-dir.mjs';
+import { storeBytes } from '../deck/store-text.mjs';
 import { assertPushable, namePilotBranch, pilotBranch } from './pilot-branch.mjs';
 import { git as gitIn, gitEnv, planHome, savePlan } from './plan-home.mjs';
 import { runRef, runRemote, shortRef } from './remotes.mjs';
@@ -263,7 +265,7 @@ export function movePlans({ repo, deck, host, dryRun = false, log = () => {} }) 
 
 /** The deck's store, read and never written; throws with none, since then no run can be told to have ended. */
 function storedDeck() {
-  if (!fs.existsSync(storeFile())) throw new Error(`no deck store at ${storeFile()}, so which runs are live is unknown; nothing moved`);
+  if (storeBytes(storeDir()) === 0) throw new Error(`no deck store in ${storeDir()}, so which runs are live is unknown; nothing moved`);
   readOnlyStore();
   return readDeck();
 }

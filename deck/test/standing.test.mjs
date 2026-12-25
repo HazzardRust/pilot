@@ -10,7 +10,6 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 
 import { shapedTicketBody, tempDeck } from '../testUtils.mjs';
@@ -25,10 +24,11 @@ import {
   isQueued,
   isStanding,
 } from '../items.mjs';
+import { storeText } from '../store-text.mjs';
 import { tabsOf } from '../tabs.mjs';
 import { renderHomePage, renderThreadPage } from '../ui/render.mjs';
 
-const { listItems, postItem, registerRun, removeDeck, storeFile } = await import('../store.mjs');
+const { listItems, postItem, registerRun, removeDeck, storeDir } = await import('../store.mjs');
 
 const ALPHA = path.resolve('D:/work/alpha');
 const BETA = path.resolve('D:/work/beta');
@@ -163,7 +163,7 @@ test('tickets survive a daemon restart', (t) => {
   postItem({ kind: KIND_TICKET, title: 'Run 3', body: shapedTicketBody(), repo: ALPHA });
 
   // What a restarted daemon reads is the file, and nothing it held in memory.
-  const onDisk = JSON.parse(fs.readFileSync(storeFile(), 'utf8')).items;
+  const onDisk = JSON.parse(storeText(storeDir())).items;
   const titles = (items) => items.filter(isStanding).map((item) => item.title);
   assert.deepEqual(titles(onDisk), ['Run 2', 'Run 3']);
   assert.deepEqual(titles(listItems()), ['Run 2', 'Run 3']);

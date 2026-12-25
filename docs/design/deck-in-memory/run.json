@@ -1,0 +1,1145 @@
+{
+  "slug": "deck-in-memory",
+  "feature": "Deck in memory, saves only what changed",
+  "ticket": "itm_612560564b24",
+  "branch": "feat/deck-in-memory",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-in-memory",
+  "qa": {
+    "branch": "qa/deck-in-memory",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-deck-in-memory",
+    "url": "http://127.0.0.1:58547",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-XtiXjE",
+    "pid": 36148,
+    "command": "pilot deck --scratch --seed-store C:/Users/jrylk/AppData/Local/Temp/claude/bf0d3f8195aecfc7/79569810-d9c3-462f-94fa-0556ef79333a/scratchpad/qa2/real.pilotstore"
+  },
+  "artefact": "docs/design/deck-in-memory/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 One command prints how long the deck freezes",
+      "state": "integrated",
+      "branch": "slice/deck-in-memory-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s1"
+    },
+    {
+      "slice": "S2 The deck reads its threads from one shared copy",
+      "state": "integrated",
+      "branch": "slice/deck-in-memory-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s2"
+    },
+    {
+      "slice": "S3 Every command reads the store through one door",
+      "state": "integrated",
+      "branch": "slice/deck-in-memory-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s3"
+    },
+    {
+      "slice": "S4 A reply saves one thread, into the database",
+      "state": "integrated",
+      "after": [
+        "S2",
+        "S3",
+        "S8"
+      ],
+      "branch": "slice/deck-in-memory-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s4"
+    },
+    {
+      "slice": "S5 A save that cannot be kept says so and loses nothing",
+      "state": "integrated",
+      "after": [
+        "S4"
+      ],
+      "branch": "slice/deck-in-memory-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s5"
+    },
+    {
+      "slice": "S6 The way back, the backup and the recovery",
+      "state": "integrated",
+      "after": [
+        "S4"
+      ],
+      "branch": "slice/deck-in-memory-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s6"
+    },
+    {
+      "slice": "S7 Screens look threads up instead of scanning",
+      "state": "integrated",
+      "branch": "slice/deck-in-memory-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s7"
+    },
+    {
+      "slice": "S8 The deck runs on Node 22.13 and says so",
+      "state": "integrated",
+      "branch": "slice/deck-in-memory-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s8"
+    },
+    {
+      "slice": "S9 Screens never answer unavailable while loading",
+      "state": "integrated at 8a83094d, 7096 pass, 0 fail; frozen 0 ms, press to view 91 ms, save 16 ms at low load, not measured under heavy load",
+      "after": [
+        "S1",
+        "S5",
+        "S6",
+        "S7",
+        "S11"
+      ],
+      "branch": "slice/deck-in-memory-s9",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s9"
+    },
+    {
+      "slice": "S10 No save is lost while the store is being replaced",
+      "state": "integrated; known gap, Linux and macOS: a save between the two file moves of store import --replace ends only in the set-aside store: weigh it with the review findings",
+      "after": [
+        "S6"
+      ],
+      "branch": "slice/deck-in-memory-s10",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s10"
+    },
+    {
+      "slice": "S11 The run record answers without searching every thread again",
+      "state": "integrated at 3353b868, 7091 pass, 0 fail",
+      "after": [
+        "S10"
+      ],
+      "branch": "slice/deck-in-memory-s11",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s11"
+    },
+    {
+      "slice": "S12 The failing-save tests fail a save on Node 22.13 too",
+      "state": "integrated at 22abac0b; floor CI green at d7f2177b",
+      "after": [
+        "S10"
+      ],
+      "branch": "slice/deck-in-memory-s12",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s12"
+    },
+    {
+      "slice": "Feature QA",
+      "state": "gate2 itm_36ae33db5676 waits on the user's Sign off, on fc58be17; trial clean, CI green, Security: approve",
+      "after": [
+        "S9 Screens never answer unavailable while loading",
+        "S13",
+        "S14",
+        "S15",
+        "S16"
+      ]
+    },
+    {
+      "slice": "S13 The backup process no longer upsets two tests",
+      "state": "integrated at 3d2af1be; its Windows CI red is repaired by S16",
+      "after": [
+        "S9"
+      ],
+      "branch": "slice/deck-in-memory-s13",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s13"
+    },
+    {
+      "slice": "S14 An import over a lone database asks first",
+      "state": "integrated at f4fced88, 7097 pass, 0 fail",
+      "after": [
+        "S13"
+      ],
+      "branch": "slice/deck-in-memory-s14",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s14"
+    },
+    {
+      "slice": "S15 Every refused press says so instead of being sent again",
+      "state": "integrated at 319c0f3b, 7100 pass, 0 fail",
+      "after": [
+        "S13"
+      ],
+      "branch": "slice/deck-in-memory-s15",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s15"
+    },
+    {
+      "slice": "S16 A save that finds the database busy is refused in plain words",
+      "state": "integrated at d241d5d2; Windows CI green at d7f2177b",
+      "after": [
+        "S14"
+      ],
+      "branch": "slice/deck-in-memory-s16",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s16"
+    }
+  ],
+  "findings": [
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "SEC1 LOW — an imported export with a thread field nested over 1000 levels makes the next start call the database damaged and refuse saves until restored by hand; needs a crafted file the user imports; a known limit for the gate2"
+    },
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "SEC2 — npm audit lists 10 advisories in older dependencies (2 critical, 3 high, 5 moderate); this feature changes none of them; proposed as its own ticket"
+    }
+  ],
+  "next": "User owes gate2 itm_36ae33db5676, gate1 itm_bba8b5bfeec9, proposal itm_c60bff6e9f44 (library updates). QA a1c3afb4b5e51cdeb listens for the press; tell it if the base or branch moves. Co-pilot abcd83d4111f79b6f live on itm_2318753690b8: S2 building, S8 fixes. After each lander start check the lane, re-grant. Yellow order: itm_70fd73309b49, itm_54f03933ff50 (replan), itm_a58df08cb7b8.",
+  "updatedAt": "2026-12-25T05:08:57.146Z",
+  "friction": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a shared scratchpad folder with another stage's helpers disappeared mid-work",
+      "evidence": "S4: s4/run.sh and why.mjs gone between the review fix and the rebase; nobody named as the cause"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S4 took four implementers, each filling its context",
+      "evidence": "hand-offs at be6fe52a, 18173ad2, ea5ee083",
+      "size": 4
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot test's selection overflowed on a store change, so the slice gate was named files only",
+      "evidence": "S6: 61,237 characters of argv, over 24,000"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "gate-reads.test.mjs fails under plain node --test and passes through scripts/gate.mjs",
+      "evidence": "S4 and S5 each spent a throwaway worktree proving its 3 reds were not theirs",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "integrate says merged red: 0 fail when only the Rust suite failed, naming no test",
+      "evidence": "S4: NOT integrated ... 7046 pass, 0 fail; the cause was archive_detail in the log's last lines"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "each integration ran the whole suite, because the selection is too long for argv",
+      "evidence": "S1, S2, S3, S7, S8: full suite, 6 to 14 min each",
+      "size": 60
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a scratch deck on a raw copy of the real store reads the real lander's process id and could stop it",
+      "evidence": "deck-in-memory, S4 to S6 live checks"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the gate has no way to run only its Rust step",
+      "evidence": "S4: a throwaway script around scripts/rune-target.mjs",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "stale.test.mjs fails now and then at the feature tip since S2, and local integrations passed it",
+      "evidence": "a0e5109f: 4 of 12 runs red here, 1 on Windows CI; S4's version 0 of 25",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a Fixes proof for a test that fails now and then has to be repeated until it is red at the tip",
+      "evidence": "S4: 3 tries, 2 refused with passes at a0e5109",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "daemon-rss.test.mjs is listed as known flaky, but its red was a real memory regression",
+      "evidence": "S6: 107.8 MB against 104, 8 of 8 runs red; a worker thread's memory stays with the deck"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "made its first edits with Node scripts through the shell, which its rules forbid",
+      "evidence": "S6, by its own report; a hook stopped a later sed -i; git diff --check clean"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot test --since overflows into the full suite for a store slice",
+      "evidence": "S6: stopped after about 16 min with no result",
+      "size": 16
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "was given a further fix round with its context almost full, and stopped before the first edit",
+      "evidence": "S6: 227k tokens at the resume; no code lost",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "made most of its edits with Node scripts instead of Edit or Write, against its rules, as S6's implementer did",
+      "evidence": "S10, by its own report; a hook stopped only a later sed -i"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the bench rounds ran before the slices they depended on and must be repeated",
+      "evidence": "S9: about 15 min of rounds on 88a8b93f, before S10 and S11",
+      "size": 15
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot store export writes exported.json into the store it reads, so it cannot be used read-only on the real one",
+      "evidence": "S9 and S11 both worked around it with a copy"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the wait after an integrate reads the Ubuntu leg alone, so the floor job was red over four integrations unseen",
+      "evidence": "floor red at d7f8d63, e77d96d, e1ce2bf, 0fcb3c8, the same 4 tests; the ubuntu leg read green each time",
+      "size": 4
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a CI leg cancelled by the next push reads as red",
+      "evidence": "gate (windows-latest) cancelled at e77d96d and e1ce2bf, pilot checks says red"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slow-read.test.mjs failed once on the floor job; possibly S6's backup process inherits the test's NODE_OPTIONS preload and takes the block meant for the deck (read, not tested)",
+      "evidence": "CI run 51678567280, slow-read.test.mjs:87, 0 slow lines; deck/backups.mjs execFile passes the environment on"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot checks --leg takes an OS only, so the floor job cannot be waited on by name",
+      "evidence": "S12, by its report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "scratch-seed.test.mjs failed once with ENOENT while copying its temporary store; possibly the new backup process or lock files come and go during the copy (not tested)",
+      "evidence": "S12: 7087 pass, 1 fail; alone 10 of 10"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "`pilot checks --leg ubuntu-latest` does not show the floor job, which was red from S4 to S10 while the wait read green",
+      "evidence": "deck-in-memory, PR 297"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "the crew-handoff item stood open 19 minutes while the co-pilot drained a full test run, so the user pressed Handoff failed",
+      "evidence": "itm_48e734683b08"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the scratchpad is shared by all agents, so a first write replaced another slice's probe file",
+      "evidence": "S13 overwrote S9's hold.mjs and restored its three lines from the edit record"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "pilot evidence cannot measure a diff this wide, so the largest features get no coverage or mutation result",
+      "evidence": "selection is 75388 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "knip has no config here, so its output cannot be used",
+      "evidence": "1019 unused files, 1398 lines"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "store-door.test.mjs keeps a hand list of every file that names and reads the store, so moving one stat call turned it red",
+      "evidence": "S14: one extra test run"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "testUtils.mjs deletes PILOT_DECK_DIR on import, so a scratch deck seeded with its help went to a throwaway home and the page showed empty",
+      "evidence": "S15's first look"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "filled one context on measuring and probing before the findings arrived",
+      "evidence": "handoff at its context notice, no walkthrough posted",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the chrome-devtools tools are not loaded in this session, so each agent drives Chrome with its own script",
+      "evidence": "QA and S15 both"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the rule that a test standing a deck up imports no-open.mjs shows only in the 2-minute selection",
+      "evidence": "S13 and S16 each cost one extra gate run",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "a scratch deck started from the QA worktree seems to end when a full run there ends; inferred from gate.mjs's census, not proven",
+      "evidence": "pid 22456 gone about when the full run finished; no crash line in its log"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the full run is slow",
+      "evidence": "19.81 min at d7f2177b, pilot test's own line",
+      "size": 20
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a CI run cancelled by the next push still reads as red, so the last tip's Windows result was lost again",
+      "evidence": "run 51698884321 at d241d5d2: Windows, macOS and floor cancelled; pilot checks said red"
+    },
+    {
+      "agent": "pilot",
+      "what": "a tracked file may only be edited with Edit; the guard caught sed but not the Python scripts used earlier on scripts/gate.mjs and deck-events.test.mjs",
+      "evidence": "PreToolUse refusal on GLOSSARY-LOG.md, 25 Dec"
+    },
+    {
+      "agent": "pilot",
+      "what": "drift reads `plan <sha> gone` when a replan's sha is on feat/<slug> but the ticket's plan branch is design/<slug>",
+      "evidence": "itm_7c670d46a26d, 2e0819c6"
+    },
+    {
+      "kind": "drain",
+      "what": "full gate2 comment re-read on each deck_read of a gate2 or walkthrough",
+      "size": 12000
+    },
+    {
+      "kind": "drain",
+      "what": "each replan and drift line wakes pilot wait and asks for a reply",
+      "size": 8000
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "the security review's verdict was not in the run record, only the word approve in a QA brief, so the review was run again",
+      "evidence": "deck-in-memory: agents row 2026-12-24T23:57Z, no findings row or verdict; second review 2026-12-25",
+      "size": 1
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "918293f6cf3669685198e9effef27ba5d9fb2be5",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer a10f2a59334b3e494 0/0/1/3/0 0 0 2 2",
+        "Evidence: B1 test: pings over 50 ms are what counts as frozen; red on an empty stub, then green (400)",
+        "Evidence: B2 test: a store ten times the size keeps its ids unique; red on the stub, then green (30 items from 3, 30 ids, 0 repeated)",
+        "Evidence: B3 run: 3 rounds on a copy of the real store: frozen 19672, 20703, 18493 ms per 100 s; press to view 1161, 948, 940 ms; press save 271, 279, 265 ms; load 76, 75, 66 %"
+      ]
+    },
+    "S2": {
+      "at": "6a75bc9f0e7bb19b40b690f33aff72011213e612",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: BLOCK on e8b66998: listItems() handed out the frozen tree; fixed",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE on efa32af7",
+        "Review: pilot:typescript-reviewer a32ce8d8d63e1feab 0/1/0/0/0 0 0 1 0",
+        "Review: pilot:typescript-reviewer a82f3bbb80f704bdb 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: a deck that has started parses nothing more; red on 982e3a58 (6 parses, expected 0), green now",
+        "Evidence: B2 test: an edit never reaches the shared copy; red on the missing module, green now",
+        "Evidence: B3 test: a saved thread can be edited and saved again; red on the missing module, and an untouched thread is the same object red on its assertion; green now",
+        "Evidence: B4 test: a sign-off settles through the shared copy; red with 14 parses, expected 12; green now, landing settled, 0 TypeErrors",
+        "Evidence: B5 run: the whole suite, by the integration run of this commit"
+      ]
+    },
+    "S3": {
+      "at": "c18c222db4c08c38e07c2265673002bf992bfa5b",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer a9d43b1cb26146733 0/0/2/3/0 0 0 3 2",
+        "Evidence: B1 test: red with 59 unlisted files (6 product files or helpers, 53 tests), including archive, health, stoppers, store-move, testUtils and media-bench; a second scan also named archive-cache; now green, with a reason for every allowed file",
+        "Evidence: B2 test: red on a stub, now green; textKey stays the same after a read and changes after a reply",
+        "Evidence: B3 run: base and this tree gave identical export, stoppers, archive (42,940 rows) and health output on one copy of the real store (874 items); two seeded scratch decks over HTTP differed only in times, pids, ports, paths, own log lines and the order of three audit rows sorted by file time"
+      ]
+    },
+    "S4": {
+      "at": "bcb0a43a2f2eb0bf019716e123270881b57172be",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:database-reviewer: APPROVE",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE deck/test/stale.test.mjs removes the file-time race without weakening the behaviours it tests",
+        "Review: pilot:typescript-reviewer a98f74285d5b333b2 0/0/3/1/0 0 0 1 3",
+        "Review: pilot:database-reviewer a115130fb8882493e 0/0/0/2/0 0 0 0 2",
+        "Review: pilot:rust-reviewer aa2e9ae9e08341a39 0/0/0/1/0 0 0 0 1",
+        "Review: pilot:typescript-reviewer a882b1acf71b052ad 0/0/0/0/1 0 0 0 0",
+        "Fixes: gate (windows-latest): deck/test/stale.test.mjs",
+        "Evidence: B1 test: a reply through the real addReply writes that thread and the counter, 0 other threads; it writes no runs row, one row fewer than the slice expected; written after its code, the row-level test was red first",
+        "Evidence: B2 test: 28 writes, then a fresh load equals the fixture recorded on 982e3a58",
+        "Evidence: B3 test: a throw after each of the 4 take-over steps; the next start equals the original. It throws, it does not kill a process",
+        "Evidence: B4 test: the file's threads are served and the database is kept as deck.db.replaced-<day>; its live tickets and landing pids carry over; with no database machine.json gives them",
+        "Evidence: B5 run: the whole suite, by the integration run of this commit",
+        "Evidence: B6 run: on fresh copies of the real files (876 threads) the take-over took 1.4 s, with 0 differences to the base's readDeck",
+        "Evidence: fix run: stale.test.mjs red in 4 of 12 runs at a0e5109f, 0 of 25 at bcb0a43a"
+      ]
+    },
+    "S5": {
+      "at": "f3a0e6d02213b834be10281371e2080f2eb4dce9",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:database-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a11e34b52581b79cc 0/0/1/1/0 0 0 0 2",
+        "Review: pilot:database-reviewer ae75b18bf9c8628ea 0/0/0/1/1 0 0 1 1",
+        "Evidence: B1 test: red, 400 acknowledged and 233 stored; green, acknowledged equals stored in every run (288 to 291 of 400 after the rebase)",
+        "Evidence: B2 test: 12 kills a run, 0 acknowledged replies missing, integrity_check ok; it passed before the change too, and goes red when the writer acknowledges before saving; seeds 700298786, 700305599, 700312524",
+        "Evidence: B3 test: with the database locked and with it full, the caller gets the error, the thread is unchanged, and the same press goes in afterwards; passed before the change too",
+        "Evidence: B4 look: headless Chrome on a fresh scratch deck while a second process wrote: the refusal shown, the text kept, one POST sent, pressing again stored it; not seen in Rune, left to QA"
+      ]
+    },
+    "S6": {
+      "at": "88a8b93f4ab9a23b94c54498b04578f5f8fae75c",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: BLOCK on 8e262610: with both files gone the empty deck overwrote the backup; fixed in 89c60dbd",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE on 89c60dbd, then on the take-over lock, the import's backup and the backup process (5b607ad7, a79a22b4, b1bd519b)",
+        "Review: pilot:typescript-reviewer ad2f23b7e6efc28f3 0/1/0/2/0 1 0 2 1",
+        "Review: validator a2188a00bdd7c0610 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:typescript-reviewer a14c96420d5565021 0/0/0/0/1 0 0 0 0",
+        "Review: pilot:typescript-reviewer a100ff51915c5f912 0/0/0/2/2 0 0 1 1",
+        "Evidence: B1 test: write-back and take-over twice, 20 replies between: trees deep-equal, live ticket and landing pid included; red first on the missing module",
+        "Evidence: B2 test: overwritten pages, wiped header, emptied file, one unreadable row, missing file: the backup is served, a damaged file is kept byte for byte, one line names both; no backup: refused, bytes unchanged; 13 red first",
+        "Evidence: B3 test: 1 backup process at start, 0 in a quiet hour, 1 after a reply; a failed backup is retried the next hour; red first, no worker came",
+        "Evidence: B4 test: restore over a marker gives the backup's threads with today's live ticket, a second restore undoes it; red first, the marker itself was swapped",
+        "Evidence: B5 run: readDeck of 982e3a58 on a written-back copy of the real store (876 items, 313 records): 0 differences; again at the end with main's reader over 40 threads: 0 differences",
+        "Evidence: B6 run: export, restore, import into an empty directory, write-back: each exit 0, output read; write-back under a running scratch deck refused, exit 1",
+        "Evidence: added test: two processes take over one deck.json at once: the second's save was lost before, kept now, also when the first is killed holding the lock",
+        "Evidence: added test: an import sets the last deck's backup aside under a dated name; red first, no dated copy",
+        "Evidence: added run: idle memory 99.4 to 99.7 MB with the backup in its own process, 107.8 with a worker thread, limit 104"
+      ]
+    },
+    "S7": {
+      "at": "4ab166ec52de8e81c1360c5dddec9f3711f8cb54",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer af1ae7ec2e273fc3f 0/0/0/2/0 0 0 1 1",
+        "Evidence: B1 test: 33 finder and screen answers, written by hand, each asked of the unfrozen and then the frozen items; red first (Cannot find module item-index.mjs), then green. The 6 cases added after review passed on first run and were never seen red",
+        "Evidence: B2 test: same table for the same snapshot, a new one after a saved reply, null when unfrozen; red with the same missing module, then green",
+        "Evidence: B3 run: 0 of 43 screens differ on a store copy, in two runs with different sets of 41 threads; also 0 of 35 per-repository homes and 0 of 35 owed lists; the usage line's live percentage blanked",
+        "Evidence: B4 run: home at 8740 threads, median CPU of 5: base 22453 ms, this tree 579 ms (453-687); machine load 31% just after, 16 CPUs, Node 26.12.1"
+      ]
+    },
+    "S8": {
+      "at": "f3ad11cebd68b1677a162b7f1546f1c703fb96f8",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a2e929002ea8ca6c4 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:typescript-reviewer a0a21cfe5edad4dd7 0/0/0/1/0 0 0 0 0",
+        "Evidence: B1 test: opening the database prints nothing; red on 22.13.0 with a plain import, green on 22.13.0 and 26",
+        "Evidence: B2 test: other warnings still print; green on 22.13.0 and 26, a guard never seen red",
+        "Evidence: B3 run: pilot doctor under Node 22.12.0 printed fail Node: 22.12.0 is below >=22.13.0 / install Node 22.13.0 or later",
+        "Evidence: B4 run: floor job of run 51642950732: tests 6991, pass 6962, fail 0, skipped 29; the 9 tests red on 22.13.0 before were fixed in test code only, none skipped"
+      ]
+    },
+    "S9": {
+      "at": "f810b9a259ff159627671c6e3bca718baadd8508",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE, before the commit that fixes three of its LOW rows",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE on f810b9a2, that commit",
+        "Review: pilot:typescript-reviewer a56bc8c2e0dfea2ed 0/0/0/7/0 0 0 3 4",
+        "Review: pilot:typescript-reviewer ab425df4dbcf7e128 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: a view waits through a 400 ms load with a 200 ms limit; red, no answer in 200 ms, then green",
+        "Evidence: B2 test: ViewUnavailable after loadMs, and the next view gets a new worker; red then green",
+        "Evidence: B3 test: 20 of 20 views held the reply just saved; red only because pool.start was missing",
+        "Evidence: B4 run: ten times the threads: 0 views answered 503; frozen 5860 ms per 100 s, press to view 1256 ms",
+        "Evidence: B5 run: 3 rounds each at 13 to 18 % load, medians: frozen 0 ms per 100 s (base 8669), press to view 91 ms (533), press save 16 ms (130)",
+        "Evidence: added run: before S10 and S11, at 49 to 73 % load, frozen 2101 ms per 100 s, over the 2000 bar; the final tree was not measured under such a load",
+        "Evidence: added run: idle memory 99.4 MB of 104; the worker starts with the first page, not with the deck"
+      ]
+    },
+    "S10": {
+      "at": "a5cc7e00113cc62a2d906691c9247f5382d68761",
+      "lines": [
+        "Reviewed-by: pilot:database-reviewer: APPROVE",
+        "Review: pilot:database-reviewer a16d0a1bfca41a8e6 0/0/0/2/0 0 0 1 1",
+        "Evidence: B1 test: two real processes; a save made during a write-back was acknowledged and gone, now served by the next start or refused; red then green on Windows and Linux",
+        "Evidence: B2 test: with the database replaced by rename while held, a read gives the new deck, the old draft is refused, a fresh save lands and its log survives; red then green in a Linux container, cannot run on Windows",
+        "Evidence: B3 test: a save that waited its turn is compared with what stands afterwards; red (no refusal), then green, on Windows and Linux",
+        "Evidence: B4 test: the marker never replaces a deck.json just written back; red then green in a Linux container",
+        "Evidence: B5 run: one reply, 5 alternating rounds of 250: 7.46 ms before, 8.10 ms after, median of the medians",
+        "Evidence: by reading only: restore, backup and import each take the take-over lock"
+      ]
+    },
+    "S11": {
+      "at": "daf00de3c32b982427bb4608b9d3f28f6522a6a0",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a912d170a44332875 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: parkedTicketOf and ownerFilter give the same answers frozen and unfrozen over parked, open, resolved and missing tickets, and past a repeated id",
+        "Evidence: B2 test: four times the threads took 15 times the looks before, under 6 times now; red first",
+        "Evidence: B3 run: GET /api/record, median of 5: 196 to 43 ms at the real size (878 threads), 23559 to 446 ms at ten times"
+      ]
+    },
+    "S12": {
+      "at": "d999e2a9b117e0f01077934cc451cd1bd87c17d7",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a8faf2c5998cc9b53 0/0/0/0/1 0 0 0 0",
+        "Evidence: B1 run: the four files on Node 22.13.0 went from 41 pass, 4 fail to 45 of 45; 45 of 45 on 26.12.1",
+        "Evidence: CI run 51678567280: floor green on attempt 2; attempt 1 failed on slow-read.test.mjs:87 alone, cause not settled",
+        "Fixes: floor: ci"
+      ]
+    },
+    "S13": {
+      "at": "6b2b7048b20b5672d4ca4c94f17b4e1e766ae943",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE, before a one-line ./no-open.mjs import",
+        "Review: pilot:typescript-reviewer ad441bca0550c7504 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: backup child held alive 6 s, block-loop dropped 1.5 s late: 2 of 8 runs red on the base, 16 of 16 green with the fix",
+        "Evidence: B2 test: scratch-seed with backups back to back and its copy repeated 150 times: red 2 of 2 with ENOENT, then green 2 of 2",
+        "Evidence: added run: each file 20 of 20 green on Node 26.12.1 and on 22.13.0"
+      ]
+    },
+    "S14": {
+      "at": "0431403058d0ae3ca66cdab0a7de587d97594d0e",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer af486ad7ea5ad34d5 0/0/0/2/0 0 0 1 1",
+        "Evidence: B1 test: red, import over a lone deck.db exited 0; green, refused naming deck.db, --replace moves it to replaced-<date>/; also run through bin/pilot.mjs on scratch stores",
+        "Evidence: B2 test: red, mode undefined on Windows and 664 on Linux; green on both, Linux in a container: 47 pass, 0 fail",
+        "Evidence: B3 run: one list, one stat key and the part query in store-rows.mjs; the named files green after store-door's file list lost one entry",
+        "Evidence: B4 run: holdWrites, WARM_LIMIT_MS and startTurns' parameter gone, with the two warm-up-failure tests; gate 1493 pass, 0 fail"
+      ]
+    },
+    "S15": {
+      "at": "e7d7a0112febaddc7338c8f9f4adb8f507d5b2a3",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a69a297450864e2c3 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: red (no message), then green: one POST, role alert, buttons live and unmarked after a redraw, second press sent",
+        "Evidence: B2 test: red, then green: message on the ticket's row, one POST, next press hides it and is sent",
+        "Evidence: B3 test: another 400, unreadable 400 body, 403 and network failure still post the form, for option and arrow",
+        "Evidence: B4 test: the expected text is built from new StaleSave().message",
+        "Evidence: look: headless Chrome on a scratch deck, light and dark, card and arrow: message shown, one POST per press, second press accepted; the 400 was injected, no real race was hit"
+      ]
+    },
+    "S16": {
+      "at": "34c32be08c00589275b38699ffd9260611062254",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE deck/test/store-safety.test.mjs is not weakened: the busy case asserts name, status and words, two processes lose nothing is unchanged",
+        "Review: pilot:typescript-reviewer abe63e144120f8483 0/0/0/0/0 0 0 0 0",
+        "Fixes: gate (windows-latest): deck/test/store-safety.test.mjs",
+        "Evidence: B1 test: a failed save changes nothing: database is locked; red on the raw error, green with the refusal; nothing written, next save stored",
+        "Evidence: B2 test: a save that finds the database busy is answered 400 in plain words; red with 500, then green",
+        "Evidence: B3 test: two processes lose nothing 20 of 20 green; 5 runs with a 1 ms wait green with 11 to 18 real busy refusals each (temporary, reverted)"
+      ]
+    }
+  },
+  "principles": {
+    "ran": true,
+    "at": "3d2af1be"
+  },
+  "gate1At": "2026-12-24T06:05:23.922Z",
+  "gate2At": "2026-12-25T05:08:45.326Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-24T17:36:00.000Z",
+      "end": "2026-12-24T17:53:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-24T17:36:00.000Z",
+      "end": "2026-12-24T18:21:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-24T17:36:00.000Z",
+      "end": "2026-12-24T18:43:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-24T17:43:00.000Z",
+      "end": "2026-12-24T18:02:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-24T17:54:00.000Z",
+      "end": "2026-12-24T19:20:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-24T18:04:00.000Z",
+      "end": "2026-12-24T18:26:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T18:45:00.000Z",
+      "end": "2026-12-24T18:50:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T18:51:00.000Z",
+      "end": "2026-12-24T19:15:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T19:16:00.000Z",
+      "end": "2026-12-24T19:30:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-24T19:12:00.000Z",
+      "end": "2026-12-24T19:15:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T19:30:00.000Z",
+      "end": "2026-12-24T19:40:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-24T19:32:00.000Z",
+      "end": "2026-12-24T19:52:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-24T19:32:00.000Z",
+      "end": "2026-12-24T19:46:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T20:24:00.000Z",
+      "end": "2026-12-24T20:31:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-24T20:24:00.000Z",
+      "end": "2026-12-24T21:25:00.000Z"
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "slice": "S4",
+      "start": "2026-12-24T20:37:00.000Z",
+      "end": "2026-12-24T20:39:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-24T21:21:00.000Z",
+      "end": "2026-12-24T22:12:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S10",
+      "start": "2026-12-24T21:27:00.000Z",
+      "end": "2026-12-24T21:43:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S11",
+      "start": "2026-12-24T21:58:00.000Z",
+      "end": "2026-12-24T22:14:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S11",
+      "start": "2026-12-24T21:38:00.000Z",
+      "end": "2026-12-24T21:48:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S12",
+      "start": "2026-12-24T22:15:00.000Z",
+      "end": "2026-12-24T22:58:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S13",
+      "start": "2026-12-24T23:17:00.000Z",
+      "end": "2026-12-24T23:42:30.000Z"
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "slice": "S9",
+      "start": "2026-12-24T23:17:00.000Z",
+      "end": "2026-12-24T23:18:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "start": "2026-12-24T23:57:30.000Z",
+      "end": "2026-12-25T00:03:20.000Z"
+    },
+    {
+      "agent": "pilot:bug-finder",
+      "start": "2026-12-24T23:57:30.000Z",
+      "end": "2026-12-25T00:03:50.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "start": "2026-12-24T23:57:30.000Z",
+      "end": "2026-12-24T23:59:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-24T23:57:30.000Z",
+      "end": "2026-12-25T00:30:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S14",
+      "start": "2026-12-25T00:04:00.000Z",
+      "end": "2026-12-25T00:16:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S15",
+      "start": "2026-12-25T00:10:00.000Z",
+      "end": "2026-12-25T00:27:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S16",
+      "start": "2026-12-25T00:43:00.000Z",
+      "end": "2026-12-25T00:56:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S16",
+      "start": "2026-12-25T00:34:30.000Z",
+      "end": "2026-12-25T00:43:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-25T00:51:30.000Z",
+      "end": "2026-12-25T00:52:20.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-25T01:07:39.000Z",
+      "end": "2026-12-25T01:38:20.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s8",
+      "sha": "51727dabab63e7ebbffec83b57318aff91c1cb9a",
+      "scope": "selected 97 of 879 test files since 982e3a5; deferred: package.json changed",
+      "exit": 1,
+      "minutes": 4.48,
+      "at": "2026-12-24T17:46:02.704Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s8",
+      "sha": "19e256c684c0f0b2f3a8ac4e39afae2525ff4880",
+      "scope": "selected 114 of 879 test files since 982e3a5; deferred: package.json changed",
+      "exit": 0,
+      "minutes": 4.69,
+      "at": "2026-12-24T17:51:04.695Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s7",
+      "sha": "cc68d1db5a582cf132ba57f97764c3f2ec4e9fbd",
+      "scope": "selected 299 of 879 test files since 982e3a5; deferred: selection is 57724 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 3.5,
+      "at": "2026-12-24T17:58:10.664Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s7",
+      "sha": "4ab166ec52de8e81c1360c5dddec9f3711f8cb54",
+      "scope": "selected 299 of 879 test files since 982e3a5; deferred: selection is 58661 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 3.81,
+      "at": "2026-12-24T18:02:16.505Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s1",
+      "sha": "0868e436ed924daaf24f0b390a67b4ee129a7bc8",
+      "scope": "selected 49 of 879 test files since 982e3a5",
+      "exit": 1,
+      "minutes": 1.29,
+      "at": "2026-12-24T18:10:00.183Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s1",
+      "sha": "918293f6cf3669685198e9effef27ba5d9fb2be5",
+      "scope": "selected 49 of 879 test files since 982e3a5; deferred: scripts/test/lib/no-children.mjs reaches no test",
+      "exit": 0,
+      "minutes": 1.38,
+      "at": "2026-12-24T18:12:25.358Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s3",
+      "sha": "b16ba915802c361ea0daee77ce1691b035040fa2",
+      "scope": "full suite: selection is 43561 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 14.98,
+      "at": "2026-12-24T18:18:10.936Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s8",
+      "sha": "f3ad11cebd68b1677a162b7f1546f1c703fb96f8",
+      "scope": "selected 121 of 879 test files since 982e3a5; deferred: package.json changed",
+      "exit": 0,
+      "minutes": 4.99,
+      "at": "2026-12-24T18:22:00.986Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "982e3a5835369d916e3b8e9d8c41c0e7685bc89d",
+      "scope": "full suite: selection is 60271 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.49,
+      "at": "2026-12-24T18:38:11.915Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "2427ba91cb264b074eb4e5830c621805c500123f",
+      "scope": "full suite: scripts/test/lib/no-children.mjs reaches no test",
+      "exit": 0,
+      "minutes": 15.9,
+      "at": "2026-12-24T18:54:38.972Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "82804e0b421ffc686914e0f9d2b2b19d7cf7099c",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 1,
+      "minutes": 16.22,
+      "at": "2026-12-24T19:11:09.075Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s2",
+      "sha": "6a75bc9f0e7bb19b40b690f33aff72011213e612",
+      "scope": "selected 88 of 883 test files since c18c222; deferred: selection is 50723 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.78,
+      "at": "2026-12-24T19:14:19.230Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "82804e0b421ffc686914e0f9d2b2b19d7cf7099c",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 16.74,
+      "at": "2026-12-24T19:28:50.659Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "bbc599485cba876328c4b5130069aa7edc6d2785",
+      "scope": "full suite: selection is 53552 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 19.97,
+      "at": "2026-12-24T19:49:28.996Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "100766867add67894855681d177e422db031e157",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 15.29,
+      "at": "2026-12-24T20:05:08.703Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "a0e5109f76c1c8b9cc2c06edb836c36a88f33ae4",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 15.18,
+      "at": "2026-12-24T20:20:56.325Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "a0e5109f76c1c8b9cc2c06edb836c36a88f33ae4",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 19.07,
+      "at": "2026-12-24T20:54:19.338Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "d7f8d63028732b60fa5f1e9a495eeb828e7cc7c4",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 20.17,
+      "at": "2026-12-24T21:14:56.194Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "e77d96da9d5b68324bf27d0847f03bff8b45aa00",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 17.4,
+      "at": "2026-12-24T21:37:52.783Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "e1ce2bfc48d37f770962ec31763cc0402d184f74",
+      "scope": "full suite: selection is 53095 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.94,
+      "at": "2026-12-24T21:55:16.035Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s9",
+      "sha": "f810b9a259ff159627671c6e3bca718baadd8508",
+      "scope": "selected 101 of 893 test files since a5cc7e0; deferred: scripts/gate.mjs changed, selection is 58810 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.41,
+      "at": "2026-12-24T22:09:51.990Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s12",
+      "sha": "0fcb3c8ffd6d7e6304a5e682576e4933cd2e0579",
+      "scope": "full suite: selection is 38003 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 13.44,
+      "at": "2026-12-24T22:29:15.514Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "0fcb3c8ffd6d7e6304a5e682576e4933cd2e0579",
+      "scope": "full suite: selection is 40818 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.99,
+      "at": "2026-12-24T23:15:10.211Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "22abac0bae1cf52b5fe1403d2fbf0104e6d538c3",
+      "scope": "full suite: selection is 60231 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.17,
+      "at": "2026-12-24T23:34:19.274Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s13",
+      "sha": "9671319b2edd5cc3c20b11c01443d2cdc4dfeb8a",
+      "scope": "selected 49 of 893 test files since f810b9a",
+      "exit": 1,
+      "minutes": 1.24,
+      "at": "2026-12-24T23:37:41.922Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s13",
+      "sha": "6b2b7048b20b5672d4ca4c94f17b4e1e766ae943",
+      "scope": "selected 49 of 893 test files since f810b9a",
+      "exit": 0,
+      "minutes": 1.19,
+      "at": "2026-12-24T23:39:17.552Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "3353b868a26ff04bb6497194f68f6de3164b2dd3",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 15.85,
+      "at": "2026-12-24T23:50:40.601Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "8a83094d110375e0a2cbfbb99617ad6b9e9db2b8",
+      "scope": "selected 90 of 893 test files since 8a83094",
+      "exit": 0,
+      "minutes": 5.29,
+      "at": "2026-12-24T23:56:27.171Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s14",
+      "sha": "4ecb76c5a30d39d1c68e5cf95635e95e9b169669",
+      "scope": "selected 130 of 894 test files since 3d2af1b; deferred: selection is 50731 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.18,
+      "at": "2026-12-25T00:12:32.989Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s14",
+      "sha": "0431403058d0ae3ca66cdab0a7de587d97594d0e",
+      "scope": "selected 130 of 894 test files since 3d2af1b; deferred: selection is 52109 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.24,
+      "at": "2026-12-25T00:14:59.825Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s15",
+      "sha": "e7d7a0112febaddc7338c8f9f4adb8f507d5b2a3",
+      "scope": "selected 53 of 893 test files since 3d2af1b; deferred: selection is 38326 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.32,
+      "at": "2026-12-25T00:21:18.123Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "3d2af1be55e3e2a62b2850094e54b49833c5e1f7",
+      "scope": "full suite: selection is 54318 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.49,
+      "at": "2026-12-25T00:32:23.992Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s16",
+      "sha": "799f8ce690be12e9b1393db104611ae42a35255b",
+      "scope": "selected 65 of 894 test files since f4fced8; deferred: selection is 50649 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 2.07,
+      "at": "2026-12-25T00:38:48.174Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s16",
+      "sha": "34c32be08c00589275b38699ffd9260611062254",
+      "scope": "selected 65 of 894 test files since f4fced8; deferred: selection is 50649 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.16,
+      "at": "2026-12-25T00:41:29.120Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "f4fced882994c59ee30f8f9c1720c08451e9091f",
+      "scope": "full suite: selection is 41145 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.49,
+      "at": "2026-12-25T00:49:25.029Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "319c0f3bee18416da9cddff292415d83e2b33772",
+      "scope": "full suite: selection is 53183 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.36,
+      "at": "2026-12-25T01:05:16.731Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/deck-in-memory",
+      "sha": "d7f2177b1834ad1376d751055fc58455fc616e79",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 19.81,
+      "at": "2026-12-25T01:33:10.708Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "120246845be37288cbe6191fcb7549e9fe5b656a",
+      "scope": "selected 127 of 894 test files since d7f2177",
+      "exit": 0,
+      "minutes": 4.65,
+      "at": "2026-12-25T01:44:50.866Z"
+    }
+  ]
+}

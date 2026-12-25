@@ -17,6 +17,9 @@ import { hostPlatform, pathKey } from '../../hooks/lib/platform.js';
 import { directoryFor, legacyDirectoryFor } from '../audit.mjs';
 import { ticketQueueOf } from '../items.mjs';
 import { exportStore, importStore } from '../store-move.mjs';
+import { localDay } from '../store-recovery.mjs';
+import { closeStore } from '../store-rows.mjs';
+import { storeText } from '../store-text.mjs';
 import { listItems, postItem, registerRun, setSlices } from '../store.mjs';
 import { shapedTicketBody, storedDeck, tempDeck } from '../testUtils.mjs';
 
@@ -178,10 +181,12 @@ test('a non-empty store is kept', (t) => {
   assert.equal(Number(count), listed?.split(', ').length, `the count matches the files it names (QA J4): ${refused.said}`);
   assert.deepEqual(snapshot(dir), before, "the store's bytes unchanged");
 
+  const text = storeText(dir);
+  assert.match(text, /Only here\?/);
   const replaced = anImport([file, '--replace'], home);
   assert.equal(replaced.code, 0, replaced.said);
   const aside = path.join(dir, 'replaced-2026-11-28');
-  assert.equal(fs.readFileSync(path.join(aside, 'deck.json'), 'utf8'), Buffer.from(before['deck.json'], 'base64').toString('utf8'));
+  assert.equal(storeText(aside), text);
   assert.equal(listItems().some((item) => item.title === 'Only here?'), false, 'the bundle replaced the store');
   assert.equal(fs.readdirSync(dir).some((name) => name.startsWith('.import-')), false, 'no staging left behind');
 
@@ -189,6 +194,55 @@ test('a non-empty store is kept', (t) => {
   assert.equal(anImport([file, '--replace'], home).code, 0);
   assert.deepEqual(snapshot(aside), first, 'a second replace the same day never overwrites the first');
   assert.ok(fs.existsSync(path.join(dir, 'replaced-2026-11-28-2', 'deck.json')));
+});
+
+test('a database left without its deck.json is refused by name, and --replace sets it aside', (t) => {
+  const { file } = aBundle(t);
+  const home = aHome(t, 'target');
+  const dir = tempDeck(t);
+  postItem({ kind: 'question', title: 'Left behind', body: 'b', repo: path.join(home, 'Projects', 'alpha') });
+  closeStore(dir);
+  for (const name of fs.readdirSync(dir)) if (!name.startsWith('deck.db')) fs.rmSync(path.join(dir, name), { recursive: true });
+  const before = snapshot(dir);
+
+  const refused = anImport([file], home);
+
+  assert.equal(refused.code, 1, refused.said);
+  assert.match(refused.said, /already holds a store \(\d+ files?: [^)]*\bdeck\.db\b[^)]*\).*--replace/s);
+  assert.deepEqual(snapshot(dir), before, '0 files written');
+
+  const replaced = anImport([file, '--replace'], home);
+  assert.equal(replaced.code, 0, replaced.said);
+  assert.equal(listItems().some((item) => item.title === 'Left behind'), false, 'none of the old database is in the import');
+  assert.match(storeText(path.join(dir, 'replaced-2026-11-28')), /Left behind/);
+});
+
+test('an import keeps the last backup of the deck before it under a dated name', async (t) => {
+  const { file } = aBundle(t);
+  const home = aHome(t, 'target');
+  for (const [name, argv] of [['into a directory holding only a backup', [file]], ['over a store', [file, '--replace']]]) {
+    await t.test(name, (t) => {
+      const dir = tempDeck(t);
+      const backup = path.join(dir, 'deck.json.bak');
+      if (argv.length > 1) assert.equal(anImport([file], home).code, 0);
+      fs.writeFileSync(backup, 'the last good copy');
+      const before = snapshot(dir);
+
+      const dry = anImport([...argv, '--dry-run'], home);
+      assert.match(dry.said, /^would set aside deck\.json\.bak as /m);
+      assert.deepEqual(snapshot(dir), before, 'a dry run writes nothing');
+
+      const { code, said } = anImport(argv, home);
+      assert.equal(code, 0, said);
+      listItems();
+      fs.rmSync(backup, { force: true });
+      fs.writeFileSync(backup, 'the next backup');
+
+      const aside = path.join(dir, `deck.json.bak.replaced-${localDay()}`);
+      assert.equal(fs.readFileSync(aside, 'utf8'), 'the last good copy');
+      assert.ok(said.includes(aside), said);
+    });
+  }
 });
 
 test('a dry run writes nothing', (t) => {
