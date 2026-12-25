@@ -3,6 +3,8 @@
  * killed as it saves, a database another one holds, a full disk, and a store another one replaces. A power cut and a
  * failing disk are not covered.
  */
+import './no-open.mjs';
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
@@ -21,7 +23,7 @@ import { deckSnapshot } from '../store-snapshot.mjs';
 import { DATABASE, closeStore, loadTree, openRows } from '../store-rows.mjs';
 import { openOrRecover } from '../store-takeover.mjs';
 import { addReply, postItem } from '../store.mjs';
-import { asFile, tempDeck } from '../testUtils.mjs';
+import { asFile, deckOnAPort, tempDeck } from '../testUtils.mjs';
 
 const WRITER = fileURLToPath(new URL('./fixtures/store-writer.mjs', import.meta.url));
 const REFUSED = { name: 'StaleSave', status: 409, message: 'Not saved: the deck changed at the same moment. Try again.' };
@@ -102,23 +104,48 @@ test('a kill loses no acknowledged reply', async (t) => {
   }
 });
 
+const BUSY = { name: 'StaleSave', status: 409, message: 'Not saved: the deck was busy saving something else. Try again.' };
+
+/** Holds the database of `dir` from another connection, past a wait made short; returns what lets it go. */
+function holdDatabase(dir) {
+  openRows(dir).db.exec('PRAGMA busy_timeout = 20');
+  const other = openDatabase(path.join(dir, DATABASE));
+  other.exec('BEGIN IMMEDIATE');
+  return () => other.close();
+}
+
 /** What makes the next save on `dir` fail, by name: each returns what lets saves through again. */
 const FAILURES = {
-  'database is locked': (dir) => {
-    openRows(dir).db.exec('PRAGMA busy_timeout = 20');
-    const other = openDatabase(path.join(dir, DATABASE));
-    other.exec('BEGIN IMMEDIATE');
-    return () => other.close();
-  },
-  'database or disk is full': (dir) => {
-    const { db } = openRows(dir);
-    db.exec(`PRAGMA max_page_count = ${db.prepare('PRAGMA page_count').get().page_count}`);
-    return () => db.exec('PRAGMA max_page_count = 1000000');
+  'database is locked': { fail: holdDatabase, error: BUSY },
+  'database or disk is full': {
+    fail: (dir) => {
+      const { db } = openRows(dir);
+      db.exec(`PRAGMA max_page_count = ${db.prepare('PRAGMA page_count').get().page_count}`);
+      return () => db.exec('PRAGMA max_page_count = 1000000');
+    },
+    error: { name: 'Error', message: 'database or disk is full' },
   },
 };
 
-for (const [message, fail] of Object.entries(FAILURES)) {
-  test(`a failed save changes nothing: ${message}`, (t) => {
+test('a save that finds the database busy is answered 400 in plain words', async (t) => {
+  const origin = await deckOnAPort(t);
+  const thread = aThread();
+  const mend = holdDatabase(process.env.PILOT_DECK_DIR);
+  const answer = await fetch(`${origin}/reply`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', origin },
+    redirect: 'manual',
+    body: new URLSearchParams({ id: thread, text: 'held up' }),
+  });
+  mend();
+
+  assert.equal(answer.status, 400);
+  assert.ok((await answer.text()).startsWith(BUSY.message));
+  assert.deepEqual(repliesOf(thread), []);
+});
+
+for (const [name, { fail, error }] of Object.entries(FAILURES)) {
+  test(`a failed save changes nothing: ${name}`, (t) => {
     const dir = tempDeck(t);
     const thread = aThread();
     addReply(thread, 'kept');
@@ -126,7 +153,7 @@ for (const [message, fail] of Object.entries(FAILURES)) {
     const long = 'x'.repeat(60_000); // more than the pages the file has free
 
     const mend = fail(dir);
-    assert.throws(() => addReply(thread, long), { message });
+    assert.throws(() => addReply(thread, long), error);
     assert.equal(deckSnapshot(), before);
     mend();
 
