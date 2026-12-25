@@ -277,11 +277,14 @@ export function whileLocked(rows, use) {
   }
 }
 
+/** SQLite's primary result code for a lock still held when `busy_timeout` ran out. */
+const SQLITE_BUSY = 5;
+
 /**
  * Saves `next` over `before`, the tree of these rows it was edited from (null for an empty database), and says which
  * rows that wrote, as `<list>/<key>`. All of them are stored when it returns, or none and it throws: `StaleSave` when
  * the database was saved to since `before`, or `serves()`, asked once no other can save, says the deck is no longer
- * these rows'; any other failure as it came.
+ * these rows', or another connection held it past the wait; any other failure as it came.
  */
 export function saveTree(rows, before, next, serves = () => true) {
   const was = knownOf(rows, before, 'a deck is saved only over a tree its own database gave');
@@ -297,13 +300,18 @@ export function saveTree(rows, before, next, serves = () => true) {
   const puts = encoded(now, rootsIn(rows.dir));
   let { rev } = was;
   if (puts.length + gone.length > 0) {
-    whileLocked(rows, () => {
-      const stored = rows.last.get().rev ?? 0;
-      if (stored > was.rev || !serves()) throw new StaleSave();
-      rev = stored + 1;
-      for (const [group, { key, pos }, body, machine] of puts) rows.put.run(group, key, pos, rev, body, machine);
-      for (const [group, key] of gone) rows.put.run(group, key, 0, rev, null, null);
-    });
+    try {
+      whileLocked(rows, () => {
+        const stored = rows.last.get().rev ?? 0;
+        if (stored > was.rev || !serves()) throw new StaleSave();
+        rev = stored + 1;
+        for (const [group, { key, pos }, body, machine] of puts) rows.put.run(group, key, pos, rev, body, machine);
+        for (const [group, key] of gone) rows.put.run(group, key, 0, rev, null, null);
+      });
+    } catch (err) {
+      if ((err.errcode & 0xff) !== SQLITE_BUSY) throw err;
+      throw new StaleSave('Not saved: the deck was busy saving something else. Try again.');
+    }
   }
   const kept = (group) => now[group].map(({ key, pos, value }) => ({ key, pos, value }));
   known.set(next, { mark: rows.mark, rev, items: kept('items'), records: kept('records'), top: kept(TOP) });
