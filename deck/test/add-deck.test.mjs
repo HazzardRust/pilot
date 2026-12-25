@@ -18,6 +18,7 @@ import { bearer } from '../../hooks/lib/deck-secret.js';
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 import { createDeckHttpServer } from '../server.mjs';
 import { sameRepo } from '../runs.mjs';
+import { storeBytes, storeText } from '../store-text.mjs';
 import { tabsOf } from '../tabs.mjs';
 import { renderHomePage, renderThreadPage } from '../ui/render.mjs';
 
@@ -32,13 +33,7 @@ const aDirectory = (t, prefix = 'pilot-added-') => {
   return dir;
 };
 
-const storeText = () => {
-  try {
-    return fs.readFileSync(path.join(process.env.PILOT_DECK_DIR, 'deck.json'), 'utf8');
-  } catch {
-    return null;
-  }
-};
+const storedText = () => storeText(process.env.PILOT_DECK_DIR);
 
 const post = (base, fields, origin = base) =>
   fetch(`${base}/add-deck`, {
@@ -110,7 +105,7 @@ test('a relative path, a missing path, a file and a credential-like path are eac
   for (const [given, reason] of refusals) {
     assert.throws(() => addDeck(given), (err) => err.name === 'DeckRefusal' && reason.test(err.message), `${given}`);
   }
-  assert.equal(storeText(), null, 'nothing was written');
+  assert.equal(storeBytes(process.env.PILOT_DECK_DIR), 0, 'nothing was written');
 });
 
 test('a stat that fails on a path through a file, or for any other reason, is refused with its reason', (t) => {
@@ -126,7 +121,7 @@ test('a stat that fails on a path through a file, or for any other reason, is re
     assert.throws(() => addDeck(dir), (err) => err.name === 'DeckRefusal' && reason.test(err.message), code);
     stat.mock.restore();
   }
-  assert.equal(storeText(), null, 'nothing was written');
+  assert.equal(storeBytes(process.env.PILOT_DECK_DIR), 0, 'nothing was written');
 });
 
 test('a path already a tab, or the same directory spelled differently, is not added twice', (t) => {
@@ -136,20 +131,20 @@ test('a path already a tab, or the same directory spelled differently, is not ad
   fs.symlinkSync(dir, link, 'junction');
 
   const first = addDeck(dir);
-  const written = storeText();
+  const written = storedText();
   const spellings = [`${dir}${path.sep}.${path.sep}`, link];
   if (process.platform === 'win32') spellings.push(dir.toUpperCase());
   for (const spelling of spellings) {
     assert.deepEqual(addDeck(spelling), { repo: first.repo, created: false }, spelling);
   }
-  assert.equal(storeText(), written, 'no write');
+  assert.equal(storedText(), written, 'no write');
 
   // A tab a live run already holds is not added either.
   const busy = aDirectory(t);
   registerRun({ repo: busy, pid: process.pid });
-  const before = storeText();
+  const before = storedText();
   assert.equal(addDeck(busy).created, false);
-  assert.equal(storeText(), before);
+  assert.equal(storedText(), before);
 });
 
 test('an added deck is a tab with no run and nothing open, and survives a daemon restart', async (t) => {

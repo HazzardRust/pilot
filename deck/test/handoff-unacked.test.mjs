@@ -19,9 +19,10 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 
+import { storeText } from '../store-text.mjs';
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 
-const { addPilotMessage, addReply, listItems, postItem, resolveItem, storeFile } = await import('../store.mjs');
+const { addPilotMessage, addReply, listItems, postItem, resolveItem, storeDir, storeFile } = await import('../store.mjs');
 const { HANDOFF_ACK_MS, isUnacknowledged, threadState } = await import('../items.mjs');
 const { tabsOf } = await import('../tabs.mjs');
 const { createDeckHttpServer } = await import('../server.mjs');
@@ -213,7 +214,7 @@ test('a hand-off posted before the daemon started still repaints when it crosses
 test('the hand-off timers swallow a bad postedAt and an unreadable store, and the daemon still stands', (t) => {
   tempDeck(t);
   const posted = postItem({ kind: 'handoff', title: 'Context is at 40%', body: 'b', repo: A });
-  const stored = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+  const stored = JSON.parse(storeText(storeDir()));
   stored.items.find((item) => item.id === posted.id).postedAt = 'not a time';
   fs.writeFileSync(storeFile(), JSON.stringify(stored));
   const armed = t.mock.method(globalThis, 'setTimeout');
@@ -221,7 +222,7 @@ test('the hand-off timers swallow a bad postedAt and an unreadable store, and th
   assert.equal(armed.mock.callCount(), 0, 'a postedAt that does not parse arms nothing');
   armed.mock.restore();
 
-  fs.writeFileSync(storeFile(), 'not a deck');
+  fs.writeFileSync(storeFile(), '{"version":6,"items":[]}');
   const said = t.mock.method(console, 'error', () => {});
   assert.doesNotThrow(() => createDeckHttpServer(), 'a store that throws is logged, not raised');
   assert.match(said.mock.calls[0].arguments[0], /hand-off timers could not read the store/);

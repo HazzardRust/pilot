@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { atomicWriteFileSync } from '../hooks/lib/atomic-write.js';
+import { atomicWriteFileSync, renameRetrying } from '../hooks/lib/atomic-write.js';
 import { hostPlatform, pathKey } from '../hooks/lib/platform.js';
 import { directoryFor, legacyDirectoryFor } from './audit.mjs';
 import { emptyMachine, readMachine, rootsOf, writeMachine } from './machine.mjs';
@@ -20,6 +20,9 @@ import { defaultRoots, fromStored } from './store-codec.mjs';
 import { refuseGateHomeWrite, storeDir } from './store-dir.mjs';
 import { IN_FLIGHT, markGone, openWorktrees, printable, rebuildLines } from './store-gone.mjs';
 import { localDay, setAside } from './store-recovery.mjs';
+import { BESIDE, DATABASE, closeStore } from './store-rows.mjs';
+import { inTurn } from './store-takeover.mjs';
+import { storeText } from './store-text.mjs';
 
 const USAGE = 'usage: pilot store export [<file>] [--logs]';
 
@@ -61,7 +64,7 @@ function unpushedLines(deck, git) {
 /** The store's `deck.json` as memory holds it, stored paths decoded against this machine's roots. */
 function decodedDeck(dir) {
   const machine = readMachine(dir);
-  return fromStored(JSON.parse(fs.readFileSync(path.join(dir, 'deck.json'), 'utf8')), machine, rootsOf(machine, os.homedir(), hostPlatform()));
+  return fromStored(JSON.parse(storeText(dir)), machine, rootsOf(machine, os.homedir(), hostPlatform()));
 }
 
 /**
@@ -208,10 +211,13 @@ function setStoreAside(dir, names, at) {
   for (const name of names) {
     const to = path.join(aside, ...name.split('/'));
     fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.renameSync(path.join(dir, ...name.split('/')), to);
+    renameRetrying(path.join(dir, ...name.split('/')), to); // Windows may hold a database a moment after its close
   }
   return aside;
 }
+
+/** The database and what SQLite keeps beside it, as far as they are in `dir`. */
+const databaseIn = (dir) => ['', ...BESIDE].map((end) => DATABASE + end).filter((name) => fs.existsSync(path.join(dir, name)));
 
 /** Everything an import decides before it writes (L5): every check run, nothing written. Throws naming the one that failed. */
 function importPlan(argv, { storePid, home, platform, hasDrive, maxBytes }) {
@@ -233,11 +239,13 @@ function importPlan(argv, { storePid, home, platform, hasDrive, maxBytes }) {
   checkDecoded(bundle.entries, roots);
   const dir = storeDir();
   const existing = fs.existsSync(dir) ? storeEntries(dir) : [];
-  if (existing.length > 0 && !parsed.replace) {
-    throw new Error(`${dir} already holds a store (${existing.length} ${existing.length === 1 ? 'file' : 'files'}: ${existing.join(', ')}); import over it with --replace, which sets them aside under replaced-<date>/`);
+  // A database counts without its deck.json too: left in place, the next take-over reads its live tickets into the import.
+  const there = [...existing, ...databaseIn(dir)];
+  if (there.length > 0 && !parsed.replace) {
+    throw new Error(`${dir} already holds a store (${there.length} ${there.length === 1 ? 'file' : 'files'}: ${there.join(', ')}); import over it with --replace, which sets them aside under replaced-<date>/`);
   }
   refuseGateHomeWrite(path.join(dir, 'deck.json'));
-  return { ...parsed, file, dir, bundle, roots, existing };
+  return { ...parsed, file, dir, bundle, roots, existing, there };
 }
 
 /**
@@ -259,13 +267,15 @@ export function importStore(argv, deps = {}) {
     err(`pilot store import: ${printable(error.message)}; nothing written`);
     return 1;
   }
-  const { file, dir, bundle, roots, existing, given } = plan;
+  const { file, dir, bundle, roots, existing, there, given } = plan;
   const rootLines = bundle.roots.map((name) => `root ${name} = ${roots[name]}`);
+  const backup = path.join(dir, 'deck.json.bak'); // the last deck's, under the name the next backup writes
   if (plan.dryRun) {
     out(`dry run: pilot store import ${file} would write into ${dir}`);
     for (const [name, bytes] of bundle.entries) out(`entry ${name} ${bytes.length} bytes`);
     for (const line of rootLines) out(line);
-    if (existing.length > 0) out(`would set aside ${existing.length} files under replaced-${localDay(now())}/`);
+    if (there.length > 0) out(`would set aside ${there.length} files under replaced-${localDay(now())}/`);
+    if (fs.existsSync(backup)) out(`would set aside deck.json.bak as deck.json.bak.replaced-${localDay()}`);
     out('dry run: 0 files written');
     return 0;
   }
@@ -289,18 +299,25 @@ export function importStore(argv, deps = {}) {
   }
 
   let aside;
+  let keptBackup;
   try {
-    const machineFile = path.join(dir, 'machine.json');
-    const hasMachine = fs.existsSync(machineFile);
-    if (existing.length > 0) aside = setStoreAside(dir, [...existing, ...(hasMachine ? ['machine.json'] : [])], now());
-    else if (hasMachine) setAside(machineFile, 'replaced');
-    const names = [...bundle.entries.keys()].sort((a, b) => (a === 'deck.json') - (b === 'deck.json'));
-    for (const name of names) {
-      if (name === 'deck.json') writeMachine(dir, { ...emptyMachine(), roots: given });
-      const to = path.join(dir, ...name.split('/'));
-      fs.mkdirSync(path.dirname(to), { recursive: true });
-      fs.renameSync(path.join(staging, ...name.split('/')), to);
-    }
+    inTurn(dir, () => { // so a save meanwhile waits, then finds the imported deck
+      if (fs.existsSync(backup)) keptBackup = setAside(backup, 'replaced');
+      const machineFile = path.join(dir, 'machine.json');
+      const hasMachine = fs.existsSync(machineFile);
+      closeStore(dir); // Windows moves no open file
+      // The database goes with the `deck.json` it is behind, or its live tickets and sessions would be read into the import.
+      const database = databaseIn(dir); // looked at again: the close removes the log
+      if (existing.length + database.length > 0) aside = setStoreAside(dir, [...existing, ...(hasMachine ? ['machine.json'] : []), ...database], now());
+      else if (hasMachine) setAside(machineFile, 'replaced');
+      const names = [...bundle.entries.keys()].sort((a, b) => (a === 'deck.json') - (b === 'deck.json'));
+      for (const name of names) {
+        if (name === 'deck.json') writeMachine(dir, { ...emptyMachine(), roots: given });
+        const to = path.join(dir, ...name.split('/'));
+        fs.mkdirSync(path.dirname(to), { recursive: true });
+        fs.renameSync(path.join(staging, ...name.split('/')), to);
+      }
+    });
     fs.rmSync(staging, { recursive: true, force: true });
   } catch (error) {
     err(`pilot store import: failed part way (${error.message}); the bundle is staged in ${staging}${aside ? `, the store it replaced kept in ${aside}` : ''}`);
@@ -312,6 +329,7 @@ export function importStore(argv, deps = {}) {
   out(`imported ${file} into ${dir}: ${deck.items.length} items, ${Array.isArray(deck.records) ? deck.records.length : 0} records, ${archives} month archives`);
   for (const line of rootLines) out(line);
   if (aside) out(`the store it replaced is kept in ${aside}`);
+  if (keptBackup) out(`the last backup of the deck before it is kept as ${keptBackup}`);
   // Printed, never run (spec 11): each open run's worktree this machine lacks.
   for (const line of rebuildLines(fromStored(deck, emptyMachine(), roots), fs.existsSync)) out(`rebuild: ${line}`);
   return 0;
