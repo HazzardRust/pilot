@@ -19,7 +19,6 @@ const { ownChecks } = await import('../own-edits.mjs');
 const { renderIndex } = await import('../adr-index.mjs');
 
 const adr = (title) => `---\nstatus: proposed\ndate: 2026-12-26\ntags: [x]\nsupersedes: []\nsuperseded_by: []\npaths: []\n---\n# ${title}\n\nWe decided ${title}.\n`;
-const red = 'node -e "process.exit(1)"';
 // Joined, so this file's own landing does not rewrite it as a citation.
 const CITES = `see ADR ${'N'.repeat(4)}\n`;
 
@@ -60,19 +59,23 @@ function suite(dir, body) {
   return `node "${file}"`;
 }
 
-/** A's conflict, resolved in its kept folder: the state a lander hands back. Answers the folder. */
-function resolved({ dir, a }) {
-  assert.equal(land(a).code, 3);
+/**
+ * `build`, then A stopped as a lander hands it back: its conflict resolved in the folder `kept`, and that
+ * folder's suite red once, having written to `seen` what `docs/adr` held while it ran. Built once and copied per test.
+ */
+const stopped = (t) => gitFixture(t, 'own-edits:stopped', (dir) => {
+  const built = build(dir);
+  assert.equal(land(built.a).code, 3);
   const kept = path.join(dir, 'a-land-a');
   fs.writeFileSync(path.join(kept, 'shared.txt'), 'both\n');
   git(kept, 'commit', '-q', '-a', '--no-edit');
-  return kept;
-}
+  const seen = path.join(dir, 'seen');
+  assert.equal(land(built.a, suite(dir, `fs.writeFileSync(${JSON.stringify(seen)}, fs.readdirSync('docs/adr').join(' ')); process.exit(1);`)).code, 1);
+  return { ...built, kept, seen };
+});
 
 test('a retry after the number was taken lands with the next one', (t) => {
-  const { origin, a, b, ...rest } = repos(t);
-  resolved({ a, ...rest });
-  assert.equal(land(a, red).code, 1);
+  const { origin, a, b } = stopped(t);
   assert.equal(land(b).code, 0);
   assert.deepEqual(adrs(origin), ['0167-base.md', '0168-b.md']);
 
@@ -86,9 +89,7 @@ test('a retry after the number was taken lands with the next one', (t) => {
 });
 
 test('a free number is kept', (t) => {
-  const { origin, a, ...rest } = repos(t);
-  resolved({ a, ...rest });
-  assert.equal(land(a, red).code, 1);
+  const { origin, a } = stopped(t);
 
   const { code, out } = land(a);
 
@@ -97,11 +98,7 @@ test('a free number is kept', (t) => {
 });
 
 test('a killed run leaves no number', (t) => {
-  const { dir, a, ...rest } = repos(t);
-  const kept = resolved({ dir, a, ...rest });
-  const seen = path.join(dir, 'seen');
-
-  land(a, suite(dir, `fs.writeFileSync(${JSON.stringify(seen)}, fs.readdirSync('docs/adr').join(' ')); process.exit(1);`));
+  const { kept, seen } = stopped(t);
 
   assert.equal(fs.readFileSync(seen, 'utf8'), '0167-base.md NNNN-a.md README.md', 'what a kill during the suite would leave');
   assert.ok(fs.existsSync(path.join(kept, 'docs/adr/NNNN-a.md')), 'and what a red run left');
