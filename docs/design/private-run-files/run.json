@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2 A Gate 1 is posted and signed on a private plan",
-      "state": "pushed 9bfc85f, not reported yet",
+      "state": "pushed a8941b4",
       "after": [
         "S1"
       ],
@@ -61,7 +61,7 @@
     },
     {
       "slice": "S8 One command clears old plans out of a repository",
-      "state": "pushed 4ded44e",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -84,8 +84,8 @@
       ]
     }
   ],
-  "next": "Integrate S8 (4ded44e); S2 is pushed at 9bfc85f, wait for its report, rebase it over S8's gate.mjs, integrate, then S3, S5, S10. For QA: --seed-store ignores plans in a bundle; plan move only on a copy with its own PILOT_DECK_DIR, scratch origin, pilot.host none",
-  "updatedAt": "2026-12-25T04:46:38.049Z",
+  "next": "Integrate S2 (a8941b4) only if the base is still 88cc819a; deck-in-memory is landing and main sends its sha, which is merged and replanned before S3, S5, S10 integrate. S3, S5, S10 start building once S2 is in",
+  "updatedAt": "2026-12-25T05:24:48.227Z",
   "friction": [
     {
       "agent": "pilot",
@@ -236,6 +236,16 @@
       "agent": "pilot:pilot-implementer",
       "what": "the full npm test took about 30 minutes for the base merge",
       "evidence": "part 1 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "importing deck/testUtils.mjs clears PILOT_DECK_DIR, so a scratch seeding saved its plan in a temporary fake home and the post was refused",
+      "evidence": "S2 report, one rerun"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "node scripts/gate.mjs needs --since=<ref> while pilot test takes --since <ref>",
+      "evidence": "exits with a usage line"
     }
   ],
   "trailers": {
@@ -251,6 +261,19 @@
         "Evidence: B5 test: a save is refused while a remote is set; a push exits 1 under a global hooks path; a lost hooks setting is put back by the next save",
         "Evidence: B6 test: CRLF, LF, mixed and globally ignored files read back equal under global autocrlf, attributes, ignore and signing",
         "Evidence: B7 run: in a scratch repository's worktree: folder printed, save printed 5027d1d7f3f0783250d9f4e4117572716af268c1, `git status --porcelain` empty, same folder from the main checkout"
+      ]
+    },
+    "S2": {
+      "at": "a8941b466473ee2d409f5cc38b303d405ff9e16f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer aaaa39bf45343d8e9 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: red \"could not be read at <sha>\", then green; verdicts are read from the run store with no plan in the repository, and an unverdicted version is refused.",
+        "Evidence: B2 test: red, then green; refused naming `pilot plan save` with no version, an unknown one, a short one, the code sha, and any version on a docs/design artefact.",
+        "Evidence: B3 test: red, then green; the signed ticket's plan holds the posted `sha` and `planVersion` in separate fields.",
+        "Evidence: B4 test: red, then green; `planAt` gives the signed text after the working file changed, and null with no version or no run store.",
+        "Evidence: B5 test: red, then green; a branch equal to pilot's tip is refused without a green test row, then posted and signed with one.",
+        "Evidence: B6 look: on a scratch deck in both clients the two Gate 1s match but for their own names, plus path and sha on the web page. The Rune window draws neither path nor sha for either. I pressed Sign off on the private one in the web page and closed it through the tool; its ticket went yellow with both values."
       ]
     },
     "S7": {
@@ -365,6 +388,15 @@
       "exit": 0,
       "minutes": 24.01,
       "at": "2026-12-25T03:44:36.796Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "e8f99c4cd77b049081a14e4db160133aac6b9fc7",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 24.29,
+      "at": "2026-12-25T05:11:07.338Z"
     }
   ]
 }
