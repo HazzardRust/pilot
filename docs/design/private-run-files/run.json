@@ -33,7 +33,7 @@
     },
     {
       "slice": "S4 A run integrates and lands with no plan in the repository",
-      "state": "pushed 6d83a2d",
+      "state": "pushed 2eabc43; integrating again, the first try failed on timeouts only",
       "after": [
         "S3"
       ],
@@ -42,7 +42,7 @@
     },
     {
       "slice": "S5 A pull request says only what others need",
-      "state": "pushed 5c48a24",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -51,7 +51,7 @@
     },
     {
       "slice": "S6 Personal text never leaves",
-      "state": "pushed b806a89",
+      "state": "pushed 0aa5e8b; waits for S4",
       "after": [
         "S4"
       ],
@@ -78,7 +78,7 @@
     },
     {
       "slice": "S9 The crew works from the private folder",
-      "state": "pushed f01884b",
+      "state": "pushed 3148b01; waits for S4 and S6",
       "after": [
         "S4",
         "S5"
@@ -103,6 +103,15 @@
       ],
       "branch": "feat/private-run-files-s11",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s11"
+    },
+    {
+      "slice": "S12 An export names a signed plan it does not hold (added)",
+      "state": "pushed 81a0c39",
+      "after": [
+        "S7"
+      ],
+      "branch": "feat/private-run-files-s12",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s12"
     }
   ],
   "humanSteps": [
@@ -110,49 +119,9 @@
       "text": "Once QA has read its pull request, delete the private throwaway repository HazzardRust/clock-demo-6cfc9e28 (made-up content only), in PowerShell: `gh repo delete HazzardRust/clock-demo-6cfc9e28`"
     }
   ],
-  "next": "S10 integrated at 396f7ba6; S5 integrating; then S4 (6d83a2d), S6 (b806a89), S9 (f01884b), all trailers sent, in one chain. L1's folder question closed on its default: assumed. Then sweep, principles, security, QA in one message, and checks over every leg. One full suite at a time",
-  "updatedAt": "2026-12-25T11:00:59.163Z",
+  "next": "integrate S4 (2eabc43), then S6 (0aa5e8b), S9 (3148b01), S12 (81a0c39); the process limit already covers all four; then sweep, principles, security, QA in one message, checks on every leg",
+  "updatedAt": "2026-12-25T13:28:51.840Z",
   "friction": [
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "node scripts/gate.mjs needs --since=<ref> while pilot test takes --since <ref>",
-      "evidence": "exits with a usage line"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "the chrome-devtools tools the implementer definition names were not available, so three slices drove their own headless browser and one PR look could not reach github.com",
-      "evidence": "S2, S5 and S10 reports"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "a bare node --test without PILOT_BRANCH gives false failures with no useful message",
-      "evidence": "S5: 37 false failures; S10: sync-calls-driven fails after 60 s; S3: drift answers unchecked"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S3's slice kept replanned in deck/server-tools.mjs, which had too little room under the 800-line bar",
-      "evidence": "the file reached 805 lines, so deck/replan.mjs was split out unplanned"
-    },
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "waiting on the ubuntu-latest leg alone hides a red Rune deck check, a separate Windows job, until the next integrate refuses",
-      "evidence": "617cbdec: `checks green on ubuntu-latest`, then integrate said `checks red at 617cbde: rune-deck`"
-    },
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "a Rust timing test failed twice, not yet explained",
-      "evidence": "live::retry_reconnects_without_waiting_out_the_backoff: 1.13 s in a loaded local run, 1.61 s in CI run 51734500680; 1 of the last 40 CI runs"
-    },
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "every slice that moves the process ceilings makes integrate run the full suite",
-      "evidence": "S1, S7, S8 and S2 each took about 20 to 25 minutes to integrate"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S4's required reading (integrate, land, worktrees, handoff, statistics and their tests) used nearly all its context before the first edit",
-      "evidence": "234k tokens, behaviour 1 of 6 built; it suggests cutting B2 to B4 from B5 and the statistics"
-    },
     {
       "agent": "pilot:pilot-implementer",
       "what": "the Retry test also timed the restarted deck's first answer, so a slow deck read as an ignored press",
@@ -312,6 +281,46 @@
       "agent": "pilot:pilot-co-pilot",
       "what": "assumed, for the hand-back: private plans stay inside the .claude folder (L1 unchanged). The question closed on its default with no answer from the user; in default and accept-edits mode an unattended planner stops at a permission question",
       "evidence": "itm_e9e93b738a9d, relayed by main; S9 run 5"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "S4 broke one of S3's behaviours and its own named tests did not cover it, so only integrate's full suite, 20 minutes in, showed it: a slice stacked on another should also run that slice's own verification",
+      "evidence": "plan-edited.test.mjs `the ticket says it once` fails 3 of 3 at 6d83a2d; S4's four files were 15 of 15"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "assumed, for the hand-back: an export that lacks a signed plan still writes its bundle and names the ticket, but refuses to replace an existing file; built as the added slice S12",
+      "evidence": "S4 fix report: after a lost folder an export held only run.json and reported success"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "importing deck/testUtils.mjs in a scratch script moves the store to a temporary home though PILOT_DECK_DIR is set; it cost a failed live run, as it did in S2",
+      "evidence": "S12 report at 81a0c39"
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "what": "S12 accepted as built: naming a lost plan's folder may write the pilot.plans key into the repository's own git config, as every plan command does (L5), also when the export then refuses; and no test covers the branch where the check itself fails",
+      "evidence": "deck/store-move.mjs:83 at 81a0c39; LOW, argued by the co-pilot"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "integrate says `merged red: 7308 pass, 0 fail` when only the process limit is passed; the reason stands in the log's last lines alone. S6's and S12's tests are not in the limit yet, so each would be refused in turn, 20 minutes apiece",
+      "evidence": "log 20261225T115134460Z: spawns 17968 (git 16009) over 17960; S6 counted no raise, S12 about 78 git"
+    },
+    {
+      "kind": "drain",
+      "what": "one reviewer and one integration waited out after the 225k notice",
+      "size": 8000
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the process limit is a hand-kept sum, so slices built in parallel each hit it at integrate; S6's personal check alone adds 865 processes to 60 existing test files, and no tool compares two --cost tables",
+      "evidence": "S4 fix 2eabc43: 117 files in S4 took about 8 minutes, 116 in S6 about 15; its advice is that each slice report its --cost difference at its own gate"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a PowerShell child of the suite with no local app data folder wrote Microsoft/Windows/PowerShell/ModuleAnalysisCache into the feat worktree, and the README test then fails on every later run there until it is removed; which test starts it was not traced",
+      "evidence": "log 20261225T125122480Z: actual [ 'Microsoft' ]; file dated 12:55:18Z, inside the run; 10 other files timed out under load, all green alone, 141 pass"
     }
   ],
   "trailers": {
@@ -358,11 +367,12 @@
       ]
     },
     "S4": {
-      "at": "6d83a2d0482d1a84a5b5978333d6f101bb51cfc8",
+      "at": "2eabc436691f4967db739d8a76f2965c5b7a5fa4",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: WARN",
         "Review: pilot:typescript-reviewer a9009ccad6255c784 0/0/1/2/0 0 0 1 0",
-        "Evidence: B1 test: the record goes to the run folder: red (no run.json in the run folder), then green; built by the previous implementer",
+        "Review: pilot:typescript-reviewer adb3b126a068da87e 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: the record goes to the run folder: red (no run.json in the run folder), then green; built by the previous implementer; a deleted plan is still said to be gone when only run.json is back, red then green",
         "Evidence: B2 test: integrate reads it back: red (recordIn is not a function), then green; a lookup never makes a run store",
         "Evidence: B3 test: a slice commit holds no evidence line: red (publicTrailers is not a function), then green through a real integrate; a slice missing B2's evidence is still refused",
         "Evidence: B4 test: nothing is committed as a run record: red (no version in the run store), then green; the hand-off test went red, then green too",
@@ -385,7 +395,7 @@
       ]
     },
     "S6": {
-      "at": "b806a891cee774327906b90f3ec551edbe31448b",
+      "at": "0aa5e8b9bcd80cc62c03ad2805c411d57b78447d",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Reviewed-by: pilot:security-reviewer: APPROVE",
@@ -435,7 +445,7 @@
       ]
     },
     "S9": {
-      "at": "f01884b470c052c770d38dcb51a7eec2e149bcb3",
+      "at": "3148b0162dab6c857131b9493e97c5e44ffdc44f",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: WARN",
         "Review: pilot:typescript-reviewer ac936d0780841bb9d 0/0/2/4/0 0 0 5 1",
@@ -465,6 +475,19 @@
         "Review: pilot:rust-reviewer a4beb696f9228485e 0/0/0/2/0 0 0 0 1",
         "Evidence: B1 test: red with Retry made a no-op (\"Retry waited 2.0114912s\"); green 10 of 10 runs at 3 to 7 ms",
         "Fixes: rune-deck: ci"
+      ]
+    },
+    "S12": {
+      "at": "81a0c395034e40f13e7123adde133588dd88ce6b",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer aaa21c6cf9c1da646 0/1/0/1/0 1 0 1 1",
+        "Review: validator a532d6446d8ba4bbf 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:typescript-reviewer a1786c532a2d9e8d6 0/0/0/1/1 0 0 0 1",
+        "Evidence: B1 test: red then green; one line with title, ticket id and run folder, bundle written, exit 0",
+        "Evidence: B2 test: red then green; existing file byte-identical, exit 1, name another file",
+        "Evidence: B3 test: red then green; only the control ticket is named among present, old-style, closed and no-plan ones; a moved repository is not named",
+        "Evidence: B4 test: red then green; a missing version beside newer ones, and a run store gone altogether, are named"
       ]
     }
   },
@@ -641,6 +664,30 @@
       "slice": "S6",
       "start": "2026-12-25T10:33:00.000Z",
       "end": "2026-12-25T10:40:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-25T11:33:00.000Z",
+      "end": "2026-12-25T11:39:28.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S12",
+      "start": "2026-12-25T11:51:43.000Z",
+      "end": "2026-12-25T12:10:30.000Z"
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "slice": "S12",
+      "start": "2026-12-25T12:10:40.000Z",
+      "end": "2026-12-25T12:11:32.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-25T12:17:00.000Z",
+      "end": "2026-12-25T12:50:50.000Z"
     }
   ],
   "tests": [
@@ -733,6 +780,42 @@
       "exit": 0,
       "minutes": 18.98,
       "at": "2026-12-25T10:51:30.220Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "396f7ba654029758bb57a1d7c2f907f0d2907d48",
+      "scope": "full suite: selection is 62427 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 21.46,
+      "at": "2026-12-25T11:13:09.094Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "c5391f26d54c6ab8c8b5fc307416a574972cd5db",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 26.57,
+      "at": "2026-12-25T11:40:02.924Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "c5391f26d54c6ab8c8b5fc307416a574972cd5db",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 23.7,
+      "at": "2026-12-25T12:15:16.331Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "c5391f26d54c6ab8c8b5fc307416a574972cd5db",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 34.06,
+      "at": "2026-12-25T13:25:26.334Z"
     }
   ]
 }
