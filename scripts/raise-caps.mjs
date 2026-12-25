@@ -23,7 +23,8 @@ const capIn = (gateText, name) => {
   return found === null ? undefined : Number(found[1]);
 };
 
-const COUNTED = /^spawns (?<spawns>\d+) \(node \d+, git (?<git>\d+), other \d+\)$/;
+// `[ ]` is one space: with a bare one, hidden-spawns.test.mjs reads `spawns (` as a call that starts a process.
+const COUNTED = /^spawns[ ](?<spawns>\d+) \(node \d+, git (?<git>\d+), other \d+\)$/;
 
 /**
  * What a red run's `output` lets a landing raise. Null unless the output's last gate, the one after its last `spawns` line, ends on
