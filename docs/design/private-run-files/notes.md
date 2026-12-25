@@ -115,22 +115,41 @@ Default, accepted: a record that names no `artefact`, and whose ticket has no si
 | `integrate-pin`: at most 18 git | The check adds reads | Fewer reads, and the bar raised to 22 by count, not measured |
 | `sync-calls-driven` | Took 65 s against a 60 s limit; cause not known | None yet: run it alone |
 
-**Not done.** Both reviews, over `feb6fe7c..HEAD`. The security reviewer also gets the gaps below and the question whether rule 1's folder skip or rule 2's message skip lets personal text past.
+**Review fixes, 8164c66a..HEAD, not run.** Test runs were on hold, so every test here is written and claimed neither red nor green.
+
+| Finding | Fix | Red shown at 8164c66a by |
+|---|---|---|
+| 1 a message hides the push after it | `$(…)` in double quotes, and in a bare heredoc's body, is read as commands; an open quote in a call that names a push is refused | `push-personal`: `what a message holds…`, `a push inside a quoted substitution…`, `a quote that does not close…` |
+| 2, 3 a folder exempts itself; "old" is any remote's | Both ask the destination remote. 2 is the co-pilot's change to an assumed rule, not a confirmed bug: its validator refuted it, since rule 1 said "in the pushed tree" | `personal`: `an old-style run's own folder…`, `a message the destination already holds…`. `a marker since removed…` was red there too |
+| 4 a hand-made resolution | One call in `mergeIntoPilot` before the install and the tests | `personal-push`: `sync refuses what the lander wrote…` |
+| 5 an unattended fix | One call in `settle` | `self-right-land`: `a fix that holds personal text…` |
+| 6 file names | Read where they are new to every parent, and masked | `personal`: `a new file's name…` |
+| 7 the check can be edited | `personal` is in `JUDGES` | `self-right-bar`: `what judges or lands a fix imports nothing…`, unchanged |
+| 8 UTF-16, `-diff` | Their new lines are read from the blob | `personal`: `text git calls binary…` |
+| 9 a lane allows a text | The refusal says it is the user's to run, and the guard denies `git config pilot.allow-text` | `push-personal`: `a lane may not allow…` |
+| 10 the merge's subject | Read with the trailers | `personal-push`: `integrate refuses a slice whose name…` |
+| 11 push forms | `:`, `+:`, `--follow-tags`, `GIT_DIR=`, `env -C` and a failed remote lookup are refused | `push-personal`: `a push whose folder, branch or remote…` |
+| 12 git calls | `integrate` reads every branch once, through its view | none: 21 is a count until run 4 measures it |
+
+**How each red is shown.** `pilot worktrees add --run private-run-files --detach <scratch> 8164c66a`, `npm ci`, then `git checkout feat/private-run-files-s6 -- <the five test files>` there, and runs 1 to 3 and 6a below: the named tests fail, the others pass. Then `pilot worktrees remove <scratch>`.
 
 **Queued runs**, all from the S6 worktree:
 
-1. `node scripts/gate.mjs scripts/test/personal.test.mjs`: B1 to B5 and rules 1 and 2 on the rewritten scan. It failed once as a whole file under the gate, reason not read; it passes under `node --test`.
-2. `node scripts/gate.mjs scripts/test/personal-push.test.mjs`: the three commands and the trial push nothing when refused. It also failed once as a whole file, then passed unchanged.
-3. `node scripts/gate.mjs hooks/test/push-personal.test.js hooks/test/shell-write-guard.test.js`: B6, the `git push` half.
-4. `node scripts/gate.mjs scripts/test/integrate-pin.test.mjs deck/test/sync-calls.test.mjs`: the two reds answered above.
-5. `node scripts/gate.mjs deck/test/sync-calls-driven.test.mjs`: alone, whether the third is load or ours.
-6. `node scripts/gate.mjs scripts/test/integrate*.test.mjs scripts/test/land*.test.mjs scripts/test/handoff*.test.mjs`: the neighbours of the three calls.
+1. `node scripts/gate.mjs scripts/test/personal.test.mjs`: B1 to B5, rules 1 and 2, names, UTF-16. It failed once as a whole file under the gate, reason not read; it passed under `node --test`.
+2. `node scripts/gate.mjs scripts/test/personal-push.test.mjs`: each command pushes nothing when refused. It also failed once as a whole file, then passed unchanged.
+3. `node scripts/gate.mjs hooks/test/push-personal.test.js hooks/test/shell-write-guard.test.js`: B6, the `git push` half, and the guard's other two denials on the new tokenizer.
+4. `node scripts/gate.mjs scripts/test/integrate-pin.test.mjs scripts/test/sync-pin.test.mjs scripts/test/land-pin.test.mjs deck/test/sync-calls.test.mjs`: read the three git counts. Set `integrate-pin`'s limit to its number, never above 21. `sync-pin` (14) and `land-pin` (28) keep their limits, and may go red by the two calls finding 4 adds a merge: send the numbers to the co-pilot.
+5. `node scripts/gate.mjs deck/test/sync-calls-driven.test.mjs`: alone, whether its 65 s against 60 s is load or ours.
+6. a. `node scripts/gate.mjs scripts/test/self-right-land.test.mjs scripts/test/self-right-bar.test.mjs`. b. `node scripts/gate.mjs scripts/test/integrate*.test.mjs scripts/test/land*.test.mjs scripts/test/handoff*.test.mjs scripts/test/sync*.test.mjs scripts/test/self-right*.test.mjs scripts/test/git-view*.test.mjs`: the neighbours.
 7. `node scripts/gate.mjs scripts/test/line-bar.test.mjs scripts/test/host-bar.test.mjs deck/test/host-contract.test.mjs scripts/test/release.test.mjs scripts/test/feature-pr*.test.mjs scripts/test/private-run*.test.mjs`: the host adapter and the bars.
 8. B6's `pilot integrate` run again in a throwaway repository with a scratch bare remote and a temporary `PILOT_DECK_DIR`, on the final code.
-9. B7: `node scripts/personal.mjs <the base's last commit before 2026-11-24> origin/hazzardrust-pilot`. With rules 1 and 2 it listed 4 (2 in test files, 2 under `docs/design`).
+9. B7: `node scripts/personal.mjs <the base's last commit before 2026-11-24> origin/hazzardrust-pilot`. Before these fixes it listed 4 (2 in test files, 2 under `docs/design`), so B7 is not met; names and UTF-16 can add to it.
+10. The phase gate, `pilot test --as implementer --scope slice --since origin/feat/private-run-files`.
 
 **Known gaps.**
 
-- Files git reads as binary, or marked `-diff`; the text of annotated tags.
-- A push inside a quoted `$(...)` or a script; sessions that are not pilot lanes; PowerShell, until integrate.
-- Pushes by other scripts: `sync.mjs` (a conflict the lander resolved by hand goes to the pilot branch unread), `land-adr.mjs`, `self-right-land.mjs`, `plan-move.mjs`.
+- The bytes of a real binary, an image or an archive included; UTF-16 with no byte order mark that does not start with four plain characters; the text of annotated tags; a branch's name.
+- A push behind `xargs`, `eval`, backticks, `bash <<EOF` or a script; sessions that are not pilot lanes; PowerShell, until integrate.
+- `land-adr.mjs` and `plan-move.mjs` push unchecked, by decision.
+- A message already pushed to the destination is not caught later.
+- With `pilot.remote` naming a second remote, a granted old-style run's marker is on origin's `feat/<slug>` only, so the first slice pushed to that remote is read, and may be refused.
