@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3 A signed plan that changes is seen",
-      "state": "pushed 485ae9c; first integration red on load (a 60 s test timeout), 14 of 14 green alone; integrating again",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -51,7 +51,7 @@
     },
     {
       "slice": "S6 Personal text never leaves",
-      "state": "pushed b806a89; the red proof of its tests waits for S3's suite",
+      "state": "pushed b806a89",
       "after": [
         "S4"
       ],
@@ -110,8 +110,8 @@
       "text": "Once QA has read its pull request, delete the private throwaway repository HazzardRust/clock-demo-6cfc9e28 (made-up content only), in PowerShell: `gh repo delete HazzardRust/clock-demo-6cfc9e28`"
     }
   ],
-  "next": "S3 (485ae9c) integrating again; when done tell aea25934139cecf87 to start S6's red proof (part B); then S10, S5, S4 (6d83a2d), S6 (b806a89, trailers to send), merge S6 into S9 (d2742c1), S9. L1's folder question closed on its default: assumed, listed in the hand-back. Then sweep, principles, security, QA",
-  "updatedAt": "2026-12-25T10:25:08.141Z",
+  "next": "S10 then S5 integrating in one chain; then S4 (6d83a2d), S6 (b806a89, trailers sent), S9: ac8912b9b18697efd merges S6's b806a89 into it, trailers to re-send with its new head. L1's folder question closed on its default: assumed. Then sweep, principles, security, QA. One full suite at a time",
+  "updatedAt": "2026-12-25T10:40:09.405Z",
   "friction": [
     {
       "agent": "pilot:pilot-implementer",
@@ -384,6 +384,22 @@
         "Evidence: B6 look: a real draft PR opened by pilot pr through a scratch deck; its text read back from GitHub is the overview, \"1 of 2 parts\", the footer and the two-line note. GitHub's rendered HTML was viewed in a local page, not on github.com"
       ]
     },
+    "S6": {
+      "at": "b806a891cee774327906b90f3ec551edbe31448b",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a50bf6496561305aa 0/0/0/2/0 0 0 2 0",
+        "Review: pilot:security-reviewer a89f8c62b726d40ef 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 test: nine refusals, 9 of 9 green: a user folder, a temp folder and an address, each in a file, a commit message and a pull request; a hit is named on its own line, red then green",
+        "Evidence: B2 test: examples pass: 0 hits for placeholder and runner names, example domains and noreply addresses",
+        "Evidence: B3 test: code is held to the user's own: red on the lower-case drive spelling, then green; another name still passes",
+        "Evidence: B4 test: old text never blocks: green; its companion tests on old-run folders, markers and sent messages are red at 8164c66a, green now",
+        "Evidence: B5 test: an allowed address passes, and the refusal prints the command",
+        "Evidence: B6 run: pilot integrate in a throwaway repository exited 1 naming a.md:2 user folder, remote unchanged; the git push half is by test through the hook: 5 guard tests, 2 command tests and 1 self-right test red at 8164c66a, green now",
+        "Evidence: B7 run: 2 hits against a bar of 3 on d795448a..3aff3f84, both user folders in test files; 2 more in an old run's committed brief are skipped by the old-run rule"
+      ]
+    },
     "S7": {
       "at": "59ee8b326750dbd34755d5c25caa9125aa3d1438",
       "lines": [
@@ -619,6 +635,12 @@
       "slice": "S6",
       "start": "2026-12-25T10:16:00.000Z",
       "end": "2026-12-25T10:17:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-25T10:33:00.000Z",
+      "end": "2026-12-25T10:40:30.000Z"
     }
   ],
   "tests": [
@@ -693,6 +715,15 @@
       "exit": 1,
       "minutes": 30.86,
       "at": "2026-12-25T10:11:58.252Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "5d066b017542c7aabcf657ee6b6d9d197db130d6",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 17.83,
+      "at": "2026-12-25T10:32:11.536Z"
     }
   ]
 }
