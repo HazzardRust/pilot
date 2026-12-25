@@ -442,7 +442,7 @@ function movesBranch(verb, operands) {
 const UNKNOWN_DIR = 'its folder is not written out: use `git -C <folder> push`';
 
 /** Whether a simple command's words, or the text it is fed, name a push. */
-const namesPush = ({ words, redirs }) => /\bgit\b[^]*\bpush\b/.test([...words.map(({ w }) => w), ...redirs.map(({ op, to }) => to.body || (op === '<<<' ? to.w : ''))].join(' '));
+const namesPush = ({ words, redirs }) => /\bgit(?:\.exe)?\s[^]*\bpush\b/.test([...words.map(({ w }) => w), ...redirs.map(({ op, to }) => to.body || (op === '<<<' ? to.w : ''))].join(' '));
 
 /** The verb a simple command gives git, its operands, and the folder it runs in, null when that is not written out. */
 function gitCall(args, base) {
@@ -511,7 +511,7 @@ function pushesIn(toks, cwd, state, depth) {
     if (words.some(({ w }) => /^GIT_DIR=/.test(w))) state.elsewhere = true; // before the command, or exported for a later one
     const from = words.slice(0, words.length - args.length).some(({ w }) => /^(?:-C|--chdir)/.test(w)) ? null : base; // `env -C`
     if (inner) found.push(...pushes(inner.script, from, state, depth + 1));
-    else if ((/^(?:eval|xargs)$/.test(name) || SHELLS.test(name)) && (namesPush(cmd) || (piped && SHELLS.test(name)))) found.push({ why: `${name} runs it from a text this check does not read: run \`git push\` itself` });
+    else if ((name === 'eval' || SHELLS.test(name) || (name === 'xargs' && args.some(({ w }) => baseName(w) === 'git' || SHELLS.test(baseName(w))))) && (namesPush(cmd) || (piped && SHELLS.test(name)))) found.push({ why: `${name} runs it from a text this check does not read: run \`git push\` itself` });
     else if (name === 'cd' || name === 'pushd' || name === 'popd') {
       const target = args.length === 2 && args[1].lit && args[1].w !== '-' ? native(args[1].w) : null;
       base = target === null || (base === null && !path.isAbsolute(target)) ? null : path.resolve(base || '/', target);

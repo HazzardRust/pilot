@@ -127,11 +127,11 @@ test('a push in backticks is read, and one a text feeds to a shell is refused', 
   assert.match(reasonOf(call('git -C `pwd` push', personal)), /not written out/, 'a backtick before the verb hides no push');
   const write = call('echo `date` > a.md', personal);
   assert.ok(reasonOf(write).includes('a.md'), `a write after a backtick is still seen: ${reasonOf(write)}`);
-  for (const command of ['eval "git push"', 'eval git push origin HEAD', 'echo HEAD | xargs git push origin', 'bash <<EOF\ngit push\nEOF', "sh -s <<'EOF'\ngit push\nEOF",
+  for (const command of ['eval "git push"', 'eval git push origin HEAD', 'echo HEAD | xargs git push origin', "echo x | xargs -I{} sh -c 'git push'", 'bash <<EOF\ngit push\nEOF', "sh -s <<'EOF'\ngit push\nEOF",
     'bash <<< "git push"', 'cat <<EOF | bash\ngit push\nEOF', 'echo "git push" | sh']) {
     assert.match(reasonOf(call(command, clean)), /from a text this check does not read/, command);
   }
-  for (const command of ['echo `date`', "echo 'a `git push` in words'", 'cat <<EOF\ngit push\nEOF', 'git diff --name-only | xargs grep push', 'eval "$(cat env)"', 'bash <<EOF\ngit status\nEOF']) {
+  for (const command of ['echo `date`', "echo 'a `git push` in words'", 'cat <<EOF\ngit push\nEOF', 'git diff --name-only | xargs grep push', 'git ls-files | xargs grep -n "git push"', 'bash -n hooks/git-push.sh', 'eval "$(cat env)"', 'bash <<EOF\ngit status\nEOF']) {
     assert.strictEqual(call(command, personal), null, command);
   }
 });
