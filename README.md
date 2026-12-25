@@ -80,7 +80,8 @@ Linux x64) and otherwise a page at <http://127.0.0.1:4321>. The first run downlo
 releases and runs it only if its hash matches the one in the plugin.
 
 The deck listens on your machine only and keeps its state in `~/.claude/pilot/`. That includes local logs of token
-counts, which `pilot logging off` stops. Each run's plan and record are committed to your repository under `docs/design/`.
+counts, which `pilot logging off` stops. Each run's plan and record stay there too, never in your repository;
+`pilot plan dir <slug>` prints a run's folder.
 
 Commands, branch settings, using a second device, and slow tests on Windows are in [`docs/OPERATING.md`](docs/OPERATING.md).
 
