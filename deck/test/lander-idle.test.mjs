@@ -153,7 +153,7 @@ test("the lander's wait wakes on a press in its repo with the new due id, and sa
   const since = repliesSince(0, Infinity).seq;
 
   const quiet = await asLander(repo, since, 20);
-  assert.deepEqual(quiet, { due: [first.id], settled: [], seq: since }, 'nothing happened: no end, the seq unmoved');
+  assert.deepEqual(quiet, { due: [first.id], settled: [], replied: [], seq: since }, 'nothing happened: no end, the seq unmoved');
 
   const parked = asLander(repo, since, 1000);
   const second = aSigned(repo);
