@@ -53,5 +53,6 @@ Copies only: a scratch deck and a throwaway repository; nothing is pushed to Git
 - Slice: `feat(landing-fixes): S4 the lander's gate installs packages first`
 - Slice: `feat(landing-fixes): S5 each test run has its own 30 minutes`
 - Slice: `feat(landing-fixes): S6 the thread says which test run it is on`
+- Slice: `feat(landing-fixes): S7 a record-only commit waits for no repeat of the checks`
 - Fix round: `fix(landing-fixes): <what>`
 - Feature: `feat(landing-fixes): a landing settles its own small faults`
