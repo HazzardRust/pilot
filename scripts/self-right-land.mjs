@@ -20,6 +20,7 @@ import { storeDir } from '../deck/store-dir.mjs';
 import { checksAt } from './checks.mjs';
 import { takeSlot } from './gate-slots.mjs';
 import { gitView, holdsIn, tipOf } from './git-view.mjs';
+import { assertPushClean, MAIN } from './personal.mjs';
 import { assertPushable, firstLine, git as gitAt, isPilotName, pilotBranch } from './pilot-branch.mjs';
 import { remoteOf, runRef, runRemote } from './remotes.mjs';
 import { barOf } from './self-right-bar.mjs';
@@ -129,6 +130,7 @@ export function settle(right, { git, host }) {
   if (remote === null) throw new Error(`${branch} is on no remote, so no CI can judge a fix to it`);
   git(['fetch', '-q', remote, `+${ref}:${runRef(remote, branch)}`]);
   const seams = { git, host, ref, remote, tip: tipOf(git, runRef(remote, branch)) };
+  assertPushClean(right.repo, { git, remote, known: [runRef(remote, branch), MAIN], tips: [right.head] }); // before either push (private-run-files L8)
   return isPilotName(branch) ? settlePilot(right, seams) : settleFeature(right, seams);
 }
 

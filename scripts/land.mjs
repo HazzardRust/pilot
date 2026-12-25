@@ -30,6 +30,7 @@ import { gitView, holdsIn, tipOf } from './git-view.mjs';
 import { assertPushable, firstLine, holds, isPilotBase, namePilotBranch, pilotBranch } from './pilot-branch.mjs';
 import { baseOf, chainLanded, commitRecords, git as gitAt, landingMessage } from './integrate.mjs';
 import { conflictLine, conflictPaths, keptDir, mainCheckout } from './merge-generated.mjs';
+import { assertPushClean, MAIN } from './personal.mjs';
 import { afterGreen } from './land-adr.mjs';
 import { releasePr } from './release.mjs';
 import { runRef, runRemote } from './remotes.mjs';
@@ -269,6 +270,12 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step }) {
     proof = provenTree({ host, git, sha: checks.sha, base: pilotTip(git, runRef(runs, name)) });
   } catch (err) {
     proof = { tree: null, line: `no ci proof: ${firstLine(err)}` };
+  }
+  // The whole feature, a slice pushed from a shell no guard reads included, before the main step pushes pilot (private-run-files L8).
+  try {
+    assertPushClean(cwd, { git, remote: runs ?? 'origin', known: [runRef(runs, name), MAIN] });
+  } catch (err) {
+    throw fail(`${firstLine(err)}; nothing pushed`);
   }
   // Main into pilot before anything of the feature is pushed, so a refusal here pushes nothing of it (A3).
   const synced = mainStep({ cwd, git, test, name, runs });

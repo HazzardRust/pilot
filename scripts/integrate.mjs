@@ -54,6 +54,7 @@ import { branchIn, gitView, holdsIn, tipOf } from './git-view.mjs';
 import { mergeIntoPilot } from './sync.mjs';
 import { conflictLine, conflictPaths, keptDir, mainCheckout } from './merge-generated.mjs';
 import { assertPushable, firstLine, git, isPilotBase, isPilotName, landingsOf, pilotBranch, pilotLineage, remoteDefaultBranch } from './pilot-branch.mjs';
+import { assertPushClean, MAIN } from './personal.mjs';
 import { hasStores, saveRecord } from './plan-home.mjs';
 import { remoteOf, runRef, runRemote, shortRef } from './remotes.mjs';
 import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
@@ -469,6 +470,9 @@ export function integrate(branch, options = {}) {
       if (!tip.startsWith(recorded.at)) throw new Error(`${slice} tip ${tip.slice(0, 7)} is not the recorded at ${recorded.at.slice(0, 7)}; re-send ${recorded.key}`);
       recorded.tip = tip; // merged by SHA, so a push between this check and the merge cannot slip past it
     }
+    // Before the merge, so a refusal leaves nothing to undo (private-run-files L8); a slice that is gone is the merge's to name.
+    const from = recorded?.tip ?? (slice && tipOf(view, runRef(runs, slice)));
+    if (push) assertPushClean(cwd, { git: view, known: [`refs/remotes/origin/${head}`, MAIN, base.ref], tips: from ? ['HEAD', from] : ['HEAD'], subject, trailers: written });
   } catch (err) {
     return { ok: false, line: `${not}: ${firstLine(err)}; nothing merged or pushed`, failing: [] };
   }
@@ -643,6 +647,7 @@ export function trial({ cwd = process.cwd() } = {}) {
     view(['fetch', '-q', '--prune', 'origin']);
     if (runs !== null && runs !== 'origin') view(['fetch', '-q', '--prune', runs]);
     tip = view(['rev-parse', 'HEAD']);
+    assertPushClean(cwd, { git: view, known: [`refs/remotes/origin/${head}`, MAIN, runRef(runs, pilot)] });
     view(['push', '-q', 'origin', head]);
     tried = trialOnPilot({ cwd, git: view, head });
   } catch (err) {

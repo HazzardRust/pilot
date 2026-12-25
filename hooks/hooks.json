@@ -78,10 +78,10 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/shell-write-guard.js\"",
-            "timeout": 5
+            "timeout": 60
           }
         ],
-        "description": "Refuse a pilot lane's sed -i on a git-tracked file before it runs, naming Edit and Write; fails open and posts nothing (audit-f12)",
+        "description": "Refuse a pilot lane's sed -i on a git-tracked file before it runs, naming Edit and Write (audit-f12), and its git push that holds personal text or cannot be read for it (private-run-files); posts nothing, and all but the push check fails open",
         "id": "pre:bash:shell-write-guard"
       }
     ],

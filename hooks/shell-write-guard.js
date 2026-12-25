@@ -10,11 +10,14 @@
  * (L2). Every error fails open (L4); nothing is posted, and the reason says it is not a blocked
  * step. A relative target after a leading literal `cd <dir> &&` resolves against that dir; after
  * any other `cd` a relative target names an unknown dir and passes (L7).
+ *
+ * A lane's `git push` is read for personal text first, by `scripts/personal.mjs` (private-run-files spec 5, L8). That
+ * check fails closed: a push it cannot read is refused with the reason, since what has left cannot be taken back.
  */
 
 'use strict';
 
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const path = require('path');
 const { readStdin } = require('./lib/stdin.js');
 const { isWindows } = require('./lib/platform.js');
@@ -30,7 +33,7 @@ const PREFIXES = new Set(['command', 'env', 'exec', 'nohup', 'sudo', 'time']);
 
 /** The index past the heredoc bodies starting at `i`, one per pending delimiter, in order (L5). */
 function skipBodies(command, i, pending) {
-  for (const { delim, tabs } of pending) {
+  for (const { delim, tabs, quoted, at } of pending) {
     const start = i;
     for (;;) {
       if (i >= command.length) return start; // no terminator: scan its lines rather than hide them
@@ -40,41 +43,75 @@ function skipBodies(command, i, pending) {
       i = stop + 1;
       if ((tabs ? line.replace(/^\t+/, '') : line) === delim) break;
     }
+    if (!quoted) at.subs.push(...bodySubs(command.slice(start, i)));
   }
   return i;
 }
 
-/** Shell words and operators, heredoc bodies dropped; a word is `lit` when no expansion or glob can change it. */
-function tokens(command) {
+/** The tokens of each `$(…)` that runs in the body of a heredoc whose delimiter is bare, where bash still expands them. */
+function bodySubs(body) {
+  const subs = [];
+  for (let at = body.indexOf('$('); at >= 0;) {
+    const escaped = /\\*$/.exec(body.slice(0, at))[0].length % 2 === 1;
+    const inner = escaped || body[at + 2] === '(' ? null : tokens(body, at + 2);
+    if (inner) subs.push(inner);
+    at = body.indexOf('$(', inner ? inner.end : at + 2);
+  }
+  return subs;
+}
+
+/**
+ * Shell words and operators, heredoc bodies dropped; a word is `lit` when no expansion or glob can change it. A word's
+ * `subs` are the tokens of each `$(…)` in its double quotes. `open` is whether a quote never closes, so the rest may be
+ * misread. With `from`, the script starts there and ends at the `)` of its `$(`, and `end` is the index past that.
+ */
+function tokens(command, from = null) {
   const out = [];
   const pending = [];
   let heredoc = null;
   let word = null;
   let lit = true;
+  let subs = [];
+  let quoted = false;
+  let open = false;
+  let depth = 0;
   const end = () => {
     if (word !== null) {
-      out.push({ w: word, lit });
-      if (heredoc) pending.push({ delim: word, tabs: heredoc === '<<-' });
+      out.push({ w: word, lit, subs });
+      if (heredoc) pending.push({ delim: word, tabs: heredoc === '<<-', quoted, at: out[out.length - 1] });
       heredoc = null;
     }
-    word = null; lit = true;
+    word = null; lit = true; subs = []; quoted = false;
   };
-  for (let i = 0; i < command.length;) {
+  let i = from || 0;
+  while (i < command.length) {
     const c = command[i];
     if (c === "'") {
       const stop = command.indexOf("'", i + 1);
       word = (word || '') + command.slice(i + 1, stop < 0 ? command.length : stop);
+      open = open || stop < 0;
+      quoted = true;
       i = stop < 0 ? command.length : stop + 1;
     } else if (c === '"') {
       let j = i + 1;
       word = word || '';
-      for (; j < command.length && command[j] !== '"'; j++) {
-        if (command[j] === '\\' && j + 1 < command.length) j++;
-        else if (command[j] === '$' || command[j] === '`') lit = false;
-        word += command[j];
+      quoted = true;
+      while (j < command.length && command[j] !== '"') {
+        const start = j;
+        if (command[j] === '\\' && j + 1 < command.length) { word += command[j + 1]; j += 2; continue; }
+        if (command[j] === '$' || command[j] === '`') lit = false;
+        if (command.startsWith('$(', j) && command[j + 2] !== '(') {
+          const inner = tokens(command, j + 2); // its quotes, comments and heredocs are its own
+          subs.push(inner);
+          open = open || inner.open;
+          j = inner.end;
+        } else j++;
+        word += command.slice(start, j);
       }
+      open = open || j >= command.length;
       i = j + 1;
     } else if (c === '\\') {
+      quoted = true;
       const joined = /^\\\r?\n/.exec(command.slice(i)); // a line continuation is nothing
       if (joined) i += joined[0].length;
       else { word = (word || '') + (command[i + 1] || ''); i += 2; }
@@ -94,8 +131,10 @@ function tokens(command) {
       if (op) {
         if (word !== null && /^\d+$/.test(word) && /[<>]/.test(op[0])) word = null; // an fd number
         end();
-        out.push({ op: op[0] });
         i += op[0].length;
+        if (op[0] === '(') depth++;
+        if (op[0] === ')' && depth-- === 0 && from !== null) return Object.assign(out, { open, end: i });
+        out.push({ op: op[0] });
         if (op[0] === '<<' || op[0] === '<<-') heredoc = op[0];
         if (op[0] === '\n') i = skipBodies(command, i, pending.splice(0));
       } else {
@@ -106,7 +145,7 @@ function tokens(command) {
     }
   }
   end();
-  return out;
+  return Object.assign(out, { open: open || from !== null, end: command.length });
 }
 
 /** Simple commands in order: their words, their redirections and the operator that ends each. */
@@ -132,7 +171,7 @@ function program(words) {
     if (PREFIXES.has(w)) { prefix = w; continue; }
     if (!prefix || w[0] !== '-') return words.slice(i);
     if (prefix === 'command' && /^-[vV]$/.test(w)) return [];
-    if ((prefix === 'sudo' && /^-[ugCDhpRrtTU]$/.test(w)) || (prefix === 'env' && /^-[uCS]$/.test(w))) i++;
+    if ((prefix === 'sudo' && /^-[ugCDhpRrtTU]$/.test(w)) || (prefix === 'env' && /^(?:-[uCS]|--chdir)$/.test(w))) i++;
   }
   return [];
 }
@@ -354,7 +393,144 @@ function isTracked(paths) {
   return tracked;
 }
 
-/** The PreToolUse deny for a pilot lane's shell edit of a tracked file, else null (fails open). */
+const PERSONAL = path.join(__dirname, '..', 'scripts', 'personal.mjs');
+/** How long the scans of one call may take, under the hook's own timeout: a killed hook would let the push run. */
+const SCAN_MS = 45000;
+/** The git verbs that move a branch, so the commits a later push in the same call sends are not there to read yet. */
+const MOVES = new Set(['commit', 'merge', 'rebase', 'cherry-pick', 'revert', 'am', 'pull', 'reset', 'checkout', 'switch']);
+const UNKNOWN_DIR = 'its folder is not written out: use `git -C <folder> push`';
+
+/** The verb a simple command gives git, its operands, and the folder it runs in, null when that is not written out. */
+function gitCall(args, base) {
+  let dir = base;
+  let k = 1;
+  for (; k < args.length && args[k].w[0] === '-'; k++) {
+    const option = args[k].w;
+    if (option === '-C') {
+      const to = args[++k];
+      const target = to && to.lit ? native(to.w) : null;
+      dir = target === null || (dir === null && !path.isAbsolute(target)) ? null : path.resolve(dir || '/', target);
+    } else if (/^--(?:git-dir|work-tree)(?:=|$)/.test(option)) {
+      dir = null;
+      if (!option.includes('=')) k++;
+    } else if (option === '-c' || option === '--namespace' || option === '--exec-path') k++;
+  }
+  return { verb: args[k] && args[k].w, operands: args.slice(k + 1), dir };
+}
+
+/** What `git push <operands>` sends: `{ remote, sources }`, a `why` when that cannot be told, or null for nothing. */
+function sentBy(operands) {
+  const names = [];
+  let repo = false;
+  for (let k = 0; k < operands.length; k++) {
+    const w = operands[k].w;
+    if (/^--repo(?:=|$)/.test(w)) repo = true;
+    if (/^(?:-o|--push-option|--receive-pack|--exec|--repo)$/.test(w)) {
+      // An empty `$E` leaves no word, so git would take the next one, a flag read here, as the value.
+      if (operands[++k] && !operands[k].lit) return { why: "an option's value is not written out: write it out" };
+    } else if (/^(?:--delete|--dry-run|-[fquv46]*[dn][a-z]*)$/.test(w)) return null;
+    else if (/^--(?:all|branches|mirror|tags|follow-tags)$/.test(w)) return { why: `${w} names no branch: push each branch by name` };
+    else if (w[0] !== '-') names.push(operands[k]);
+  }
+  if (repo) return { why: 'name its remote as `git push <remote> <branch>`' };
+  const [remote, ...refspecs] = names;
+  const sources = [];
+  for (const { w, lit } of refspecs) {
+    if (/^\+?:$/.test(w)) return { why: `${w} names no branch: push each branch by name` };
+    const source = w.replace(/^\+/, '').split(':')[0];
+    if (!lit && /[$`*?[]/.test(source)) return { why: 'its branch is not written out: write the branch out, or push HEAD' };
+    if (source !== '') sources.push(source);
+  }
+  if (refspecs.length > 0 && sources.length === 0) return null; // `:branch` only deletes
+  return { remote: remote && remote.w, sources: sources.length > 0 ? sources : ['HEAD'] };
+}
+
+/** Each `git push` the script `command` would run, as `pushesIn` answers them; one refused where a quote hides what runs. */
+function pushes(command, cwd, state = { moved: false }, depth = 0) {
+  const toks = tokens(command);
+  if (toks.open && command.includes('push')) return [{ why: 'a quote or a `$(` in it does not close, as this check reads it: push in a call of its own' }];
+  return pushesIn(toks, cwd, state, depth);
+}
+
+/** Each `git push` in `toks`: where, and what it sends, or `why` that cannot be told; nested shells and `$(…)` included. `allows` is a lane allowing a text itself. */
+function pushesIn(toks, cwd, state, depth) {
+  const found = [];
+  let base = cwd;
+  let changed = false;
+  for (const { words, redirs, sep } of commands(toks)) {
+    for (const { subs } of [...words, ...redirs.map((redir) => redir.to)]) for (const sub of subs) found.push(...pushesIn(sub, base, state, depth));
+    const { args } = underTimeout(words);
+    const name = args.length > 0 ? baseName(args[0].w) : '';
+    const inner = depth < 3 ? shellScript(words) : null;
+    if (words.some(({ w }) => /^GIT_DIR=/.test(w))) state.elsewhere = true; // before the command, or exported for a later one
+    const from = words.slice(0, words.length - args.length).some(({ w }) => /^(?:-C|--chdir)/.test(w)) ? null : base; // `env -C`
+    if (inner) found.push(...pushes(inner.script, from, state, depth + 1));
+    else if (name === 'cd' || name === 'pushd' || name === 'popd') {
+      const target = args.length === 2 && args[1].lit && args[1].w !== '-' ? native(args[1].w) : null;
+      base = target === null || (base === null && !path.isAbsolute(target)) ? null : path.resolve(base || '/', target);
+      changed = true;
+    } else if (name === 'git') {
+      const { verb, operands, dir: named } = gitCall(args, from);
+      const dir = state.elsewhere ? null : named;
+      if (MOVES.has(verb)) state.moved = true;
+      if (verb === 'config' && operands.some(({ w }) => /^pilot\.allow-text(?:=|$)/i.test(w))) found.push({ allows: true });
+      const sent = verb === 'push' ? sentBy(operands) : null;
+      if (sent && state.moved) found.push({ why: 'the same call moves the branch first, so its commits are not there to read yet: push in a call of its own' });
+      else if (sent) found.push(dir === null && !sent.why ? { why: UNKNOWN_DIR } : { dir, ...sent });
+    }
+    if (sep === ')' && changed) base = null; // a subshell's `cd` ends with it
+  }
+  return found;
+}
+
+/** What `git push` with no remote named pushes to, by git's own rules; origin when git names none. Throws when git cannot say. */
+function pushRemote(dir) {
+  const asked = (args) => {
+    const { error, status, stdout, stderr } = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', timeout: 3000, windowsHide: true });
+    if (error || (status !== 0 && status !== 1)) throw new Error(`its remote could not be read: ${error ? error.message : String(stderr).trim().split('\n')[0]}`);
+    return stdout.trim(); // 1: a detached HEAD, or no such branch
+  };
+  const branch = asked(['symbolic-ref', '-q', 'HEAD']);
+  return (branch && asked(['for-each-ref', '--format=%(push:remotename)', branch])) || 'origin';
+}
+
+/** Why one push is refused: the personal text it holds, by place, or that it could not be read; null when it is clean. */
+function pushRefusal({ dir, remote, sources, why, allows }, until) {
+  if (allows) return 'Only the user may allow a personal text, by running `git config pilot.allow-text` themselves: take the text out, or tell them where it is. ';
+  if (why) return `This push could not be checked for personal text: ${why}. `;
+  const from = `${remote || pushRemote(dir)}/*`; // only what that remote holds is old: nothing, for a path or a URL
+  for (const source of sources) {
+    const run = spawnSync(process.execPath, [PERSONAL, from, source], { cwd: dir, encoding: 'utf8', timeout: Math.max(1, until - Date.now()), windowsHide: true });
+    if (run.status === 1 && run.stdout) {
+      return `This push holds personal text:\n${run.stdout}Each is in a commit not pushed yet: change that commit, since a later one that takes the line out still sends it. `;
+    }
+    if (run.status !== 0) {
+      const said = run.error ? run.error.message : String(run.stderr).trim().split('\n')[0];
+      return `This push could not be checked for personal text, ${source} could not be read: ${said || 'the scan stopped'}. `;
+    }
+  }
+  return null;
+}
+
+/** The PreToolUse deny for a push that holds personal text or cannot be read, else null (private-run-files L8). */
+function pushDenial(command, cwd) {
+  let refusal = null;
+  try {
+    const until = Date.now() + SCAN_MS;
+    for (const push of pushes(command, cwd)) refusal = refusal || pushRefusal(push, until);
+  } catch (err) {
+    refusal = `This push could not be checked for personal text: ${err.message}. `;
+  }
+  return refusal && {
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: refusal + 'This is not a blocked step: post nothing, put it right and push again.',
+    },
+  };
+}
+
+/** The PreToolUse deny for a pilot lane's shell edit of a tracked file, its unbounded wait or its unread push, else null (all but the push fail open). */
 function decide(payload, deps) {
   try {
     if (!payload || typeof payload !== 'object' || !isPilotLane(payload)) return null;
@@ -362,7 +538,10 @@ function decide(payload, deps) {
     if (typeof command !== 'string') return null;
     const wait = waitDenial(command);
     if (wait) return wait;
-    const targets = writeTargets(command, typeof payload.cwd === 'string' ? payload.cwd : process.cwd());
+    const cwd = typeof payload.cwd === 'string' ? payload.cwd : process.cwd();
+    const push = pushDenial(command, cwd);
+    if (push) return push;
+    const targets = writeTargets(command, cwd);
     if (targets.length === 0) return null;
     const tracked = ((deps && deps.isTracked) || isTracked)([...new Set(targets.map((t) => t.path))]);
     if (tracked.length === 0) return null;
@@ -392,7 +571,7 @@ async function main() {
   process.exitCode = 0;
 }
 
-module.exports = { decide, writeTargets, isTracked, unboundedWaits };
+module.exports = { decide, writeTargets, isTracked, unboundedWaits, SCAN_MS };
 
 if (require.main === module) {
   main();

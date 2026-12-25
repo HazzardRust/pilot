@@ -35,6 +35,7 @@ import { isOlder, isVersion } from '../deck/version.mjs';
 import { listeningRepo } from '../deck/wait.mjs';
 import { bearer } from '../hooks/lib/deck-secret.js';
 import { commitRecords, git, TRAILER } from './integrate.mjs';
+import { assertPushClean } from './personal.mjs';
 import { isPrivate, saveRecord } from './plan-home.mjs';
 import { remoteOf, runRemote } from './remotes.mjs';
 import { recordIn } from './worktrees.mjs';
@@ -116,6 +117,11 @@ function landRecord(record, trailers, repo) {
   if (typeof dir !== 'string' || dir === '') return saved ? 'record saved in the run folder' : 'no worktree in the run record, so nothing committed';
   if (!fs.existsSync(dir)) throw new Refusal(`the recorded worktree ${dir} is gone`);
   const remote = recordRemote(dir);
+  try {
+    if (remote !== null) assertPushClean(dir, { remote, known: [`${remote}/*`], trailers: saved ? [] : trailers });
+  } catch (err) {
+    throw new Refusal(`${firstLine(err)}; nothing pushed from ${dir}`);
+  }
   let committed = false;
   try {
     if (!saved) committed = commitRecords(dir, trailers);

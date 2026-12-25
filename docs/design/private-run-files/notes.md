@@ -8,7 +8,7 @@ All read-only on the repository, at f1eaf935, 2026-12-24, on this machine.
   - The same inside a `mkdir` lock: `locked saves 96 commits 96 failed 0 78327 ms`.
   - A `pre-push` hook that exits 1, `git push -q ../bare HEAD:refs/heads/x`: `private plans are never pushed`, exit 1.
 - **F4** In this worktree while its HEAD was the base's own commit: `pilot test --since origin/hazzardrust-pilot` printed `tests green: 616 pass, 0 fail; selected 46 of 876 test files`. `pilotLineage` (`scripts/pilot-branch.mjs:284`) returns `copies: 0` with `tip` true when the branch has no commit of its own. `syncFeaturePr` returns `no PR: <head> already on <base>` through `landedOn`. `stateOf` in `scripts/worktrees.mjs` was read, not run.
-- **F6** `git log origin/hazzardrust-pilot --since=2026-11-24 --no-merges -p -U0 -- . ':!docs/design' ':!vendor'`, each added line and message line matched for a user folder (3 spellings) and an address, reserved example domains and `noreply` left out. 92,565 code, 13,723 message and 11,458 prose lines. Hits: 3 in test code with the user's own name; the other 47 were placeholder or runner names (`x`, `u`, `me`, `RUNNER`, `you`) in tests, code and messages. In prose and messages that was 3, all placeholders the list must hold.
+- **F6** `git log origin/hazzardrust-pilot --since=2026-11-24 --no-merges -p -U0 -- . ':!docs/design' ':!vendor'`, each added line and message line matched for a user folder (3 spellings) and an address, reserved example domains and `noreply` left out. 92,565 code, 13,723 message and 11,458 prose lines. Hits: 3 in test code with the user's own name; the other 47 were placeholder or runner names (`x`, `u`, `me`, `RUNNER`, `you`) in tests, code and messages. In prose and messages that was 3, all placeholders the list must hold. **Corrected by S6:** the same count with the built check is 8, not 3: 6 lines in messages and 2 in test files. One is a clear misfire (`/home/u1`). The path filter also drops commits that touch only `docs/design`, and merges were left out; with both counted there are 26 outside `docs/design` and `vendor`, 24 of them in messages, mostly `Evidence:` and `Reviewed-by:` lines quoting a full path. B7's bar of 3 is not met.
 - **F8** `git ls-files docs/design | wc -l` 2192; folders 237; `du -sh` 17M; `git grep -lE 'docs/design|\.\./design' -- docs/adr | wc -l` 207; `git grep -lE '^paths:.*docs/design' -- docs/adr | wc -l` 192; `git grep -nE '\]\([^)]*design/' -- docs/adr` 0 lines. `git grep -nE '\bpaths\b' -- scripts hooks deck bin` for a reader of the header: `scripts/adr-index.mjs:18` (the key must be present) and `scripts/test/pilot-agents.test.mjs:1098` (ADR 0175 lists two agent files). `npm run test:quiet` in a throwaway worktree of f1eaf935 with `docs/design` removed and committed: `tests 6977 · pass 6940 · fail 4`, the four files F8 names.
 - **F9** Open tickets of the deck store, their `plan.artefact`.
 - **F10** Each file read whole at the place it names the path. All eight are for old-style runs only; none changes and none gets a slice.
@@ -100,3 +100,60 @@ Default, accepted: a record that names no `artefact`, and whose ticket has no si
 - S9: these texts still name `docs/design/<slug>/run.json`: `deck/tools.mjs:273`, `hooks/context-size-guard.js:394`, `skills/pilot-concluding` (`humanSteps`), `skills/pilot-context-full`, `skills/pilot-slices`, `agents/pilot-qa.md:105`, `skills/audit/areas/rederived.md:25`.
 - S9: commits that agents write by hand on the branch, such as QA fixes, are not filtered by `publicTrailers`.
 - S6: its check belongs before `pushHead` in `integrate` and `pushFeature` in `land`.
+
+## S6 handoff
+
+**Done and pushed.** Part 1; the three calls (`assertPushClean` in `scripts/personal.mjs`) in `integrate` before the merge, its `--trial` before the push, `land` before the main step, `handoff` before the record commit; `scripts/test/personal-push.test.mjs`.
+
+**Seen before the hold.** `personal-push` red 4 of 5, then green 5 of 5. `pilot integrate` in a throwaway repository: exit 1, `a.md:2 user folder`, remote unchanged. The named run then showed 3 reds.
+
+**Changed after that, run since (see Runs below).** Fewer git reads in `scanRange` and `assertPushClean` (one `log` for every tip, one `config`, one `for-each-ref`; `rev-list` only when a message has a hit). The answers as they were then:
+
+| Red | Cause | Answer |
+|---|---|---|
+| `sync-calls`: only listed calls | The daemon's graph holds the push guard's two new process starts | Both listed in `IMPORTED_ONLY` |
+| `integrate-pin`: at most 18 git | The check adds reads | Fewer reads, and the bar raised to 22 by count, not measured |
+| `sync-calls-driven` | Took 65 s against a 60 s limit; cause not known | None yet: run it alone |
+
+**Review fixes, 8164c66a..HEAD.** Every test here is green (see Runs below); none was shown red at 8164c66a.
+
+| Finding | Fix | Red shown at 8164c66a by |
+|---|---|---|
+| 1 a message hides the push after it | `$(…)` in double quotes, and in a bare heredoc's body, is read as commands; an open quote in a call that names a push is refused | `push-personal`: `what a message holds…`, `a push inside a quoted substitution…`, `a quote that does not close…` |
+| 2, 3 a folder exempts itself; "old" is any remote's | 3 asks the destination remote; 2 asks for a marker any remote holds now, so a second remote's first push passes. 2 is the co-pilot's change to an assumed rule, not a confirmed bug: its validator refuted it, since rule 1 said "in the pushed tree" | `personal`: `an old-style run's own folder…`, `a message the destination already holds…`. `a marker since removed…` was red there too |
+| 4 a hand-made resolution | One call in `mergeIntoPilot` before the install and the tests | `personal-push`: `sync refuses what the lander wrote…` |
+| 5 an unattended fix | One call in `settle` | `self-right-land`: `a fix that holds personal text…` |
+| 6 file names | Read where they are new to every parent, and masked | `personal`: `a new file's name…` |
+| 7 the check can be edited | `personal` is in `JUDGES` | `self-right-bar`: `what judges or lands a fix imports nothing…`, unchanged |
+| 8 UTF-16, `-diff` | Their new lines are read from the blob | `personal`: `text git calls binary…` |
+| 9 a lane allows a text | The refusal says it is the user's to run, and the guard denies `git config pilot.allow-text` | `push-personal`: `a lane may not allow…` |
+| 10 the merge's subject | Read with the trailers | `personal-push`: `integrate refuses a slice whose name…` |
+| 11 push forms | `:`, `+:`, `--follow-tags`, `GIT_DIR=`, `env -C` and a failed remote lookup are refused | `push-personal`: `a push whose folder, branch or remote…` |
+| 12 git calls | `integrate` reads every branch once, through its view | none: 21 is a count until run 4 measures it |
+
+**How each red is shown.** `pilot worktrees add --run private-run-files --detach <scratch> 8164c66a`, `npm ci`, then `git checkout feat/private-run-files-s6 -- <the five test files>` there, and runs 1 to 3 and 6a below: the named tests fail, the others pass. Then `pilot worktrees remove <scratch>`.
+
+**Runs**, on S4 merged in at 5a96e685, each through `node scripts/gate.mjs`:
+
+| Run | Result |
+|---|---|
+| `personal` | 24 of 24 |
+| `personal-push` | 7 of 7 |
+| `push-personal`, `shell-write-guard` | 21 of 21, again after the last guard fix |
+| the three pins, `sync-calls` | integrate 21 git, sync 16, land 30; the last two limits moved to those numbers |
+| `sync-calls-driven`, alone | 2 of 2, the driven test in 20 s of its 60 s |
+| `self-right-land`, `self-right-bar` | 34 of 34 |
+| `integrate*`, `land*`, `handoff*`, `sync*`, `self-right*`, `git-view*` | 427 of 427 |
+| line and host bars, host contract, release, `feature-pr*`, `private-run*` | 76 of 76 |
+| `pilot integrate` in a throwaway repository | exit 1, `a.md:2 user folder`, remote unchanged |
+| B7, d795448a..3aff3f84 | 2 hits, both the user's own folder in a test file. It was 4 on the same range: 7f15706d looks for an old-style run's marker on any remote branch, and `origin/design/statusline-tokens` and `origin/feat/statusline-tokens` hold one, so 2 in that run's `brief.md` are skipped. With both branches deleted it is 4 again |
+
+**Known gaps.**
+
+- The bytes of a real binary, an image or an archive included; UTF-16 with no byte order mark that does not start with four plain characters, or with one and more than 4,000 characters of another script first; the text of annotated tags; a branch's name.
+- A push behind `nice`, `stdbuf`, `env` by its full path, `env -S`, `env -iC`, `bash --rcfile`, `cmd //c` or `git --config-env`; `sudo -D` keeps the old folder; a shortened long option (`--rep=x`, `--al`) is not known.
+- An old-style run's folder is exempt for a push to a URL too, and by any remote's branch as last fetched.
+- A push behind `xargs`, `eval`, backticks, `bash <<EOF` or a script; sessions that are not pilot lanes; PowerShell, until integrate.
+- `land-adr.mjs` and `plan-move.mjs` push unchecked, by decision.
+- A message already pushed to the destination is not caught later.
+- With `pilot.remote` naming a second remote: `integrate` and `--trial` count what that remote's pilot branch holds as already sent, though they push to origin; `land` reads messages against that remote, though it also pushes to origin.
