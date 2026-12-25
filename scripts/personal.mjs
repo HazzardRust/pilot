@@ -144,7 +144,7 @@ function textLines(cwd, blob) {
 /**
  * The personal text in the added lines, the new file names and the messages of every commit in `from..to`, a commit
  * undone later in the range included, since it is pushed too. Left out: a real binary's bytes; the files of an
- * old-style run, whose `docs/design/<slug>/` holds an `architecture.md` or a `run.json` in a branch `remote` holds now
+ * old-style run, whose `docs/design/<slug>/` holds an `architecture.md` or a `run.json` in a branch any remote holds now
  * and finishes the old way; and a message `remote` already holds, which only rewriting history could change. An added
  * line is read whoever holds it, so a slice pushed unread is caught. `from` and `to` may be lists; `remote` is where the
  * push goes, by default the one `from` names, else origin. Throws when git cannot read the range.
@@ -209,9 +209,9 @@ export function scanRange(cwd, from, to = 'HEAD', { remote, rules = rulesOf((arg
   }
   // Each asked only once there is a hit it could drop, so a clean push costs neither read.
   const unsent = hits.some((hit) => hit.commit) ? new Set(gitAt(cwd, 'rev-list', '--not', ...allOf(destination), '--not', '--end-of-options', ...tips, '--').split('\n')) : null;
-  let held; // the destination's branches, latest first, where a live run's folder is soon found
+  let held; // every remote's branches, latest first, where a live run's folder is soon found
   const isOldRun = (slug) => {
-    held ??= REMOTE.test(destination) ? [...new Set(gitAt(cwd, 'for-each-ref', '--sort=-committerdate', '--format=%(objectname)', `refs/remotes/${destination}/`).split('\n').filter(Boolean))] : [];
+    held ??= [...new Set(gitAt(cwd, 'for-each-ref', '--sort=-committerdate', '--format=%(objectname)', 'refs/remotes/').split('\n').filter(Boolean))];
     return held.some((tip) => gitAt(cwd, 'ls-tree', '--full-tree', '--name-only', tip, '--', `docs/design/${slug}/run.json`, `docs/design/${slug}/architecture.md`) !== '');
   };
   const old = new Map();

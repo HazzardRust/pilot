@@ -130,17 +130,13 @@ test('old text never blocks', (t) => {
   assert.deepEqual(scanRange(dir, 'origin/*', 'HEAD'), [{ file: 'new.md', line: 1, what: 'user folder' }]);
 });
 
-test("an old-style run's own folder finishes the old way, once the destination holds its marker", (t) => {
+test("an old-style run's own folder finishes the old way, once a remote holds its marker", (t) => {
   const { dir, commit, base } = makeRepo(t);
   const note = `${FOLDER}\n`;
   const design = (name) => ({ file: `docs/design/${name}`, line: 1, what: 'user folder' });
   // New in the push itself, the marker exempts nothing.
   commit({ 'docs/design/ran/run.json': '{}\n', 'docs/design/ran/notes.md': note, 'docs/design/planned/architecture.md': note }, 'two old-style runs');
   assert.deepEqual(scanRange(dir, base, 'HEAD'), [design('planned/architecture.md'), design('ran/notes.md')]);
-  // Another remote's says nothing of origin.
-  git(dir, 'update-ref', 'refs/remotes/fork/feat/ran', 'HEAD');
-  assert.equal(scanRange(dir, base, 'HEAD').length, 2);
-  assert.deepEqual(scanRange(dir, base, 'HEAD', { remote: 'fork' }), []);
   git(dir, 'update-ref', 'refs/remotes/origin/feat/ran', 'HEAD');
   git(dir, 'update-ref', 'refs/remotes/origin/main', base);
   assert.deepEqual(scanRange(dir, base, 'HEAD'), [], 'one of its branches is enough');
@@ -149,7 +145,19 @@ test("an old-style run's own folder finishes the old way, once the destination h
     { file: 'docs/design/loose.md', line: 1, what: 'user folder' }, { file: 'docs/design/other/notes.md', line: 1, what: 'user folder' }]);
 });
 
-test('a marker since removed from the destination exempts nothing', (t) => {
+test("an old-style run's first push to a second remote passes on origin's marker, its message is still read", (t) => {
+  const { dir, commit, base } = makeRepo(t);
+  commit({ 'docs/design/ran/run.json': '{}\n' }, 'the run starts');
+  git(dir, 'update-ref', 'refs/remotes/fork/main', base);
+  const sha = commit({ 'docs/design/ran/notes.md': `${FOLDER}\n` }, `notes, from ${FOLDER}`);
+  const message = { commit: sha, line: 1, what: 'user folder' };
+  const toFork = () => scanRange(dir, base, 'HEAD', { remote: 'fork' });
+  assert.deepEqual(toFork(), [message, { file: 'docs/design/ran/notes.md', line: 1, what: 'user folder' }], 'no remote holds the marker');
+  git(dir, 'update-ref', 'refs/remotes/origin/feat/ran', 'HEAD');
+  assert.deepEqual(toFork(), [message]);
+});
+
+test('a marker since removed from the remote exempts nothing', (t) => {
   const { dir, commit, base } = makeRepo(t);
   commit({ 'docs/design/ran/run.json': '{}\n' }, 'the run starts');
   git(dir, 'rm', '-q', 'docs/design/ran/run.json');
