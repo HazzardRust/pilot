@@ -274,8 +274,8 @@ body[data-item] [data-live='reply'] {
 .add-deck input { font: inherit; width: 24rem; max-width: 60vw; }
 .add-deck button { padding: 0.1rem 0.75rem; }
 .add-deck .refused, .strip.right .refused { margin: 0; color: var(--state-waiting); }
-/* A refused press on its thread (deck-press-feedback L1), over the reply box. */
-#reply + .refused { color: var(--state-waiting); }
+/* A refused press on its thread (deck-press-feedback L1), over the reply box, or in the form it was pressed in; an arrow's on its ticket's row. */
+#reply + .refused, form > .refused, .tickets-list li > .refused { color: var(--state-waiting); }
 
 /*
  * How many open items are waiting behind a tab: a number set off from the name

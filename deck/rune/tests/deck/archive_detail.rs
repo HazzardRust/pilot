@@ -3,9 +3,11 @@
 
 use crate::support;
 
+use std::process::Command;
+
 use rune::{Env, Runtime};
 use serde_json::json;
-use support::{Scratch, frame_until, id_in, live_window, tool};
+use support::{Scratch, frame_until, id_in, live_window, manifest_dir, tool};
 
 use pilot_deck::app::{self, State};
 use pilot_deck::client::View;
@@ -106,6 +108,25 @@ fn an_archived_reply_keeps_its_typed_lines() {
     );
 }
 
+/// Saves `item` to the scratch deck's store as a daemon would, from a process of its own.
+fn seed(deck: &Scratch, item: &serde_json::Value) {
+    let script = "const { pathToFileURL } = await import('node:url'); \
+        const { readDeck, writeDeck } = await import(pathToFileURL(process.env.STORE_CORE).href); \
+        const deck = readDeck(); deck.items.push(JSON.parse(process.env.ITEM)); writeDeck(deck);";
+    let out = Command::new("node")
+        .args(["--input-type=module", "-e", script])
+        .env("PILOT_DECK_DIR", &deck.dir)
+        .env("STORE_CORE", manifest_dir().join("../store-core.mjs"))
+        .env("ITEM", item.to_string())
+        .output()
+        .expect("node is on PATH");
+    assert!(
+        out.status.success(),
+        "the seed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
 #[test]
 fn a_press_opens_the_detail_and_back_returns() {
     let deck = Scratch::start();
@@ -121,16 +142,15 @@ fn a_press_opens_the_detail_and_back_returns() {
         json!({ "id": id, "resolution": "done", "author": "" }),
     );
     // `deck_post` takes a report only for a green ticket, which needs a signed plan and a landing; the report
-    // is stored beside the closed ticket instead, as the lander's would be, with the daemon idle.
-    let store = deck.dir.join("deck.json");
-    let mut stored: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(&store).expect("the store")).expect("json");
-    stored["items"].as_array_mut().expect("items").push(json!({
-        "id": "itm_0123456789ab", "kind": "report", "owner": "pilot", "title": "The detailed ticket landed",
-        "body": "## Landed\n\n- **S1** merged", "ticket": id, "repo": "C:/work/alpha",
-        "postedAt": "2026-11-20T10:00:00.000Z", "resolvedAt": "2026-11-20T10:00:00.000Z", "replies": [],
-    }));
-    std::fs::write(&store, stored.to_string()).expect("the store written");
+    // is saved beside the closed ticket instead, by the store's own writer, and the daemon serves it at once.
+    seed(
+        &deck,
+        &json!({
+            "id": "itm_0123456789ab", "kind": "report", "owner": "pilot", "title": "The detailed ticket landed",
+            "body": "## Landed\n\n- **S1** merged", "ticket": id, "repo": "C:/work/alpha",
+            "postedAt": "2026-11-20T10:00:00.000Z", "resolvedAt": "2026-11-20T10:00:00.000Z", "replies": [],
+        }),
+    );
     let mut rt = live_window(&deck);
     rt.frame(1.0);
     press(&mut rt, "icon-archive");

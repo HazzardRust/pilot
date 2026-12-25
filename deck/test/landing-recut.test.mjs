@@ -20,7 +20,8 @@ import path from 'node:path';
 import { KIND_GATE1, KIND_GATE2, KIND_TICKET, SIGN_OFF } from '../items.mjs';
 import { driftAfterLanding, startLanding } from '../landing.mjs';
 import { addReply, listItems, postItem, registerRun, requestSwitch, resolveItem, setCoPilot, setSlices, settleLanding } from '../store.mjs';
-import { storeFile } from '../store-core.mjs';
+import { storeDir, storeFile } from '../store-core.mjs';
+import { storeText } from '../store-text.mjs';
 import { shapedTicketBody, takeLive, tempDeck, withTicket } from '../testUtils.mjs';
 
 const { callTool } = await import('../server.mjs');
@@ -194,7 +195,7 @@ test('a plan signed before grants were stamped reads granted, and is never re-cu
   const gate = aLandedGate2(os.tmpdir());
   const ticket = signed(os.tmpdir(), { artefact: ARTEFACT, branch: 'feat/x', sha: '0123456789abcdef' });
   // The store as the deck before this one left it: no stamp marker, so no plan on it can say whether it was granted.
-  const stored = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+  const stored = JSON.parse(storeText(storeDir()));
   delete stored.grantsStamped;
   fs.writeFileSync(storeFile(), JSON.stringify(stored));
   const planDrift = async () => ({ state: 'moved', files: ['deck/store-items.mjs'] });

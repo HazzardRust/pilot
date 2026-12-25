@@ -14,7 +14,8 @@ import { Readable } from 'node:stream';
 import test from 'node:test';
 
 import { descriptorsFor, ingest, mediaUrl, openMedia, parseMediaUrl } from '../media-store.mjs';
-import { addReply, listItems, storeFile } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { addReply, listItems, storeDir } from '../store.mjs';
 import { postStored, tempDeck } from '../testUtils.mjs';
 
 const PNG = fs.readFileSync(path.join(import.meta.dirname, '..', 'rune', 'assets', 'icon.png'));
@@ -40,14 +41,15 @@ test('a dropped PNG reaches the store as a file, and the reply carries a descrip
   // The same words on a twin thread with no file are the baseline, so what is measured is the attachment alone.
   const twin = aThread();
   const growth = (reply) => {
-    const before = fs.statSync(storeFile()).size;
+    const size = () => Buffer.byteLength(storeText(storeDir())); // not the files' own: a database grows by whole pages
+    const before = size();
     reply();
-    return fs.statSync(storeFile()).size - before;
+    return size() - before;
   };
   const plain = growth(() => addReply(twin.id, 'here it is'));
   const grew = growth(() => addReply(thread.id, 'here it is', descriptorsFor(thread.id, [file.id]))) - plain;
-  assert.ok(grew > 0 && grew <= 300, `deck.json grew ${grew} bytes for one attachment`);
-  assert.equal(fs.readFileSync(storeFile(), 'utf8').includes(PNG.subarray(16, 40).toString('base64')), false, 'no bytes in deck.json');
+  assert.ok(grew > 0 && grew <= 300, `the stored deck grew ${grew} bytes for one attachment`);
+  assert.equal(storeText(storeDir()).includes(PNG.subarray(16, 40).toString('base64')), false, 'no bytes in deck.json');
   const said = listItems().find((item) => item.id === thread.id).replies.at(-1);
   assert.deepEqual(said.files, [file]);
 });

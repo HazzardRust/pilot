@@ -21,10 +21,23 @@ const { isWindows } = require('../lib/platform.js');
 
 const NO_MODES = isWindows() ? 'win32 has no POSIX file modes; the ubuntu and macos jobs run this' : false;
 
+/** Closes the database a test's store holds open: Windows removes no open file. Set by the first test that saves. */
+let closeStore = () => {};
+
 function tempDir(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'private-store-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  t.after(() => {
+    closeStore(path.join(dir, 'pilot'));
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
   return dir;
+}
+
+/** The store's reader and writer. */
+async function theStore() {
+  const deck = (name) => import(pathToFileURL(path.join(__dirname, '..', '..', 'deck', name)).href);
+  ({ closeStore } = await deck('store-rows.mjs'));
+  return deck('store-core.mjs');
 }
 
 function modeOf(p) {
@@ -92,10 +105,21 @@ test('writeDeck leaves the store private', { skip: NO_MODES }, async (t) => {
   fs.mkdirSync(dir, { mode: 0o755 });
   fs.chmodSync(dir, 0o755);
   withEnv(t, { PILOT_DECK_DIR: dir });
-  const { readDeck, writeDeck } = await import(pathToFileURL(path.join(__dirname, '..', '..', 'deck', 'store-core.mjs')).href);
+  const { readDeck, writeDeck } = await theStore();
   writeDeck(readDeck());
   assert.equal(modeOf(dir).toString(8), '700');
-  assert.equal(modeOf(path.join(dir, 'deck.json')).toString(8), '600');
+  for (const name of ['deck.json', 'deck.db', 'deck.db-wal']) assert.equal(modeOf(path.join(dir, name)).toString(8), '600', name);
+});
+
+test('the copy the take-over keeps of a real deck.json is private', { skip: NO_MODES }, async (t) => {
+  const dir = path.join(tempDir(t), 'pilot');
+  fs.mkdirSync(dir, { mode: 0o700 });
+  fs.writeFileSync(path.join(dir, 'deck.json'), JSON.stringify({ version: 4, items: [], runs: [], seq: 0, deckSeq: 0, decks: {} }), { mode: 0o644 });
+  withEnv(t, { PILOT_DECK_DIR: dir });
+  const { readDeck, writeDeck } = await theStore();
+  writeDeck(readDeck());
+  const [copy] = fs.readdirSync(dir).filter((name) => /^deck\.v4-.*\.json$/.test(name));
+  assert.equal(modeOf(path.join(dir, copy)).toString(8), '600');
 });
 
 // A dir the user cannot chmod is one its owner already reaches, so refusing to write buys no privacy (A5).
@@ -113,7 +137,7 @@ function storeChmodFails(t, code) {
 
 test('writeDeck writes on, saying so in one line, when the store dir refuses chmod with EPERM', async (t) => {
   const { dir, said } = storeChmodFails(t, 'EPERM');
-  const { readDeck, writeDeck } = await import(pathToFileURL(path.join(__dirname, '..', '..', 'deck', 'store-core.mjs')).href);
+  const { readDeck, writeDeck } = await theStore();
   writeDeck(readDeck());
   assert.ok(fs.existsSync(path.join(dir, 'deck.json')));
   const lines = said.mock.calls.map((call) => String(call.arguments[0])).filter((line) => line.includes(dir));
@@ -123,7 +147,7 @@ test('writeDeck writes on, saying so in one line, when the store dir refuses chm
 
 test('writeDeck still throws on any other chmod error', async (t) => {
   storeChmodFails(t, 'EIO');
-  const { readDeck, writeDeck } = await import(pathToFileURL(path.join(__dirname, '..', '..', 'deck', 'store-core.mjs')).href);
+  const { readDeck, writeDeck } = await theStore();
   assert.throws(() => writeDeck(readDeck()), { code: 'EIO' });
 });
 

@@ -17,27 +17,69 @@
 import { forEach } from './dom.mjs';
 import { dropFiles, sentFiles, uploading } from './media.mjs';
 
+/**
+ * The form posted for real, the submitter carried as a hidden field because
+ * `form.submit()` sends none. Only reached when the press could not be delivered
+ * or was refused, so the user reads the deck's reason on its own page.
+ */
+export function resend(document, form, pressed) {
+  if (pressed && pressed.name) {
+    var field = document.createElement('input');
+    field.type = 'hidden';
+    field.name = pressed.name;
+    field.value = pressed.value;
+    form.appendChild(field);
+  }
+  form.submit();
+}
+
+/** The start of the refusal `stale-save.mjs` words (deck-in-memory L9). */
+var STALE = 'Not saved: ';
+
+/** Hides the refusal an earlier press left in `at`. */
+export function unrefuse(at) {
+  var note = at.querySelector('.refused');
+  if (note) note.hidden = true;
+}
+
+function refuse(document, at, why) {
+  var note = at.querySelector('.refused');
+  if (!note) {
+    note = document.createElement('p');
+    note.classList.add('refused');
+    note.role = 'alert';
+    at.appendChild(note);
+  }
+  note.textContent = 'The deck refused that press: ' + why.trim();
+  note.hidden = false;
+}
+
+/**
+ * A press the deck answered without taking it. After a save at the same moment
+ * what is drawn is still right and the press only has to be made again, so the
+ * refusal is said in `at` and `kept` runs; it is never posted again here. Any
+ * other refusal is about what the page shows, and posting for real is what draws
+ * it afresh.
+ */
+export function notTaken(document, answer, form, pressed, at, kept) {
+  if (answer.status !== 400) return resend(document, form, pressed);
+  return answer.text().then(
+    function (why) {
+      if (why.indexOf(STALE) !== 0) return resend(document, form, pressed);
+      refuse(document, at, why);
+      if (kept) kept();
+    },
+    function () {
+      resend(document, form, pressed);
+    },
+  );
+}
+
 export function install(env, refresh, settle) {
   var document = env.document;
   var history = env.history;
   var fetch = env.fetch;
   var URLSearchParams = env.URLSearchParams;
-
-  /**
-   * The form posted for real, the submitter carried as a hidden field because
-   * `form.submit()` sends none: `reply.mjs`'s `resend` rule. Only reached when
-   * the fetch could not deliver, so the user reads the deck's reason on its own page.
-   */
-  var resend = function (form, pressed) {
-    if (pressed && pressed.name) {
-      var field = document.createElement('input');
-      field.type = 'hidden';
-      field.name = pressed.name;
-      field.value = pressed.value;
-      form.appendChild(field);
-    }
-    form.submit();
-  };
 
   /**
    * Whether a native post would send `field`: never a disabled one or a button
@@ -73,6 +115,7 @@ export function install(env, refresh, settle) {
     // Send waits on the files still going up (deck-media E6); its button is off until they land.
     if (flying.indexOf(form) !== -1 || uploading(form)) return;
     flying.push(form);
+    unrefuse(form);
     var pressed = event.submitter;
 
     var body = new URLSearchParams();
@@ -98,7 +141,8 @@ export function install(env, refresh, settle) {
       function (answer) {
         land(form);
         // A followed redirect is the deck's own word that it took the POST, whatever the page after it answered.
-        if (answer.type !== 'opaqueredirect' && !answer.redirected && !answer.ok) return resend(form, pressed);
+        // A typed reply keeps its words and choices when it is refused: nothing else to let go of.
+        if (answer.type !== 'opaqueredirect' && !answer.redirected && !answer.ok) return notTaken(document, answer, form, pressed, form);
         if (!move) {
           // A typed reply is sent, so its box empties as a reloaded page's would; `settle` (`live.mjs`'s)
           // takes the redraw the focus held back, drawing the reply above it (handoff-failed-confirm L8).
@@ -116,7 +160,7 @@ export function install(env, refresh, settle) {
       // too: rarer than a dropped POST, whose loss would say nothing at all.
       function () {
         land(form);
-        resend(form, pressed);
+        resend(document, form, pressed);
       },
     );
   });
