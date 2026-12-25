@@ -61,7 +61,7 @@ test('the run.json mirror leaves the comment out', (t) => {
   fs.mkdirSync(path.join(repo, '.git', 'worktrees', 'feat'), { recursive: true });
   fs.writeFileSync(path.join(worktree, '.git'), `gitdir: ${path.join(repo, '.git', 'worktrees', 'feat')}\n`);
   walkthrough(repo, ticket, CHECKS, deps);
-  callTool('deck_status', { run: run.id, slug: 'pear', ticket, worktree, slices: [] }, deps);
+  callTool('deck_status', { run: run.id, slug: 'pear', artefact: 'docs/design/pear/architecture.md', ticket, worktree, slices: [] }, deps);
   const mirror = JSON.parse(fs.readFileSync(path.join(worktree, 'docs', 'design', 'pear', 'run.json'), 'utf8'));
   assert.equal(mirror.ticket, ticket, 'the mirror is written');
   assert.equal(mirror.qaComment, undefined, 'without the comment');

@@ -1,6 +1,6 @@
 /**
  * edge-cases-in-plans S1 (spec 2, 4; L3-L4, L7): the grammar of `### 2.1 Edge cases`. Each gap
- * fixture is one small plan with one gap put in it; this run's own architecture.md is read only to
+ * fixture is one small plan with one gap put in it; a copy of that run's own architecture.md is read only to
  * show a real plan has none. Every test goes through `edgeCaseGaps`, `edgeCaseIds` or `edgeCaseRows`.
  */
 import { test } from 'node:test';
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { CATEGORIES, edgeCaseGaps, edgeCaseIds, edgeCaseRows } from '../edge-cases.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const PLAN = fs.readFileSync(path.join(ROOT, 'docs/design/edge-cases-in-plans/architecture.md'), 'utf8');
+const PLAN = fs.readFileSync(path.join(ROOT, 'scripts/test/fixtures/edge-cases-plan.md'), 'utf8');
 
 const HEAD = '| # | Spec | Category | Case | Where it shows | What it says | What they can do next | Slice | Evidence |';
 const RULE = '| --- | --- | --- | --- | --- | --- | --- | --- | --- |';

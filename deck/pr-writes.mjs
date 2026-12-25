@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { landingSpawnOptions, stopTree, watch } from './landing.mjs';
-import { findCredential } from './store.mjs';
+import { findCredential, listItems } from './store.mjs';
 import { noteDeck } from './store-items.mjs';
 
 const PILOT_BIN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'pilot.mjs');
@@ -33,6 +33,9 @@ const MAX_LINE_CHARS = 500;
 const writes = new Map();
 /** Per ticket: the last failure line noted, so the same failure is said once; a success clears it. */
 const lastFailure = new Map();
+
+/** Whether the ticket's thread already carries a line of `event`. */
+const said = (ticketId, event) => listItems().find((item) => item.id === ticketId)?.replies.some((message) => message.event === event);
 
 /** The verb's one line, or, when it carries a credential, the step that printed it and what it looked like. */
 function lineOf(code, stdout, stderr) {
@@ -73,6 +76,8 @@ export function startPrWrite(ticketId, repo, deps = {}) {
     if (ok) {
       lastFailure.delete(ticketId);
       if (/^feature PR #\d+ opened$/.test(line)) say(() => note(ticketId, EVENT.prOpened, line));
+      // Every status asks again until the first commit; the ticket says it once (private-run-files E16).
+      if (line === 'no PR yet; it opens at the first commit') say(() => said(ticketId, EVENT.prWaiting) || note(ticketId, EVENT.prWaiting, line));
     } else if (lastFailure.get(ticketId) !== line) {
       lastFailure.set(ticketId, line);
       say(() => note(ticketId, EVENT.prNotUpdated, `feature PR not updated: ${line}`));

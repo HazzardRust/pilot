@@ -93,7 +93,7 @@ test('the report rides the record but never run.json', (t) => {
   fs.writeFileSync(path.join(worktree, '.git'), `gitdir: ${path.join(repo, '.git', 'worktrees', 'repo-feat')}\n`);
   const run = registerRun({ repo, pid: process.pid });
 
-  callTool('deck_status', { run: run.id, slug: 'x', slices: [], worktree, principles: ran });
+  callTool('deck_status', { run: run.id, slug: 'x', artefact: 'docs/design/x/architecture.md', slices: [], worktree, principles: ran });
 
   const mirrored = JSON.parse(fs.readFileSync(path.join(worktree, 'docs', 'design', 'x', 'run.json'), 'utf8'));
   assert.deepEqual(mirrored.principles, { ran: true, at: SHA });

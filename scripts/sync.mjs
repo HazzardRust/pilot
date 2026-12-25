@@ -29,6 +29,7 @@ import { gitView, holdsIn, tipOf } from './git-view.mjs';
 import { installPackages } from './install-packages.mjs';
 import { git as gitAt, NO_TEST, redLine, runTests, testCommand } from './integrate.mjs';
 import { conflictLine, conflictPaths, mergeResolved } from './merge-generated.mjs';
+import { assertPushClean, MAIN } from './personal.mjs';
 import { allocateAdr } from './adr-allocate.mjs';
 import { hostFor } from '../deck/host.mjs';
 
@@ -65,12 +66,14 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
   let pilotTip;
   let pilot;
   let target;
+  let main;
   try {
     pilot = pilotBranch(git);
     target = targetOf(pilot);
     assertPushable(target, { git });
     runs = runRemote(git);
     pilotTip = pilotTipOf(git, runs, pilot);
+    main = side === 'ours' ? source : tipOf(git, MAIN); // sync's source is main; read before the worktree's write empties the view
   } catch (err) {
     throw fail(firstLine(err));
   }
@@ -116,6 +119,12 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
       // Prepared for the press: the landing reuses it, and tests and pushes it then.
       kept = true;
       return { sha, merged: true, line: `prepared ${pilot} ${short(sha)} (${taken}) in ${dir}`, counts: null, adr: null };
+    }
+    // What the lander wrote to resolve a conflict is in no branch any check read (private-run-files L8); under `none` nothing leaves.
+    try {
+      if (runs !== null) assertPushClean(dir, { git, remote: runs, known: [pilotTip, main].filter(Boolean), tips: [sha] });
+    } catch (err) {
+      throw fail(firstLine(err));
     }
     // Given `since`, the selection since it, in no slot (suite-at-landing L4, L9); absent, the full command.
     const chosen = test ? { command: test, selected: false } : testCommand(dir, { since });

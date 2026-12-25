@@ -35,13 +35,13 @@ export function gateAsk(name, args, { lineageTimeout, ledgerHome } = {}) {
   return fill && { kind: KIND_REPORT, repo: fill.gate.repo, slug: fill.record.slug };
 }
 
-function gate1Ask({ ticket: id, repo, branch, sha, artefact, body }, limits) {
+function gate1Ask({ ticket: id, repo, branch, sha, planVersion, artefact, body }, limits) {
   const deck = deckSnapshot();
   // The record is read off the gate's own ticket, in its own repository, whoever posts it (architect-runs-red A1).
   const ticket = deck.items.find((item) => item.id === id && item.kind === KIND_TICKET && sameRepo(item.repo, repo));
   // Its run base, when the record names one, is the ref the design branch is cut from (audit-f14 S2).
   const base = ticket ? recordForTicket(repo, ticket.id, deck).record?.base : undefined;
-  return { kind: KIND_GATE1, repo, branch, sha, artefact, body, base, record: ticket?.verdicts, ...limits };
+  return { kind: KIND_GATE1, repo, branch, sha, planVersion, artefact, body, base, record: ticket?.verdicts, ...limits };
 }
 
 function gate2Ask({ ticket: given, repo, sha, checks, author }) {
@@ -51,7 +51,7 @@ function gate2Ask({ ticket: given, repo, sha, checks, author }) {
   const base = recordNaming(deck.records, repo, id)?.base;
   // Only QA's gate2 is held to its plan's edge cases (`qaRowGaps`).
   const signed = authorKind(author) === 'qa' ? ticket?.plan : undefined;
-  const plan = signed && { repo: ticket.repo ?? repo, sha: signed.sha, artefact: signed.artefact };
+  const plan = signed && { repo: ticket.repo ?? repo, sha: signed.sha, planVersion: signed.planVersion, artefact: signed.artefact };
   return { kind: KIND_GATE2, repo, sha, checks, base, plan };
 }
 
@@ -76,7 +76,7 @@ export function readGate(ask) {
     assertCleanOnPilot(repo, sha);
     const unchecked = checksRefusal(repo, sha, checks);
     if (unchecked !== null) throw new DeckRefusal(unchecked);
-    return { ...changedNames(ask), ...(plan && { plan: planAt(plan.repo, plan.sha, plan.artefact) }) };
+    return { ...changedNames(ask), ...(plan && { plan: planAt(plan.repo, plan) }) };
   }
   if (ask.kind === KIND_REPORT) return { left: worktreesLeft(ask.repo, ask.slug) };
   return {};

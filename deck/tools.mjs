@@ -193,6 +193,7 @@ export const TOOLS = [
         branch: { type: 'string' },
         pr: { type: 'string' },
         sha: { type: 'string' },
+        planVersion: { type: 'string' },
         checks: { type: 'string' },
         walkthrough: { type: 'string' },
         // QA's checks for the feature PR; its bound is the store's (MAX_QA_COMMENT_CHARS), unspent here (prompt pins).
@@ -268,8 +269,8 @@ export const TOOLS = [
       'matched by slice takes the cells sent, a new one is appended, { slice, drop: true } ' +
       "removes one. Yours is rendered from the slice's open item, so attach items with " +
       "deck_post's slice. after draws the graph. Name feature on the first call. A " +
-      'record field left out keeps its value. Name worktree once and the deck writes ' +
-      'docs/design/<slug>/run.json there on every call; pilot integrate commits it. Answers in one line.',
+      'record field left out keeps its value. Name worktree once, with artefact: every call writes ' +
+      'run.json to the run folder, or an old-style run\'s to that worktree. Answers in one line.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -373,6 +374,7 @@ export const TOOLS = [
         action: { enum: ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts'] },
         verdicts: { type: 'string' },
         sha: { type: 'string' },
+        planVersion: { type: 'string' },
         author: AUTHOR,
       },
       required: ['id', 'action'],

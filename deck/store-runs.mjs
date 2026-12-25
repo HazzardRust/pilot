@@ -731,9 +731,9 @@ export function yellowHeadOf(dir, deck = readDeck()) {
   const { key } = recordHomeOf(deck, dir);
   const ticket = deck.items.find((item) => item?.kind === KIND_TICKET && typeof item.repo === 'string' && repoKey(item.repo) === key && isOpen(item) && stateOf(item) === 'yellow' && item.plan);
   if (!ticket) return null;
-  const { artefact, branch, sha, sliceCount } = ticket.plan;
+  const { artefact, branch, sha, planVersion, sliceCount } = ticket.plan;
   const record = recordsOf(deck).findLast((entry) => entry?.repo === key && entry?.record?.ticket === ticket.id)?.record ?? null;
-  return { ticket: { id: ticket.id, title: ticket.title }, plan: { artefact, branch, sha, sliceCount }, record };
+  return { ticket: { id: ticket.id, title: ticket.title }, plan: { artefact, branch, sha, ...(planVersion && { planVersion }), sliceCount }, record };
 }
 
 /**

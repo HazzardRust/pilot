@@ -25,6 +25,7 @@
  *   tree its `tested-tree` annotation names (cheap-suite L7)
  */
 
+import { assertSendable } from '../scripts/personal.mjs';
 import { git as gitAt } from '../scripts/pilot-branch.mjs';
 import { ghRun, githubHost } from './host-github.mjs';
 import { gitlabHost, glabRun } from './host-gitlab.mjs';
@@ -48,11 +49,34 @@ export function hostOf(git) {
   return value;
 }
 
+/** `host` with every text it sends checked for personal text first, so a refused one starts no host CLI (private-run-files L8). */
+function checked(git, host) {
+  return {
+    ...host,
+    open(pr) {
+      assertSendable(git, { title: pr.title, body: pr.body });
+      return host.open(pr);
+    },
+    edit(n, change = {}) {
+      assertSendable(git, { title: change.title, body: change.body });
+      return host.edit(n, change);
+    },
+    comment(n, body) {
+      assertSendable(git, { comment: body });
+      return host.comment(n, body);
+    },
+    upsertComment(n, marker, body) {
+      assertSendable(git, { comment: body });
+      return host.upsertComment(n, marker, body);
+    },
+  };
+}
+
 /** The **Host** of the repository in `cwd`, or null at `none` (A1). `run` replaces the adapter's CLI runner. */
 export function hostFor(cwd, { git = (args) => gitAt(cwd, ...args), run } = {}) {
   const name = hostOf(git);
   if (name === 'none') return null;
-  if (name === 'github') return githubHost(run ?? ghRun(cwd));
-  if (name === 'gitlab') return gitlabHost(run ?? glabRun(cwd));
+  if (name === 'github') return checked(git, githubHost(run ?? ghRun(cwd)));
+  if (name === 'gitlab') return checked(git, gitlabHost(run ?? glabRun(cwd)));
   throw new Error(`${HOST_KEY} names ${JSON.stringify(name)}: no adapter`);
 }

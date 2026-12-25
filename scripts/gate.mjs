@@ -185,6 +185,10 @@ const POLL_MS = 1_000;
  * 2026-12-25, explorer-any-command S3 at e8b715be merged on feat cf0126b4, this machine: one full run read `spawns 15155 (node 1164, git 13494, other 497)`, 6966 pass, 0 fail, over 15153; git stays under 13511.
  *   Cause: not split by file; since the line above came status-line-tabs and this feature, whose platform-kill.test.js starts real Git Bash programs.
  *   SPAWN_CEILING is 15155+12+9 (A4, S7); GIT_CEILING is unchanged.
+ * 2026-12-25, private-run-files S1: +434 / +428 over the line above, plan-home.test.mjs's own count (node 6, git 428) under `node scripts/gate.mjs <file>`.
+ *   Not a full-suite measurement. A save is 4 to 8 gits, and the signed test makes 24 of them from 4 processes.
+ * 2026-12-25, private-run-files S7: +212 / +212 over the line above, store-plans.test.mjs's own count (git 212) under `node scripts/gate.mjs <file>`.
+ *   Not a full-suite measurement. An import is about 9 gits, and git writes the hostile histories.
  * 2026-12-24, self-right S4 on 5e759db3, this machine: one full run read `spawns 15320 (node 1164, git 13676, other 480)`, 7051 pass, 0 fail; git over 13639. The ceilings are 15320+94+12+9 / 13676+94+12+6 (A4, S7), the 94 S14's own git processes.
  * 2026-12-24, self-right QA, S14 (7afbd370) merged on ea2f50f4, this machine: one full run read `spawns 15449 (node 1169, git 13798, other 482)`, 7067 pass, 0 fail, over 15435 / 13788.
  *   Cause of the 129 / 122 over S4, by `--cost` on the 54 test files changed since or on this path: S14 115 / 115 (self-right-land 94, self-right-bar 20, self-right-start 1); the fix round's
@@ -198,10 +202,31 @@ const POLL_MS = 1_000;
  * 2026-12-25, deck-in-memory merged with hazzardrust-pilot 88cc819a (c4b30d33), this machine: one full run read `spawns 15964 (node 1414, git 14043, other 507)`, 7236 pass, 0 fail, over 15743.
  *   Cause: the 241 the three deck-in-memory lines above add to 15722, which is 15963; the 1 left has no cause shown.
  *   The ceilings are 15964+12+9 / 14043+12+6 (A4, S7).
+ * 2026-12-25, private-run-files S1 and S7 merged with hazzardrust-pilot 88cc819a, this machine: one full run read `spawns 16365 (node 1175, git 14683, other 507)`, 7105 pass, 0 fail, over 15743 / 14064; one Rust deck test (retry_reconnects) red, green alone.
+ *   Cause: the 434 / 428 and 212 / 212 of plan-home and store-plans above. The ceilings are 16365+12+9 / 14683+12+6 (A4, S7).
+ * 2026-12-25, private-run-files S8: +537 / +518 over the line above, each file's own count under `node scripts/gate.mjs <file>`: plan-move 371 / 371, plan-move-tree 66 / 47,
+ *   and one git more a save, plan-home 434 to 519 and store-plans 212 to 227 (both all git, 85 and 15). Not a full-suite measurement.
+ * 2026-12-25, private-run-files S2: +106 / +104 over the line above, gate1-private-plan.test.mjs's own count (git 104, other 2) under `node scripts/gate.mjs <file>`.
+ *   Not a full-suite measurement.
+ * 2026-12-25, private-run-files merged with hazzardrust-pilot 3aff3f84 (deck-in-memory): a sum, not a measurement. Each side's raise over their common 15743 / 14064:
+ *   deck-in-memory 242 / 0 (its git reading fell by 3, which is no raise), private-run-files 1286 / 1259.
+ * 2026-12-25, private-run-files S3, S5 and S10, built at once: +486 / +486 over the line above, each test file's own count, all git: S3 plan-edited 207,
+ *   S5 feature-pr-private 250, S10 27 for its two files, and 2 that S2's note left out. A sum, not a full-suite measurement.
+ * 2026-12-25, private-run-files S4: +203 / +201 over the line above, each test's own count under `node scripts/gate.mjs <file>`:
+ *   private-run.test.mjs 193 / 192, and audit-spend-runs.test.mjs's new test 10 / 9. A sum, not a full-suite measurement.
+ * 2026-12-25, private-run-files S4 merged on feat c5391f26, this machine: one full run read `spawns 17968 (node 1449, git 16009, other 510)`, 7308 pass, 0 fail, over 17960.
+ *   Added for the slices that integrate after it, a sum of each test file's own count by `--cost` before and after, not a full run: S6 1564 / 1528 (its three new files 699 / 664,
+ *   and 865 / 864 in 60 files whose pushes its personal-text check now reads), S9 0 / 0, S12 78 / 78 (store-plans 227 to 305).
+ *   The ceilings are 17968+1564+78+12+9 / 16009+1528+78+12+6 (A4, S7).
+ * 2026-12-26, private-run-files QA at 4b6af691, this machine: one full run read `spawns 19859 (node 1511, git 17837, other 511)`, 7367 pass, 1 fail, over 19631 / 17633.
+ *   The red, shell-write-guard's 'a prefix, keyword, …', met the hook's 3 s git timeout under load and passes alone; it stopped at the first of 12 commands, so up to 11 git are not in the count.
+ *   Cause: the review's fixes and their tests, each file's own count from 14a3a28c: personal 386 to 453, scratch-seed 26 to 94, push-personal 146 to 203, feature-pr-private 250 to 276,
+ *   plan-move 371 to 377, private-run 200 to 202; store-plans fell 305 to 275. The ceilings are 19859+11+12+9 / 17837+11+12+6 (A4, S7).
+ * 2026-12-26, private-run-files QA, spec 9's test: +93 / +91 over the line above, old-run.test.mjs's own count under `node scripts/gate.mjs <file>`. A sum, not a full-suite measurement.
  */
-export const SPAWN_CEILING = 15985;
+export const SPAWN_CEILING = 19984;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 14061;
+export const GIT_CEILING = 17957;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

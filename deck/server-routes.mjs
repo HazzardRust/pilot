@@ -34,7 +34,7 @@ import { summonExplorer } from './explorer-summons.mjs';
 import { ensureLander, ensureLanderSoon } from './lander.mjs';
 import { startLanding } from './landing.mjs';
 import { markRequest } from './hold-log.mjs';
-import { recordAnswer } from './record-answer.mjs';
+import { recordAnswer, withPlanDir } from './record-answer.mjs';
 import { answerOpen } from './launch.mjs';
 import { openDeck } from './open.mjs';
 import { selectItems } from './read.mjs';
@@ -595,7 +595,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
   }
 
   // The newest run record written in this directory and what its clients read beside it: `deck/record-answer.mjs`.
-  if (request.method === 'GET' && pathname === '/api/record') return sendJson(response, 200, recordAnswer(query));
+  if (request.method === 'GET' && pathname === '/api/record') return sendJson(response, 200, await withPlanDir(recordAnswer(query), query.get('repo')));
 
   /**
    * `pilot budget` setting the agent split (pilot-branch L27, A12). A local CLI's only: it sends no Origin,
