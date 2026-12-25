@@ -8,9 +8,9 @@
   "qa": {
     "branch": "qa/self-right",
     "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-self-right",
-    "url": "http://127.0.0.1:54369",
-    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-7c44NT",
-    "pid": 31816,
+    "url": "http://127.0.0.1:61414",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-EqoLN4",
+    "pid": 10416,
     "command": "pilot deck --scratch --seed-run docs/design/self-right/run.json"
   },
   "artefact": "docs/design/self-right/architecture.md",
@@ -131,17 +131,21 @@
     },
     {
       "slice": "feature",
-      "state": "fixing"
+      "state": "in QA: walkthrough posted, waiting on the user"
     },
     {
       "slice": "S14",
-      "state": "failed gate: 7067 pass, 0 fail; spawns 15449 over 15435, git 13798 over 13788",
+      "state": "integrated",
       "after": [
         "S4",
         "S13"
       ],
       "branch": "slice/self-right-s14",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s14"
+    },
+    {
+      "slice": "self-right",
+      "state": "landing started in C:\\Users\\jrylk\\Projects\\pilot-feat-self-right"
     }
   ],
   "findings": [
@@ -156,6 +160,18 @@
       "decision": "kept",
       "what": "SEC2 MEDIUM: agent instructions (CLAUDE.md, .claude/, agents/, skills/, rules/), bin/pilot.mjs and scripts/install-packages.mjs are not protected paths (scripts/self-right-bar.mjs:12-28)",
       "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC3, SEC4, SEC5 fix, as added slice S14: the reader could read a tree the bar had not measured, an unmeasured head could land, and skipped checks alone read as green (S14 behaviours 2, 3, 4)",
+      "fixed": "7e093666"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3, F4 fix, as added slice S14: ended rights and re-run files were never removed, and a fix that did not land left its pull request, remote branch and worktree",
+      "fixed": "7e093666"
     },
     {
       "source": "reviewer",
@@ -232,43 +248,24 @@
     {
       "source": "security",
       "decision": "kept",
-      "what": "SEC6 fix: a fix can change agent instructions through a tracked symlink the bar does not refuse (scripts/self-right-bar.mjs); found by QA, 4 of 6 probe cases passed the bar"
+      "what": "SEC6 fix, found by QA: links, submodules, Windows short names, non-ASCII names and .gitattributes let a fix change agent instructions past the bar (scripts/self-right-bar.mjs)",
+      "fixed": "0c931ce0"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "F-Q1 fix: a fix that could not be merged for 6 hours ended as no green CI, though CI was green (scripts/self-right-land.mjs)",
+      "fixed": "f76295c6"
+    },
+    {
+      "source": "qa",
+      "decision": "dropped",
+      "what": "Q1: closing a fix holds the deck's thread for 425 ms; dropped, since it falls once per fix and an idle tick costs 0 ms"
     }
   ],
-  "next": "QA pushes SEC6 (links, short names, submodules) plus a ceiling re-pin from 15449 / 13798; then integrate S14 7afbd370 (full suite = the feature's one full run), send QA the tip: Q1 tick time, live checks S14 + specs 3 9 12 13, walkthrough.",
-  "updatedAt": "2026-12-24T13:30:50.081Z",
+  "next": "QA (agent a2b5b0576259be43d) waits on the user's walkthrough itm_a17f21dda3e0 and the question itm_80dee8130cab (default Keep all four). PR 289 at f76295c6. Then QA posts the gate2: Security: block, 5 kept (all fixed). Scratch deck 127.0.0.1:61414 (pid 10416) and a Rune window (pid 27688) stay up for the user; stop both after landing.",
+  "updatedAt": "2026-12-25T01:20:08.057Z",
   "friction": [
-    {
-      "agent": "pilot-qa",
-      "what": "a full run with 0 failed tests was red for 4 processes over the spawn ceiling, and the verdict line does not say so",
-      "evidence": "tests red: 6857 pass, 0 fail; spawns 14878 over 14874, 20261223T044943951Z-test-qa.log"
-    },
-    {
-      "agent": "pilot",
-      "what": "S3 of deck-never-blocks was recorded as red from load only; its log also shows the spawn and git ceilings exceeded",
-      "evidence": "20261223T013903609Z-slice-deck-never-blocks-s3.log, spawns 14995"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "the 96 MB idle memory test is red on the untouched base on this machine, and pilot integrate has no way to take a known failure",
-      "evidence": "04a573fa, deck/test/daemon-rss.test.mjs alone 4 of 4 red at 98.0 to 98.9 MB"
-    },
-    {
-      "agent": "co-pilot",
-      "what": "idle memory test fails on the untouched base on this Windows machine, blocking every integrate",
-      "evidence": "deck/test/daemon-rss.test.mjs at 04a573fa: 4 of 4 runs failed, 98.0-98.9 MB against 96"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "S1 filled its context with the code written but nothing proved live; scripts/test/pilot-agents.test.mjs (1433 lines) and bin/pilot.mjs were the large reads",
-      "evidence": "hand-off at wip 5a8ca00d, 781 lines added against 400 estimated",
-      "size": 246954
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "pilot worktrees add left a worktree with no run tag when two were added at the same moment",
-      "evidence": "found 2 new trees, not one; pilot-slice-self-right-s1"
-    },
     {
       "agent": "pilot-implementer",
       "what": "an unreleased crew agent has no supported way to run live; each run needed a hand-made spawn patch",
@@ -453,6 +450,38 @@
       "agent": "pilot:pilot-co-pilot",
       "what": "deck_status findings replaces the whole list, while friction and agents add to it; one new finding dropped 14 from the record until resent",
       "evidence": "run.json findings read 1 after the call, 15 after the resend"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the bar's fix took four review rounds, each finding older holes in the protected-path check, and used up a third QA's context before any live check",
+      "evidence": "0c931ce0, 180k tokens",
+      "size": 179885
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the test shop had no lockfile, so a landing kept failing about 4 minutes; seeding one ticket took 5 tries, one refusal per missing field",
+      "evidence": "scratch deck 61414, setup.mjs",
+      "size": 240856
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "`pilot gc --help` runs the clean-up instead of printing help",
+      "evidence": "stopped two live waits"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a scratch deck's agents ran the installed pilot, not the branch under test",
+      "evidence": "first live round was void"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "`pilot wait` ends after 50 minutes with no reply",
+      "evidence": "restarted at least twice while waiting for the gate2 press"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "the Rune step was not in the first walkthrough batch",
+      "evidence": "the user signed itm_a17f21dda3e0 before it was posted"
     }
   ],
   "trailers": {
@@ -649,6 +678,7 @@
     "at": "0c0416e936bb02c181c669c72cd99e20f97419bb"
   },
   "gate1At": "2026-12-23T05:08:48.799Z",
+  "gate2At": "2026-12-24T23:19:44.715Z",
   "agents": [
     {
       "agent": "pilot:pilot-implementer",
@@ -838,7 +868,17 @@
     },
     {
       "agent": "pilot:pilot-qa",
-      "start": "2026-12-24T13:05:30.000Z"
+      "start": "2026-12-24T13:05:30.000Z",
+      "end": "2026-12-24T13:39:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-24T13:56:30.000Z",
+      "end": "2026-12-24T14:35:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-24T14:36:30.000Z"
     }
   ],
   "tests": [
@@ -1120,6 +1160,15 @@
       "exit": 1,
       "minutes": 20.45,
       "at": "2026-12-24T13:30:00.389Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "f2f6dc7d0d829f1a00d0abbb97788e91a14d5cd6",
+      "scope": "full suite: selection is 49610 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.66,
+      "at": "2026-12-24T13:55:05.386Z"
     }
   ]
 }
