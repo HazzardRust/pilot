@@ -37,6 +37,7 @@ import { bearer } from '../hooks/lib/deck-secret.js';
 import { commitRecords, git, TRAILER } from './integrate.mjs';
 import { isPrivate, saveRecord } from './plan-home.mjs';
 import { remoteOf, runRemote } from './remotes.mjs';
+import { recordIn } from './worktrees.mjs';
 
 /** A loopback deck answers in milliseconds or not at all. */
 const DEADLINE_MS = 5000;
@@ -100,18 +101,18 @@ function recordRemote(dir) {
 
 /**
  * Commit and push the record in its worktree; answers the clause for the one line. A private run's record
- * is saved in its run folder, by its artefact since HEAD may be a `design/` branch, and only the branch is pushed.
+ * is saved in its run folder, and only the branch is pushed: private by its artefact, or by where the deck wrote its
+ * record, since HEAD may be a `design/` branch.
  */
 function landRecord(record, trailers, repo) {
-  const saved = isPrivate(record.artefact);
-  if (saved) {
-    try {
-      saveRecord({ repo, slug: record.slug });
-    } catch (err) {
-      throw new Refusal(`the run record of ${record.slug} was not saved (${firstLine(err)})`);
-    }
-  }
   const dir = record.worktree;
+  let saved;
+  try {
+    saved = isPrivate(record.artefact) || recordIn(fs.existsSync(dir ?? '') ? dir : repo,`feat/${record.slug}`)?.kind === 'store';
+    if (saved) saveRecord({ repo, slug: record.slug });
+  } catch (err) {
+    throw new Refusal(`the run record of ${record.slug} was not saved (${firstLine(err)})`);
+  }
   if (typeof dir !== 'string' || dir === '') return saved ? 'record saved in the run folder' : 'no worktree in the run record, so nothing committed';
   if (!fs.existsSync(dir)) throw new Refusal(`the recorded worktree ${dir} is gone`);
   const remote = recordRemote(dir);

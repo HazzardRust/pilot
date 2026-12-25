@@ -177,12 +177,17 @@ test('a hand-off saves a private record and pushes only the branch', async (t) =
   git(work, 'checkout', '-q', '-b', 'design/demo');
   const session = { env: { CLAUDE_PID: '5252' }, version: '2.1.326', cwd: work };
 
-  await stubDeck(t, { slug: 'demo', artefact: ARTEFACT, worktree: work });
-  const { ok, line } = await handoff(session);
-  assert.equal(ok, true, line);
-  assert.match(line, /record saved in the run folder; branch pushed to origin/);
-  assert.doesNotMatch(line, /record pushed|record committed/);
-  assert.deepEqual(versions(folder), ['run record']);
+  const record = { slug: 'demo', worktree: work };
+  await stubDeck(t, record);
+  // Private by its ticket's plan alone, then by its own artefact: the deck wrote both to the run folder.
+  for (const artefact of [undefined, ARTEFACT]) {
+    Object.assign(record, { artefact });
+    const { ok, line } = await handoff(session);
+    assert.equal(ok, true, line);
+    assert.match(line, /record saved in the run folder; branch pushed to origin/);
+    assert.doesNotMatch(line, /record pushed|record committed/);
+    assert.deepEqual(versions(folder), ['run record']);
+  }
   assert.equal(git(origin, 'rev-parse', 'design/demo'), git(work, 'rev-parse', 'origin/main'), 'the branch holds no commit of its own');
 
   fs.rmSync(folder, { recursive: true });
