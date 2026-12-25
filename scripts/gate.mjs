@@ -201,10 +201,12 @@ const POLL_MS = 1_000;
  *   Not a full-suite measurement.
  * 2026-12-25, private-run-files S3, S5 and S10, built at once: +486 / +486 over the line above, each test file's own count, all git: S3 plan-edited 207,
  *   S5 feature-pr-private 250, S10 27 for its two files, and 2 that S2's note left out. Not a full-suite measurement.
+ * 2026-12-25, private-run-files S4: +203 / +201 over the line above, each test's own count under `node scripts/gate.mjs <file>`:
+ *   private-run.test.mjs 193 / 192, and audit-spend-runs.test.mjs's new test 10 / 9. Not a full-suite measurement.
  */
-export const SPAWN_CEILING = 17515;
+export const SPAWN_CEILING = 17718;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 15809;
+export const GIT_CEILING = 16010;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

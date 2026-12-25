@@ -31,6 +31,7 @@ import { costOfAgents, loadPrices, unrecordedAgents } from '../deck/analytics.mj
 import { recordsFor } from '../deck/store.mjs';
 import { repoOf, usageLogFile } from '../deck/telemetry.mjs';
 import { addCounts, readRun, zeroCounts } from '../deck/transcripts.mjs';
+import { storedRecords } from './plan-home.mjs';
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const KINDS = Object.keys(zeroCounts());
@@ -77,22 +78,29 @@ async function auditSpend(repo, log) {
 const RUNS = 3;
 const git = (repo, args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 10_000, windowsHide: true });
 
-/** The run records at `repo`'s HEAD with a slug and a dated `updatedAt`, newest first (A6); none outside a repository. */
-function recordsAtHead(repo) {
+/**
+ * The run records at `repo`'s HEAD and in its run store with a slug and a dated `updatedAt`, newest first (A6), the
+ * newest alone of a run in both; none outside a repository.
+ */
+function recordsOf(repo) {
   let files;
   try {
     files = git(repo, ['ls-tree', '-r', '--name-only', 'HEAD', '--', 'docs/design']).split('\n');
   } catch {
     return [];
   }
-  return files.filter((file) => /^docs\/design\/[^/]+\/run\.json$/.test(file)).flatMap((file) => {
+  const atHead = files.filter((file) => /^docs\/design\/[^/]+\/run\.json$/.test(file)).flatMap((file) => {
     try {
-      const { slug, updatedAt } = JSON.parse(git(repo, ['show', `HEAD:${file}`]));
-      return typeof slug === 'string' && isStamp(updatedAt) ? [{ slug, updatedAt }] : [];
+      return [JSON.parse(git(repo, ['show', `HEAD:${file}`]))];
     } catch {
       return [];
     }
-  }).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  });
+  return [...atHead, ...storedRecords(repo)]
+    .filter((record) => typeof record?.slug === 'string' && isStamp(record.updatedAt))
+    .map(({ slug, updatedAt }) => ({ slug, updatedAt }))
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+    .filter(({ slug }, i, all) => all.findIndex((other) => other.slug === slug) === i);
 }
 
 /**
@@ -110,7 +118,7 @@ function latestRuns(repo, key) {
   // A record no session here named (run on another machine, transcripts gone) is skipped, as
   // `pilot analytics` refuses it: never a run of zero tokens.
   const measured = [];
-  for (const { slug, updatedAt } of recordsAtHead(repo)) {
+  for (const { slug, updatedAt } of recordsOf(repo)) {
     if (measured.length === RUNS) break;
     const run = readRun(key, slug);
     if (run.sessions.length > 0) measured.push({ slug, updatedAt, run });
