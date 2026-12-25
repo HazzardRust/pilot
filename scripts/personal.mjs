@@ -188,7 +188,7 @@ export function refusal(hits) {
 export function assertSendable(git, texts) {
   const rules = { ...rulesOf(git), kind: 'prose' };
   const hits = Object.entries(texts).flatMap(([file, text]) => (text === undefined ? [] : personalHits(text, rules).map((hit) => ({ file, ...hit }))));
-  if (hits.length > 0) throw new Error(`not sent, it holds personal text: ${refusal(hits)}`);
+  if (hits.length > 0) throw new Error(`not sent, it holds personal text: ${refusal(hits).replaceAll('\n', '; ')}`);
 }
 
 function main([from, to]) {

@@ -64,6 +64,7 @@ for (const [what, text] of KINDS) {
     const refused = (send, place) => assert.throws(send, (err) => {
       assert.ok(err.message.includes(`${place} ${what}`), err.message);
       assert.ok(!err.message.includes(NAME), 'the text itself is not repeated');
+      assert.match(err.message, /^[^\n]*pilot\.allow-text/, 'on the first line, all a caller prints');
       return true;
     });
     const body = `fine\n${text}`;
