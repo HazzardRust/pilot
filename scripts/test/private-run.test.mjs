@@ -11,7 +11,8 @@ import { test } from 'node:test';
 
 const { registerRun } = await import('../../deck/store.mjs');
 const { callTool } = await import('../../deck/server.mjs');
-const { recordIn } = await import('../worktrees.mjs');
+const { integrate, publicTrailers } = await import('../integrate.mjs');
+const { recordIn } =await import('../worktrees.mjs');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }).trim();
 const read = (...file) => fs.readFileSync(path.join(...file), 'utf8');
@@ -93,6 +94,36 @@ test('integrate reads it back', async (t) => {
   const dir = path.join(work, 'docs', 'design', 'old');
   put(path.join(dir, 'run.json'), '{"slug":"old","base":"main","trailers":{}}\n');
   assert.deepEqual(recordIn(work, 'feat/old'), { slug: 'old', kind: 'repo', dir, record: { slug: 'old', base: 'main', trailers: {} } });
+});
+
+/** `integrate` of S1 with a green test command, no host and no live process to ask for. */
+const integrateS1 = (work, more) => integrate('slice/demo-s1', { cwd: work, test: 'node -e 0', host: null, holder: () => null, install: () => {}, ...more });
+
+test('a slice commit holds no evidence line', async (t) => {
+  const lines = [...LINES, 'Fixes: gate: suite', 'Co-Authored-By: someone <a@example.com>'];
+  assert.deepEqual(publicTrailers('store', lines), [LINES[1], 'Fixes: gate: suite']);
+  assert.deepEqual(publicTrailers('repo', lines), lines);
+  assert.deepEqual(publicTrailers(undefined, lines), lines, 'no record at all');
+
+  const made = repositories(t);
+  const { origin, work, folder } = made;
+  // The base has moved, so integrate makes both of its commits: the base merge and the slice.
+  git(work, 'checkout', '-q', '-b', 'moved', 'origin/pilot');
+  git(work, 'commit', '-q', '--allow-empty', '-m', 'another run');
+  git(work, 'push', '-q', 'origin', 'moved:pilot');
+  git(work, 'checkout', '-q', 'feat/demo');
+  await recorded(made);
+
+  put(path.join(folder, 'slices', 'S1.md'), '# S1 A thing\n\n## Behaviours\n\n1. `one` (test): `f` → 1.\n2. `two` (test): `f` → 2.\n');
+  const refused = integrateS1(work);
+  assert.equal(refused.ok, false);
+  assert.match(refused.line, /S1: B2 has no --trailer/);
+
+  put(path.join(folder, 'slices', 'S1.md'), '# S1 A thing\n\n## Behaviours\n\n1. `one` (test): `f` → 1.\n');
+  const done = integrateS1(work);
+  assert.equal(done.ok, true, done.line);
+  const messages = git(origin, 'log', '--first-parent', '--format=%B', 'main..feat/demo').split('\n').filter(Boolean);
+  assert.deepEqual(messages, ['feat(demo): S1 a thing', LINES[1], 'Merge base pilot', LINES[1]]);
 });
 
 test('a record is looked for without making a run store', (t) => {

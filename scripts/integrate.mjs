@@ -283,6 +283,12 @@ function needsInstall(cwd, start, view) {
   return lockMoved || !fs.existsSync(path.join(cwd, 'node_modules'));
 }
 
+/**
+ * The trailer `lines` a commit carries, by the run record's `kind` (`recordIn`): a private run's (`store`) keeps
+ * its evidence and review rows in its record alone (private-run-files L10); any other's carries every line.
+ */
+export const publicTrailers = (kind, lines) => (kind === 'store' ? lines.filter((line) => /^(?:Reviewed-by|Fixes): /.test(line)) : lines);
+
 const commit = (view, message, trailers) => view(['commit', '-q', '-m', message, ...trailers.flatMap((line) => ['--trailer', line])]);
 
 /**
@@ -431,8 +437,9 @@ export function integrate(branch, options = {}) {
   let head;
   let subject;
   let pilot;
-  // The lines every commit carries: argv's, or with none given the slice's recorded lines (A3: argv wins whole).
+  // The lines every check reads: argv's, or with none given the slice's recorded lines (A3: argv wins whole).
   let trailers = argv;
+  let written; // those of them every commit carries
   let recorded = null;
   try {
     head = view(['symbolic-ref', '--short', 'HEAD']);
@@ -441,13 +448,14 @@ export function integrate(branch, options = {}) {
     if (isPilotName(head.toLowerCase())) throw new Error(`refusing to integrate onto ${head.toLowerCase()}: pilot land is the only way onto it`);
     assertPushable(head, { git: view });
     // The merge's subject, from the run record before any merge: a slice it does not name is refused here.
+    const found = recordIn(cwd, head);
     if (slice) {
-      const found = recordIn(cwd, head);
       subject = subjectOf(found, slice);
       if (!argv.length) recorded = recordedOf(found, slice);
       if (recorded) trailers = recorded.lines;
       assertEvidence(sliceFileOf(found, slice), trailers);
     }
+    written = publicTrailers(found?.kind, trailers);
   } catch (err) {
     return { ok: false, line: `${not}: ${firstLine(err)}; nothing merged or pushed`, failing: [] };
   }
@@ -528,7 +536,7 @@ export function integrate(branch, options = {}) {
 
   try {
     // `git merge` has no --trailer: the trailers go in as the message's last paragraph.
-    if (!landed) view(['merge', '-q', '--no-ff', '-m', `Merge base ${name}`, ...(trailers.length ? ['-m', trailers.join('\n')] : []), base.ref]);
+    if (!landed) view(['merge', '-q', '--no-ff', '-m', `Merge base ${name}`, ...(written.length ? ['-m', written.join('\n')] : []), base.ref]);
   } catch (err) {
     const stuck = reset();
     // A branch carrying pilot's commits as copies conflicts with their originals: say how
@@ -590,7 +598,7 @@ export function integrate(branch, options = {}) {
   const counts = reused ? `tests reused: ${reused.where} ${String(reused.sha ?? reused.tree).slice(0, 7)}` : summaryOf(run);
 
   try {
-    if (slice) commit(view, subject, trailers);
+    if (slice) commit(view, subject, written);
   } catch (err) {
     return fail(`${not}: the commit failed (${firstLine(err)}); not pushed`);
   }
