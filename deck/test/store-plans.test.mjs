@@ -23,7 +23,7 @@ import { placePlans, planEntries } from '../store-bundle.mjs';
 import { exportStore, importStore } from '../store-move.mjs';
 import { storeText } from '../store-text.mjs';
 import { listItems, postItem, registerRun } from '../store.mjs';
-import { tempDeck } from '../testUtils.mjs';
+import { postStored, tempDeck } from '../testUtils.mjs';
 
 const KEY = 'alpha-0123456789ab';
 const ENTRY = `plans/${KEY}.gitbundle`;
@@ -260,6 +260,75 @@ test('the imported store still refuses a push', (t) => {
   fs.writeFileSync(path.join(root, 'demo', 'architecture.md'), 'on the second computer\r\n');
   assert.equal(savePlan({ repo, slug: 'demo', artefact: ARTEFACT }).changed, true, 'and saves as the first one did');
   assert.equal(git(root, ['log', '-1', '--format=%an <%ae>']), 'pilot <pilot@localhost>');
+});
+
+/** A ticket holding the plan of `source`'s `demo` run signed at `planVersion`, on the deck in use. */
+const signed = (repo, planVersion, over = {}) => postStored({ kind: 'ticket', title: 'Pears', body: 'x', repo, state: 'yellow', plan: { artefact: ARTEFACT, planVersion }, ...over });
+
+/** `pilot store export <file>` from the store `dir`, with git by argv as `bin/pilot.mjs` hands it. */
+function exportTo(dir, file) {
+  const runner = (args, cwd) => spawnSync('git', args, { cwd, encoding: 'utf8', windowsHide: true });
+  return inStore(dir, () => said((to) => exportStore([file], { git: runner, ...to })));
+}
+
+const notHeld = (run) => run.said.split('\n').filter((line) => line.includes('the bundle does not hold its signed plan'));
+
+test('an export names an open ticket whose signed plan it does not hold, and still writes', (t) => {
+  const { repo, dir } = source(t);
+  const { id } = signed(repo, 'a'.repeat(40));
+  const file = path.join(dir, '..', `${path.basename(dir)}.pilotstore`);
+  t.after(() => fs.rmSync(file, { force: true }));
+
+  const run = exportTo(dir, file);
+
+  assert.equal(run.code, 0, run.said);
+  assert.equal(notHeld(run).length, 1, run.said);
+  for (const part of ['Pears', id, path.join(dir, 'plans', KEY, 'demo')]) assert.ok(notHeld(run)[0].includes(part), `${part} in ${run.said}`);
+  assert.ok(fs.statSync(file).size > 0);
+});
+
+test('a bundle that lacks a signed plan never replaces a file', (t) => {
+  const { repo, dir, first } = source(t);
+  signed(repo, first);
+  const file = exported(t, dir);
+  assert.equal(exportTo(dir, file).code, 0, 'with nothing missing an existing file is replaced, as before');
+  const before = fs.readFileSync(file);
+  fs.rmSync(path.join(dir, 'plans', KEY), { recursive: true, force: true, maxRetries: 5 });
+
+  const run = exportTo(dir, file);
+
+  assert.equal(run.code, 1, run.said);
+  assert.match(run.said, /name another file/);
+  assert.equal(notHeld(run).length, 1, 'a run store gone altogether is named');
+  assert.deepEqual(fs.readFileSync(file), before);
+});
+
+test('a signed plan is held though its repository folder is gone', (t) => {
+  const { repo, dir, first } = source(t);
+  signed(repo, first);
+  const file = exported(t, dir);
+  fs.renameSync(repo, `${repo}-moved`);
+  t.after(() => fs.renameSync(`${repo}-moved`, repo));
+
+  const run = exportTo(dir, file);
+
+  assert.equal(run.code, 0, run.said);
+  assert.equal(notHeld(run).length, 0, run.said);
+});
+
+test('only an open ticket whose signed private plan is missing is named', (t) => {
+  const { repo, dir, first } = source(t);
+  signed(repo, first, { title: 'there' });
+  signed(repo, undefined, { title: 'old style', plan: { artefact: 'docs/design/demo/architecture.md', sha: 'b'.repeat(40) } });
+  signed(repo, 'b'.repeat(40), { title: 'closed', resolvedAt: new Date().toISOString() });
+  signed(repo, undefined, { title: 'unplanned', plan: undefined });
+  signed(repo, 'c'.repeat(40), { title: 'lost while newer versions stand' });
+
+  const run = exportTo(dir, path.join(dir, '..', `${path.basename(dir)}.pilotstore`));
+  t.after(() => fs.rmSync(`${dir}.pilotstore`, { force: true }));
+
+  assert.equal(notHeld(run).length, 1, run.said);
+  assert.match(notHeld(run)[0], /lost while newer versions stand/);
 });
 
 test('a run store already here is kept, and set aside with --replace only once the bundle is checked', (t) => {

@@ -168,6 +168,8 @@ new one. Nothing syncs them (ADR 0230): a bundle moves only when you move it.
    secret, the pids or a backup, and prints each open run's worktree that holds work not on its remote (uncommitted
    changes or unpushed commits). Push those first; export writes the bundle either way. `--logs` adds the deck's logs.
    Plans travel with every saved version, and export saves the unsaved ones first.
+   An open ticket whose signed plan the run store no longer holds is named, and the bundle does not hold that plan.
+   Export then refuses to replace an existing file, so your last good bundle stays: name another file.
 2. The old device's queue is now handed over: its next deck start warns that it may be owned elsewhere, and
    `pilot doctor` shows an `exported` row with the time.
 3. Copy the bundle to the new device. Install pilot and clone the repository there as `### Setting up a second

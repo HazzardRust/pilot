@@ -13,7 +13,7 @@ import path from 'node:path';
 
 import { atomicWriteFileSync, renameRetrying } from '../hooks/lib/atomic-write.js';
 import { hostPlatform, pathKey } from '../hooks/lib/platform.js';
-import { settle } from '../scripts/plan-home.mjs';
+import { isPrivate, planRef, settle } from '../scripts/plan-home.mjs';
 import { directoryFor, legacyDirectoryFor } from './audit.mjs';
 import { emptyMachine, readMachine, rootsOf, writeMachine } from './machine.mjs';
 import { MAX_BUNDLE_BYTES, ROOT_NAME, packBundle, placePlans, planEntries, planFolder, storeEntries, unpackBundle } from './store-bundle.mjs';
@@ -69,6 +69,28 @@ function decodedDeck(dir) {
 }
 
 /**
+ * A line per open ticket whose signed private plan no run store being bundled holds on `main`, the one ref a bundle
+ * carries (private-run-files S12). The repository is asked only to name the run's folder, since it may be gone.
+ */
+function missingPlans(dir, git, plans) {
+  const stores = plans.map(({ name }) => path.join(dir, planFolder(name), '.git'));
+  const lines = [];
+  for (const { kind, id, title, repo, plan, resolvedAt } of decodedDeck(dir).items) {
+    if (kind !== 'ticket' || resolvedAt !== undefined || !isPrivate(plan?.artefact) || !plan.planVersion) continue;
+    if (stores.some((store) => git([`--git-dir=${store}`, 'merge-base', '--is-ancestor', plan.planVersion, 'refs/heads/main'], dir).status === 0)) continue;
+    let where;
+    try {
+      const ref = planRef({ repo, plan });
+      where = path.join(ref.dir, ref.root);
+    } catch {
+      where = path.posix.dirname(String(plan.artefact).replaceAll('\\', '/')); // the line still says which run
+    }
+    lines.push(printable(`"${title}" (${id}), ${where}: the bundle does not hold its signed plan`));
+  }
+  return lines;
+}
+
+/**
  * Each repository's legacy audit folder name to the name every machine computes (QA J1), for the repositories the
  * store names; an empty map when the store cannot be read, which `packBundle` then refuses on its own.
  */
@@ -89,7 +111,8 @@ function auditRenames(dir) {
  * `pilot store export [<file>] [--logs]`: the bundle written to `<file>`, by default
  * `pilot-store-<host>-<yyyy-mm-dd>.pilotstore` in the cwd, then `exported.json` beside the store; then each piece of
  * work not on a remote and their count. Exit 0 once the bundle is written, whatever the list says (A2); 1 on bad
- * arguments or a store that cannot be bundled, writing nothing. `git(args, cwd)` is the caller's runner, returning
+ * arguments, a store that cannot be bundled, or a `<file>` already there while a signed plan is missing (S12),
+ * leaving the file as it was. `git(args, cwd)` is the caller's runner, returning
  * `{ status, stdout, stderr }`: a store module starts no process itself (deck/test/create.test.mjs, ADR 0039).
  */
 export function exportStore(argv, { git, now = () => new Date(), host = os.hostname(), out = console.log, err = console.error } = {}) {
@@ -105,6 +128,7 @@ export function exportStore(argv, { git, now = () => new Date(), host = os.hostn
   const file = path.resolve(parsed.file ?? `pilot-store-${host.replace(/[^A-Za-z0-9.-]/g, '-')}-${localDay(at)}.pilotstore`);
   let bundle;
   let plans;
+  let missing;
   try {
     // A bundle written into the store dir could land on a store file (`deck.json`, `machine.json`).
     // Keyed by the parent, which exists for any file that can be written, so its realpath (macOS /private/var) is read.
@@ -114,6 +138,15 @@ export function exportStore(argv, { git, now = () => new Date(), host = os.hostn
     refuseGateHomeWrite(path.join(dir, 'deck.json'));
     plans = planEntries(dir);
     bundle = packBundle(dir, { logs: parsed.logs, host, now: at, auditNames: auditRenames(dir), plans });
+    try {
+      missing = missingPlans(dir, git, plans);
+    } catch (error) {
+      missing = [`cannot tell whether the bundle holds every signed plan (${printable(error.message)})`];
+    }
+    if (missing.length > 0 && fs.existsSync(file)) {
+      for (const line of missing) err(`pilot store export: ${line}`);
+      throw new Error(`${file} is left as it was, since it may hold what this bundle would not: name another file`);
+    }
     atomicWriteFileSync(file, bundle.bytes);
   } catch (error) {
     err(`pilot store export: ${error.message}; nothing written`);
@@ -128,6 +161,7 @@ export function exportStore(argv, { git, now = () => new Date(), host = os.hostn
 
   const { counts } = bundle.manifest;
   out(`exported ${file}: ${bundle.bytes.length} bytes, ${counts.items} items, ${counts.records} records, ${counts.archives} month archives, the plans of ${plans.length} ${plans.length === 1 ? 'repository' : 'repositories'}`);
+  for (const line of missing) out(line);
   // Listed, never refused (as A2's unpushed list): a path under no root stays absolute, and an import refuses it (QA B1, L5).
   for (const where of bundle.rootless) out(`will not import elsewhere: ${printable(where)}`);
   let lines;
