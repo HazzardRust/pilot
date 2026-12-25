@@ -296,6 +296,7 @@ export function savePlan({ repo, slug, message, artefact }, { wait = 30_000 } = 
     settle(root);
     // Forced past the user's own ignore rules: a file left out would be lost without a word.
     storeGit(root, 'add', '-A', '-f', '--', slug);
+    // The message is read here, under the lock: the lock's tests stop a save at this point.
     const changed = commit(root, slug, `${message ?? ''}`.trim() || `save ${slug}`);
     return { version: storeGit(root, 'rev-list', '-1', 'HEAD', '--', slug), changed };
   });

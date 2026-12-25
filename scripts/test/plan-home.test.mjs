@@ -52,11 +52,12 @@ test('two writers lose nothing', async (t) => {
   const repo = repository(t);
   const writer = `
     const [repo, slug] = process.argv.slice(1);
-    const home = planHome({ repo, slug });
+    const artefact = 'plans/' + slug + '/architecture.md'; // named, so no save looks for an old run: fewer processes
+    const home = planHome({ repo, slug, artefact });
     fs.mkdirSync(home.dir, { recursive: true });
     for (let i = 0; i < 6; i += 1) {
       fs.writeFileSync(home.file('architecture.md'), slug + i);
-      if (!savePlan({ repo, slug }).changed) throw new Error('save ' + i + ' saved nothing');
+      if (!savePlan({ repo, slug, artefact }).changed) throw new Error('save ' + i + ' saved nothing');
     }`;
   const ended = await Promise.all(['one', 'two', 'three', 'four'].map((slug) => run(writer, repo, slug)));
   assert.deepEqual(ended.map((e) => e.stderr.split('\n').find((line) => line.includes('Error')) ?? e.code), [0, 0, 0, 0]);
@@ -64,25 +65,17 @@ test('two writers lose nothing', async (t) => {
   assert.equal(git(root, 'rev-list', '--count', 'HEAD'), '24');
 });
 
-test('a save with nothing new answers the version there is, and a run with no files is refused', (t) => {
+test('a save takes only its own run, and with nothing new answers the version there is', (t) => {
   const repo = repository(t);
   assert.throws(() => savePlan({ repo, slug: 'demo' }), /no files to save/);
+  write(repo, 'other', 'half written');
   write(repo, 'demo', 'v1');
   const first = savePlan({ repo, slug: 'demo' });
   assert.match(first.version, /^[0-9a-f]{40}$/);
   assert.equal(first.changed, true);
-  write(repo, 'other', 'v1');
+  assert.equal(git(path.dirname(planHome({ repo, slug: 'demo' }).dir), 'ls-tree', '-r', '--name-only', first.version), 'demo/architecture.md');
   savePlan({ repo, slug: 'other' });
   assert.deepEqual(savePlan({ repo, slug: 'demo' }), { version: first.version, changed: false });
-});
-
-test('a save takes only its own run', (t) => {
-  const repo = repository(t);
-  write(repo, 'other', 'half written');
-  write(repo, 'demo', 'v1');
-  const { version } = savePlan({ repo, slug: 'demo' });
-  const { dir } = planRef({ repo, plan: { artefact: 'plans/demo/architecture.md', planVersion: version } });
-  assert.equal(git(dir, 'ls-tree', '-r', '--name-only', version), 'demo/architecture.md');
 });
 
 // The message is read while the lock is held, so it is where a save is stopped half-way.
