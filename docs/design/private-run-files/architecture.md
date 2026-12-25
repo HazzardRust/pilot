@@ -177,7 +177,7 @@ Nothing changes for a run until S9, since the crew still writes the old way befo
 
 | Feature | Shared files | Who waits |
 |---|---|---|
-| picture-first | `deck/store-items.mjs` (`planOf`), `deck/lineage.mjs`, `deck/gate2-evidence.mjs`, `scripts/integrate.mjs`, agents | picture-first waits: the user put this ticket first (25 Dec), so S2, S4, S5 and S9 do not wait. Its new code that reads the signed plan takes `planRef`, which is picture-first's work |
+| picture-first | `deck/store-items.mjs` (`planOf`), `deck/lineage.mjs`, `deck/gate2-evidence.mjs`, `scripts/integrate.mjs`, agents | S2, S4, S5 and S9 wait for it: its new code reads the signed plan. If its trial stops it, they do not wait |
 | self-right | `deck/items.mjs`, `deck/gate2-evidence.mjs`, `bin/pilot.mjs`, `agents/pilot.md` | S2 waits; it is part-built |
 | status-line-tabs | `deck/server-tools.mjs`, `deck/tools.mjs`, `deck/store-runs.mjs`, `agents/pilot.md` | S2, S3 and S10 wait; it is building now |
 | deck-in-memory | `deck/items.mjs`, `bin/pilot.mjs`, and `pilot store export` by its S6 | neither waits; the later one merges. S7's tests hold for both store shapes |
