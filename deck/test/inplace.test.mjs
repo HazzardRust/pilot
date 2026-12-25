@@ -25,6 +25,7 @@ import { aSandbox, aTicket, deckOnAPort, freePort, page, postStored, rowsOf, tak
 import { aDocument, aPage as aWholePage } from './confirm-sandbox.mjs';
 import { install as installConfirm } from '../ui/js/confirm.mjs';
 import { install } from '../ui/js/inplace.mjs';
+import { install as installMove } from '../ui/js/move.mjs';
 import { install as installReply } from '../ui/js/reply.mjs';
 import { renderDeckPage, renderHomePage, renderThreadPage } from '../ui/render.mjs';
 
@@ -223,7 +224,7 @@ test('a reply refused because the deck was saved at the same moment keeps its wo
   document.press(reply);
   await turn();
   const said = document.root.querySelector('form .refused');
-  assert.equal(said?.textContent, 'The deck refused that press: Not saved: the deck changed at the same moment. Try again.');
+  assert.equal(said?.textContent, `The deck refused that press: ${new StaleSave().message}`);
   assert.equal(box.value, 'go with 4325');
   assert.equal(fetched.length, 1);
   assert.deepEqual(document.navigations, []);
@@ -494,4 +495,102 @@ test('a move whose POST was taken is never posted again, though the page it land
   assert.deepEqual(document.navigations, [], 'not posted again');
   assert.deepEqual(pushed, [`${BASE}/thread/itm_000000000009`], 'the address goes where the deck put it');
   assert.deepEqual(refreshed, [`${BASE}/thread/itm_000000000009`]);
+});
+
+// --- deck-in-memory S15: a card option and a ticket arrow refused because the deck was saved -----
+
+const STALE_ANSWER = () => ({ type: 'basic', ok: false, status: 400, text: async () => `${new StaleSave().message}\n` });
+const TAKEN_ANSWER = () => ({ type: 'opaqueredirect', ok: false, status: 0 });
+const SAID = `The deck refused that press: ${new StaleSave().message}`;
+
+/** A home card's reply form, holding the options `A` and `B`. */
+const optionCard = () => {
+  const item = { id: 'itm_0123456789ab', kind: KIND_QUESTION, title: 'Which?', body: 'Pick.', repo: REPO, replies: [], options: ['A', 'B'] };
+  return formOf(renderHomePage([item], []), '/reply', 'name="choice"');
+};
+
+/** A ticket's row on the home page's Tickets panel, its arrows in it: the first of two queued. */
+const arrowRow = (t) => {
+  tempDeck(t);
+  takeLive(aTicket('Live', 'red').id);
+  const first = aTicket('First', 'green');
+  aTicket('Second', 'green');
+  return rowsOf(page())[first.id];
+};
+
+/** `html` with `install` (`reply.mjs`'s or `move.mjs`'s) over it, its fetch answering with `answers` in turn. */
+const aPressed = (install, html, answers) => {
+  const document = aDocument(html);
+  const fetched = [];
+  const settled = [];
+  const scripts = install(aSandbox({
+    document,
+    fetch: async (target, options) => {
+      fetched.push({ target, body: Object.fromEntries(new URLSearchParams(options.body)) });
+      return answers.shift()();
+    },
+  }), () => settled.push(true));
+  return { document, fetched, settled, scripts };
+};
+
+test('a card option refused because the deck was saved says so, and is pressed again by the user alone', async () => {
+  const { document, fetched, scripts } = aPressed(installReply, optionCard(), [STALE_ANSWER, TAKEN_ANSWER]);
+  const [first, second] = document.root.querySelectorAll('button[name="choice"]');
+
+  document.press(first);
+  await turn();
+  const said = document.root.querySelector('form .refused');
+  assert.equal(said?.textContent, SAID);
+  assert.equal(said.role, 'alert');
+  assert.equal(fetched.length, 1, 'not posted again');
+  assert.deepEqual(document.navigations, []);
+  // A redraw puts back what was sent, and this was not.
+  scripts.resent(document.root);
+  assert.ok(document.root.querySelectorAll('.choices button').every((button) => !button.disabled), 'the buttons work again');
+  assert.equal(first.classList.contains('sent'), false, 'and none reads as sent');
+  assert.equal(document.activeElement, first, 'the focus is back, which holds the redraw off the message');
+
+  document.press(second);
+  assert.equal(said.hidden, true, 'the message goes as the user presses again');
+  await turn();
+  assert.deepEqual(fetched.map(({ body }) => body.choice), ['A', 'B']);
+});
+
+test('a ticket arrow refused because the deck was saved says so on its row, and is not posted again', async (t) => {
+  const { document, fetched, settled } = aPressed(installMove, arrowRow(t), [STALE_ANSWER, TAKEN_ANSWER]);
+  const arrow = document.root.querySelector('button[name="direction"]');
+
+  document.press(arrow);
+  await turn();
+  const said = document.root.querySelector('li .refused');
+  assert.equal(said?.textContent, SAID);
+  assert.equal(said.parent.tag, 'li', 'on the row, not in the column of arrows');
+  assert.equal(said.role, 'alert');
+  assert.equal(fetched.length, 1, 'not posted again');
+  assert.deepEqual(document.navigations, []);
+  assert.deepEqual(settled, [], 'nothing was taken');
+
+  document.press(arrow);
+  assert.equal(said.hidden, true, 'the message goes as the user presses again');
+  await turn();
+  assert.equal(fetched.length, 2);
+  assert.equal(settled.length, 1);
+});
+
+test('any other refusal of an option or an arrow, or a request that never arrives, posts it for real', async (t) => {
+  const answers = {
+    'another 400': () => ({ type: 'basic', ok: false, status: 400, text: async () => 'no such item\n' }),
+    'a 400 whose words are lost': () => ({ type: 'basic', ok: false, status: 400, text: async () => { throw new TypeError('lost'); } }),
+    'a 403': () => ({ type: 'basic', ok: false, status: 403 }),
+    'no answer': () => { throw new TypeError('Failed to fetch'); },
+  };
+  const row = arrowRow(t);
+  for (const [how, answer] of Object.entries(answers)) {
+    for (const [install, html, button, action] of [[installReply, optionCard(), 'button[name="choice"]', '/reply'], [installMove, row, 'button[name="direction"]', '/move']]) {
+      const { document } = aPressed(install, html, [answer]);
+      document.press(document.root.querySelector(button));
+      await turn();
+      assert.deepEqual(document.navigations, [action], `${how}: ${action} is posted so the user reads why`);
+    }
+  }
 });
