@@ -144,6 +144,9 @@ export function planHome({ repo, slug, artefact }) {
   return { kind: old ? 'repo' : 'store', dir, file };
 }
 
+/** `planHome`'s folder for a plan's `artefact`, as a string: what `offMain` can carry back, which the `file` function is not. */
+export const planDir = ({ repo, artefact }) => planHome({ repo, slug: String(artefact).split(/[\\/]/).at(-2), artefact }).dir;
+
 /**
  * Where a signed plan is read (L3): `git show <sha>:<artefact>` in the git folder `dir`, with the run's folder at
  * `root` in that commit. A `plans/` artefact is read at its `planVersion` in the run store; any other as it was
