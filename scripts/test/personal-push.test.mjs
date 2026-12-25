@@ -1,4 +1,4 @@
-// private-run-files S6, spec 5, L8: `pilot integrate`, its `--trial`, `pilot land` and `pilot handoff` read what they
+// private-run-files S6, spec 5, L8: `pilot integrate`, its `--trial`, `pilot sync`, `pilot land` and `pilot handoff` read what they
 // would push for personal text first. A refusal names the place on its one line, pushes nothing and merges nothing.
 // Every case runs against a scratch bare origin; the name is made up and each path is built from parts.
 
@@ -9,6 +9,7 @@ import { seed } from './lib/seed.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 
@@ -17,6 +18,7 @@ import { ensureSecret } from '../../hooks/lib/deck-secret.js';
 
 const { integrate, trial } = await import('../integrate.mjs');
 const { handoff } = await import('../handoff.mjs');
+const { sync } = await import('../sync.mjs');
 
 const NAME = 'marwick';
 const FOLDER = ['C:', 'Users', NAME, 'notes'].join('/');
@@ -67,6 +69,42 @@ test('integrate refuses a trailer, and a commit made on the feature branch by ha
   assert.equal(tried.ok, false);
   named(tried.line, 'b.md:1 user folder');
   assert.equal(refs(origin), before, 'nothing pushed by any of the three');
+});
+
+test("integrate refuses a slice whose name in the run record would put personal text in the merge's subject", (t) => {
+  const { origin, work } = sliced(t, 'nothing');
+  const before = refs(origin);
+  const record = path.join(work, 'docs', 'design', 'x', 'run.json');
+  fs.mkdirSync(path.dirname(record), { recursive: true });
+  fs.writeFileSync(record, JSON.stringify({ feature: 'x', slices: [{ slice: `S1 Read ${FOLDER}`, branch: 'slice/a' }] }));
+  const result = integrate('slice/a', { cwd: work, ...quiet });
+  assert.equal(result.ok, false);
+  named(result.line, 'subject:1 user folder');
+  assert.equal(refs(origin), before);
+});
+
+test('sync refuses what the lander wrote to resolve a conflict, before the tests, and keeps it', (t) => {
+  const { origin, work } = gitFixture(t, 'personal-push:conflict', (dir) => {
+    const { origin } = seed(dir, [
+      { branch: 'main', files: { 'shared.md': 'one\n' }, message: 'main' },
+      { branch: 'pilot', files: { 'shared.md': 'pilot\n' }, message: 'pilot' },
+      { branch: 'main', files: { 'shared.md': 'main\n' }, message: 'main again' },
+    ]);
+    const work = path.join(dir, 'work');
+    git(dir, 'clone', '-q', origin, work);
+    return { origin, work };
+  });
+  const run = () => sync({ cwd: work, git: (args) => git(work, ...args), test: 'node -e "process.exit(9)"' });
+  const keep = `${work}-sync`;
+  assert.throws(run, (err) => err.exitCode === 3);
+  commitFile(keep, 'shared.md', `resolved\n${FOLDER}\n`, 'resolve');
+  const before = refs(origin);
+  assert.throws(run, (err) => {
+    named(err.message, 'shared.md:2 user folder');
+    return err.exitCode === 1;
+  });
+  assert.equal(refs(origin), before);
+  assert.equal(fs.existsSync(keep), true, 'the resolution is kept');
 });
 
 test('integrate takes a clean slice where the feature branch and its base already hold old text', (t) => {
