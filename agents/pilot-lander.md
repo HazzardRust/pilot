@@ -57,7 +57,8 @@ Each due gate2, oldest first, then each new one a wait names:
    post goes up, never retried another way.
 6. Then wait: `deck_wait` with `since` the last `seq` it returned (0 the first time). It returns `due` (every
    gate2 still yours, a new press among them), `settled` (each landing that ended since your last move, with its
-   line: `landed <sha7>` to step 5, `NOT landed` to step 1), and `end: "idle"` 55 minutes after your last move.
+   line: `landed <sha7>` to step 5, `NOT landed` to step 1), `replied` (each gate2 the pilot or the user has
+   written on since you were last told: read its thread), and `end: "idle"` 55 minutes after your last move.
    On `end`, end your turn: the next press starts a fresh lander. An empty return is a timeout: wait again.
 
 A context notice is followed as it says: finish the op in hand, and at the hard one post the `crew-handoff` it
