@@ -134,3 +134,20 @@ test('inside the suite with no home, no ledger is read', (t) => {
   assert.equal(testCli(['--as', 'implementer'], { cwd: repo.cwd, print: (line) => out.push(line) }), 0);
   assert.equal(repo.runs().length, 1, 'the home ledger answered nothing: the suite ran');
 });
+
+test("a red run's own caps verdict is repeated, a nested gate's is not", (t) => {
+  // landing-fixes S4: the lander reads this command's output, never the log it names.
+  const verdict = 'gate: red only on the process caps';
+  const lastLine = (lines) => {
+    const { cwd, home } = feature(t);
+    const suite = path.join(cwd, 'red.cjs');
+    fs.writeFileSync(suite, `console.log(${JSON.stringify(lines.join('\n'))}); process.exit(1);\n`);
+    fs.writeFileSync(path.join(cwd, 'package.json'), `${JSON.stringify({ scripts: { test: 'node red.cjs' } })}\n`);
+    const out = [];
+    assert.equal(testCli([], { cwd, home, print: (line) => out.push(line) }), 1);
+    return out.at(-1);
+  };
+  assert.equal(lastLine(['spawns 15254 (node 1, git 2, other 3)', 'spawns over 15153', verdict]), verdict);
+  assert.match(lastLine(['spawns 15254 (node 1, git 2, other 3)', `${verdict}, or so a test says`]), /^tests red: /, 'the whole line only');
+  assert.match(lastLine(['spawns 12 (node 1, git 2, other 3)', verdict, '✖ a real failure', 'spawns 90 (node 1, git 2, other 3)']), /^tests red: /);
+});
