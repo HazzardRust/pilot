@@ -287,7 +287,7 @@ function storeTool(name, args, deps) {
   const {
     prWrite = (ticket, repo) => startPrWrite(ticket, repo, deps),
     runPrune = (ticket, repo, slug, stage) => startRunPrune(ticket, repo, slug, stage, deps),
-    planCheck = (ticket) => void notePlanEdits(ticket, { announce: announceChange }),
+    planCheck = (ticket, deck) => void notePlanEdits(ticket, { deck, announce: announceChange }),
     reads,
     lineageTimeout,
     ledgerHome,
@@ -314,8 +314,10 @@ function storeTool(name, args, deps) {
     const before = fields.kind === KIND_WALKTHROUGH || fields.kind === KIND_GATE2 ? stateOfNamed(deckSnapshot()) : undefined;
     let concluded = '';
     let commented = null;
+    let written;
     // The lander's bodiless report is filled from the run record (lander S15).
     const item = postFilled(fields, found, (deck, { ticket, comment }) => {
+      written = deck;
       if (before === 'yellow' && stateOfNamed(deck) === 'green') concluded = ` ${ticket} is now green (concluding); the yellow lane is free.`;
       // QA's comment goes to its ticket's record in the post's own write, the newest text winning (spec 3, A5; deck-never-blocks S8).
       if (typeof comment === 'string') commented = setQaComment(deck, ticket, comment);
@@ -326,7 +328,7 @@ function storeTool(name, args, deps) {
     postedStep(item, { tokens, session: item.kind === KIND_HANDOFF ? runOf(run)?.session : undefined });
     // A gate1 opens the feature PR, by a deck write the poster never waits on (spec 2, L1); QA's comment is carried to it the same way.
     if (item.kind === KIND_GATE1) prWrite(item.ticket, item.repo);
-    if (item.kind === KIND_GATE2) planCheck(item.ticket);
+    if (item.kind === KIND_GATE2) planCheck(item.ticket, written);
     if (commented !== null) prWrite(item.ticket, commented);
     // In yellow (thread-types-phase L12): the item stays open for a later answer, and the
     // caller goes on with its own default now rather than waiting for one.

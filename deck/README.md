@@ -95,6 +95,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `owed.mjs` | the threads the pilot still owes a directory: unanswered, or promised with `deck_reply`'s `promise`; served on `/api/record` |
 | `pause-route.mjs` | `POST /pause` from the deck's own page and `POST /api/pause` behind the bearer: the two ways to pause or resume the deck (deck-message-events spec 7) |
 | `pilot-state.mjs` | `pilotStateOf`: the pilot's state for a repository, read at render time from items, runs and held waits and stored nowhere, in the precedence ADR 0149 records |
+| `plan-check.mjs` | `notePlanEdits`: one line on a ticket whose signed private plan changed or cannot be read, looked for at a grant, a status update and the gate2 (private-run-files L7) |
 | `posted-step.mjs` | `postedStep`: a hand-off's one `posted` trace row, for `deck_post` and the chain, with the token figure the deck chose (handoff-rate L4) |
 | `power.mjs` | the doctor's `Power` row: per-OS reads of the power source, the lid and power-button actions and Modern Standby, never a write (stay-awake spec 4, 9) |
 | `pr-writes.mjs` | `startPrWrite`: the deck write, `pilot pr --ticket <id>` spawned on a gate1 and each status of its ticket, one in flight per ticket plus one rerun, a failure one line on the ticket (deck-writes-github spec 2, 7) |
@@ -103,8 +104,9 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `question-shape.mjs` | checks a crew question's recommended default carries a `Research:` line |
 | `read.mjs` | which items a `deck_read` returns: one by id, or the newest |
 | `record-answer.mjs` | `recordAnswer`: the `GET /api/record` body, every helper on the one shared snapshot (deck-store-speed L2) |
-| `recut.mjs` | `planDrift`: whether a signed plan still stands on `origin` (`ok`, `gone`, `moved`, `unchecked`), and `ownedFiles`, a slice file's owned paths, and `neverGranted`, the plan whose first grant checks it (never-stuck spec 13); `planChanges`, what moved in a re-cut's design dir between two shas (spec 15); `SHA`, a plan sha's shape |
+| `recut.mjs` | `planDrift`: whether a signed plan still stands on `origin` (`ok`, `gone`, `moved`, `unchecked`), and `ownedFiles`, a slice file's owned paths, and `neverGranted`, the plan whose first grant checks it (never-stuck spec 13); `planChanges`, what moved in a re-cut's design dir between two shas (spec 15); `planEdits`, what changed in a private plan since its signed version (private-run-files L7); `SHA`, a plan sha's shape |
 | `refusal-log.mjs` | `logRefusal`: one deck.log line per refused or failed request (400, 415, 500), `[deck] <status> <METHOD> <path>: <message>`, a 500's stack frames under it, never the query or body (daemon-lifecycle spec 2) |
+| `replan.mjs` | `replanned`: `deck_ticket replan`, which moves a signed plan to a commit, and a private one to a plan version, when §2, §5 and §8 are unchanged (recut-decision L4) |
 | `report-shape.mjs` | checks a closing report asks the user nothing (ADR 0148) |
 | `run-claim.mjs` | the hand-off mod's claims and stamps: the once-only `/clear` claim, the lane's marker, the posted and reported-in stamps and the session pid |
 | `run-env.mjs` | a pilot session's start: its settings and arguments (`runSettings`, `startArgs`) and environment (`runEnv`) |

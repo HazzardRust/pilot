@@ -11,31 +11,31 @@ import { planEdits } from './recut.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
 import { noteDeck } from './store-items.mjs';
 
-const itemOf = (id) => deckSnapshot().items.find((item) => item.id === id);
-
 /** The open ticket `id` while a signed private plan stands on it; a re-cut's plan is being changed on purpose. */
-function signedTicket(id) {
-  const ticket = itemOf(id);
+function signedTicket({ items }, id) {
+  const ticket = items.find((item) => item.id === id);
   const stands = ticket?.kind === KIND_TICKET && isOpen(ticket) && !ticket.recut && typeof ticket.repo === 'string';
   return stands && isPrivate(ticket.plan?.artefact) ? ticket : undefined;
 }
 
 /**
  * Checks ticket `id`'s signed plan and says a change on its thread, once until it differs (E8): the same line after a
- * replan or a new Sign off is a new change. `announce` repaints the pages. Resolves when done; never rejects, since
+ * replan or a new Sign off is a new change. `deck` is the store a caller just wrote, so a post that owes no check reads it
+ * no second time; `announce` repaints the pages. Resolves when done; never rejects, since
  * nobody awaits it.
  */
-export async function notePlanEdits(id, { announce = () => {} } = {}) {
+export async function notePlanEdits(id, { deck, announce = () => {} } = {}) {
   try {
-    const checked = signedTicket(id);
+    const checked = signedTicket(deck ?? deckSnapshot(), id);
     if (checked === undefined) return;
     const found = await planEdits(checked.repo, checked.plan);
     if (found.state === 'same') return;
     // Read again after the await: a replan, a re-cut or another check in the meantime has its own say.
-    const ticket = signedTicket(id);
+    const now = deckSnapshot();
+    const ticket = signedTicket(now, id);
     if (ticket?.plan.planVersion !== checked.plan.planVersion) return;
     const line = found.state === 'changed' ? `Plan changed since Sign off: ${found.parts.join(', ')}` : `Signed plan cannot be read: ${found.dir}`;
-    const signedAt = itemOf(ticket.plan.gate1)?.resolvedAt ?? '';
+    const signedAt = now.items.find((item) => item.id === ticket.plan.gate1)?.resolvedAt ?? '';
     const last = ticket.replies?.findLast((reply) => [EVENT.planChanged, EVENT.replanned].includes(reply.event) && String(reply.repliedAt) > signedAt);
     if (last?.text === line) return;
     held('plan-check', () => noteDeck(id, EVENT.planChanged, line));
