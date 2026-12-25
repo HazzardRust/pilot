@@ -34,5 +34,5 @@ test('the pilot does not write brief.md', () => {
   // lint: the two planning steps exist as headings, and the pilot does not claim the architect's brief
   section(pilot, '### 3. Grilling, with the user', 'agents/pilot.md');
   section(pilot, '### 2. Research and the architecture artefact, AFK', 'agents/pilot.md');
-  assert.doesNotMatch(pilot, /the pilot writes `docs\/design\/<slug>\/brief\.md`/, 'the architect writes brief.md now');
+  assert.doesNotMatch(pilot, /the pilot writes `[^`]*brief\.md`/, 'the architect writes brief.md now');
 });

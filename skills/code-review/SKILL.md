@@ -42,7 +42,7 @@ The rules are the `CLAUDE.md` files on the path of each changed file (the reposi
 
 ## Spec
 
-The slice file's `## Behaviours` (or, in an older slice file, its `## Tests`) is the spec, read from the base like the rules (`git show <base>:<slice file>`); a diff that edits the slice file is one row. Report:
+The slice file's `## Behaviours` (or, in an older slice file, its `## Tests`) is the spec, read from the base like the rules (`git show <base>:<slice file>`), or, unless the run is old-style, at the path in your brief, in the folder `pilot plan dir <slug>` prints; a diff that edits the slice file is one row. Report:
 
 - **missing**: a behaviour the slice asks for that the diff does not deliver, or whose evidence row does not show it;
 - **unasked-for**: behaviour in the diff that no line of the slice asked for;

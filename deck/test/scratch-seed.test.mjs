@@ -15,8 +15,9 @@ import zlib from 'node:zlib';
 
 import './no-open.mjs';
 import { bearer } from '../../hooks/lib/deck-secret.js';
+import { saveFolder, storeGit } from '../../scripts/plan-home.mjs';
 import { startScratch, stopScratch } from '../scratch.mjs';
-import { packBundle } from '../store-bundle.mjs';
+import { packBundle, planEntries } from '../store-bundle.mjs';
 import { inTurn } from '../store-takeover.mjs';
 import { storeText, textKey } from '../store-text.mjs';
 
@@ -70,9 +71,9 @@ test('the record reads back', async (t) => {
   assert.deepEqual(body.record.slices.map((row) => [row.slice, row.state]), record.slices.map((row) => [row.slice, row.state]));
 });
 
-// A committed run.json from before findings became objects, with the principles record run.json now carries (fundamentalist-evidence L5).
+// architect-deeper's run.json as it was committed, its worktrees and one retired word changed, from before findings became objects, with the principles record run.json now carries (fundamentalist-evidence L5).
 test('a legacy run.json with string findings and a principles record still seeds', async (t) => {
-  const committed = JSON.parse(fs.readFileSync(new URL('../../docs/design/architect-deeper/run.json', import.meta.url), 'utf8'));
+  const committed = JSON.parse(fs.readFileSync(new URL('../../scripts/test/fixtures/legacy-run.json', import.meta.url), 'utf8'));
   assert.ok(committed.findings.every((line) => typeof line === 'string'));
   const record = { ...committed, worktree: tempDir(t, 'pilot-seed-tree-'), principles: { ran: true, at: '2026-11-30T00:00:00.000Z' } };
   const file = path.join(tempDir(t, 'pilot-seed-legacy-'), 'run.json');
@@ -115,9 +116,10 @@ test('a record the deck refuses leaves no deck running', (t) => {
 
 /**
  * `--seed-store <bundle>` (debugging-workflow S3): a store with three items, made by a scratch deck's own API, copied
- * whole into `store` (which outlives that deck), and packed by `packBundle`, the writer `pilot store export` uses.
+ * whole into `store` (which outlives that deck), and packed by `packBundle`, the writer `pilot store export` uses, with
+ * `withPlan` beside one private plan saved twice, `signed` its first version.
  */
-async function exportedStore(t, { withRun = false } = {}) {
+async function exportedStore(t, { withRun = false, withPlan = false } = {}) {
   const source = await startScratch();
   const titles = ['First', 'Second', 'Third'];
   try {
@@ -142,13 +144,51 @@ async function exportedStore(t, { withRun = false } = {}) {
     const store = tempDir(t, 'pilot-seed-store-');
     // In the store's turn, so the deck's backup process has no temporary file there that goes away during the copy.
     inTurn(source.dir, () => fs.cpSync(source.dir, store, { recursive: true }));
+    const signed = withPlan ? planTwice(path.join(store, 'plans', PLANS)) : undefined;
     const file = path.join(tempDir(t, 'pilot-seed-bundle-'), 'store.pilot-store');
-    fs.writeFileSync(file, packBundle(store).bytes);
-    return { store, file, titles };
+    fs.writeFileSync(file, packBundle(store, { plans: planEntries(store) }).bytes);
+    return { store, file, titles, signed };
   } finally {
     await stopScratch(source.pid);
   }
 }
+
+const PLANS = 'alpha-0123456789ab';
+const PLAN = 'signed\r\nas it is\n';
+
+/** The run store `root` with one plan saved as `PLAN` and then changed: the first version. */
+function planTwice(root) {
+  fs.mkdirSync(path.join(root, 'demo'), { recursive: true });
+  const save = (text) => {
+    fs.writeFileSync(path.join(root, 'demo', 'architecture.md'), text);
+    saveFolder(root, 'demo', 'plan');
+    return storeGit(root, 'rev-parse', 'HEAD').trim();
+  };
+  const first = save(PLAN);
+  save('changed later\n');
+  return first;
+}
+
+test('a seeded scratch deck holds the private plans its bundle carries, the signed version too', async (t) => {
+  const { file, signed } = await exportedStore(t, { withPlan: true });
+  const deck = await startScratch({ seedStore: file });
+  t.after(() => stopScratch(deck.pid));
+  const root = path.join(deck.dir, 'plans', PLANS);
+  assert.equal(fs.readFileSync(path.join(root, 'demo', 'architecture.md'), 'utf8'), 'changed later\n');
+  assert.equal(storeGit(root, 'cat-file', '-s', `${signed}:demo/architecture.md`).trim(), String(PLAN.length));
+});
+
+test('a bundle whose plans cannot be opened starts nothing', async (t) => {
+  const { file } = await exportedStore(t, { withPlan: true });
+  const bytes = rewritten(file, (doc) => {
+    doc.entries[`plans/${PLANS}.gitbundle`] = Buffer.from('no bundle').toString('base64');
+  });
+  const { run, left } = seedStoreCli(t, bytes);
+  assert.equal(run.status, 1, run.stdout);
+  assert.match(run.stderr, /--seed-store entry: plans\/alpha-0123456789ab\.gitbundle cannot be opened/);
+  assert.equal(run.stdout, '');
+  assert.deepEqual(left, []);
+});
 
 test('a seeded scratch deck serves the bundle\'s items', async (t) => {
   const { file, titles } = await exportedStore(t);
@@ -178,7 +218,7 @@ async function pathsTouched(dir, run) {
 }
 
 test('the live store is never read or written', async (t) => {
-  const { store, file } = await exportedStore(t);
+  const { store, file } = await exportedStore(t, { withPlan: true });
   const before = { text: storeText(store), key: textKey(store) };
   // The spy sees a read of the store when there is one.
   assert.notDeepEqual((await pathsTouched(store, () => storeText(store))).touched, []);

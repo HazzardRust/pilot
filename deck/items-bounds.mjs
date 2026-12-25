@@ -209,6 +209,9 @@ const SHELL_FIELD = { name: 'shell', most: 40 };
 /** A gate's commit, case-blind; also the shape `deck/gate2-base.mjs` checks before git sees it. */
 const SHA_FIELD = { name: 'sha', required: true, shape: /^[0-9a-f]{7,40}$/i, means: 'a commit sha' };
 
+/** The run store's commit a gate1's private plan was saved as (private-run-files L3), never the code's `sha`; `planVersionGaps` says when one is owed. */
+export const PLAN_VERSION_FIELD = { name: 'planVersion', shape: /^[0-9a-f]{40}$/, means: 'a version `pilot plan save` printed' };
+
 /** A gate2's checks (ci-gate spec 4): the one line `pilot checks <sha>` printed, no control character or line break. */
 export const CHECKS_FIELD = { name: 'checks', most: 600, shape: /^[^\p{Cc}\p{Zl}\p{Zp}]+$/u, means: 'one line, as `pilot checks <sha>` printed it' };
 

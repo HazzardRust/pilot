@@ -15,7 +15,7 @@ import { bearer } from '../hooks/lib/deck-secret.js';
 import { openFile } from './launch.mjs';
 import { sessionPid } from './leash.mjs';
 import { isScratchDir, recordFields, recordTicket } from './runs.mjs';
-import { MAX_BUNDLE_BYTES, unpackBundle } from './store-bundle.mjs';
+import { MAX_BUNDLE_BYTES, placePlans, unpackBundle } from './store-bundle.mjs';
 import { markGone, printable } from './store-gone.mjs';
 import { DECK_HOST, DECK_PORT } from './tools.mjs';
 
@@ -253,9 +253,9 @@ function readStoreBundle(file) {
  * The checked bundle's entries written into the fresh scratch `dir`, each refused unless it resolves under it. A
  * landing the source left running or queued reads interrupted, as `pilot store import` leaves it, and no run keeps a
  * process (a pre-split `deck.json` may still name one, which the deck reads), so the scratch deck never starts or
- * adopts the user's landing and never reaps the user's waits.
+ * adopts the user's landing and never reaps the user's waits. The private plans go in as an import puts them.
  */
-function writeStore(dir, { manifest, entries }) {
+function writeStore(dir, { manifest, entries, plans }) {
   const opened = markGone(JSON.parse(entries.get('deck.json').toString('utf8')), manifest.host, new Date().toISOString());
   const unowned = ({ pid, session, lastSeenAt, ...run }) => run;
   const deck = Array.isArray(opened.runs) ? { ...opened, runs: opened.runs.map((run) => (run && typeof run === 'object' ? unowned(run) : run)) } : opened;
@@ -266,6 +266,11 @@ function writeStore(dir, { manifest, entries }) {
     if (!to.startsWith(`${root}${path.sep}`)) throw new Error(`--seed-store entry: ${printable(JSON.stringify(name))} falls outside the scratch dir`);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.writeFileSync(to, bytes, { flag: 'wx' });
+  }
+  try {
+    placePlans(plans, root);
+  } catch (err) {
+    throw new Error(`--seed-store ${printable(err.message)}`);
   }
 }
 

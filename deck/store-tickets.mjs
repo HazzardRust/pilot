@@ -540,9 +540,9 @@ export function recutTicket(id, why, files) {
  * Move a signed plan to `sha` (never-stuck spec 15, L5; recut-decision L4): the caller has proven its signed sections
  * unchanged since `recut.from`, else `plan.sha`. An open red ticket carrying the re-cut mark goes yellow, its plan at
  * `sha` and never yet granted, the mark and liveness gone, as a gate1 Sign off leaves it; an open yellow signed ticket
- * keeps its state, liveness and grant, its plan at `sha`. One write; never a ticket a gate2 names. Returns the ticket.
+ * keeps its state, liveness and grant, its plan at `sha`. A private plan moves to `planVersion` too. One write; never a ticket a gate2 names. Returns the ticket.
  */
-export function replanTicket(id, sha) {
+export function replanTicket(id, sha, planVersion) {
   if (typeof sha !== 'string' || !SHA.test(sha)) throw new DeckRefusal('a replan names the new plan commit as its sha');
   const deck = readDeck();
   const ticket = openTicketOf(deck, id);
@@ -553,7 +553,7 @@ export function replanTicket(id, sha) {
   }
   const gate2 = deck.items.find((item) => item?.kind === KIND_GATE2 && item.ticket === id);
   if (gate2) throw new DeckRefusal(`gate2 ${gate2.id} was posted on ${id}; a part-built ticket is never replanned`);
-  ticket.plan = { ...ticket.plan, sha };
+  ticket.plan = { ...ticket.plan, sha, ...(planVersion && { planVersion }) };
   if (recut) {
     enterStage(deck, ticket, 'yellow');
     delete ticket.plan.grantedAt;

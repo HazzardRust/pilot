@@ -116,6 +116,12 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-23 | deck-message-events | changed | Idle |
 | 2026-12-24 | status-line-tabs | changed | Deck number |
 | 2026-12-24 | status-line-tabs | added | Tab name |
+| 2026-12-24 | private-run-files | added | Run store |
+| 2026-12-24 | private-run-files | added | Run folder |
+| 2026-12-24 | private-run-files | added | Plan version |
+| 2026-12-24 | private-run-files | added | Code sha |
+| 2026-12-24 | private-run-files | added | Old-style run |
+| 2026-12-24 | private-run-files | added | Personal text |
 | 2026-12-24 | deck-in-memory | changed | Store |
 | 2026-12-24 | deck-in-memory | changed | Store snapshot |
 | 2026-12-24 | deck-in-memory | added | Marker |

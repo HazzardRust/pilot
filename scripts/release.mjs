@@ -7,8 +7,11 @@
  * string.
  */
 
+import path from 'node:path';
+
 import { firstLine, landingSubjects, LEGACY_PILOT, pilotBranch, remoteDefaultBranch } from './pilot-branch.mjs';
-import { overviewOf, quiet, whatChangesOf } from './pr-overview.mjs';
+import { git as storeGit, hasStores, storedRun } from './plan-home.mjs';
+import { overviewOf, publicGap, quiet, whatChangesOf } from './pr-overview.mjs';
 import { runRef, runRemote } from './remotes.mjs';
 
 const LABEL = 'release';
@@ -59,21 +62,35 @@ export function releaseNotes({ git, name, pilotRef, mainRef, prs }) {
 }
 
 /**
- * The first sentence of the What changes line in the overview of `slug`'s artefact at `pilotRef`
- * (pr-overview A5); null when git cannot show the artefact or it has no such line.
+ * The first sentence of the What changes line in the overview of `slug`'s artefact, at `pilotRef` or, when the
+ * branch holds none, as last saved in its run folder (pr-overview A5; private-run-files spec 11); null when git
+ * cannot show the artefact, it has no such line, or a run folder's sentence is not for other people.
  */
 function whatChanges(git, pilotRef, slug) {
   const file = `docs/design/${slug}/architecture.md`;
-  let markdown;
   try {
     // ls-tree answers empty for a missing path where show would print `fatal:` into the landing's output.
-    if (!String(git(['ls-tree', '--name-only', pilotRef, '--', file])).trim()) return null;
-    markdown = git(['show', `${pilotRef}:${file}`]);
+    if (String(git(['ls-tree', '--name-only', pilotRef, '--', file])).trim()) return firstChange(git(['show', `${pilotRef}:${file}`]));
+    const sentence = firstChange(savedArtefact(git, slug));
+    return sentence === null || publicGap(sentence) !== null ? null : sentence;
   } catch {
     return null;
   }
+}
+
+/** The first sentence of the What changes line in `markdown`'s overview, or null. */
+function firstChange(markdown) {
   const what = whatChangesOf(overviewOf(markdown) ?? '');
   return what ? /^.*?[.!?](?=\s|$)|^.*$/.exec(what)[0] : null;
+}
+
+/** `slug`'s artefact as last saved in the run store: a landed run's ticket, and so its signed version, may be gone. Throws when there is none. */
+function savedArtefact(git, slug) {
+  if (!hasStores()) throw new Error('no run store'); // before any git: a landing's are counted
+  const repo = String(git(['rev-parse', '--path-format=absolute', '--git-common-dir'])).trim();
+  const dir = storedRun(repo, slug);
+  if (dir === null) throw new Error(`no private run ${slug}`);
+  return storeGit(path.dirname(dir), ['cat-file', 'blob', `HEAD:${slug}/architecture.md`]);
 }
 
 /**

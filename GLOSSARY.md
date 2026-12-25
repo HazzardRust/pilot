@@ -130,6 +130,30 @@ _Avoid_: Test plan, checklist, script
 The architecture document for a run: spec, design, locked and assumed decisions, slice DAG, verdicts, status table.
 _Avoid_: Plan, PRD
 
+**Run store**:
+Pilot's private folder of run files, `plans/` under the pilot folder: one local git repository per user repository, never pushed.
+_Avoid_: Plan store, private repository
+
+**Run folder**:
+One run's files in the run store: its artefact, slice files, brief, notes, principles report and run record.
+_Avoid_: Design folder, plan directory
+
+**Plan version**:
+The run store commit a plan was saved as; a gate1 and a signed plan name it `planVersion`, never `sha`.
+_Avoid_: Plan sha, revision
+
+**Code sha**:
+A commit in the user's own repository; the field is `sha`.
+_Avoid_: Plan version, artefact sha
+
+**Old-style run**:
+A run whose artefact is committed in the user's repository; its files stay there until it ends.
+_Avoid_: Legacy run, committed run
+
+**Personal text**:
+A user folder, a temp folder or a real email address, in a file, a commit message or PR text.
+_Avoid_: PII, secret, sensitive data
+
 **Slice file**:
 One slice's fields in a file of their own in the run's design folder, beside the artefact, which keeps the slice list; a brief passes its path.
 _Avoid_: Slice section, ticket

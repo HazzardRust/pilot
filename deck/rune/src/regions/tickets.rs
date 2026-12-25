@@ -59,6 +59,18 @@ struct Questions {
 struct Artefact {
     name: String,
     gate1: String,
+    /// The version a private plan was signed at, 7 characters.
+    version: Option<String>,
+}
+
+impl Artefact {
+    /// As the page's `renderPlan` words it.
+    fn words(&self) -> String {
+        match &self.version {
+            Some(version) => format!("{} at {version}", self.name),
+            None => self.name.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -462,8 +474,8 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
         body = body.child(said(size, t.text_secondary).key(key));
     }
     match &r.artefact {
-        Some(a) if a.gate1.is_empty() => body = body.child(said(&a.name, t.text)),
-        Some(a) => body = body.child(link(&a.name, &a.gate1, t.text, dark)),
+        Some(a) if a.gate1.is_empty() => body = body.child(said(a.words(), t.text)),
+        Some(a) => body = body.child(link(a.words(), &a.gate1, t.text, dark)),
         None => {}
     }
     if !r.threads.is_empty() {

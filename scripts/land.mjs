@@ -30,12 +30,13 @@ import { gitView, holdsIn, tipOf } from './git-view.mjs';
 import { assertPushable, firstLine, holds, isPilotBase, namePilotBranch, pilotBranch } from './pilot-branch.mjs';
 import { baseOf, chainLanded, commitRecords, git as gitAt, landingMessage } from './integrate.mjs';
 import { conflictLine, conflictPaths, keptDir, mainCheckout } from './merge-generated.mjs';
+import { assertPushClean, MAIN } from './personal.mjs';
 import { afterGreen } from './land-adr.mjs';
 import { releasePr } from './release.mjs';
 import { runRef, runRemote } from './remotes.mjs';
 import { runOwns } from './run-names.mjs';
 import { isWorktreeOf, mergeIntoPilot, removeWorktree, resume, sync } from './sync.mjs';
-import { holderFrom, prune, runRecord, WORKTREE_LIST } from './worktrees.mjs';
+import { holderFrom, prune, recordIn, runRecord, WORKTREE_LIST } from './worktrees.mjs';
 
 const fail = (message, exitCode = 1) => Object.assign(new Error(`NOT landed: ${message}`), { exitCode });
 
@@ -270,11 +271,18 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step }) {
   } catch (err) {
     proof = { tree: null, line: `no ci proof: ${firstLine(err)}` };
   }
+  // The whole feature, a slice pushed from a shell no guard reads included, before the main step pushes pilot (private-run-files L8).
+  try {
+    assertPushClean(cwd, { git, remote: runs ?? 'origin', known: [runRef(runs, name), MAIN] });
+  } catch (err) {
+    throw fail(`${firstLine(err)}; nothing pushed`);
+  }
   // Main into pilot before anything of the feature is pushed, so a refusal here pushes nothing of it (A3).
   const synced = mainStep({ cwd, git, test, name, runs });
   step.synced = synced;
   // A record base of the pilot branch, or the legacy pilot it moved from (L8), is a legacy run, and so is a record with no base, or no record: it keeps the release PR (audit-f14 A3).
-  const recorded = recordBase(cwd, head);
+  // `chainGuard` parsed it already and refuses an unreadable one, so it parses here.
+  const recorded = recordIn(cwd, head)?.record.base;
   const legacy = recorded === undefined || isPilotBase(recorded, name);
   // The deck's run record rides in the landing merge (lander L10): committed, not discarded.
   // A record commit is a write made outside the view (L3).
@@ -350,15 +358,6 @@ function mainStep({ cwd, git, test, name, runs }) {
     throw Object.assign(new Error(`NOT landed: ${said}`, { cause: err }), { exitCode: err.exitCode ?? 1 });
   }
   return step.merged ? step.line : '';
-}
-
-/**
- * The `base` of `head`'s run record in `cwd`, undefined with no record. `chainGuard` parsed it
- * already and refuses an unreadable one, so it parses here.
- */
-function recordBase(cwd, head) {
-  const file = path.join(cwd, runRecord(head.slice('feat/'.length)));
-  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).base : undefined;
 }
 
 /**
