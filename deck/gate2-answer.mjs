@@ -17,8 +17,8 @@ const MAX_TOKEN_GAPS = 5;
 const isTableLine = (line) => line.startsWith('|');
 const isSecurityLine = (line) => line.startsWith('Security:');
 /**
- * A line that ends the answer: a table, the `Security:` line, a `## ` heading, or a short path's `Verdict:` or `Gate:`
- * evidence line, which names its slices and so is checks, not answer.
+ * A line that ends the answer: a table, the `Security:` line, a `## ` heading, or a `Verdict:` or `Gate:` evidence
+ * line, which names its slices and so is checks, not answer.
  */
 const endsAnswer = (line) => isTableLine(line) || isSecurityLine(line) || line.startsWith('## ') || line.startsWith('Verdict:') || line.startsWith('Gate:');
 
