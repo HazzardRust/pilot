@@ -31,7 +31,9 @@ stop on Windows follows parent pids alone, so a process whose dead parent's pid 
 A landing is started detached on Windows too, because Node ends any other child there with its parent, so a restarted
 deck found nothing to adopt. Only the landing is: no deck adopts its other children. Land then has no console, and each
 child it starts is hidden by its own `windowsHide` (ADR 0155). A landing whose deck is not started again is followed by
-nobody, as it already was on macOS and Linux; only its test runs keep their limit.
+nobody, as it already was on macOS and Linux; only its test runs keep their limit. So is one the next deck cannot prove
+its own: its pid was never stored, or the process list or the store could not be read. It then reads interrupted, or
+running when the store was unreadable, while it runs on.
 
 **Consequences**: the commit that lands differs from the tested one by pilot's own edits, and a landing that numbers an
 ADR checks out a second worktree.

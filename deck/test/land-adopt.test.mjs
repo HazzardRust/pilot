@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { KIND_GATE2, SIGN_OFF } from '../items.mjs';
-import { holdLanding, landDir, pidAlive } from '../land-child.mjs';
+import { holdLanding, landChildOf, landDir, pidAlive } from '../land-child.mjs';
 import { adoptLandings, startLanding } from '../landing.mjs';
 import { processTable } from '../procs.mjs';
 import { callTool } from '../server-tools.mjs';
@@ -126,6 +126,19 @@ function aLiveLand(t, gate, worktree) {
   holdLanding(gate.id, child.pid);
   return child;
 }
+
+test('a land started minutes after the press, its worktree recreated first, is still the deck\'s own', (t) => {
+  tempDeck(t);
+  const { gate, worktree } = aGate2(t);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() - 5 * 60_000 });
+  beginLanding(gate.id, { worktree });
+  t.mock.timers.reset();
+  holdLanding(gate.id, process.pid);
+
+  const row = { pid: process.pid, name: 'node.exe', command: 'node C:/pilot/bin/pilot.mjs land' };
+  const ours = (ageS) => landChildOf(itemOf(gate.id).landing, { table: () => [{ ...row, ageS }] });
+  assert.deepEqual([ours(0), ours(300)], [true, false]);
+});
 
 test('an unreadable process table adopts nothing and stops nothing', async (t) => {
   tempDeck(t);

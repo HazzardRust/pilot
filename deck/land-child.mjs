@@ -78,5 +78,6 @@ export function holdLanding(gate2Id, pid, held) {
   const landing = deck.items.find((item) => item.id === gate2Id)?.landing;
   if (landing?.state !== 'running') return;
   landing.pid = pid;
+  landing.startedAt = new Date().toISOString(); // land's own start: a recreated worktree can come minutes after the press
   writeDeck(deck);
 }
