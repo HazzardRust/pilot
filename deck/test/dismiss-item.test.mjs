@@ -20,11 +20,11 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 
 import { deckOnAPort, postStored, tempDeck } from '../testUtils.mjs';
 import { CLOSED_WITH, isOpen, messagesOf } from '../items.mjs';
 import { queueOf } from '../status.mjs';
+import { storeText } from '../store-text.mjs';
 import { renderHomePage, renderThreadPage } from '../ui/render.mjs';
 
 const {
@@ -36,7 +36,7 @@ const {
   registerRun,
   reopenItem,
   resolveItem,
-  storeFile,
+  storeDir,
 } = await import('../store.mjs');
 
 // --- harness ---------------------------------------------------------------
@@ -59,7 +59,7 @@ const reread = (id) => listItems().find((candidate) => candidate.id === id);
 // exactly what makes a run un-fresh — so proving one *stays* dismissed reads
 // the raw store file underneath it, the same way `reopen.test.mjs` reads the
 // status line's count through the file rather than through a narrowed view.
-const rawRuns = () => JSON.parse(fs.readFileSync(storeFile(), 'utf8')).runs ?? [];
+const rawRuns = () => JSON.parse(storeText(storeDir())).runs ?? [];
 
 const pressDismiss = (base, id) =>
   fetch(`${base}/dismiss-item`, {

@@ -49,9 +49,9 @@ function plant(dir, items) {
 const live = (dir) => (assert.equal(storeFile(), path.join(dir, 'deck.json')), storedDeck());
 const liveIds = (dir) => live(dir).items.map((each) => each.id);
 
-/** How many copies of `id` the store directory holds outside the live store, its backup and its log. */
+/** How many copies of `id` the store directory holds outside the live store, the copy its take-over kept, and its log. */
 function archivedCopies(dir, id) {
-  const outside = fs.readdirSync(dir).filter((name) => !name.startsWith('deck.json') && name !== 'deck.log');
+  const outside = fs.readdirSync(dir).filter((name) => !/^deck\.(json|db|v4-|log$)/.test(name));
   return outside.reduce((sum, name) => sum + fs.readFileSync(path.join(dir, name), 'utf8').split(JSON.stringify(id)).length - 1, 0);
 }
 

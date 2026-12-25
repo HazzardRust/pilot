@@ -313,8 +313,18 @@ The status-table column naming the user's next action for a slice, rendered from
 _Avoid_: Action, todo
 
 **Store**:
-The deck's JSON on disk in the pilot's folder of the user's Claude home. The daemon is its only writer.
-_Avoid_: Database, state file
+The deck's threads and records on disk in the pilot's folder of the user's Claude home: a database beside a marker file. The daemon is its only writer.
+_Avoid_: State file
+
+**Marker**:
+The small JSON file left under the old store file's name once the store is a database: version 5, where the threads are, and the deck numbers. A file of that name that holds a real deck wins over the database.
+
+**Take-over**:
+Moving a JSON store file that holds a real deck into the database, at the daemon's start or the first save, never on a read.
+_Avoid_: Migration, which is a version upgrade of the JSON store file
+
+**Write-back**:
+`pilot store write-back`: the database written out as the version 4 JSON store file and its machine file, so the previous version opens it.
 
 **Owner (media)**:
 The ticket a media file belongs to, or the item itself when it has no ticket; its files sit in one folder of the store's media folder and go at its close unless kept.
@@ -638,8 +648,12 @@ The half-open interval `[from, to)` a line's tokens were counted over.
 _Avoid_: Period, bucket, tick
 
 **Store snapshot**:
-The deck's parsed store, deep-frozen and shared by the view and every parked wait; parsed again only when the file's identity changes.
+The deck's one frozen copy of the store in memory, shared by every reader; a save replaces it, sharing every unchanged thread.
 _Avoid_: Snapshot (the status line's usage state), cache
+
+**Draft**:
+The editable view `readDeck()` gives over the store snapshot; it copies only what is edited, and saving it writes only that.
+_Avoid_: Clone, transaction
 
 **View pool**:
 The deck's one worker thread that builds each `GET /api/view` request off the main thread, answering 503 when it stops or hangs.

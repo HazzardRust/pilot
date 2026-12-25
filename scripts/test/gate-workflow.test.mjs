@@ -119,11 +119,12 @@ function event(name, { draft = false, labels = [], isPrivate = true, baseRef = '
   return { github: { event_name: name, base_ref: base, event: { pull_request: pullRequest, repository: { private: isPrivate } } } };
 }
 
-/** The OSes the workflow starts a gate job on for `context`, from every job's `if`, `runs-on` and matrix. */
+/** The OSes the workflow starts a gate job on for `context`, from every gate job's `if`, `runs-on` and matrix. */
 function osesFor(context) {
   const jobs = block(workflowText(), 'jobs');
   const names = lines(jobs).filter((line) => /^ {2}[\w-]+:/.test(line)).map((line) => line.trim().slice(0, -1));
-  return names.flatMap((name) => {
+  // `floor` is the suite on the oldest Node, pinned by its own test below; every other job is a gate job.
+  return names.filter((name) => name !== 'floor').flatMap((name) => {
     const job = block(jobs, name);
     const condition = values(job, 'if')[0];
     if (condition !== undefined && !evaluate(condition, context)) return [];
@@ -213,7 +214,7 @@ test('the gate workflow cancels a superseded run', () => {
 });
 
 test('the gate workflow runs the full gate', () => {
-  const text = workflowText();
+  const text = block(workflowText(), 'gate');
   assert.deepEqual(values(text, 'run'), [
     'npm ci',
     'node scripts/vocabulary.mjs check',
@@ -224,7 +225,7 @@ test('the gate workflow runs the full gate', () => {
     'node scripts/rune-pin.mjs check',
     `echo "::notice title=tested-tree::$(git rev-parse 'HEAD^{tree}')"`,
   ]);
-  assert.doesNotMatch(code(text), /continue-on-error/);
+  assert.doesNotMatch(code(workflowText()), /continue-on-error/);
   // stay-awake S5: ubuntu's logind grant, which no other OS needs; rune-polish L7: the pin check, on a PR into main alone.
   assert.deepEqual(
     values(text, 'if').slice(1),
@@ -256,5 +257,16 @@ test('a draft into feat skips the rune job', () => {
 
 test('the gate workflow checks out whole history', () => {
   const depths = [...code(workflowText()).matchAll(/fetch-depth:\s*['"]?(\w+)/g)].map((match) => match[1]);
-  assert.deepEqual(depths, ['0']);
+  assert.deepEqual(depths, ['0', '0']);
+});
+
+// deck-in-memory spec 11: the floor job runs the suite on the oldest Node the package admits, whenever the gate does.
+test('the suite also runs on the oldest Node package.json admits', () => {
+  const jobs = block(workflowText(), 'jobs');
+  const floor = block(jobs, 'floor');
+  const engines = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).engines.node;
+  assert.equal(`>=${values(floor, 'node-version')[0]}`, engines);
+  assert.equal(values(floor, 'if')[0], values(block(jobs, 'gate'), 'if')[0], 'the gate job\'s own condition');
+  assert.equal(values(floor, 'runs-on')[0], 'ubuntu-latest');
+  assert.deepEqual(values(floor, 'run'), ['npm ci', 'npm test']);
 });
