@@ -49,7 +49,9 @@ test('integrate prints what it printed on the base and leaves the same merge on 
 // rev-list, diff and log as reads (S8), since this integration asks each of them once; 18, 75% of 24, once the
 // current branch is one argv and the deletion tail reads origin from integrate's own fetch (S9).
 const BASE_GIT = 24;
-const BAR_GIT = 18;
+// 22 with the check for personal text before the merge (private-run-files S6): the slice's ref, the refs already held,
+// two settings and the range, one read each.
+const BAR_GIT = 22;
 
 // The lines the base printed on a detached HEAD (S9): `-q` answers it with no error text of its own.
 test('integrate and its trial on a detached HEAD refuse as on the base', (t) => {
@@ -63,7 +65,7 @@ test('integrate and its trial on a detached HEAD refuse as on the base', (t) => 
   assert.equal(git(origin, 'rev-parse', 'feat/x'), tip);
 });
 
-test('one integrate spawns at most 18 git, 24 on the base', (t) => {
+test('one integrate spawns at most 22 git, 24 on the base', (t) => {
   const { x } = seeded(t);
   const { value, git: spawned } = countGit(() => integrate('slice/x-s1', options(x)));
   assert.equal(value.ok, true);

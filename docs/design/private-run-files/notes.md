@@ -8,7 +8,7 @@ All read-only on the repository, at f1eaf935, 2026-12-24, on this machine.
   - The same inside a `mkdir` lock: `locked saves 96 commits 96 failed 0 78327 ms`.
   - A `pre-push` hook that exits 1, `git push -q ../bare HEAD:refs/heads/x`: `private plans are never pushed`, exit 1.
 - **F4** In this worktree while its HEAD was the base's own commit: `pilot test --since origin/hazzardrust-pilot` printed `tests green: 616 pass, 0 fail; selected 46 of 876 test files`. `pilotLineage` (`scripts/pilot-branch.mjs:284`) returns `copies: 0` with `tip` true when the branch has no commit of its own. `syncFeaturePr` returns `no PR: <head> already on <base>` through `landedOn`. `stateOf` in `scripts/worktrees.mjs` was read, not run.
-- **F6** `git log origin/hazzardrust-pilot --since=2026-11-24 --no-merges -p -U0 -- . ':!docs/design' ':!vendor'`, each added line and message line matched for a user folder (3 spellings) and an address, reserved example domains and `noreply` left out. 92,565 code, 13,723 message and 11,458 prose lines. Hits: 3 in test code with the user's own name; the other 47 were placeholder or runner names (`x`, `u`, `me`, `RUNNER`, `you`) in tests, code and messages. In prose and messages that was 3, all placeholders the list must hold.
+- **F6** `git log origin/hazzardrust-pilot --since=2026-11-24 --no-merges -p -U0 -- . ':!docs/design' ':!vendor'`, each added line and message line matched for a user folder (3 spellings) and an address, reserved example domains and `noreply` left out. 92,565 code, 13,723 message and 11,458 prose lines. Hits: 3 in test code with the user's own name; the other 47 were placeholder or runner names (`x`, `u`, `me`, `RUNNER`, `you`) in tests, code and messages. In prose and messages that was 3, all placeholders the list must hold. **Corrected by S6:** the same count with the built check is 8, not 3: 6 lines in messages and 2 in test files. One is a clear misfire (`/home/u1`). The path filter also drops commits that touch only `docs/design`, and merges were left out; with both counted there are 26 outside `docs/design` and `vendor`, 24 of them in messages, mostly `Evidence:` and `Reviewed-by:` lines quoting a full path. B7's bar of 3 is not met.
 - **F8** `git ls-files docs/design | wc -l` 2192; folders 237; `du -sh` 17M; `git grep -lE 'docs/design|\.\./design' -- docs/adr | wc -l` 207; `git grep -lE '^paths:.*docs/design' -- docs/adr | wc -l` 192; `git grep -nE '\]\([^)]*design/' -- docs/adr` 0 lines. `git grep -nE '\bpaths\b' -- scripts hooks deck bin` for a reader of the header: `scripts/adr-index.mjs:18` (the key must be present) and `scripts/test/pilot-agents.test.mjs:1098` (ADR 0175 lists two agent files). `npm run test:quiet` in a throwaway worktree of f1eaf935 with `docs/design` removed and committed: `tests 6977 · pass 6940 · fail 4`, the four files F8 names.
 - **F9** Open tickets of the deck store, their `plan.artefact`.
 - **F10** Each file read whole at the place it names the path. All eight are for old-style runs only; none changes and none gets a slice.
@@ -100,3 +100,37 @@ Default, accepted: a record that names no `artefact`, and whose ticket has no si
 - S9: these texts still name `docs/design/<slug>/run.json`: `deck/tools.mjs:273`, `hooks/context-size-guard.js:394`, `skills/pilot-concluding` (`humanSteps`), `skills/pilot-context-full`, `skills/pilot-slices`, `agents/pilot-qa.md:105`, `skills/audit/areas/rederived.md:25`.
 - S9: commits that agents write by hand on the branch, such as QA fixes, are not filtered by `publicTrailers`.
 - S6: its check belongs before `pushHead` in `integrate` and `pushFeature` in `land`.
+
+## S6 handoff
+
+**Done and pushed.** Part 1; the three calls (`assertPushClean` in `scripts/personal.mjs`) in `integrate` before the merge, its `--trial` before the push, `land` before the main step, `handoff` before the record commit; `scripts/test/personal-push.test.mjs`.
+
+**Seen before the hold.** `personal-push` red 4 of 5, then green 5 of 5. `pilot integrate` in a throwaway repository: exit 1, `a.md:2 user folder`, remote unchanged. The named run then showed 3 reds.
+
+**Changed after that, not run.** Fewer git reads in `scanRange` and `assertPushClean` (one `log` for every tip, one `config`, one `for-each-ref`; `rev-list` only when a message has a hit). The two answers below are unproven:
+
+| Red | Cause | Answer |
+|---|---|---|
+| `sync-calls`: only listed calls | The daemon's graph holds the push guard's two new process starts | Both listed in `IMPORTED_ONLY` |
+| `integrate-pin`: at most 18 git | The check adds reads | Fewer reads, and the bar raised to 22 by count, not measured |
+| `sync-calls-driven` | Took 65 s against a 60 s limit; cause not known | None yet: run it alone |
+
+**Not done.** Both reviews, over `feb6fe7c..HEAD`. The security reviewer also gets the gaps below and the question whether rule 1's folder skip or rule 2's message skip lets personal text past.
+
+**Queued runs**, all from the S6 worktree:
+
+1. `node scripts/gate.mjs scripts/test/personal.test.mjs`: B1 to B5 and rules 1 and 2 on the rewritten scan. It failed once as a whole file under the gate, reason not read; it passes under `node --test`.
+2. `node scripts/gate.mjs scripts/test/personal-push.test.mjs`: the three commands and the trial push nothing when refused. It also failed once as a whole file, then passed unchanged.
+3. `node scripts/gate.mjs hooks/test/push-personal.test.js hooks/test/shell-write-guard.test.js`: B6, the `git push` half.
+4. `node scripts/gate.mjs scripts/test/integrate-pin.test.mjs deck/test/sync-calls.test.mjs`: the two reds answered above.
+5. `node scripts/gate.mjs deck/test/sync-calls-driven.test.mjs`: alone, whether the third is load or ours.
+6. `node scripts/gate.mjs scripts/test/integrate*.test.mjs scripts/test/land*.test.mjs scripts/test/handoff*.test.mjs`: the neighbours of the three calls.
+7. `node scripts/gate.mjs scripts/test/line-bar.test.mjs scripts/test/host-bar.test.mjs deck/test/host-contract.test.mjs scripts/test/release.test.mjs scripts/test/feature-pr*.test.mjs scripts/test/private-run*.test.mjs`: the host adapter and the bars.
+8. B6's `pilot integrate` run again in a throwaway repository with a scratch bare remote and a temporary `PILOT_DECK_DIR`, on the final code.
+9. B7: `node scripts/personal.mjs <the base's last commit before 2026-11-24> origin/hazzardrust-pilot`. With rules 1 and 2 it listed 4 (2 in test files, 2 under `docs/design`).
+
+**Known gaps.**
+
+- Files git reads as binary, or marked `-diff`; the text of annotated tags.
+- A push inside a quoted `$(...)` or a script; sessions that are not pilot lanes; PowerShell, until integrate.
+- Pushes by other scripts: `sync.mjs` (a conflict the lander resolved by hand goes to the pilot branch unread), `land-adr.mjs`, `self-right-land.mjs`, `plan-move.mjs`.

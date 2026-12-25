@@ -92,51 +92,50 @@ export function personalHits(text, { kind, me, allowed }) {
   });
 }
 
-/** Every value of a git setting, none when it is unset; `git` is `(args) => string`. */
-function setting(git, key) {
-  try {
-    return git(['config', '--get-all', key]).split(/\r?\n/).filter(Boolean);
-  } catch (err) {
-    if (err.status === 1) return [];
-    throw err;
-  }
-}
-
 const ALLOW = 'pilot.allow-text';
 
-/** Whose text it is and what the user allowed, as `personalHits` takes them. @returns {{ me: Me, allowed: string[] }} */
-const rulesOf = (git) => ({ me: { names: [path.basename(os.homedir())], emails: setting(git, 'user.email') }, allowed: setting(git, ALLOW) });
+/** Whose text it is and what the user allowed, as `personalHits` takes them, in one read; `git` is `(args) => string`. @returns {{ me: Me, allowed: string[] }} */
+function rulesOf(git) {
+  let said = '';
+  try {
+    said = git(['config', '-z', '--get-regexp', '^(user\\.email|pilot\\.allow-text)$']);
+  } catch (err) {
+    if (err.status !== 1) throw err; // 1: neither is set
+  }
+  const rows = said.split('\0').map((row) => row.split('\n'));
+  const valuesOf = (key) => rows.filter(([name]) => name === key).map(([, value]) => value).filter(Boolean);
+  return { me: { names: [path.basename(os.homedir())], emails: valuesOf('user.email') }, allowed: valuesOf(ALLOW) };
+}
 
 /** A file others read as text; anything else is code, where a colleague's address passes (A2). */
 const PROSE = /\.(?:md|mdx|markdown|txt|rst|adoc|org|log|csv)$|(?:^|\/)(?:readme|license|changelog|contributing|authors)$/i;
 
-/** The commit `rev` names, as its sha, so no revision reaches `git log` as an option. */
-const commitOf = (cwd, rev) => gitAt(cwd, 'rev-parse', '--verify', '--end-of-options', `${rev}^{commit}`);
-
 /** `git log`'s words for what already left: a commit, `<remote>/*`, or `*` for every remote; a remote never fetched reads as every remote. */
 function known(cwd, from) {
-  if (from === '*') return '--remotes';
+  if (from === '*') return { remote: '--remotes' };
   const remote = /^([\w][\w.-]*)\/\*$/.exec(from)?.[1];
-  if (remote === undefined) return commitOf(cwd, from);
-  return gitAt(cwd, 'for-each-ref', '--count=1', `refs/remotes/${remote}/`) === '' ? '--remotes' : `--remotes=${remote}`;
+  if (remote === undefined) return { commit: `^${from}` };
+  return { remote: gitAt(cwd, 'for-each-ref', '--count=1', `refs/remotes/${remote}/`) === '' ? '--remotes' : `--remotes=${remote}` };
 }
 
 /**
  * The personal text in the added lines and the messages of every commit in `from..to`, a commit undone later in the
  * range included, since it is pushed too. Left out: the files of an old-style run, whose `docs/design/<slug>/` holds an
  * `architecture.md` or a `run.json` and finishes the old way; and a message some remote already holds, which only
- * rewriting history could change. An added line is read whoever holds it, so a slice pushed unread is caught. `from` may be a list. Throws when git cannot read the range.
+ * rewriting history could change. An added line is read whoever holds it, so a slice pushed unread is caught.
+ * `from` and `to` may be lists. Throws when git cannot read the range.
  * @returns {RangeHit[]}
  */
-export function scanRange(cwd, from, to = 'HEAD') {
-  const tip = commitOf(cwd, to);
+export function scanRange(cwd, from, to = 'HEAD', rules = rulesOf((args) => gitAt(cwd, ...args))) {
+  const tips = [to].flat();
+  const held = [from].flat().map((each) => known(cwd, each));
   // Random, so no message can write a mark of its own and hide the lines after it.
   const mark = `pilot-${randomUUID()}`;
   const log = gitAt(cwd, '-c', 'core.quotePath=false', 'log', '--cc', '-U0', '--no-ext-diff', '--no-textconv',
     '--no-color', '--no-relative', '--submodule=short', '--src-prefix=a/', '--dst-prefix=b/', '--no-show-signature', '--encoding=UTF-8',
-    `--format=${mark} %H%n%B%n${mark} end`, tip, '--not', ...[from].flat().map((each) => known(cwd, each)), '--');
-  const unsent = new Set(gitAt(cwd, 'rev-list', tip, '--not', '--remotes').split('\n'));
-  const rules = rulesOf((args) => gitAt(cwd, ...args));
+    `--format=${mark} %H%n%B%n${mark} end`,
+    // After `--end-of-options` a revision is never read as an option, and one that does not exist stops git.
+    '--not', ...held.flatMap(({ remote }) => remote ?? []), '--not', '--end-of-options', ...tips, ...held.flatMap(({ commit: sha }) => sha ?? []), '--');
   const hits = [];
   const look = (text, place) => hits.push(...personalHits(text, { ...rules, kind: place.commit || PROSE.test(place.file) ? 'prose' : 'code' }).map(({ what }) => ({ ...place, what })));
   let commit = '';
@@ -150,8 +149,7 @@ export function scanRange(cwd, from, to = 'HEAD') {
       if (inMessage) [commit, line] = [said.slice(mark.length + 1), 1];
       columns = 0;
     } else if (inMessage) {
-      if (unsent.has(commit)) look(said, { commit, line });
-      line++;
+      look(said, { commit, line: line++ });
     } else if (columns > 0 && /^[ +\\-]/.test(said)) {
       const prefix = said.slice(0, columns);
       if (/^\++$/.test(prefix)) look(said.slice(columns), { file, line });
@@ -165,11 +163,14 @@ export function scanRange(cwd, from, to = 'HEAD') {
       if (named) file = named[1] ?? named[2];
     }
   }
+  // Asked only once there is a hit, so a clean push costs neither read.
+  const unsent = hits.some((hit) => hit.commit) ? new Set(gitAt(cwd, 'rev-list', '--not', '--remotes', '--not', '--end-of-options', ...tips, '--').split('\n')) : null;
   const kept = new Map();
-  return hits.filter(({ file: at }) => {
+  return hits.filter(({ file: at, commit: sha }) => {
+    if (sha) return unsent.has(sha);
     const slug = /^docs\/design\/([^/]+)\//.exec(at ?? '')?.[1];
     if (slug === undefined) return true;
-    if (!kept.has(slug)) kept.set(slug, gitAt(cwd, 'ls-tree', '--full-tree', '--name-only', tip, '--', `docs/design/${slug}/run.json`, `docs/design/${slug}/architecture.md`) === '');
+    if (!kept.has(slug)) kept.set(slug, tips.every((tip) => gitAt(cwd, 'ls-tree', '--full-tree', '--name-only', tip, '--', `docs/design/${slug}/run.json`, `docs/design/${slug}/architecture.md`) === ''));
     return kept.get(slug);
   });
 }
@@ -191,14 +192,13 @@ export function refusal(hits) {
 const onOneLine = (hits) => refusal(hits).replaceAll('\n', '; ');
 
 /** The hits in `texts`, `{ <place>: text }`, each prose. */
-function textHits(git, texts) {
-  const rules = { ...rulesOf(git), kind: 'prose' };
-  return Object.entries(texts).flatMap(([file, text]) => (text === undefined ? [] : personalHits(text, rules).map((hit) => ({ file, ...hit }))));
+function textHits(rules, texts) {
+  return Object.entries(texts).flatMap(([file, text]) => (text === undefined ? [] : personalHits(text, { ...rules, kind: 'prose' }).map((hit) => ({ file, ...hit }))));
 }
 
 /** Throws, naming the place, when a text about to be sent to the host holds personal text. `texts` is `{ <place>: text }`. */
 export function assertSendable(git, texts) {
-  const hits = textHits(git, texts);
+  const hits = textHits(rulesOf(git), texts);
   if (hits.length > 0) throw new Error(`not sent, it holds personal text: ${onOneLine(hits)}`);
 }
 
@@ -210,8 +210,12 @@ export function assertSendable(git, texts) {
 export function assertPushClean(cwd, { known: refs, tips = ['HEAD'], trailers = [] }) {
   let hits;
   try {
-    const held = refs.filter((ref) => ref.endsWith('/*') || gitAt(cwd, 'for-each-ref', '--count=1', ref) !== '');
-    hits = [...textHits((args) => gitAt(cwd, ...args), { trailer: trailers.join('\n') }), ...tips.flatMap((tip, at) => scanRange(cwd, [...held, ...tips.slice(0, at)], tip))];
+    const rules = rulesOf((args) => gitAt(cwd, ...args));
+    // One read for them all; a short name is a remote's branch or a local one.
+    const full = refs.filter((ref) => !ref.endsWith('/*')).flatMap((ref) => (ref.startsWith('refs/') ? [ref] : [`refs/remotes/${ref}`, `refs/heads/${ref}`]));
+    const found = full.length > 0 ? gitAt(cwd, 'for-each-ref', '--format=%(refname)', ...full).split('\n') : [];
+    const held = [...refs.filter((ref) => ref.endsWith('/*')), ...full.filter((ref) => found.includes(ref))];
+    hits = [...textHits(rules, { trailer: trailers.join('\n') }), ...scanRange(cwd, held, tips, rules)];
   } catch (err) {
     throw new Error(`what it pushes could not be read for personal text (${firstLine(err)})`);
   }

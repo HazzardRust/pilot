@@ -50,6 +50,8 @@ export const IMPORTED_ONLY = [
   { file: 'deck/host-gitlab.mjs', fn: 'glabRun' },
   { file: 'deck/tickets.mjs', fn: 'gitIn' },
   { file: 'hooks/shell-write-guard.js', fn: 'isTracked' },
+  { file: 'hooks/shell-write-guard.js', fn: 'pushRefusal' },
+  { file: 'hooks/shell-write-guard.js', fn: 'pushRemote' },
   { file: 'scripts/merge-generated.mjs', fn: 'mergeResolved' },
   { file: 'scripts/plan-move.mjs', fn: 'readObjects' },
   { file: 'scripts/select-tests.mjs', fn: 'gitIn' },
