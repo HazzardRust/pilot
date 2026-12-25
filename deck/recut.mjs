@@ -5,10 +5,13 @@
  * caller grants on (L10). Git runs through `execFile`, never a shell, and fetches nothing but `origin`.
  */
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFile, readdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
 import { git as gitSync, pilotBranch } from '../scripts/pilot-branch.mjs';
+import { isPrivate, planRef } from '../scripts/plan-home.mjs';
 
 const GIT_TIMEOUT_MS = 20_000;
 /** A plan's commit sha, as a plan, a re-cut mark and a replan name it. */
@@ -100,20 +103,81 @@ export function planDrift(repoDir, plan) {
 const SLUG = /^(?!\.{1,2}$)[A-Za-z0-9._-]+$/;
 
 /**
- * The paths under `docs/design/<slug>/` that differ between two plan commits in `repoDir`, sorted, or null when either
- * sha names no commit there or git cannot answer: an unreadable plan is never proven unchanged (L5). Local objects
- * only; nothing is fetched.
+ * The paths under `root`, the run's folder, that differ between two plan commits in `repoDir`, sorted, or null when
+ * either sha names no commit there or git cannot answer: an unreadable plan is never proven unchanged (L5). Local
+ * objects only; nothing is fetched. A private plan's `repoDir` and `root` are `planRef`'s.
  */
-export async function planChanges(repoDir, fromSha, toSha, slug) {
+export async function planChanges(repoDir, fromSha, toSha, slug, root = `docs/design/${slug}`) {
   if (![fromSha, toSha].every((sha) => typeof sha === 'string' && SHA.test(sha)) || typeof slug !== 'string' || !SLUG.test(slug)) return null;
   const git = gitIn(repoDir);
   try {
     for (const sha of [fromSha, toSha]) if ((await git(['rev-parse', '--verify', '--quiet', `${sha}^{commit}`])).code !== 0) return null;
-    const diff = await git(['diff', '-z', '--name-only', '--no-renames', fromSha, toSha, '--', `docs/design/${slug}/`]);
+    const diff = await git(['diff', '-z', '--name-only', '--no-renames', fromSha, toSha, '--', `${root}/`]);
     return diff.code === 0 ? diff.stdout.split('\0').filter(Boolean).sort() : null;
   } catch (error) {
     if (error instanceof GitError) return null;
     throw error;
+  }
+}
+
+/** `planRef` for the deck's main thread: a private plan's runs git, so it is asked off main (ADR 0298). */
+export async function planRefOf(repo, plan) {
+  if (!isPrivate(plan.artefact)) return planRef({ repo, plan });
+  // Imported here, not above: `off-main.mjs` loads the store, whose core loads this module.
+  const { offMain } = await import('./off-main.mjs');
+  return offMain('../scripts/plan-home.mjs', 'planRef', { repo, plan });
+}
+
+/** The signed sections of architecture.md (recut-decision A1, overturned): §2 spec, §5 locked decisions, §8 slices. */
+export const SIGNED = ['2', '5', '8'];
+
+const SLICES = 'slices/';
+
+/** Git's own name for a file's bytes, so a working file is compared with a saved one and no git reads it. */
+const blobId = (bytes) => createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+
+/** The signed files under the run's folder `dir` as they are now, by name: `artefact` and all in `slices/`. */
+async function workingFiles(dir, artefact) {
+  const files = new Map();
+  for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
+    const file = path.join(entry.parentPath, entry.name);
+    const name = path.relative(dir, file).replaceAll('\\', '/');
+    if (entry.isFile() && (name === artefact || name.startsWith(SLICES))) files.set(name, await readFile(file));
+  }
+  return files;
+}
+
+/**
+ * What changed in a signed private plan since its `planVersion`, saved or not (private-run-files L7): the signed
+ * sections and slice files whose working text differs, `unreadable` with the run's folder when either side cannot be
+ * read (E7). An old-style plan answers `same` unread (E18). Never throws; the reason of an `unreadable` is logged.
+ */
+export async function planEdits(repo, plan) {
+  if (!isPrivate(plan?.artefact)) return { state: 'same' };
+  let dir = path.posix.dirname(plan.artefact.replaceAll('\\', '/'));
+  try {
+    const ref = await planRefOf(repo, plan);
+    dir = path.join(ref.dir, ref.root);
+    const artefact = ref.artefact.slice(ref.root.length + 1);
+    const working = await workingFiles(dir, artefact);
+    const git = gitIn(ref.dir);
+    const listed = await git(['ls-tree', '-r', '-z', `${ref.sha}:${ref.root}`]);
+    const signed = new Map(listed.stdout.split('\0').filter(Boolean).map((line) => [line.slice(line.indexOf('\t') + 1), line.split(/\s/, 3)[2]]));
+    if (!signed.has(artefact)) throw new GitError(`git ls-tree: no ${artefact} at ${ref.sha}`);
+    const differs = [...new Set([...signed.keys(), ...working.keys()])]
+      .filter((name) => (name === artefact || name.startsWith(SLICES)) && (!working.has(name) || blobId(working.get(name)) !== signed.get(name)));
+    const slices = differs.filter((name) => name !== artefact).map((name) => name.slice(SLICES.length).replace(/\.md$/, ''));
+    const parts = slices.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    if (differs.includes(artefact)) {
+      const shown = await git(['show', `${ref.sha}:${ref.artefact}`]);
+      const [was, now] = [shown.stdout, working.get(artefact)?.toString('utf8') ?? ''].map(numberedSections);
+      // A section missing or headed twice when signed is never proven unchanged once the text differs, as in a replan.
+      parts.unshift(...SIGNED.filter((n) => typeof was.get(n) !== 'string' || was.get(n) !== now.get(n)).map((n) => `§${n}`));
+    }
+    return parts.length > 0 ? { state: 'changed', parts } : { state: 'same' };
+  } catch (error) {
+    console.error(`[deck] the signed plan in ${dir} cannot be read:`, error?.message ?? error);
+    return { state: 'unreadable', dir };
   }
 }
 
@@ -189,7 +253,9 @@ async function driftOf(repoDir, plan) {
     if ((await git(['merge-base', '--is-ancestor', sha, remote])).code !== 0) return { state: 'gone', sha };
     const base = (await must(['merge-base', sha, pilot])).trim();
     const changed = new Set((await must(['diff', '-z', '--name-only', '--no-renames', base, pilot, '--'])).split('\0').filter(Boolean));
-    const owned = await ownedAt(git, sha, artefact);
+    // The owned files are named by the plan, wherever it is read; whether they changed is the user's repository's to say.
+    const ref = await planRefOf(repoDir, plan);
+    const owned = await ownedAt(isPrivate(artefact) ? gitIn(ref.dir) : git, ref.sha, ref.artefact);
     const files = [...owned.keys()].filter((file) => changed.has(file)).sort();
     const slices = [...new Set(files.flatMap((file) => owned.get(file)))].sort();
     return files.length ? { state: 'moved', files, slices } : { state: 'ok' };
