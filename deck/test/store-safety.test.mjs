@@ -3,6 +3,8 @@
  * killed as it saves, a database another one holds, a full disk, and a store another one replaces. A power cut and a
  * failing disk are not covered.
  */
+import './no-open.mjs';
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
