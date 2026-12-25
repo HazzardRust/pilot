@@ -11,10 +11,11 @@
  * With `record.qaComment` set it then upserts QA's one comment, the one of this account's starting with
  * `QA_MARKER` (spec 3), through `upsertComment`: posted once, edited when the text differs.
  *
- * The body is the artefact's §2, the record's slice table and the brief's PR footer. Every @mention
- * in it is written so GitHub notifies nobody (`quiet`). The PR is found by its head every time; its
- * number is never stored (L3). The one local write is the fetch that refreshes
- * `refs/remotes/origin/feat/<slug>`, the ref the artefact is read from. `pilot.host` at `none`, a run
+ * The body is the artefact's §2, the record's slice table and the brief's PR footer. A run whose plan is private
+ * publishes less (private-run-files A1): the signed plan's overview, a built count and the footer, and of QA's comment
+ * only the note it opens with. Every @mention in it is written so GitHub notifies nobody (`quiet`). The PR is found
+ * by its head every time; its number is never stored (L3). The one local write is the fetch that refreshes
+ * `refs/remotes/origin/feat/<slug>`, the ref an old-style run's artefact is read from. `pilot.host` at `none`, a run
  * remote other than origin, or a `feat/<slug>` origin does not have yet, prints one line and exits 0.
  * Any failure is one line naming the step, exit 1.
  */
@@ -25,7 +26,8 @@ import { RUN_BASE, SLUG } from '../deck/runs.mjs';
 import { deckUrl } from '../deck/tools.mjs';
 import { listeningRepo } from '../deck/wait.mjs';
 import { firstLine, git as gitAt, namePilotBranch } from './pilot-branch.mjs';
-import { overviewBlock, quiet } from './pr-overview.mjs';
+import { git as storeGit, isPrivate, planRef } from './plan-home.mjs';
+import { builtLine, overviewBlock, overviewOf, overviewSection, publicGap, publicNote, quiet } from './pr-overview.mjs';
 import { runRemote } from './remotes.mjs';
 import { prBase } from './stack.mjs';
 
@@ -66,6 +68,16 @@ export function featureBody(spec, record, footer, overview = null) {
   return quiet(`${parts.join('\n\n')}\n`);
 }
 
+/**
+ * A private run's PR body (private-run-files spec 11, A1): the plan's `overview`, how many of the record's slices
+ * are built, and `footer`. It is handed no other part of the plan, so it can publish none.
+ */
+export function publicBody({ overview, record, footer }) {
+  const parts = [overview ? overviewSection(overview, record) : builtLine(record)];
+  if (footer?.trim()) parts.push(footer.trim());
+  return quiet(`${parts.join('\n\n')}\n`);
+}
+
 /** The `## 2` section of `markdown`, its heading to the next `## ` outside a fence; throws when absent. */
 function specOf(markdown) {
   const lines = markdown.split(/\r?\n/);
@@ -88,6 +100,12 @@ function specOf(markdown) {
 /** The fenced block under the brief's `## PR footer`, or '' when there is none. */
 function footerOf(brief) {
   const match = /^## PR footer\s*\n+```[^\n]*\n([\s\S]*?)\n```/m.exec(brief.replace(/\r\n/g, '\n'));
+  return match ? match[1] : '';
+}
+
+/** `footerOf` for a private brief: '' too for a fence that meets a heading or another fence's opening before it closes, so an empty or unclosed one publishes no other section. */
+function privateFooterOf(brief) {
+  const match = /^## PR footer\s*\n+```[^\n]*\n((?:(?!```|#{1,6} )[^\n]*\n)*)```[ \t]*$/m.exec(brief.replace(/\r\n/g, '\n'));
   return match ? match[1] : '';
 }
 
@@ -131,9 +149,39 @@ function checked(record) {
   return { slug: record.slug, base, artefact, feature: feature || record.slug };
 }
 
+/** An old-style run's body, its artefact and brief read at the branch's `tip`. */
+function oldRunBody(git, tip, { slug, artefact, record }) {
+  const markdown = gitStep(git, ['show', `${tip}:${artefact}`]);
+  const spec = specOf(markdown);
+  const briefPath = `docs/design/${slug}/brief.md`;
+  const hasBrief = gitStep(git, ['ls-tree', '--name-only', tip, '--', briefPath]).trim() !== '';
+  const footer = hasBrief ? footerOf(gitStep(git, ['show', `${tip}:${briefPath}`])) : '';
+  return featureBody(spec, record, footer, overviewBlock(markdown, record));
+}
+
+/**
+ * A private run's body: the overview of the plan as it was signed, so no later edit is published unread, and the
+ * brief's footer as signed with it. Throws on an overview that is not for other people (`publicGap`).
+ */
+function privateRunBody(git, record) {
+  let overview;
+  let footer;
+  try {
+    const { dir, sha, artefact, root } = planRef({ repo: git(['rev-parse', '--show-toplevel']).trim(), plan: record.plan });
+    overview = overviewOf(storeGit(dir, ['cat-file', 'blob', `${sha}:${artefact}`]));
+    const brief = `${root}/brief.md`;
+    footer = storeGit(dir, ['ls-tree', '--name-only', sha, '--', brief]) ? privateFooterOf(storeGit(dir, ['cat-file', 'blob', `${sha}:${brief}`])) : '';
+  } catch (err) {
+    throw new StepError(`signed plan: ${firstLine(err)}`);
+  }
+  const gap = overview === null ? null : publicGap(overview);
+  if (gap !== null) throw new StepError(`overview: not for other people: ${gap}`);
+  return publicBody({ overview, record, footer });
+}
+
 /**
  * Makes the feature PR of `record` match it: `{ line, number?, wrote }`, `wrote` one of `created`,
- * `edited`, `unchanged`, `none`. `host` is the repository's **Host**, null at `none` (A1), and `git`
+ * `edited`, `unchanged`, `none`. `record.plan` is its ticket's signed plan, which a private run needs. `host` is the repository's **Host**, null at `none` (A1), and `git`
  * is `(args) => string` in the repository, argv only. Throws, naming the step, on a failure.
  */
 export function syncFeaturePr({ host, git, record }) {
@@ -168,12 +216,10 @@ export function syncFeaturePr({ host, git, record }) {
   }
   gitStep(git, ['fetch', '-q', 'origin', `+refs/heads/${head}:refs/remotes/origin/${head}`]);
   const tip = `refs/remotes/origin/${head}`;
-  const markdown = gitStep(git, ['show', `${tip}:${artefact}`]);
-  const spec = specOf(markdown);
-  const briefPath = `docs/design/${slug}/brief.md`;
-  const hasBrief = gitStep(git, ['ls-tree', '--name-only', tip, '--', briefPath]).trim() !== '';
-  const footer = hasBrief ? footerOf(gitStep(git, ['show', `${tip}:${briefPath}`])) : '';
-  const body = featureBody(spec, record, footer, overviewBlock(markdown, record));
+  // Either name is enough: a run is published whole only when nothing says its plan is private.
+  const hidden = isPrivate(record.plan?.artefact) || isPrivate(artefact);
+  if (hidden && !record.plan) return { line: 'no PR yet: the plan is not signed', wrote: 'none' };
+  const body = hidden ? privateRunBody(git, record) : oldRunBody(git, tip, { slug, artefact, record });
 
   // `head` matches a branch name from any fork: only this repository's own PR is the feature PR.
   const open = step(host, 'reviews', () => host.reviews({ head, state: 'open', limit: LIST_LIMIT })).filter((pr) => pr?.crossRepo === false);
@@ -190,9 +236,11 @@ export function syncFeaturePr({ host, git, record }) {
   // A branch already in its base gets no new PR; an open one is still kept level (no-main-cut spec 4). A base that
   // will not fetch is not a landing.
   if (open.length === 0 && landedOn(git, tip, prOn)) return { line: `no PR: ${head} already on ${prOn}`, wrote: 'none' };
-  const done = writePr(host, open, { base: prOn, head, body, title: quiet(`feat(${slug}): ${feature}`) });
-  const qa = typeof record.qaComment === 'string' && record.qaComment.trim() !== '' ? record.qaComment : null;
-  if (qa === null) return done;
+  const named = hidden && publicGap(feature) !== null ? slug : feature;
+  const done = writePr(host, open, { base: prOn, head, body, title: quiet(`feat(${slug}): ${named}`) });
+  const said = typeof record.qaComment === 'string' && record.qaComment.trim() !== '' ? record.qaComment : null;
+  const qa = hidden ? publicNote(said) : said;
+  if (qa === null) return said === null ? done : { ...done, line: `${done.line}; QA comment not published: it opens with no plain note` };
   // QA's one comment (spec 3; L3, A2): the host finds this account's comment carrying the marker every time.
   const comment = step(host, 'upsertComment', () => host.upsertComment(done.number, QA_MARKER, `${quiet(qa.trimEnd())}\n`));
   return comment === 'none' ? done : { ...done, line: `${done.line}; QA comment ${comment}` };
@@ -232,7 +280,7 @@ function writePr(host, open, { base, head, body, title }) {
   return { line: `feature PR #${pr.number} updated`, number: pr.number, wrote: 'edited' };
 }
 
-/** The deck's record for `ticket`, read as `pilot ready` reads it; null when the deck has none. */
+/** The deck's record for `ticket`, read as `pilot ready` reads it, with the ticket's signed `plan`; null when the deck has none. */
 const deckRecord = (cwd) => async (ticket) => {
   const query = new URLSearchParams({ repo: listeningRepo(cwd), ticket });
   const response = await fetch(`${deckUrl()}/api/record?${query}`, { headers: bearer(), signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -240,7 +288,8 @@ const deckRecord = (cwd) => async (ticket) => {
     const refusal = await response.json().catch(() => ({}));
     throw new Error(refusal.error ?? `the deck answered ${response.status}`);
   }
-  return (await response.json())?.record ?? null;
+  const { record, ticket: { plan } = {} } = (await response.json()) ?? {};
+  return record ? { ...record, plan } : null;
 };
 
 /**
