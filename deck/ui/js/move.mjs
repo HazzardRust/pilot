@@ -8,23 +8,12 @@
  */
 
 import { forEach } from './dom.mjs';
+import { notTaken, resend, unrefuse } from './inplace.mjs';
 
 export function install(env, settle) {
   var document = env.document;
   var fetch = env.fetch;
   var URLSearchParams = env.URLSearchParams;
-
-  /** The press posted as a browser with no script would have posted it. */
-  var resend = function (form, pressed) {
-    if (pressed && pressed.name) {
-      var field = document.createElement('input');
-      field.type = 'hidden';
-      field.name = pressed.name;
-      field.value = pressed.value;
-      form.appendChild(field);
-    }
-    form.submit();
-  };
 
   document.addEventListener('submit', function (event) {
     var form = event.target;
@@ -32,6 +21,9 @@ export function install(env, settle) {
     var action = form && form.getAttribute('action');
     if (action !== '/move' || !pressed || pressed.name !== 'direction') return;
     event.preventDefault();
+    // A refusal is said on the ticket's row: the form is `display: contents` in the column of arrows.
+    var row = form.closest('li') || form;
+    unrefuse(row);
 
     // Every field the form would have sent, `back` included, and the button pressed.
     var body = new URLSearchParams();
@@ -47,13 +39,14 @@ export function install(env, settle) {
       redirect: 'manual',
     })
       .then(function (answer) {
-        if (answer.type !== 'opaqueredirect' && !answer.ok) return resend(form, pressed);
+        // The arrow keeps the focus, which holds the redraw off the message.
+        if (answer.type !== 'opaqueredirect' && !answer.ok) return notTaken(document, answer, form, pressed, row);
         // Nothing focused holds the panel's redraw back.
         pressed.blur();
         settle();
-      })
-      .catch(function () {
-        resend(form, pressed);
+      }, function () {
+        // Only a fetch that failed is posted again, as in `reply.mjs`.
+        resend(document, form, pressed);
       });
   });
 }
