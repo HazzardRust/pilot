@@ -101,9 +101,12 @@ export function landingsOf(git, head, ref) {
     .map(([ids]) => ids.split(' ')[0]);
 }
 
-/** `git` in `cwd`, argv only, its output trimmed; throws when git exits non-zero. */
-export const git = (cwd, ...args) =>
-  execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, maxBuffer: 256 * 1024 * 1024 }).trim();
+/** `git` in `cwd`, argv only, its output as git wrote it; throws when git exits non-zero. */
+export const gitRaw = (cwd, ...args) =>
+  execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, maxBuffer: 256 * 1024 * 1024 });
+
+/** `gitRaw`, its output trimmed. */
+export const git = (cwd, ...args) => gitRaw(cwd, ...args).trim();
 
 export const firstLine = (err) => String(err.stderr?.trim() || err.message).split('\n')[0];
 

@@ -126,6 +126,8 @@ test('a push whose folder, branch or remote git takes from elsewhere is refused'
   }
   for (const command of ['git push origin :', 'git push origin +:', 'git push --follow-tags']) assert.match(reasonOf(call(command, clean)), /each branch by name/, command);
   for (const command of ['git push --repo=origin', 'git push --repo origin']) assert.match(reasonOf(call(command, clean)), /name its remote/, command);
+  // An empty `$E` makes git take the next word as the option's value, so what follows it is not read as a flag.
+  for (const command of ['git push --repo $E --delete origin main', 'git push -o $E --dry-run origin main']) assert.match(reasonOf(call(command, clean)), /option's value is not written out/, command);
   assert.match(reasonOf(call('git push', tmp)), /its remote could not be read: fatal: not a git repository/);
 });
 

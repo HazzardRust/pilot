@@ -107,7 +107,7 @@ Default, accepted: a record that names no `artefact`, and whose ticket has no si
 
 **Seen before the hold.** `personal-push` red 4 of 5, then green 5 of 5. `pilot integrate` in a throwaway repository: exit 1, `a.md:2 user folder`, remote unchanged. The named run then showed 3 reds.
 
-**Changed after that, not run.** Fewer git reads in `scanRange` and `assertPushClean` (one `log` for every tip, one `config`, one `for-each-ref`; `rev-list` only when a message has a hit). The two answers below are unproven:
+**Changed after that, run since (see Runs below).** Fewer git reads in `scanRange` and `assertPushClean` (one `log` for every tip, one `config`, one `for-each-ref`; `rev-list` only when a message has a hit). The answers as they were then:
 
 | Red | Cause | Answer |
 |---|---|---|
@@ -115,7 +115,7 @@ Default, accepted: a record that names no `artefact`, and whose ticket has no si
 | `integrate-pin`: at most 18 git | The check adds reads | Fewer reads, and the bar raised to 22 by count, not measured |
 | `sync-calls-driven` | Took 65 s against a 60 s limit; cause not known | None yet: run it alone |
 
-**Review fixes, 8164c66a..HEAD, not run.** Test runs were on hold, so every test here is written and claimed neither red nor green.
+**Review fixes, 8164c66a..HEAD.** Every test here is green (see Runs below); none was shown red at 8164c66a.
 
 | Finding | Fix | Red shown at 8164c66a by |
 |---|---|---|
@@ -133,22 +133,24 @@ Default, accepted: a record that names no `artefact`, and whose ticket has no si
 
 **How each red is shown.** `pilot worktrees add --run private-run-files --detach <scratch> 8164c66a`, `npm ci`, then `git checkout feat/private-run-files-s6 -- <the five test files>` there, and runs 1 to 3 and 6a below: the named tests fail, the others pass. Then `pilot worktrees remove <scratch>`.
 
-**Queued runs**, all from the S6 worktree:
+**Runs**, on S4 merged in at 5a96e685, each through `node scripts/gate.mjs`:
 
-1. `node scripts/gate.mjs scripts/test/personal.test.mjs`: B1 to B5, rules 1 and 2, names, UTF-16. It failed once as a whole file under the gate, reason not read; it passed under `node --test`.
-2. `node scripts/gate.mjs scripts/test/personal-push.test.mjs`: each command pushes nothing when refused. It also failed once as a whole file, then passed unchanged.
-3. `node scripts/gate.mjs hooks/test/push-personal.test.js hooks/test/shell-write-guard.test.js`: B6, the `git push` half, and the guard's other two denials on the new tokenizer.
-4. `node scripts/gate.mjs scripts/test/integrate-pin.test.mjs scripts/test/sync-pin.test.mjs scripts/test/land-pin.test.mjs deck/test/sync-calls.test.mjs`: read the three git counts. Set `integrate-pin`'s limit to its number, never above 21. `sync-pin` (14) and `land-pin` (28) keep their limits, and may go red by the two calls finding 4 adds a merge: send the numbers to the co-pilot.
-5. `node scripts/gate.mjs deck/test/sync-calls-driven.test.mjs`: alone, whether its 65 s against 60 s is load or ours.
-6. a. `node scripts/gate.mjs scripts/test/self-right-land.test.mjs scripts/test/self-right-bar.test.mjs`. b. `node scripts/gate.mjs scripts/test/integrate*.test.mjs scripts/test/land*.test.mjs scripts/test/handoff*.test.mjs scripts/test/sync*.test.mjs scripts/test/self-right*.test.mjs scripts/test/git-view*.test.mjs`: the neighbours.
-7. `node scripts/gate.mjs scripts/test/line-bar.test.mjs scripts/test/host-bar.test.mjs deck/test/host-contract.test.mjs scripts/test/release.test.mjs scripts/test/feature-pr*.test.mjs scripts/test/private-run*.test.mjs`: the host adapter and the bars.
-8. B6's `pilot integrate` run again in a throwaway repository with a scratch bare remote and a temporary `PILOT_DECK_DIR`, on the final code.
-9. B7: `node scripts/personal.mjs <the base's last commit before 2026-11-24> origin/hazzardrust-pilot`. Before these fixes it listed 4 (2 in test files, 2 under `docs/design`), so B7 is not met; names and UTF-16 can add to it.
-10. The phase gate, `pilot test --as implementer --scope slice --since origin/feat/private-run-files`.
+| Run | Result |
+|---|---|
+| `personal` | 24 of 24 |
+| `personal-push` | 7 of 7 |
+| `push-personal`, `shell-write-guard` | 21 of 21, again after the last guard fix |
+| the three pins, `sync-calls` | integrate 21 git, sync 16, land 30; the last two limits moved to those numbers |
+| `sync-calls-driven`, alone | 2 of 2, the driven test in 20 s of its 60 s |
+| `self-right-land`, `self-right-bar` | 34 of 34 |
+| `integrate*`, `land*`, `handoff*`, `sync*`, `self-right*`, `git-view*` | 427 of 427 |
+| line and host bars, host contract, release, `feature-pr*`, `private-run*` | 76 of 76 |
+| `pilot integrate` in a throwaway repository | exit 1, `a.md:2 user folder`, remote unchanged |
+| B7, d795448a..3aff3f84 | 2 hits, both the user's own folder in a test file. It was 4 on the same range: 7f15706d looks for an old-style run's marker on any remote branch, and `origin/design/statusline-tokens` and `origin/feat/statusline-tokens` hold one, so 2 in that run's `brief.md` are skipped. With both branches deleted it is 4 again |
 
 **Known gaps.**
 
-- The bytes of a real binary, an image or an archive included; UTF-16 with no byte order mark that does not start with four plain characters; the text of annotated tags; a branch's name.
+- The bytes of a real binary, an image or an archive included; UTF-16 with no byte order mark that does not start with four plain characters, or with one and more than 4,000 characters of another script first; the text of annotated tags; a branch's name.
 - A push behind `nice`, `stdbuf`, `env` by its full path, `env -S`, `env -iC`, `bash --rcfile`, `cmd //c` or `git --config-env`; `sudo -D` keeps the old folder; a shortened long option (`--rep=x`, `--al`) is not known.
 - An old-style run's folder is exempt for a push to a URL too, and by any remote's branch as last fetched.
 - A push behind `xargs`, `eval`, backticks, `bash <<EOF` or a script; sessions that are not pilot lanes; PowerShell, until integrate.
