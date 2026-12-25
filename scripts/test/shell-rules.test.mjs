@@ -26,6 +26,20 @@ test('every shell agent carries both rules', () => {
   assert.deepEqual(missingShellRules(AGENTS), []);
 });
 
+test('the shell rules hold for every agent with an open shell', (t) => {
+  const dir = fixture(t, {
+    'pilot-self-righter.md': agent('Read, Bash', 'Runs one command.'),
+    'pilot-self-righter-too.md': agent('Read, Bash', 'Runs things.'),
+  });
+  assert.deepEqual([...new Set(missingShellRules(dir).map((row) => row.agent))], ['pilot-self-righter-too']);
+
+  // The exception holds only while the deck grants that agent no shell beyond `pilot self-right`.
+  const source = fs.readFileSync(path.join(AGENTS, '..', 'deck', 'right-agents.mjs'), 'utf8');
+  const granted = source.match(/allowedTools: \[[^\]]*\]/g).flatMap((list) => list.match(/'(Bash|PowerShell)\b[^']*'/g) ?? []);
+  assert.ok(granted.length > 0, 'the grant is found');
+  assert.deepEqual(granted.filter((rule) => !rule.startsWith("'Bash(pilot self-right ")), []);
+});
+
 test('a shell agent without a rule is named', (t) => {
   const dir = fixture(t, {
     'whole.md': agent('Read, Bash', SHELL_RULES.join('\n\n')),

@@ -48,18 +48,18 @@ import {
 import { clearStarting, startSession } from './session.mjs';
 import {
   DeckRefusal, addDeck, addReply, archivedItem, coPilotFor, clearAllNotices, clearNotice, closeItem, createThread, currentSeq,
-  dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckLanes, deckSnapshot,
+  dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckSnapshot,
   moveTicket, cancelSwitch, refuseLaneSwitch, requestSwitch,
   recordsFor, registerRun, releaseCoPilot, removeDeck, reopenItem, setBudget, storedTabFor,
 } from './store.mjs';
-import { addedOf, decksOf } from './store-core.mjs';
+import { addedOf } from './store-core.mjs';
 import { noteCoPilotAgent } from './store-tickets.mjs';
 import { queueView } from './tickets.mjs';
 import { renderDeckPage, renderHomePage, renderThreadPage } from './ui/render.mjs';
 import { readUsage } from './usage.mjs';
 import { SCREENS } from './view/index.mjs';
 import { viewReply } from './view-pool.mjs';
-import { readDeck } from './view/reads.mjs';
+import { pageLanes, readDeck } from './view/reads.mjs';
 import { seeThread } from './view/thread.mjs';
 import { stepRoute } from './step-route.mjs';
 import { deckUrl } from './tools.mjs';
@@ -156,7 +156,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
 
   if (request.method === 'GET' && pathname === '/items') {
     const deck = deckSnapshot(); // one read for the page (press-read-once L2)
-    return send(response, 200, 'text/html; charset=utf-8', renderDeckPage(deck.items, listRuns(deck), listAgents(), deckLanes()));
+    return send(response, 200, 'text/html; charset=utf-8', renderDeckPage(deck.items, listRuns(deck), listAgents(), pageLanes()));
   }
 
   /**
@@ -213,16 +213,15 @@ async function route(request, response, open, start, land, exit, guard, summon) 
       response,
       200,
       'text/html; charset=utf-8',
-      // The deck numbers are handed in, as the home route hands them to the strip: the nav names the thread's
-      // deck `D‹n›` between its arrows (spec 15). `all=1` is the toggle here too: which list the arrows and X/N walk.
+      // `all=1` is the toggle here too: which list the arrows and X/N walk.
       // A refused press's reason (L3): drawn only for a same-origin navigation, the 303 from our
       // own POST, never for a link from elsewhere or a typed URL. Not for the page's own refresh
       // either: it fetches `location.href`, so a crafted link's query would come back same-origin.
-      renderThreadPage(item, deck.items, listRuns(deck), listAgents(), decksOf(deck), query.get('all') === '1', addedOf(deck),
+      renderThreadPage(item, deck.items, listRuns(deck), listAgents(), query.get('all') === '1', addedOf(deck),
         request.headers['sec-fetch-site'] === 'same-origin' && request.headers['sec-fetch-mode'] === 'navigate'
           ? query.get('refused')
           : null,
-        deckLanes(), !deck.items.includes(item)),
+        pageLanes(), !deck.items.includes(item)),
     );
   }
 
@@ -646,8 +645,8 @@ async function route(request, response, open, start, land, exit, guard, summon) 
    * sends the token the server itself put on its readout rather than anything
    * read off the address bar (L32) — a thread page has no `?run=` of its own and
    * is still a page of one deck. Read here and decided nowhere else, exactly as
-   * `run` is on `/`: a value naming no deck is answered with no `ctx`, which is
-   * the same answer the overview gets and is never another deck's figure.
+   * `run` is on `/`: a value naming no deck is answered `ctx unknown`, never
+   * another deck's figure.
    */
   if (request.method === 'GET' && pathname === '/api/usage') {
     return sendJson(response, 200, readUsage(query.get('run')));

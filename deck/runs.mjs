@@ -77,15 +77,14 @@ export function runName(repo) {
 /**
  * The name the pilot gives its run, trimmed, or the refusal that says which
  * rule it broke. This lives here because this module owns what a run is called
- * (D9 of run-tabs): `runName` is the fallback the pilot is overriding, and the two answers
- * to "what does this tab say" belong side by side.
+ * (D9 of run-tabs). It names the run's record, status heading and report, never its tab.
  *
- * A name that was sent but says nothing is refused rather than read as "go back
- * to the directory name", exactly as an empty `after` is refused rather than
+ * A name that was sent but says nothing is refused rather than read as "drop the
+ * name", exactly as an empty `after` is refused rather than
  * read as "this slice comes first": leaving the field out is how the pilot says
  * that, and a blank one is the pilot meaning something it did not type. An
- * over-long one is refused rather than cut down, because a tab ending in an
- * ellipsis is a name the user cannot read and the pilot cannot tell was
+ * over-long one is refused rather than cut down, because a heading ending in
+ * an ellipsis is a name the user cannot read and the pilot cannot tell was
  * shortened.
  */
 export function featureName(feature) {
@@ -93,14 +92,14 @@ export function featureName(feature) {
   const text = feature.trim();
   if (text === '') {
     throw new RunRefusal(
-      'feature must name what this run is building; it is what the tab reads. ' +
+      'feature must name what this run is building; it heads the run\'s status. ' +
         'Leave it out to keep the name the run already has.',
     );
   }
   if (text.length > MAX_FEATURE_CHARS) {
     throw new RunRefusal(
-      `that feature name is longer than a tab (${MAX_FEATURE_CHARS} characters). ` +
-        'The strip is read at a glance; name the feature, not what it does.',
+      `that feature name is longer than ${MAX_FEATURE_CHARS} characters. ` +
+        'It is read at a glance; name the feature, not what it does.',
     );
   }
   return text;

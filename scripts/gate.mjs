@@ -176,10 +176,23 @@ const POLL_MS = 1_000;
  * 2026-12-24, deck-never-blocks landing merge with hazzardrust-pilot d373484b: sums of the two sides' readings, not a measurement.
  *   The feature's 15088 / 13456 plus main's growth over 14878 / 13279 (44 / 37).
  *   The ceilings are 15088+44+12+9 / 13456+37+12+6.
+ * 2026-12-25, explorer-any-command S3 at e8b715be merged on feat cf0126b4, this machine: one full run read `spawns 15155 (node 1164, git 13494, other 497)`, 6966 pass, 0 fail, over 15153; git stays under 13511.
+ *   Cause: not split by file; since the line above came status-line-tabs and this feature, whose platform-kill.test.js starts real Git Bash programs.
+ *   SPAWN_CEILING is 15155+12+9 (A4, S7); GIT_CEILING is unchanged.
+ * 2026-12-24, self-right S4 on 5e759db3, this machine: one full run read `spawns 15320 (node 1164, git 13676, other 480)`, 7051 pass, 0 fail; git over 13639. The ceilings are 15320+94+12+9 / 13676+94+12+6 (A4, S7), the 94 S14's own git processes.
+ * 2026-12-24, self-right QA, S14 (7afbd370) merged on ea2f50f4, this machine: one full run read `spawns 15449 (node 1169, git 13798, other 482)`, 7067 pass, 0 fail, over 15435 / 13788.
+ *   Cause of the 129 / 122 over S4, by `--cost` on the 54 test files changed since or on this path: S14 115 / 115 (self-right-land 94, self-right-bar 20, self-right-start 1); the fix round's
+ *   self-right-bar cases 12 / 11; hazzardrust-pilot 7e730129 5 / 0 (context-usage 4, usage 1); small-plan read 1 / 1 less. That is 131 / 125, and the 2 / 3 between it and the full runs have no cause shown.
+ *   The bar's link checks (SEC6) then add 217 / 217, measured on those files before and after: self-right-bar 147, self-right-land 66, self-right-start 4.
+ *   The ceilings are 15449+217+12+9 / 13798+217+12+6 (A4, S7): one full run plus a measured part, not a full run of the final tree.
+ * 2026-12-25, self-right landing merge with hazzardrust-pilot b1bbfd0, this machine: one full run read `spawns 15699 (node 1169, git 14046, other 484)`, 7073 pass, 0 fail, over 15687 / 14033.
+ *   The first full run of the final tree. The ceilings are 15699+12+9 / 14046+12+6 (A4, S7).
+ * 2026-12-25, self-right merged with hazzardrust-pilot 3d8aa011 (d7fe7f3f), this machine: one full run read `spawns 15722 (node 1169, git 14046, other 507)`, 7084 pass, 1 fail (deck-events' count of deck lines, which both sides raised).
+ *   The ceilings are 15722+12+9 / 14046+12+6 (A4, S7).
  */
-export const SPAWN_CEILING = 15153;
+export const SPAWN_CEILING = 15743;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13511;
+export const GIT_CEILING = 14064;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

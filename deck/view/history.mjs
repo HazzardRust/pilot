@@ -24,7 +24,7 @@ export function historyView(reads, query = {}, now = Date.now()) {
   }
   // Settled cards are the home page's under Everything; the thread page lists none.
   if (!all || screen !== 'home') return { days: [] };
-  const tabs = tabsOf(reads.runs, items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, items, reads.agents, reads.added, reads.lanes);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   const back = hrefFor(tab, all);
   const done = items.filter((item) => !isOpen(item) && (tab === null || tabFor(tabs, item.repo) === tab));

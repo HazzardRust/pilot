@@ -1,12 +1,12 @@
 ---
 name: pilot-walkthrough
-description: The rule for a review walkthrough, the one QA posts and the one the pilot posts on the short path - what a step is, what is left running first, how an address is explained and the shape of each step. Read by path from agents/pilot-qa.md and skills/pilot-concluding/SKILL.md just before the walkthrough is posted; not for a wizard stage.
+description: The rule for the review walkthrough QA posts - what a step is, what is left running first, how an address is explained and the shape of each step. Read by path from agents/pilot-qa.md just before the walkthrough is posted; not for a wizard stage.
 disable-model-invocation: true
 metadata:
   origin: hazzard
 ---
 
-A review walkthrough asks the user to look at built work. Whoever posts it, QA or the pilot on the short path, follows this rule, so the user is never handed a server to start or a check an agent already made.
+A review walkthrough asks the user to look at built work. QA, who posts it, follows this rule, so the user is never handed a server to start or a check an agent already made.
 
 ## What is a step
 

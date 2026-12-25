@@ -58,7 +58,7 @@ test("the page draws the refusal's chat as one working link", () => {
   const report = { id: 'itm_aaaaaaaaaaaa', kind: KIND_REPORT, title: 'Closing report', body: 'What landed.', repo: REPO, replies: [] };
   const chat = { id: 'itm_cccccccccccc', kind: 'chat', title: 'Chat', body: 'Say anything.', repo: REPO, replies: [] };
   const refused = `a closing report is a record and takes no reply (ADR 0148); say it on the chat: /thread/${chat.id}`;
-  const page = renderThreadPage(report, [report, chat], [aRun()], {}, {}, false, [], refused);
+  const page = renderThreadPage(report, [report, chat], [aRun()], {}, false, [], refused);
   assert.match(page, /say it on the chat: <a class="ref" href="\/thread\/itm_cccccccccccc">Chat<\/a>/);
   assert.doesNotMatch(page, /\/thread\/<a/);
 });

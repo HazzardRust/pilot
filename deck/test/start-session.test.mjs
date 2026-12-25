@@ -150,6 +150,7 @@ test("sessionEnv drops the parent session's markers", (t) => {
     'CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP',
     'PILOT_DECK_NO_RUN',
     'PILOT_LANDER',
+    'PILOT_SELF_RIGHT_AGENT',
   ]);
   const kept = {
     PILOT_DECK_PORT: '4397',
@@ -242,7 +243,7 @@ test('an ended tab draws Start and a live one does not', (t) => {
   assert.match(start, /<details class="session"><summary>Start<\/summary>/);
   assert.match(start, /<form class="session" method="post" action="\/start-session" data-confirm-row data-in-place>/);
   assert.ok(start.includes(`name="repo" value="${live.repo.replace('&', '&amp;')}"`), 'the repo, escaped');
-  assert.match(start, /<div class="step sure" hidden><p>Start D\d+\? A terminal window opens running the pilot\.<\/p>/, 'the confirm names the tab, not its path, hidden until asked');
+  assert.match(start, /<div class="step sure" hidden><p>Start alpha &amp; co %PATH%\? A terminal window opens running the pilot\.<\/p>/, 'the confirm names the tab, not its path, hidden until asked');
   assert.match(start, /<button type="submit" data-confirm>Start<\/button>/, 'Start, the trigger');
   assert.match(start, /<button type="submit">Confirm<\/button>/);
   assert.ok(start.indexOf('class="session"') < start.indexOf('class="remove"'), 'Start sits beside Close, above it');

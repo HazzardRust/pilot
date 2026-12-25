@@ -29,7 +29,7 @@ const reads = (items, switches = {}) => ({
 
 /** The page's own Tickets panel for these reads: per queue, each row's title, state label, arrows and Continue. */
 function pageRows(r) {
-  const tabs = tabsOf(r.runs, r.items, r.numbers, r.agents, r.added, r.lanes);
+  const tabs = tabsOf(r.runs, r.items, r.agents, r.added, r.lanes);
   const html = renderStrips(tabFor(tabs, MINE), tabs, r.items);
   return Object.fromEntries(
     html.split('<details class="ticket-queue" data-queue="').slice(1).map((queue) => {
@@ -104,24 +104,24 @@ test('a row carries the page row\'s further lines', () => {
     { id: 'itm_0000000000q1', kind: 'question', title: 'Which?', ticket: 'itm_0000000000r1', blocking: true, postedAt: AT, replies: [] },
     { id: 'itm_0000000000q2', kind: 'question', title: 'Done?', ticket: 'itm_0000000000r1', resolvedAt: AT, postedAt: AT, replies: [] },
   ];
-  const html = renderStrips(tabFor(tabsOf(reads(items).runs, items, {}, {}, [], reads(items).lanes), MINE), [], items);
+  const html = renderStrips(tabFor(tabsOf(reads(items).runs, items, {}, [], reads(items).lanes), MINE), [], items);
 
   const [first, second] = ticketsView(reads(items), { run: MINE }).groups[0].rows;
 
   const { id, name, href, state, canMove, switch: _, ...lines } = first;
   assert.deepEqual(lines, {
     next: 'main', mark: 'in-hand', live: false, recut: null, questions: { count: 1, blocking: 1 }, slices: 2, size: null,
-    artefact: { name: plan.artefact, gate1: plan.gate1 }, shortPath: true,
+    artefact: { name: plan.artefact, gate1: plan.gate1 },
     threads: [{ id: 'itm_0000000000q1', kind: 'question', title: 'Which?' }], spec: '> the spec',
   });
   assert.match(html, /<span class="next">next<\/span><a href="\/thread\/itm_0000000000r1">/, 'the page marks the same next');
   assert.match(html, /1 question \(1 blocking\)/);
-  assert.deepEqual([second.next, second.mark, second.recut, second.slices, second.size, second.shortPath, second.threads], [null, null, 'too big', null, 'sized at Gate 1', false, []]);
+  assert.deepEqual([second.next, second.mark, second.recut, second.slices, second.size, second.threads], [null, null, 'too big', null, 'sized at Gate 1', []]);
 });
 
 test('a deck with no tickets has empty queues, and the overview none', () => {
   assert.deepEqual(ticketsView(reads([]), { run: MINE }).groups.map(({ rows }) => rows), [[], [], []]);
-  assert.deepEqual(ticketsView({ ...reads([]), runs: [] }, {}), { repo: null, groups: [] });
+  assert.deepEqual(ticketsView({ ...reads([]), runs: [] }, {}), { repo: null, groups: [], running: [] });
   assert.equal(viewOf(reads([aTicket('itm_0000000000r1', 'red')]), { screen: 'home', run: MINE }).regions.tickets.groups[0].rows.length, 1);
 });
 
@@ -143,4 +143,26 @@ test('the co-pilot lane locks its own rows, and a paused row offers no Continue'
   assert.deepEqual(view.yellow.map(({ up, down }) => [up, down]), [[false, true], [true, true], [true, false]], 'a co-pilot switch locks no arrows');
   assert.deepEqual(view.green.map(({ switch: swap }) => swap), [null, null, 'idle'], 'in hand, paused, idle');
   assert.deepEqual(view, pageRows(r), 'the page draws the same rows');
+});
+
+test('a row built with no signed plan and a running right are on both clients', () => {
+  const items = [aTicket('itm_0000000000r1', 'red'), aTicket('itm_0000000000g1', 'green')];
+  const r = reads(items);
+  r.lanes.records = [{ repo: repoKey(MINE), record: { ticket: 'itm_0000000000g1', slug: 'x', slices: [{ slice: 'S1', state: 'implementing' }] } }];
+  r.lanes.rights = [{ id: 'a1b2c3d4e5f6', repo: MINE, state: 'fixing', cause: { kind: 'check', branch: 'ann-pilot', text: 'gate (ubuntu-latest)' } }];
+  const pageOf = (each) => {
+    const tabs = tabsOf(each.runs, each.items, each.agents, each.added, each.lanes);
+    return renderStrips(tabFor(tabs, MINE), tabs, each.items);
+  };
+
+  const view = ticketsView(r, { run: MINE });
+  const html = pageOf(r);
+
+  assert.deepEqual(view.groups.flatMap(({ rows }) => rows.map(({ size }) => size)), ['sized at Gate 1', 'no signed plan']);
+  assert.deepEqual(view.running, [{ id: 'a1b2c3d4e5f6', line: 'Self-right: fixing gate (ubuntu-latest) on ann-pilot' }]);
+  assert.equal(html.match(/no signed plan/g)?.length, 1);
+  assert.ok(html.indexOf('no signed plan') > html.indexOf('data-queue="green"'), 'on the green row');
+  const at = html.indexOf(`<p class="self-right">${view.running[0].line}</p>`);
+  assert.ok(at > 0 && at < html.indexOf('data-queue="red"'), 'the line, above the queues');
+  assert.match(pageOf({ ...r, items: [] }), /<p class="self-right">.*no tickets/, 'and over an empty list');
 });

@@ -1,6 +1,6 @@
 ---
 name: opportunity-analysis
-description: Widen a finished problem analysis whose cause is confirmed into ranked, cited opportunities - candidate fixes that differ in kind, a priced ladder past the chosen fix, the same weakness found and sized elsewhere, and extensions rooted in the case - ending in one proposal. Use when a case with at least one confirmed cause (`case:`) or an idea whose deliverable is not named (`idea:`) is handed over; not for a problem with no confirmed cause, the fix itself, or a repository health sweep.
+description: Widen a finished problem analysis whose cause is confirmed into ranked, cited opportunities - candidate fixes that differ in kind, a priced ladder past the chosen fix, the same weakness found and sized elsewhere, and extensions rooted in the case - ending in one proposal. Use when a case with at least one confirmed cause (`case:`), a self-right that ended without landing (`Case:`) or an idea whose deliverable is not named (`idea:`) is handed over; not for a problem with no confirmed cause, the fix itself, or a repository health sweep.
 metadata:
   origin: hazzard
   aimed-at: Opus
@@ -21,6 +21,11 @@ marks a bound of this package's own, which no method source grounds.
 - **In**: a case with at least one confirmed cause: a finished problem analysis handed over with
   its state thread, logbook and causes, each with its experiment and before value (KT-POA,
   where a problem is one way an opportunity is found; pilot).
+- **In**: a self-right's `Case:` report: what broke, why the fix did not land and, where one was
+  saved, its commit. It stands where the case's logbook would, and its cause is a claim until you
+  confirm it: under `## Case`, run `problem-analysis`'s `## Confirm` on it in a tree you made, the
+  saved commit the change to apply and revert, and log the before value. Unconfirmed, it is out of
+  scope and the problem analyst's (pilot).
 - **In**: an idea case (`idea:`), a chat message proposing something whose deliverable is not
   named. It needs no confirmed cause, since nothing deviates: the method opens on options. Under
   `## Case` the idea's thread is read in place of a logbook and its goal, with the MUSTs and

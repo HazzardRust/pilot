@@ -14,7 +14,6 @@ import { tabFor, tabsOf } from '../tabs.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
 import { GATE_NAMES, STATE_BUCKETS, stepsOwedOf } from '../ui/render-cards.mjs';
 import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
-import { tabCode } from '../ui/render-strip.mjs';
 
 const HELD_ID = /(\/thread\/)?\b(itm_[0-9a-f]{12})\b/g;
 const titleOf = (items, id) => items.find((each) => each.id === id)?.title;
@@ -181,7 +180,7 @@ export function threadView(reads, { id, all = false }) {
   const { items, lanes } = reads;
   const item = items.find((each) => each.id === id);
   if (!item) return null;
-  const tabs = tabsOf(reads.runs, items, reads.numbers, reads.agents, reads.added, lanes);
+  const tabs = tabsOf(reads.runs, items, reads.agents, reads.added, lanes);
   const tab = tabFor(tabs, item.repo);
   const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item));
   const state = threadState(item);
@@ -199,7 +198,7 @@ export function threadView(reads, { id, all = false }) {
     // `run` is the owning deck's address, as the page's way back (`hrefFor(tab)`) carries it: Escape goes there.
     nav: {
       prev: step(prev),
-      code: tab ? tabCode(tab) : undefined,
+      code: tab?.name,
       run: tab ? tab.repo : null,
       next: step(next),
       position: at === -1 ? undefined : `${at + 1}/${list.length}`,

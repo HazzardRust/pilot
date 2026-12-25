@@ -9,52 +9,19 @@
  *
  * The join lives here rather than in `render.mjs`, which decides only what a
  * page looks like, or in `server.mjs`, which decides only which page answers
- * (D5). Like `items.mjs` and `status.mjs` this module reads no file, opens no
+ * (D5). Like `items.mjs` and `status.mjs` this module opens no
  * socket and emits no HTML, so both of those depend on it and neither depends
- * on the other. The one thing it asks of the operating system it asks through
- * `runs.mjs`: whether a session is still there, which is the whole of the
+ * on the other. What it asks of the operating system it asks through others:
+ * which repository a folder belongs to (`tab-names.mjs`), and through
+ * `runs.mjs` whether a session is still there, which is the whole of the
  * landing rule and is `isLive` at the moment the question is put (which may read
  * the process table, once per run, to tell a session from a process that inherited its pid).
  */
 
-import { liveRuns, repoKey, runName, sameRepo } from './runs.mjs';
+import { liveRuns, repoKey, sameRepo } from './runs.mjs';
 import { queueOf } from './status.mjs';
 import { KIND_TICKET, isOpen, isUnacknowledged, liveTicketOf } from './items.mjs';
-
-/**
- * The name the pilot gave the newest session of a tab that gave one, and
- * nothing at all when none of them did — which is where `runName` comes in
- * (spec 4).
- *
- * Newest rather than first because two sessions on one repository are one tab
- * (D3), and the tab has to be able to move on: the second session opened on a
- * repository is usually the next feature, and the one that spoke last is the
- * one saying what the work is now. A session that never named the run says
- * nothing about it either way, so it does not unname the tab.
- */
-function featureOf(runs) {
-  return runs.findLast((run) => typeof run.feature === 'string' && run.feature !== '')?.feature;
-}
-
-/**
- * The number the store minted for this directory (spec 10, L2), or null.
- *
- * Looked up by `repoKey` and not by the tab's own `repo`, because the map was
- * keyed when some other process spelled the path: a tab found through a
- * trailing separator or a differently-cased drive letter is the same deck and
- * keeps its number.
- *
- * Null is the ordinary answer, not a failure. Numbering is lazy, so a directory
- * that has not registered since it arrived has no number yet (A5) and its tab
- * reads its label alone — a placeholder would be the deck naming something it
- * does not know. The guard also holds for a hand-edited map: `deck.json` is
- * plain JSON a human is invited to look at, and whatever they leave in it is
- * not drawn on a tab.
- */
-function numberOf(numbers, repo) {
-  const number = numbers[repoKey(repo)];
-  return Number.isInteger(number) && number > 0 ? number : null;
-}
+import { tabNames } from './tab-names.mjs';
 
 /**
  * The strip: one tab per repository, in the order the repositories were first
@@ -66,17 +33,11 @@ function numberOf(numbers, repo) {
  * repository at all belongs to no tab and stays where it always was — on the
  * overview, which is every open item there is.
  *
- * A tab's name is the pilot's when a session gave one and the directory's
- * otherwise — the fallback, never a second name (D9, spec 4). It is the only
- * name the page uses: the strip and the panels under it both read it, so the
- * tab and the headings beneath it cannot come to say two different things.
- *
- * Its *number* is not a name at all but the deck's identity (spec 10), so it is
- * looked up rather than derived: `numbers` is `listDeckNumbers()`, read once
- * where the page is served and not once per tab, which is how this module goes
- * on reading no file. A caller with nothing to say about numbering — the
- * renderer's own tests, and the page that names no one deck — passes none, and
- * every tab is then a deck without one.
+ * A tab's name is its repository's, with more only where two tabs would read the
+ * same (`tabNames`; status-line-tabs L8, A2), and never the feature its run is
+ * building. It is the only name the page uses: the strip and the panels under it
+ * both read it, so the tab and the headings beneath it cannot come to say two
+ * different things.
  *
  * Only the home page passes stored runs; `renderDeckPage` and `renderThreadPage`
  * pass `listRuns()`, which is live-only. A tab built from items alone has no
@@ -85,7 +46,7 @@ function numberOf(numbers, repo) {
  * the strip, so no ended tab can surface there; a page that grew one would have
  * to read stored runs to be honest about it.
  */
-export function tabsOf(runs, items, numbers = {}, agents = {}, added = [], lanes = { coPilots: {}, switches: {} }) {
+export function tabsOf(runs, items, agents = {}, added = [], lanes = { coPilots: {}, switches: {} }) {
   const tabs = [];
   for (const run of runs) {
     // A run 0.7.19's sub-deck registered is no tab (yellow-agent L15), as the store drops it on read.
@@ -121,16 +82,13 @@ export function tabsOf(runs, items, numbers = {}, agents = {}, added = [], lanes
     if (!tab && namesATab(repo)) tabs.push((tab = { repo, runs: [], open: [] }));
     if (tab) tab.added = true;
   }
-  // Named and judged once each tab holds all its sessions: both are questions
+  // Judged once each tab holds all its sessions: these are questions
   // about the group, not about the session that happened to open it. A tab has
   // ended when none of its sessions is still up — including a tab that has no
   // record left at all, which is the same answer read from the other end.
   for (const tab of tabs) {
-    tab.name = featureOf(tab.runs) ?? runName(tab.repo);
-    tab.number = numberOf(numbers, tab.repo);
-    // Who is live in this deck right now (spec 9). Looked up like the number
-    // and for the same reason: the roster is keyed on the working directory,
-    // which is what a tab is, and this module goes on reading nothing itself.
+    // Who is live in this deck right now (spec 9). Looked up by `repoKey`: the
+    // roster is keyed on the working directory, which is what a tab is.
     // A caller with no roster to hand — the renderer's own tests, and every
     // page served before an agent has called a tool — gets a tab with nobody on
     // it, which is what an empty Agents panel says.
@@ -140,6 +98,8 @@ export function tabsOf(runs, items, numbers = {}, agents = {}, added = [], lanes
     tab.switching = lanes.switches[repoKey(tab.repo)] ?? {};
     // Its run records in store order (three-lanes S5 A-f6): what the Status tab finds a held ticket's table in.
     tab.records = (lanes.records ?? []).filter((entry) => entry?.repo === repoKey(tab.repo) && entry.record).map((entry) => entry.record);
+    // Every self-right the caller read (self-right S6), whatever its repository: `ticketMarks` keeps this tab's.
+    tab.rights = lanes.rights ?? [];
     tab.ended = liveRuns(tab.runs).length === 0;
     // A live ticket this deck holds, of either stage (FF; three-lanes spec 6): what makes its ended tab's Start read Resume.
     tab.holding = Boolean(liveTicketOf(items, tab.repo));
@@ -150,7 +110,23 @@ export function tabsOf(runs, items, numbers = {}, agents = {}, added = [], lanes
   // is (spec 6). A live run is on the strip whether or not anything is waiting
   // on it: that is the run saying it exists, which is what the strip is for.
   // One closed still holding its ticket (FF) keeps its tab for Resume.
-  return tabs.filter((tab) => !tab.ended || tab.open.length > 0 || tab.tickets === true || tab.added === true || tab.holding);
+  const shown = tabs.filter((tab) => !tab.ended || tab.open.length > 0 || tab.tickets === true || tab.added === true || tab.holding);
+  // Named last, and all at once: only a tab the strip draws can clash with another.
+  const names = tabNames(shown.map((tab) => tab.repo));
+  shown.forEach((tab, i) => {
+    tab.name = names[i];
+  });
+  return shown;
+}
+
+/**
+ * The folders Create offers on the overview: every one the store has numbered (A8), named by the
+ * tabs' rule within this list. A folder with a tab is spelled as its tab is, since the map's keys are folded.
+ */
+export function deckChoices(tabs, numbers) {
+  const repos = Object.keys(numbers);
+  const names = tabNames(repos.map((repo) => tabFor(tabs, repo)?.repo ?? repo));
+  return repos.map((repo, i) => ({ repo, label: names[i] }));
 }
 
 /**

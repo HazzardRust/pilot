@@ -275,11 +275,11 @@ export const aSandbox = (overrides = {}) => ({
  * The page's script installed against `env` through the same `page.mjs` that
  * `deck/ui/js/deck.mjs` installs against the window, bar the usage readout,
  * whose poll a test of anything else would only have to wait out
- * (`usage.test.mjs` installs it after this). It returns `env`, so a test can
+ * (`usage.test.mjs` installs it itself). It returns `env`, so a test can
  * build and load a page in one line.
  */
 export const loadPage = (env) => {
-  install(env);
+  install(env, () => {});
   return env;
 };
 
