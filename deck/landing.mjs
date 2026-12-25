@@ -374,6 +374,7 @@ function spawnLand(gate, cwd, write, deps, held) {
   const { spawn = spawnChild, env = process.env, announce = () => {}, clock = { setTimeout, clearTimeout, setInterval, clearInterval }, kill = (child) => stopTree(child.pid) } = deps;
   const couldNotStart = (err) => ({ ok: false, line: `NOT landed: pilot land could not start (${err?.message ?? err})` });
   // Land writes to its land dir, not to a pipe of this daemon, so it outlives a restart and its line is still read (never-stuck spec 21).
+  // Detached on Windows too, where Node ends any other child with its parent (landing-fixes spec 15); only a landing is adopted, so only it.
   const dir = landDir(gate.id);
   const fds = [];
   let child;
@@ -383,7 +384,7 @@ function spawnLand(gate, cwd, write, deps, held) {
     // One an earlier landing left holds its steps, which are not this one's, and is no older than this start.
     logged(() => fs.writeFileSync(clockOf(gate.id), '', { mode: 0o600 }));
     touchClock(clockOf(gate.id));
-    child = spawn(process.execPath, [PILOT_BIN, 'land'], { ...landingSpawnOptions(cwd, { ...env, PILOT_CLOCK: clockOf(gate.id) }), stdio: ['ignore', ...fds], windowsHide: true });
+    child = spawn(process.execPath, [PILOT_BIN, 'land'], { ...landingSpawnOptions(cwd, { ...env, PILOT_CLOCK: clockOf(gate.id) }), detached: true, stdio: ['ignore', ...fds], windowsHide: true });
   } catch (err) {
     write(couldNotStart(err));
     return logged(() => announce('landing-settled')); // after a recreate, no request is left to repaint

@@ -57,7 +57,8 @@ test('the landing spawns with the shape the parity test uses', (t) => {
   // Its output goes to its land dir, not a pipe, so it outlives a deck restart (never-stuck spec 21); both are non-TTY.
   const { stdio, ...shape } = fake.calls[0].options;
   const { stdio: piped, ...parity } = landingSpawnOptions(worktree, { ...env, PILOT_CLOCK: shape.env.PILOT_CLOCK });
-  assert.deepEqual(shape, parity);
+  // A landing alone is detached on Windows too, so a restarted deck finds it (landing-fixes spec 15).
+  assert.deepEqual(shape, { ...parity, detached: true });
   assert.equal(stdio[0], piped[0]);
   assert.ok(stdio.slice(1).every(Number.isInteger), 'stdout and stderr are files');
 });

@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { KIND_GATE2, SIGN_OFF } from '../items.mjs';
-import { holdLanding, landDir } from '../land-child.mjs';
+import { holdLanding, landDir, pidAlive } from '../land-child.mjs';
 import { adoptLandings, startLanding } from '../landing.mjs';
 import { processTable } from '../procs.mjs';
 import { callTool } from '../server-tools.mjs';
@@ -92,6 +92,30 @@ test('a restart re-adopts a live child and reads its line', async (t) => {
   assert.equal(itemOf(gate.id).landing.sha, '1a2b3c4', "the line is the child's own, read from the tail of 100 kB");
   assert.equal(interruptedLines(gate.id).length, 0);
   assert.equal(fs.existsSync(dir), false, "land's raw output is not left on disk");
+});
+
+test('a landing outlives the deck that started it, and the next deck settles it with its own line', async (t) => {
+  tempDeck(t);
+  const { gate } = aGate2(t);
+  const stub = aStubLand(t);
+  const deck = path.join(scratch(t, 'deck'), 'deck.mjs');
+  fs.writeFileSync(deck, `import { spawn } from 'node:child_process';
+import { startLanding } from ${JSON.stringify(new URL('../landing.mjs', import.meta.url).href)};
+const { PILOT_DECK_NO_LAND: _off, ...env } = process.env;
+startLanding(${JSON.stringify(gate.id)}, { env, spawn: (command, _args, options) => spawn(command, [${JSON.stringify(stub.file)}, 'land'], options) });
+process.exit();`);
+
+  const { status, stderr } = spawnSync(process.execPath, [deck], { encoding: 'utf8', windowsHide: true });
+  assert.equal(status, 0, stderr);
+  const { pid } = itemOf(gate.id).landing;
+  t.after(() => pidAlive(pid) && process.kill(pid));
+  const adopted = adoptLandings({ pollMs: 50 });
+  assert.equal(interruptedLines(gate.id).length, 0, 'it still runs');
+  stub.release();
+  await adopted;
+
+  assert.equal(itemOf(gate.id).landing.state, 'landed');
+  assert.equal(itemOf(gate.id).landing.sha, '1a2b3c4');
 });
 
 /** A real stub land the test spawned, recorded on the gate2's landing as its child; killed by its handle in teardown. */
