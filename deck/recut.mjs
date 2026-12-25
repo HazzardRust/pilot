@@ -125,7 +125,9 @@ export async function planRefOf(repo, plan) {
   if (!isPrivate(plan.artefact)) return planRef({ repo, plan });
   // Imported here, not above: `off-main.mjs` loads the store, whose core loads this module.
   const { offMain } = await import('./off-main.mjs');
-  return offMain('../scripts/plan-home.mjs', 'planRef', { repo, plan });
+  // By field: a plan off `readDeck()`'s draft is a proxy, which no worker can be sent.
+  const { artefact, sha, planVersion } = plan;
+  return offMain('../scripts/plan-home.mjs', 'planRef', { repo, plan: { artefact, sha, planVersion } });
 }
 
 /** The signed sections of architecture.md (recut-decision A1, overturned): §2 spec, §5 locked decisions, §8 slices. */
