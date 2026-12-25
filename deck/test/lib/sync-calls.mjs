@@ -51,6 +51,7 @@ export const IMPORTED_ONLY = [
   { file: 'deck/tickets.mjs', fn: 'gitIn' },
   { file: 'hooks/shell-write-guard.js', fn: 'isTracked' },
   { file: 'scripts/merge-generated.mjs', fn: 'mergeResolved' },
+  { file: 'scripts/plan-move.mjs', fn: 'readObjects' },
   { file: 'scripts/select-tests.mjs', fn: 'gitIn' },
   { file: 'scripts/test-ledger.mjs', fn: 'worktreeTree' },
   { file: 'scripts/worktree-remove.mjs', fn: 'git' },
