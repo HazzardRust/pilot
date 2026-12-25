@@ -289,7 +289,15 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step }) {
   const legacy = recorded === undefined || isPilotBase(recorded, name);
   // The deck's run record rides in the landing merge (lander L10): committed, not discarded.
   // A record commit is a write made outside the view (L3).
-  if (commitRecords(cwd)) git.forget();
+  if (commitRecords(cwd)) {
+    git.forget();
+    // New since the check above, a commit hook's text included; main may be on pilot by now, so the line speaks of the feature only (landing-fixes spec 16).
+    try {
+      assertPushClean(cwd, { git, remote: runs ?? 'origin', known: [tip] });
+    } catch (err) {
+      throw fail(`${firstLine(err)}; ${head} not pushed`);
+    }
+  }
   const source = tipOf(git, 'HEAD');
   const pushSkipped = pushFeature({ git, head, source, name });
   // Before pilot is pushed, never after (landed-pr-closed L2): the push onto the PR's new base is what GitHub reads as its merge.
