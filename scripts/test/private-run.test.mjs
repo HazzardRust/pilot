@@ -16,7 +16,7 @@ const { ensureSecret } = await import('../../hooks/lib/deck-secret.js');
 const { handoff } = await import('../handoff.mjs');
 const { commitRecords, integrate } = await import('../integrate.mjs');
 const { publicTrailers } = await import('../trailers.mjs');
-const { recordIn } =await import('../worktrees.mjs');
+const { classify, landedRun, prune, recordIn } = await import('../worktrees.mjs');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }).trim();
 const read = (...file) => fs.readFileSync(path.join(...file), 'utf8');
@@ -184,6 +184,38 @@ test('a hand-off saves a private record and pushes only the branch', async (t) =
   const gone = await handoff(session);
   assert.equal(gone.ok, false, 'a record that is not there is not said to be saved');
   assert.match(gone.line, /has no files to save/);
+});
+
+test('a branch at its base survives the prune', async (t) => {
+  const made = repositories(t);
+  const { origin, work } = made;
+  const main = path.join(path.dirname(work), 'checkout');
+  git(work, 'checkout', '-q', '--detach');
+  git(work, 'worktree', 'add', '-q', main, 'feat/demo');
+  // The base moves and the branch with it, so the branch has moved and is in its base with nothing landed.
+  git(work, 'commit', '-q', '--allow-empty', '-m', 'another run');
+  git(work, 'push', '-q', 'origin', 'HEAD:pilot');
+  git(work, 'fetch', '-q', 'origin');
+  git(main, 'merge', '-q', '--ff-only', 'origin/pilot');
+  const base = 'origin/pilot';
+  const stateNow = () => classify(work, base).find((tree) => tree.branch === 'feat/demo').state;
+  assert.equal(stateNow(), 'merged-clean', 'an old-style run is judged as before');
+
+  for (const finished of [undefined, 'planned']) {
+    await recorded({ ...made, work: main }, { finished });
+    assert.equal(stateNow(), 'open', `finished: ${finished}`);
+    assert.equal(landedRun(work, base, 'demo'), false);
+    assert.deepEqual(prune(work, base, { run: 'demo', landed: landedRun(work, base, 'demo') }).removed, []);
+  }
+
+  // Landed: the lander prunes before the record is finished.
+  git(main, 'commit', '-q', '--allow-empty', '-m', 'feat(demo): S1 a thing');
+  git(work, 'merge', '-q', '--no-ff', '-m', 'Merge feat/demo into pilot', 'feat/demo');
+  git(work, 'push', '-q', 'origin', 'HEAD:pilot');
+  git(work, 'fetch', '-q', 'origin');
+  assert.equal(git(origin, 'log', '-1', '--format=%s', 'pilot'), 'Merge feat/demo into pilot');
+  assert.equal(landedRun(work, base, 'demo'), true);
+  assert.equal(stateNow(), 'merged-clean');
 });
 
 test('a record is looked for without making a run store', (t) => {

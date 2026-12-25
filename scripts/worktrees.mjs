@@ -8,7 +8,8 @@
  * it was created (its HEAD differs from the oldest entry of its branch's reflog, if on one,
  * and of its own HEAD reflog; L10), its HEAD is an ancestor of the fetched base, and
  * `git status` shows nothing, untracked files included. Anything that cannot be shown to be
- * all of these is kept: no reflog, a failed status or a missing directory reads as `open`.
+ * all of these is kept: no reflog, a failed status or a missing directory reads as `open`, and so does
+ * the feature tree of a private run neither finished nor landed (`underWay`).
  * A tree whose branch the caller passes in `keep` is never pruned, whatever its state: it reads
  * `concluding` (landing-keeps-worktrees S1).
  *
@@ -32,7 +33,7 @@ import { holderOf, pilotProcesses, processTable } from '../deck/procs.mjs';
 import { gitView, tipOf, tips } from './git-view.mjs';
 import { keptDir } from './merge-generated.mjs';
 import { storedRun } from './plan-home.mjs';
-import { pilotBranch, remoteDefaultBranch } from './pilot-branch.mjs';
+import { landingsOf, pilotBranch, remoteDefaultBranch } from './pilot-branch.mjs';
 import { runRef, runRemote } from './remotes.mjs';
 import { commitStep, isRecord, keptLine, norm, parseWorktrees, removeTree, status } from './worktree-remove.mjs';
 
@@ -164,15 +165,33 @@ function withoutRunRecordTail(repo, sha, slug) {
 }
 
 /**
+ * Whether run `slug` is a private one still under way: its record unfinished (`planned` is only Gate 1), or not to
+ * be read, and no landing merge of it on `base`, a ref or a list. With no record commit of its own its branch can
+ * stand in the base only because it moved there with it (private-run-files spec 9). The landing is asked too, since
+ * the lander prunes before the record is finished.
+ */
+function underWay(repo, base, slug) {
+  const dir = storedRun(repo, slug);
+  if (!dir) return false;
+  let finished;
+  try {
+    ({ finished } = JSON.parse(fs.readFileSync(path.join(dir, 'run.json'), 'utf8')));
+  } catch {} // unreadable, so nothing says it ended
+  if (finished !== undefined && finished !== 'planned') return false;
+  return [base].flat().every((ref) => landingsOf(gitView(repo), `feat/${slug}`, ref).length === 0);
+}
+
+/**
  * Whether `feat/<slug>`, less its record-only tail, has moved since it was cut and is in `base`: the
- * run has landed (lander-tail A1, A2). A feat branch just cut from the base, or one with no reflog, has not.
+ * run has landed (lander-tail A1, A2). A feat branch just cut from the base, one with no reflog, or a private run's
+ * still under way, has not.
  */
 export function landedRun(repo, base, slug) {
   const ref = `refs/heads/feat/${slug}`;
   const head = git(repo, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`);
   if (!head.ok) return false;
   const work = withoutRunRecordTail(repo, head.out, slug);
-  return movedFrom(repo, ref, work) && git(repo, 'merge-base', '--is-ancestor', work, base).ok;
+  return movedFrom(repo, ref, work) && git(repo, 'merge-base', '--is-ancestor', work, base).ok && !underWay(repo, base, slug);
 }
 
 /** A run slug as `--run` takes it: a name, never a path. */
@@ -322,7 +341,10 @@ function dirtOf(dir, { tracked = false } = {}) {
   return entries === null ? null : entries.filter((entry) => !isRecord(entry));
 }
 
-/** A tree's state; with `landedSlug`, the landed run's, unmoved is no longer open and a record-only tail is stripped. */
+/**
+ * A tree's state; with `landedSlug`, the landed run's, unmoved is no longer open and a record-only tail is stripped.
+ * Without it, the feature tree of a private run still under way (`underWay`) is open wherever its branch stands.
+ */
 function stateOf(repo, base, tree, index, landedSlug, movedOf) {
   if (index === 0) return 'main';
   if (tree.locked) return 'locked';
@@ -335,6 +357,8 @@ function stateOf(repo, base, tree, index, landedSlug, movedOf) {
   }
   const dirt = dirtOf(tree.path, { tracked: Boolean(landedSlug) });
   if (dirt === null) return 'open';
+  const feature = !landedSlug && /^feat\/(.+)$/.exec(tree.branch ?? '')?.[1];
+  if (feature && underWay(repo, base, feature)) return 'open';
   return dirt.length ? 'merged-dirty' : 'merged-clean';
 }
 

@@ -52,7 +52,7 @@ import { takeSlot } from './gate-slots.mjs';
 import { branchIn, gitView, holdsIn, tipOf } from './git-view.mjs';
 import { mergeIntoPilot } from './sync.mjs';
 import { conflictLine, conflictPaths, keptDir, mainCheckout } from './merge-generated.mjs';
-import { assertPushable, firstLine, git, isPilotBase, isPilotName, landingSubjects, pilotBranch, pilotLineage, remoteDefaultBranch } from './pilot-branch.mjs';
+import { assertPushable, firstLine, git, isPilotBase, isPilotName, landingsOf, pilotBranch, pilotLineage, remoteDefaultBranch } from './pilot-branch.mjs';
 import { hasStores, saveRecord } from './plan-home.mjs';
 import { remoteOf, runRef, runRemote, shortRef } from './remotes.mjs';
 import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
@@ -371,19 +371,6 @@ const nameOf = (base, runs, pilot) => base.chained ?? (base.ref === shortRef(run
 
 /** The message of the merge `pilot land` writes onto the pilot branch `name`. */
 export const landingMessage = (head, name) => `Merge ${head} into ${name}`;
-
-/**
- * `head`'s landing merges on `ref`'s first-parent history: two-parent commits subjected with one of
- * `landingSubjects(head, <the pilot branch>)`, so a landing onto the legacy pilot before the move counts (L8).
- */
-function landingsOf(git, head, ref) {
-  const subjects = landingSubjects(head, pilotBranch(git));
-  return git(['log', '--first-parent', '--format=%H %P%x00%s', ref])
-    .split('\n')
-    .map((line) => line.split('\0'))
-    .filter(([ids, s]) => subjects.includes(s) && ids.split(' ').length === 3)
-    .map(([ids]) => ids.split(' ')[0]);
-}
 
 /**
  * Whether one of `landingSubjects(head, …)` is the subject of a two-parent commit on the pilot branch's (`ref`, default `pilotBase`'s)
