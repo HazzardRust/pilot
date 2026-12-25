@@ -33,7 +33,7 @@
     },
     {
       "slice": "S4 A run integrates and lands with no plan in the repository",
-      "state": "pushed 2eabc43; integrating again, the first try failed on timeouts only",
+      "state": "integrated",
       "after": [
         "S3"
       ],
@@ -51,7 +51,7 @@
     },
     {
       "slice": "S6 Personal text never leaves",
-      "state": "pushed 0aa5e8b; waits for S4",
+      "state": "pushed 0aa5e8b; integrating",
       "after": [
         "S4"
       ],
@@ -119,8 +119,8 @@
       "text": "Once QA has read its pull request, delete the private throwaway repository HazzardRust/clock-demo-6cfc9e28 (made-up content only), in PowerShell: `gh repo delete HazzardRust/clock-demo-6cfc9e28`"
     }
   ],
-  "next": "integrate S4 (2eabc43), then S6 (0aa5e8b), S9 (3148b01), S12 (81a0c39); the process limit already covers all four; then sweep, principles, security, QA in one message, checks on every leg",
-  "updatedAt": "2026-12-25T13:28:51.840Z",
+  "next": "S4 is in at 84d2d34b; integrate S6 (0aa5e8b), S9 (3148b01), S12 (81a0c39); then sweep, principles, security, QA in one message, checks on every leg",
+  "updatedAt": "2026-12-25T13:51:38.658Z",
   "friction": [
     {
       "agent": "pilot:pilot-implementer",
@@ -816,6 +816,15 @@
       "exit": 1,
       "minutes": 34.06,
       "at": "2026-12-25T13:25:26.334Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "c5391f26d54c6ab8c8b5fc307416a574972cd5db",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 22.53,
+      "at": "2026-12-25T13:51:28.933Z"
     }
   ]
 }
