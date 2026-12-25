@@ -116,7 +116,7 @@
     },
     {
       "slice": "Feature QA",
-      "state": "walkthrough itm_c45f424f1bf1 waits on the user; d7f2177b: 7105 pass, 0 fail, CI green on every leg; tip 5d407e36 adds the base: 1180 pass, 0 fail, CI unread",
+      "state": "gate2 itm_36ae33db5676 waits on the user's Sign off, on fc58be17; trial clean, CI green, Security: approve",
       "after": [
         "S9 Screens never answer unavailable while loading",
         "S13",
@@ -164,37 +164,19 @@
   ],
   "findings": [
     {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F4 simplify — architecture.md 3 and 8 miss store-tree.mjs and S10 to S16, and S6.md:22 describes the backup wrongly; for QA",
-      "fixed": "d7f2177b"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F5 simplify — store-rows.test.mjs:73 and :77 read prepared statements instead of what a load returns; for QA",
-      "fixed": "d7f2177b"
-    },
-    {
-      "source": "reviewer",
-      "decision": "kept",
-      "what": "R1 LOW — with deck.json absent and deck.db damaged, a stop inside recoverDatabase (store-takeover.mjs) makes the next start open an empty deck; for QA",
-      "fixed": "d7f2177b"
-    },
-    {
-      "source": "qa",
+      "source": "security",
       "decision": "dropped",
-      "what": "Q4 — thread page, a refused Close: the message shows, but the next change on that thread removes it; nothing is saved wrongly and the fix is not one line; a known limit for the gate2"
+      "what": "SEC1 LOW — an imported export with a thread field nested over 1000 levels makes the next start call the database damaged and refuse saves until restored by hand; needs a crafted file the user imports; a known limit for the gate2"
+    },
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "SEC2 — npm audit lists 10 advisories in older dependencies (2 critical, 3 high, 5 moderate); this feature changes none of them; proposed as its own ticket"
     }
   ],
-  "next": "User owes walkthrough itm_c45f424f1bf1, gate1 itm_bba8b5bfeec9. QA a1c3afb4b5e51cdeb merges base 88cc819a here. Co-pilot abcd83d4111f79b6f live on itm_2318753690b8: it merges base, sends a sha to replan, then S2. After each lander start the lane reads released: check it is live, re-grant, spawn none. User's yellow order: itm_70fd73309b49 (L7 overruled), itm_54f03933ff50 (replan), itm_a58df08cb7b8.",
-  "updatedAt": "2026-12-25T03:35:18.231Z",
+  "next": "User owes gate2 itm_36ae33db5676, gate1 itm_bba8b5bfeec9, proposal itm_c60bff6e9f44 (library updates). QA a1c3afb4b5e51cdeb listens for the press; tell it if the base or branch moves. Co-pilot abcd83d4111f79b6f live on itm_2318753690b8: S2 building, S8 fixes. After each lander start check the lane, re-grant. Yellow order: itm_70fd73309b49, itm_54f03933ff50 (replan), itm_a58df08cb7b8.",
+  "updatedAt": "2026-12-25T05:08:57.146Z",
   "friction": [
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "the brief does not say named test files need PILOT_BRANCH=pilot",
-      "evidence": "gate1 and git tests fail with no pilot branch name in S2, S3 and S4's worktrees"
-    },
     {
       "agent": "pilot:pilot-implementer",
       "what": "a shared scratchpad folder with another stage's helpers disappeared mid-work",
@@ -402,6 +384,12 @@
       "kind": "drain",
       "what": "each replan and drift line wakes pilot wait and asks for a reply",
       "size": 8000
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "the security review's verdict was not in the run record, only the word approve in a QA brief, so the review was run again",
+      "evidence": "deck-in-memory: agents row 2026-12-24T23:57Z, no findings row or verdict; second review 2026-12-25",
+      "size": 1
     }
   ],
   "trailers": {
@@ -615,6 +603,7 @@
     "at": "3d2af1be"
   },
   "gate1At": "2026-12-24T06:05:23.922Z",
+  "gate2At": "2026-12-25T05:08:45.326Z",
   "agents": [
     {
       "agent": "pilot:pilot-implementer",
