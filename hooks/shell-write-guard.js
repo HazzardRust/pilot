@@ -425,7 +425,20 @@ const PERSONAL = path.join(__dirname, '..', 'scripts', 'personal.mjs');
 /** How long the scans of one call may take, under the hook's own timeout: a killed hook would let the push run. */
 const SCAN_MS = 45000;
 /** The git verbs that move a branch, so the commits a later push in the same call sends are not there to read yet. */
-const MOVES = new Set(['commit', 'merge', 'rebase', 'cherry-pick', 'revert', 'am', 'pull', 'reset', 'checkout', 'switch', 'update-ref', 'branch', 'fetch']);
+const MOVES = new Set(['commit', 'merge', 'rebase', 'cherry-pick', 'revert', 'am', 'pull', 'reset', 'checkout', 'switch', 'update-ref']);
+/** The `git branch` words that only list, and those of them under which a name is a filter, not a branch to write. */
+const LISTS = /^(?:-[arlv]+|--(?:all|remotes|list|verbose|show-current|(?:contains|no-contains|merged|no-merged|points-at|sort|format)(?:=.*)?))$/;
+const FILTERS = /^(?:-l|--(?:list|contains|no-contains|merged|no-merged|points-at)(?:=.*)?)$/;
+
+/** Whether `git <verb> <operands>` may move a branch; a `branch` or `fetch` this cannot read counts as one that does. */
+function movesBranch(verb, operands) {
+  if (verb !== 'branch' && verb !== 'fetch') return MOVES.has(verb);
+  if (operands.some(({ lit }) => !lit)) return true;
+  const words = operands.map(({ w }) => w);
+  if (verb === 'fetch') return words.some((w) => /^--(?:refmap|stdin)/.test(w)) || words.filter((w) => w[0] !== '-').slice(1).some((w) => /:(?!$|refs\/remotes\/)/.test(w));
+  const names = words.filter((w) => w[0] !== '-');
+  return words.some((w) => w[0] === '-' && !LISTS.test(w)) || (names.length > 0 && !words.some((w) => FILTERS.test(w)));
+}
 const UNKNOWN_DIR = 'its folder is not written out: use `git -C <folder> push`';
 
 /** Whether a simple command's words, or the text it is fed, name a push. */
@@ -506,7 +519,7 @@ function pushesIn(toks, cwd, state, depth) {
     } else if (name === 'git') {
       const { verb, operands, dir: named } = gitCall(args, from);
       const dir = state.elsewhere ? null : named;
-      if (MOVES.has(verb)) state.moved = true;
+      if (movesBranch(verb, operands)) state.moved = true;
       if (verb === 'config' && operands.some(({ w }) => /^pilot\.allow-text(?:=|$)/i.test(w))) found.push({ allows: true });
       const sent = verb === 'push' ? sentBy(operands) : null;
       if (sent && state.moved) found.push({ why: 'the same call moves the branch first, so its commits are not there to read yet: push in a call of its own' });
