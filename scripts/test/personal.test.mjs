@@ -3,14 +3,16 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { hostFor } from '../../deck/host.mjs';
-import { scanRange } from '../personal.mjs';
+import { personalHits, refusal, scanRange } from '../personal.mjs';
 
+const SCRIPT = fileURLToPath(new URL('../personal.mjs', import.meta.url));
 const NAME = 'marwick';
 const at = (user, domain) => [user, domain].join('@');
 const ADDRESS = at('t.marwick', 'quillfen-post.net');
@@ -19,7 +21,10 @@ const TEMP = [FOLDER, 'AppData', 'Local', 'Temp', 'run-1'].join('\\');
 /** The three kinds of personal text, by the name a refusal gives each. */
 const KINDS = [['user folder', `${FOLDER}\\notes`], ['temp folder', TEMP], ['email address', ADDRESS]];
 
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }).trim();
+/** On a CI machine the home folder is the runner's own, a placeholder. */
+const PLACEHOLDER_HOME = /^(?:runner|runneradmin|root)$/.test(path.basename(os.homedir()));
+
+const git = (cwd,...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }).trim();
 
 /** A temp repository with one commit, its committer an example address; answers its folder and a committer. */
 function makeRepo(t) {
@@ -69,3 +74,136 @@ for (const [what, text] of KINDS) {
     refused(() => host.upsertComment(7, '<!-- m -->', body), 'comment:2');
   });
 }
+
+const ME = { names: [NAME], emails: [ADDRESS] };
+const kinds = (text, kind = 'prose', allowed = []) => personalHits(text, { kind, me: ME, allowed }).map(({ what }) => what);
+
+test('examples pass: placeholder and runner names, example domains and noreply addresses', () => {
+  const people = ['x', 'u', 'me', 'you', 'user', 'username', 'YourName', 'name', 'runner', 'runneradmin', 'RUNNER~1', 'Public', '<name>', '%USERNAME%', '$USER', '...', '*'];
+  const starts = ['C:\\Users\\', 'C:\\\\Users\\\\', 'C:/Users/', '/c/Users/', '/Users/', '/home/'];
+  for (const start of starts) for (const name of people) assert.deepEqual(kinds(`at ${start}${name}/work`), [], start + name);
+  const passing = [at('a.person', 'example.com'), at('a', 'mail.example.org'), at('a', 'host.test'), at('a', 'x.invalid'),
+    at('noreply', 'anthropic.com'), at('1+someone', 'users.noreply.github.com'), at('no-reply', 'quillfen-post.net'),
+    at('git', 'github.com:o/r.git'), at('pilot', '0.9.20'), at('T', 'localhost'), '@scope/package'];
+  for (const text of passing) assert.deepEqual(kinds(`by ${text}, today`), [], text);
+  for (const text of ['/tmp/pilot-1/x', 'https://site.dev/Users/list', 'src/home/page', '~/notes', 'GET /users/12']) assert.deepEqual(kinds(text), [], text);
+});
+
+test("code is held to the user's own folder and address", (t) => {
+  const code = (text) => kinds(text, 'code');
+  const own = [FOLDER, FOLDER.replaceAll('\\', '\\\\'), `C:/Users/${NAME}`, `/c/Users/${NAME}`, `/home/${NAME}`, `C:/users/${NAME.toUpperCase()}`,
+    ['C-', 'Users', NAME, 'Projects'].join('-')];
+  for (const spelling of own) assert.deepEqual(code(`const dir = '${spelling}/notes';`), ['user folder'], spelling);
+  assert.deepEqual(code(`open('${TEMP.replaceAll('\\', '/')}')`), ['temp folder']);
+  assert.deepEqual(code(`mail('${ADDRESS.toUpperCase()}')`), ['email address']);
+
+  for (const other of ['oletta', `${NAME}son`, `${NAME}-b`, `${NAME}.b`]) assert.deepEqual(code(`const dir = 'C:/Users/${other}/notes';`), [], other);
+  assert.deepEqual(code(`mail('${at('oletta', 'quillfen-post.net')}')`), []);
+  // A home folder whose name has a space, in a path and in a project folder's flat spelling.
+  const spaced = { kind: 'code', me: { names: ['Ola Marwick'], emails: [] }, allowed: [] };
+  assert.equal(personalHits(['C:', 'Users', 'Ola Marwick', 'x'].join('/'), spaced).length, 1);
+  assert.equal(personalHits(['C-', 'Users', 'Ola', 'Marwick', 'x'].join('-'), spaced).length, 1);
+});
+
+test("a range reads the kind from a file's name, and the user's own from the home folder and git", (t) => {
+  const { dir, commit, base } = makeRepo(t);
+  const home = ['C:', 'Users', path.basename(os.homedir())].join('/');
+  git(dir, 'config', 'user.email', ADDRESS);
+  commit({ 'a.mjs': `'C:/Users/oletta'\n'${home}'\n'${ADDRESS}'\n`, 'b.md': 'C:/Users/oletta\n' }, 'add both');
+  const ownFolder = PLACEHOLDER_HOME ? [] : [{ file: 'a.mjs', line: 2, what: 'user folder' }];
+  assert.deepEqual(scanRange(dir, base, 'HEAD'), [...ownFolder, { file: 'a.mjs', line: 3, what: 'email address' }, { file: 'b.md', line: 1, what: 'user folder' }]);
+});
+
+test('old text never blocks', (t) => {
+  const { dir, commit } = makeRepo(t);
+  const old = Array.from({ length: 12 }, (_, at) => `line ${at}`).concat(FOLDER).join('\n');
+  const base = commit({ 'old.md': `${old}\nend\n` }, `an old message with ${ADDRESS}`);
+  commit({ 'old.md': `new first\n${old}\nnew end\n` }, 'edit round the old line');
+  git(dir, 'mv', 'old.md', 'moved.md');
+  commit({}, 'move the file');
+  assert.deepEqual(scanRange(dir, base, 'HEAD'), []);
+
+  // What the remote already holds is old too, on a branch it has never seen.
+  git(dir, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+  commit({ 'new.md': `${FOLDER}\n` }, 'new');
+  assert.deepEqual(scanRange(dir, 'origin/*', 'HEAD'), [{ file: 'new.md', line: 1, what: 'user folder' }]);
+});
+
+test("an old-style run's own folder finishes the old way", (t) => {
+  const { dir, commit, base } = makeRepo(t);
+  const note = `${FOLDER}\n`;
+  commit({ 'docs/design/ran/run.json': '{}\n', 'docs/design/ran/notes.md': note, 'docs/design/planned/architecture.md': note }, 'two old-style runs');
+  assert.deepEqual(scanRange(dir, base, 'HEAD'), []);
+  const sha = commit({ 'docs/design/other/notes.md': note, 'docs/design/loose.md': note }, `other documents, from ${FOLDER}`);
+  assert.deepEqual(scanRange(dir, base, 'HEAD'), [{ commit: sha, line: 1, what: 'user folder' },
+    { file: 'docs/design/loose.md', line: 1, what: 'user folder' }, { file: 'docs/design/other/notes.md', line: 1, what: 'user folder' }]);
+});
+
+test('a message a remote already holds passes, a file line it holds does not', (t) => {
+  const { dir, commit, base } = makeRepo(t);
+  commit({ 'a.md': `${FOLDER}\n` }, `pushed from ${FOLDER}`);
+  git(dir, 'update-ref', 'refs/remotes/origin/slice', 'HEAD');
+  const sha = commit({}, `not pushed yet, from ${FOLDER}`);
+  assert.deepEqual(scanRange(dir, base, 'HEAD'), [{ commit: sha, line: 1, what: 'user folder' }, { file: 'a.md', line: 1, what: 'user folder' }]);
+});
+
+test('every new commit is read, however the text is laid out', (t) => {
+  const { dir, commit, base } = makeRepo(t);
+  // A line undone by a later commit is pushed all the same; one that looks like a diff's own header hides nothing.
+  commit({ 'a.md': `++ b/decoy.md\n@@ -1 +1 @@\n${FOLDER}\n` }, 'diff --git a/x b/x\n\n@@ -1 +1 @@');
+  commit({ 'a.md': 'clean\n' }, 'undo');
+  assert.deepEqual(scanRange(dir, base, 'HEAD'), [{ file: 'a.md', line: 3, what: 'user folder' }]);
+
+  // A line only a merge's own resolution adds.
+  const before = git(dir, 'rev-parse', 'HEAD');
+  git(dir, 'checkout', '-q', '-b', 'side');
+  const side = commit({ 'a.md': 'side\n' }, 'side');
+  git(dir, 'checkout', '-q', 'main');
+  const main = commit({ 'a.md': 'main\n' }, 'main');
+  assert.throws(() => git(dir, 'merge', '-q', 'side'));
+  commit({ 'a.md': `both\n${FOLDER}\n` }, 'merge');
+  assert.deepEqual(scanRange(dir, [before, side, main], 'HEAD'), [{ file: 'a.md', line: 2, what: 'user folder' }]);
+});
+
+test('a scan that cannot run throws', (t) => {
+  const { dir, base } = makeRepo(t);
+  assert.throws(() => scanRange(dir, 'no-such-commit', 'HEAD'));
+  assert.throws(() => scanRange(dir, base, '--all'));
+  assert.throws(() => scanRange(path.join(dir, 'gone'), base, 'HEAD'));
+});
+
+test('an allowed address passes, and a refusal prints the command that allows one', (t) => {
+  assert.deepEqual(kinds(`mail ${ADDRESS}`, 'prose', [ADDRESS]), []);
+  assert.deepEqual(kinds(`mail ${ADDRESS}`, 'code', [ADDRESS.toUpperCase()]), []);
+  assert.deepEqual(kinds(`in ${FOLDER}\\x`, 'prose', [FOLDER]), []);
+  // Only the whole text is allowed: not a longer address, not another one on the line, not by a fragment.
+  assert.deepEqual(kinds(`mail x${ADDRESS}`, 'prose', [ADDRESS]), ['email address']);
+  assert.deepEqual(kinds(`${ADDRESS} or ${at('oletta', 'quillfen-post.net')}`, 'prose', [ADDRESS]), ['email address']);
+  assert.deepEqual(kinds(`mail ${ADDRESS}`, 'prose', ['', 'a', '@']), ['email address']);
+
+  const { dir, commit, base } = makeRepo(t);
+  commit({ 'a.md': `${ADDRESS}\n` }, 'a support address');
+  const run = () => spawnSync(process.execPath, [SCRIPT, base], { cwd: dir, encoding: 'utf8' });
+  const refused = run();
+  assert.equal(refused.status, 1);
+  assert.equal(refused.stdout.split('\n')[0], 'a.md:1 email address');
+  assert.ok(refused.stdout.includes('git config --local --add pilot.allow-text'), refused.stdout);
+  assert.ok(!refused.stdout.includes(ADDRESS), 'the text itself is not repeated');
+  git(dir, 'config', '--local', '--add', 'pilot.allow-text', ADDRESS);
+  const allowed = run();
+  assert.deepEqual([allowed.status, allowed.stdout], [0, '']);
+});
+
+test('a refused message is told to name the path relative to the repository', () => {
+  const relative = /relative to the repository/;
+  assert.match(refusal([{ commit: 'a'.repeat(40), line: 1, what: 'user folder' }]), relative);
+  assert.doesNotMatch(refusal([{ file: 'a.md', line: 1, what: 'user folder' }]), relative);
+});
+
+test('the first 50 hits are listed, and how many more', (t) => {
+  const { dir, commit, base } = makeRepo(t);
+  commit({ 'a.md': `${FOLDER}\n`.repeat(53) }, 'many');
+  const said = spawnSync(process.execPath, [SCRIPT, base, 'HEAD'], { cwd: dir, encoding: 'utf8' }).stdout.split('\n');
+  assert.deepEqual([said[49], said[50]], ['a.md:50 user folder', 'and 3 more']);
+  assert.equal(spawnSync(process.execPath, [SCRIPT, 'no-such-commit'], { cwd: dir, encoding: 'utf8' }).status, 2);
+});

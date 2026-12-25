@@ -3,7 +3,7 @@
  * folder under one, or a real email address, in a pushed range's added lines and messages or in a PR's text.
  *
  * A hit is named by its kind and place only: a refusal is printed, logged and sometimes posted, so it never repeats
- * the text it found. A bare `/tmp/x` names nobody and passes. A scan git cannot run throws, and every caller refuses.
+ * the text it found. In prose (documents, messages, PR text) anyone's is a hit; in code only the user's own is. A bare `/tmp/x` names nobody and passes. A scan git cannot run throws, and every caller refuses.
  *
  *   node scripts/personal.mjs <from> [<to>]   0 clean; 1 with one `<file>:<line> <what>` a hit, 50 at most; 2 unread
  *
@@ -18,6 +18,7 @@ import { pathToFileURL } from 'node:url';
 import { firstLine, git as gitAt } from './pilot-branch.mjs';
 
 /** @typedef {{ line: number, what: 'user folder' | 'temp folder' | 'email address' }} Hit */
+/** @typedef {{ names: string[], emails: string[] }} Me  the home folder's name and git's `user.email` */
 /** @typedef {Hit & { file?: string, commit?: string }} RangeHit */
 
 /** Where a home folder's name starts: `C:\Users\` with any run of slashes, `/c/Users/`, `/Users/`, `/home/`. A web path such as `site.com/Users/` is none. */
@@ -32,31 +33,82 @@ const FLAT_TEMP = /^-AppData-Local-Temp(?![\p{L}\p{N}_])/iu;
 const MAC_TEMP = /\/var\/folders\/[\w+]{2}\/[\w+]{8,}/g;
 /** The lookbehind starts a match only where a run of these characters starts, so a long line costs one pass. */
 const EMAIL = /(?<![\p{L}\p{N}_.+-])[\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*\.\p{L}{2,}/gu;
+/** Names that stand for anyone, or for a machine's own account; any one letter does too. */
+const PLACEHOLDERS = new Set(['me', 'you', 'user', 'username', 'yourname', 'your-name', 'your_name', 'name', 'someone', 'public', 'default',
+  'root', 'runner', 'runneradmin', 'ubuntu', 'node', 'vscode', 'circleci']);
+const isPlaceholder = (name) => /^\p{L}$/u.test(name) || PLACEHOLDERS.has(name.replace(/~\d+$/, '').toLowerCase());
+/** An address nobody reads: a reserved example domain (RFC 2606, 6761), a `noreply` one, or git's ssh login. */
+const NOBODY = /@(?:[^@]+\.)?(?:example\.(?:com|net|org)|example|test|invalid|localhost)$|^no-?reply@|@users\.noreply\.|^git@/i;
 
-/** Each home folder on one line. */
-function* folders(line) {
+/** The length of the user's own folder name at the start of `rest`, else 0; `flat` as a project folder spells it. */
+function ownLength(rest, names, flat) {
+  const goesOn = flat ? /^[\p{L}\p{N}_]/u : /^(?:[\p{L}\p{N}_~-]|\.[\p{L}\p{N}])/u;
+  const own = names.filter((name) => !isPlaceholder(name)).map((name) => (flat ? name.replace(/[^A-Za-z0-9]/g, '-') : name))
+    .find((name) => rest.toLowerCase().startsWith(name.toLowerCase()) && !goesOn.test(rest.slice(name.length)));
+  return own?.length ?? 0;
+}
+
+/** Each piece of personal text on one line: its kind, where it is, and whether it is the user's own. */
+function* pieces(line, me) {
   for (const [start, nameAt, tempAt] of [[HOME, NAME, TEMP], [FLAT_HOME, FLAT_NAME, FLAT_TEMP]]) {
     for (const found of line.matchAll(start)) {
-      const rest = line.slice(found.index + found[0].length);
-      const name = nameAt.exec(rest)?.[0].replace(/\.+$/, '');
-      if (name) yield { name, what: tempAt.test(rest.slice(name.length)) ? 'temp folder' : 'user folder' };
+      const nameStart = found.index + found[0].length;
+      const rest = line.slice(nameStart, nameStart + 300); // a name and a temp folder, not the rest of a long line
+      const own = ownLength(rest, me.names, start === FLAT_HOME);
+      const name = nameAt.exec(rest)?.[0].replace(/\.+$/, '') ?? '';
+      if (!own && (name === '' || isPlaceholder(name))) continue;
+      const length = own || name.length;
+      const temp = tempAt.exec(rest.slice(length))?.[0] ?? '';
+      yield { what: temp ? 'temp folder' : 'user folder', start: found.index, end: nameStart + length + temp.length, own: own > 0 };
     }
+  }
+  for (const { 0: text, index } of line.matchAll(MAC_TEMP)) yield { what: 'temp folder', start: index, end: index + text.length, own: false };
+  const emails = me.emails.map((email) => email.toLowerCase());
+  for (const { 0: text, index } of line.matchAll(EMAIL)) {
+    if (!NOBODY.test(text)) yield { what: 'email address', start: index, end: index + text.length, own: emails.includes(text.toLowerCase()) };
   }
 }
 
-/** The kinds of personal text on one line, each once. */
-function kindsOn(line) {
-  const found = new Set();
-  for (const { what } of folders(line)) found.add(what);
-  if (line.search(MAC_TEMP) >= 0) found.add('temp folder');
-  if (line.search(EMAIL) >= 0) found.add('email address');
-  return found;
+/** Whether an allowed text on `line` covers the whole of a piece, so a fragment allows nothing. */
+function covered(line, { start, end }, allowed) {
+  const lower = line.toLowerCase();
+  return allowed.some((text) => {
+    for (let at = lower.indexOf(text.toLowerCase()); text !== '' && at >= 0; at = lower.indexOf(text.toLowerCase(), at + 1)) {
+      if (at <= start && at + text.length >= end) return true;
+    }
+    return false;
+  });
 }
 
-/** The personal text in `text`, one row a line and kind. @returns {Hit[]} */
-export function personalHits(text) {
-  return String(text).split('\n').flatMap((line, at) => [...kindsOn(line)].map((what) => ({ line: at + 1, what })));
+/**
+ * The personal text in `text`, one row a line and kind.
+ * @param {{ kind: 'prose' | 'code', me: Me, allowed: string[] }} rules
+ * @returns {Hit[]}
+ */
+export function personalHits(text, { kind, me, allowed }) {
+  return String(text).split('\n').flatMap((line, at) => {
+    const found = [...pieces(line, me)].filter((piece) => (kind === 'prose' || piece.own) && !covered(line, piece, allowed));
+    return [...new Set(found.map(({ what }) => what))].map((what) => ({ line: at + 1, what }));
+  });
 }
+
+/** Every value of a git setting, none when it is unset; `git` is `(args) => string`. */
+function setting(git, key) {
+  try {
+    return git(['config', '--get-all', key]).split(/\r?\n/).filter(Boolean);
+  } catch (err) {
+    if (err.status === 1) return [];
+    throw err;
+  }
+}
+
+const ALLOW = 'pilot.allow-text';
+
+/** Whose text it is and what the user allowed, as `personalHits` takes them. @returns {{ me: Me, allowed: string[] }} */
+const rulesOf = (git) => ({ me: { names: [path.basename(os.homedir())], emails: setting(git, 'user.email') }, allowed: setting(git, ALLOW) });
+
+/** A file others read as text; anything else is code, where a colleague's address passes (A2). */
+const PROSE = /\.(?:md|mdx|markdown|txt|rst|adoc|org|log|csv)$|(?:^|\/)(?:readme|license|changelog|contributing|authors)$/i;
 
 /** The commit `rev` names, as its sha, so no revision reaches `git log` as an option. */
 const commitOf = (cwd, rev) => gitAt(cwd, 'rev-parse', '--verify', '--end-of-options', `${rev}^{commit}`);
@@ -70,17 +122,22 @@ function known(cwd, from) {
 
 /**
  * The personal text in the added lines and the messages of every commit in `from..to`, a commit undone later in the
- * range included, since it is pushed too. `from` may be a list. Throws when git cannot read the range.
+ * range included, since it is pushed too. Left out: the files of an old-style run, whose `docs/design/<slug>/` holds an
+ * `architecture.md` or a `run.json` and finishes the old way; and a message some remote already holds, which only
+ * rewriting history could change. An added line is read whoever holds it, so a slice pushed unread is caught. `from` may be a list. Throws when git cannot read the range.
  * @returns {RangeHit[]}
  */
 export function scanRange(cwd, from, to = 'HEAD') {
+  const tip = commitOf(cwd, to);
   // Random, so no message can write a mark of its own and hide the lines after it.
   const mark = `pilot-${randomUUID()}`;
   const log = gitAt(cwd, '-c', 'core.quotePath=false', 'log', '--cc', '-U0', '--no-ext-diff', '--no-textconv',
     '--no-color', '--no-relative', '--submodule=short', '--src-prefix=a/', '--dst-prefix=b/', '--no-show-signature', '--encoding=UTF-8',
-    `--format=${mark} %H%n%B%n${mark} end`, commitOf(cwd, to), '--not', ...[from].flat().map((each) => known(cwd, each)), '--');
+    `--format=${mark} %H%n%B%n${mark} end`, tip, '--not', ...[from].flat().map((each) => known(cwd, each)), '--');
+  const unsent = new Set(gitAt(cwd, 'rev-list', tip, '--not', '--remotes').split('\n'));
+  const rules = rulesOf((args) => gitAt(cwd, ...args));
   const hits = [];
-  const look = (text, place) => hits.push(...personalHits(text).map(({ what }) => ({ ...place, what })));
+  const look = (text, place) => hits.push(...personalHits(text, { ...rules, kind: place.commit || PROSE.test(place.file) ? 'prose' : 'code' }).map(({ what }) => ({ ...place, what })));
   let commit = '';
   let file = '';
   let line = 0; // the number of the next line, of the message or of the file's new side
@@ -92,7 +149,8 @@ export function scanRange(cwd, from, to = 'HEAD') {
       if (inMessage) [commit, line] = [said.slice(mark.length + 1), 1];
       columns = 0;
     } else if (inMessage) {
-      look(said, { commit, line: line++ });
+      if (unsent.has(commit)) look(said, { commit, line });
+      line++;
     } else if (columns > 0 && /^[ +\\-]/.test(said)) {
       const prefix = said.slice(0, columns);
       if (/^\++$/.test(prefix)) look(said.slice(columns), { file, line });
@@ -106,21 +164,30 @@ export function scanRange(cwd, from, to = 'HEAD') {
       if (named) file = named[1] ?? named[2];
     }
   }
-  return hits;
+  const kept = new Map();
+  return hits.filter(({ file: at }) => {
+    const slug = /^docs\/design\/([^/]+)\//.exec(at ?? '')?.[1];
+    if (slug === undefined) return true;
+    if (!kept.has(slug)) kept.set(slug, gitAt(cwd, 'ls-tree', '--full-tree', '--name-only', tip, '--', `docs/design/${slug}/run.json`, `docs/design/${slug}/architecture.md`) === '');
+    return kept.get(slug);
+  });
 }
 
 const LISTED = 50;
 
-/** The lines that name `hits`, 50 at most and how many more. */
-export function hitLines(hits) {
+/** What a refusal says of `hits`: each place, 50 at most and how many more, then the command that allows one. */
+export function refusal(hits) {
   const rows = hits.slice(0, LISTED).map((hit) => `${hit.file ?? `commit ${hit.commit.slice(0, 8)}`}:${hit.line} ${hit.what}`);
-  return hits.length > LISTED ? [...rows, `and ${hits.length - LISTED} more`] : rows;
+  if (hits.length > LISTED) rows.push(`and ${hits.length - LISTED} more`);
+  if (hits.some((hit) => hit.commit)) rows.push('In a message, name a path relative to the repository.');
+  return [...rows, `Take it out; or, if it may be public, allow it: git config --local --add ${ALLOW} '<text>'`].join('\n');
 }
 
 /** Throws, naming the place, when a text about to be sent to the host holds personal text. `texts` is `{ <place>: text }`. */
-export function assertSendable(texts) {
-  const hits = Object.entries(texts).flatMap(([file, text]) => (text === undefined ? [] : personalHits(text).map((hit) => ({ file, ...hit }))));
-  if (hits.length > 0) throw new Error(`not sent, it holds personal text: ${hitLines(hits).join(', ')}`);
+export function assertSendable(git, texts) {
+  const rules = { ...rulesOf(git), kind: 'prose' };
+  const hits = Object.entries(texts).flatMap(([file, text]) => (text === undefined ? [] : personalHits(text, rules).map((hit) => ({ file, ...hit }))));
+  if (hits.length > 0) throw new Error(`not sent, it holds personal text: ${refusal(hits)}`);
 }
 
 function main([from, to]) {
@@ -132,7 +199,7 @@ function main([from, to]) {
   try {
     const hits = scanRange(process.cwd(), from, to);
     if (hits.length === 0) return;
-    process.stdout.write(`${hitLines(hits).join('\n')}\n`);
+    process.stdout.write(`${refusal(hits)}\n`);
     process.exitCode = 1;
   } catch (err) {
     process.stderr.write(`${firstLine(err)}\n`);

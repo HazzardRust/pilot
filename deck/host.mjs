@@ -50,23 +50,23 @@ export function hostOf(git) {
 }
 
 /** `host` with every text it sends checked for personal text first, so a refused one starts no host CLI (private-run-files L8). */
-function checked(host) {
+function checked(git, host) {
   return {
     ...host,
     open(pr) {
-      assertSendable({ title: pr.title, body: pr.body });
+      assertSendable(git, { title: pr.title, body: pr.body });
       return host.open(pr);
     },
     edit(n, change = {}) {
-      assertSendable({ title: change.title, body: change.body });
+      assertSendable(git, { title: change.title, body: change.body });
       return host.edit(n, change);
     },
     comment(n, body) {
-      assertSendable({ comment: body });
+      assertSendable(git, { comment: body });
       return host.comment(n, body);
     },
     upsertComment(n, marker, body) {
-      assertSendable({ comment: body });
+      assertSendable(git, { comment: body });
       return host.upsertComment(n, marker, body);
     },
   };
@@ -76,7 +76,7 @@ function checked(host) {
 export function hostFor(cwd, { git = (args) => gitAt(cwd, ...args), run } = {}) {
   const name = hostOf(git);
   if (name === 'none') return null;
-  if (name === 'github') return checked(githubHost(run ?? ghRun(cwd)));
-  if (name === 'gitlab') return checked(gitlabHost(run ?? glabRun(cwd)));
+  if (name === 'github') return checked(git, githubHost(run ?? ghRun(cwd)));
+  if (name === 'gitlab') return checked(git, gitlabHost(run ?? glabRun(cwd)));
   throw new Error(`${HOST_KEY} names ${JSON.stringify(name)}: no adapter`);
 }
