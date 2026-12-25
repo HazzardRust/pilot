@@ -423,7 +423,8 @@ function sentBy(operands) {
   const names = [];
   for (let k = 0; k < operands.length; k++) {
     const w = operands[k].w;
-    if (/^(?:-o|--push-option|--receive-pack|--exec|--repo)$/.test(w)) k++;
+    if (/^--repo(?:=|$)/.test(w)) return { why: 'name its remote as `git push <remote> <branch>`' };
+    if (/^(?:-o|--push-option|--receive-pack|--exec)$/.test(w)) k++;
     else if (/^(?:--delete|--dry-run|-[fquv46]*[dn][a-z]*)$/.test(w)) return null;
     else if (/^--(?:all|branches|mirror|tags|follow-tags)$/.test(w)) return { why: `${w} names no branch: push each branch by name` };
     else if (w[0] !== '-') names.push(operands[k]);
@@ -458,14 +459,14 @@ function pushesIn(toks, cwd, state, depth) {
     const name = args.length > 0 ? baseName(args[0].w) : '';
     const inner = depth < 3 ? shellScript(words) : null;
     if (words.some(({ w }) => /^GIT_DIR=/.test(w))) state.elsewhere = true; // before the command, or exported for a later one
-    if (inner) found.push(...pushes(inner.script, base, state, depth + 1));
+    const from = words.slice(0, words.length - args.length).some(({ w }) => /^(?:-C|--chdir)/.test(w)) ? null : base; // `env -C`
+    if (inner) found.push(...pushes(inner.script, from, state, depth + 1));
     else if (name === 'cd' || name === 'pushd' || name === 'popd') {
       const target = args.length === 2 && args[1].lit && args[1].w !== '-' ? native(args[1].w) : null;
       base = target === null || (base === null && !path.isAbsolute(target)) ? null : path.resolve(base || '/', target);
       changed = true;
     } else if (name === 'git') {
-      const movedBy = words.slice(0, words.length - args.length).some(({ w }) => /^(?:-C|--chdir)/.test(w)); // `env -C`
-      const { verb, operands, dir: named } = gitCall(args, movedBy ? null : base);
+      const { verb, operands, dir: named } = gitCall(args, from);
       const dir = state.elsewhere ? null : named;
       if (MOVES.has(verb)) state.moved = true;
       if (verb === 'config' && operands.some(({ w }) => /^pilot\.allow-text(?:=|$)/i.test(w))) found.push({ allows: true });

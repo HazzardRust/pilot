@@ -121,10 +121,11 @@ test('a quote that does not close is refused where the call names a push', () =>
 
 test('a push whose folder, branch or remote git takes from elsewhere is refused', () => {
   const at = slash(personal);
-  for (const command of [`GIT_DIR=${at}/.git git push`, `export GIT_DIR=${at}/.git && git push`, `GIT_DIR=${at}/.git git -C ${slash(clean)} push`, `env -C ${at} git push`, `env --chdir=${at} git push`, `env --chdir ${at} git push`]) {
+  for (const command of [`GIT_DIR=${at}/.git git push`, `export GIT_DIR=${at}/.git && git push`, `GIT_DIR=${at}/.git git -C ${slash(clean)} push`, `env -C ${at} git push`, `env --chdir=${at} git push`, `env --chdir ${at} git push`, `env -C ${at} bash -c 'git push'`]) {
     assert.match(reasonOf(call(command, clean)), /git -C <folder> push/, command);
   }
   for (const command of ['git push origin :', 'git push origin +:', 'git push --follow-tags']) assert.match(reasonOf(call(command, clean)), /each branch by name/, command);
+  for (const command of ['git push --repo=origin', 'git push --repo origin']) assert.match(reasonOf(call(command, clean)), /name its remote/, command);
   assert.match(reasonOf(call('git push', tmp)), /its remote could not be read: fatal: not a git repository/);
 });
 

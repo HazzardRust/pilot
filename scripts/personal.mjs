@@ -122,8 +122,8 @@ const REMOTE = /^\w[\w.-]*$/;
 
 /** A file whose bytes are never text, so its blob is not fetched to find out. */
 const MEDIA = /\.(?:png|jpe?g|gif|webp|ico|pdf|zip|gz|woff2?|ttf|mp[34]|webm|wasm|exe|dll)$/i;
-/** How UTF-16 reads as UTF-8: a byte order mark, or four plain characters, with every other byte a NUL. */
-const UTF16 = /^(?:\uFFFD\uFFFD(?:[^\0\uFFFD]\0|\0[^\0\uFFFD])|(?:[\t\n\r -~]\0){4}|(?:\0[\t\n\r -~]){4})/;
+/** How UTF-16 reads as UTF-8: four plain characters in a row, each beside a NUL, at the start or soon after a byte order mark. */
+const UTF16 = /^(?:\uFFFD\uFFFD[^]{0,4000}?)?(?:(?:[\t\n\r -~]\0){4}|(?:\0[\t\n\r -~]){4})/;
 
 /** The lines of a blob git calls binary, by its bytes or by an attribute, where it is text all the same: UTF-16, or no NUL at all. */
 function textLines(cwd, blob) {
@@ -197,7 +197,7 @@ export function scanRange(cwd, from, to = 'HEAD', { remote, rules = rulesOf((arg
       if (blob) {
         const name = paths.split('\t').at(-1).replace(/^"(.*)"$/, '$1');
         names.set(blob, name);
-        if (/^[ARC]+$/.test(status)) lookIn(name, name, 0); // new to every parent
+        if (/^[ARC]+$/.test(status)) lookIn(name, name.replace(PROSE, ''), 0); // new to every parent; `react@18.md` is no address
       } else if (named) file = named[1] ?? named[2];
       else if (index) blobs = [...index[1].split(','), index[2]];
       else if (/^Binary files (?:.* )?differ$/.test(said) && !MEDIA.test(names.get(blobs.at(-1)) ?? '')) {

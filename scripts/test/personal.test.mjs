@@ -174,7 +174,7 @@ test('a message the destination already holds passes, a file line it holds does 
 test("a new file's name is read too, and a refusal never repeats it", (t) => {
   const { dir, commit, base } = makeRepo(t);
   const flat = ['C-', 'Users', NAME, 'notes'].join('-'); // as Claude Code names a project
-  commit({ 'plain.md': 'x\n', 'icon@2x.png': 'x\n' }, 'two plain names');
+  commit({ 'plain.md': 'x\n', 'icon@2x.png': 'x\n', 'react@18.md': 'x\n' }, 'three plain names');
   assert.deepEqual(scanRange(dir, base, 'HEAD'), []);
   commit({ [`${flat}.md`]: '', [`to ${ADDRESS}.md`]: `fine\n${FOLDER}\n` }, 'an empty file, and one with a line');
   git(dir, 'mv', 'plain.md', `${flat}-2.md`);
@@ -201,14 +201,14 @@ test('text git calls binary is read, a real binary is not', (t) => {
     'a.lock.md': `fine\n${FOLDER}\n`,
     'big.txt': bigEndian(`${mark}fine\r\n${TEMP}\r\n`),
     'bare.txt': Buffer.from(`fine\r\n${ADDRESS}\r\n`, 'utf16le'),
-    'little.txt': Buffer.from(`${mark}fine\r\n${ADDRESS}\r\n`, 'utf16le'),
+    'little.txt': Buffer.from(`${mark}\u00c9cole\r\n${ADDRESS}\r\n`, 'utf16le'),
     'real.dat': Buffer.concat([Buffer.from([0x89, 0x50, 0x00, 0x01, 0xff]), Buffer.from(FOLDER)]),
   }, 'text of four kinds and a binary');
   const line = (file, what) => ({ file, line: 2, what });
   assert.deepEqual(scanRange(dir, base, 'HEAD'), [line('a.lock.md', 'user folder'), line('bare.txt', 'email address'), line('big.txt', 'temp folder'), line('little.txt', 'email address')]);
 
   const before = git(dir, 'rev-parse', 'HEAD');
-  commit({ 'little.txt': Buffer.from(`${mark}new\r\nfine\r\n${ADDRESS}\r\n${FOLDER}\r\n`, 'utf16le') }, 'an edit round an old line');
+  commit({ 'little.txt': Buffer.from(`${mark}new\r\n\u00c9cole\r\n${ADDRESS}\r\n${FOLDER}\r\n`, 'utf16le') }, 'an edit round an old line');
   assert.deepEqual(scanRange(dir, before, 'HEAD'), [{ file: 'little.txt', line: 4, what: 'user folder' }]);
 });
 
