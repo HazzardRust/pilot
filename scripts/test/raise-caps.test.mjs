@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const { CAPS_ONLY, capRaise, raisedText } = await import('../raise-caps.mjs');
-const { mergeIntoPilot } = await import('../sync.mjs');
+const { mergeIntoPilot, sync } = await import('../sync.mjs');
 const { afterGreen } = await import('../land-adr.mjs');
 const { retiredHits } = await import('../vocabulary.mjs');
 
@@ -224,3 +224,21 @@ test('another red cause raises nothing, nor does a merge that gives no limit', (
 
   assert.equal(git(origin, 'rev-parse', 'pilot'), tip);
 });
+
+for (const run of ["the feature's merge", "main's merge"]) {
+  test(`personal text a commit hook adds to the raised commit is not pushed: ${run}`, (t) => {
+    const { dir, origin, x, ...rest } = repos(t);
+    if (run === "main's merge") mainAhead({ dir, origin, ...rest });
+    const tip = git(origin, 'rev-parse', 'pilot');
+    const { command } = suite(dir, output(t, 1050, 901));
+    // Installed by the suite's run, as a package's install step does: the tested merge was made before the hook was there.
+    const hook = `#!/bin/sh\necho "from ${['C:', 'Users', 'marwick', 'notes'].join('/')}" >> "$1"\n`;
+    fs.mkdirSync(path.join(x, '.git/hooks'), { recursive: true });
+    fs.appendFileSync(path.join(dir, 'suite.mjs'), `fs.writeFileSync(${JSON.stringify(path.join(x, '.git/hooks/commit-msg'))}, ${JSON.stringify(hook)}, { mode: 0o755 });\n`);
+
+    const land = run === "main's merge" ? () => sync({ cwd: x, git: (args) => git(x, ...args), test: command }) : () => merge(x, command);
+    assert.throws(land, /personal text in what it pushes: commit [0-9a-f]{8}:\d+ user folder/);
+
+    assert.equal(git(origin, 'rev-parse', 'pilot'), tip);
+  });
+}
