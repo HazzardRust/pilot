@@ -179,10 +179,12 @@ const POLL_MS = 1_000;
  * 2026-12-25, explorer-any-command S3 at e8b715be merged on feat cf0126b4, this machine: one full run read `spawns 15155 (node 1164, git 13494, other 497)`, 6966 pass, 0 fail, over 15153; git stays under 13511.
  *   Cause: not split by file; since the line above came status-line-tabs and this feature, whose platform-kill.test.js starts real Git Bash programs.
  *   SPAWN_CEILING is 15155+12+9 (A4, S7); GIT_CEILING is unchanged.
+ * 2026-12-25, private-run-files S1: +434 / +428 over the line above, plan-home.test.mjs's own count (node 6, git 428) under `node scripts/gate.mjs <file>`.
+ *   Not a full-suite measurement. A save is 4 to 8 gits, and the signed test makes 24 of them from 4 processes.
  */
-export const SPAWN_CEILING = 15176;
+export const SPAWN_CEILING = 15610;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13511;
+export const GIT_CEILING = 13939;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
