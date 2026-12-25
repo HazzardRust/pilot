@@ -14,10 +14,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { repoKey } from '../items.mjs';
-import { aTicket, deckOnAPort, page, rowsOf, storedDeck, takeLive, tempDeck } from '../testUtils.mjs';
+import { storeText } from '../store-text.mjs';
+import { aTicket, deckOnAPort, page, rowsOf, savesOf, storedDeck, takeLive, tempDeck } from '../testUtils.mjs';
 
 // Destructured from the namespaces, so a name a slice has yet to export fails only the tests that call it.
-const { DeckRefusal, requestSwitch, setCoPilot, storeFile } = await import('../store.mjs');
+const { DeckRefusal, requestSwitch, setCoPilot, storeDir } = await import('../store.mjs');
 const { printed } = await import('../wait.mjs');
 
 const REPO = path.resolve('D:/work/pilot');
@@ -48,16 +49,9 @@ test('a co-pilot request writes switches.coPilot and the reply in one write', (t
   tempDeck(t);
   const { held, to } = coPilotLane();
 
-  const writes = [];
-  const rename = fs.renameSync;
-  t.mock.method(fs, 'renameSync', (source, target) => {
-    writes.push(target);
-    return rename(source, target);
-  });
-  const record = requestSwitch(REPO, to.id);
-  t.mock.restoreAll();
+  const { result: record, saves } = savesOf(() => requestSwitch(REPO, to.id));
 
-  assert.equal(writes.filter((file) => path.resolve(file) === path.resolve(storeFile())).length, 1, 'one writeDeck');
+  assert.equal(saves, 1, 'one writeDeck');
   assert.deepEqual({ from: record.from, to: record.to }, { from: held.id, to: to.id });
   const deck = stored();
   assert.deepEqual(deck.switches[repoKey(REPO)].coPilot, record, 'the record, on the co-pilot lane');
@@ -76,10 +70,10 @@ test('a second co-pilot request while one is pending is refused', (t) => {
   const other = aTicket('Other', 'yellow');
   assert.throws(() => requestSwitch(REPO, held.id), DeckRefusal, "the co-pilot's own ticket");
   requestSwitch(REPO, to.id);
-  const before = fs.readFileSync(storeFile(), 'utf8');
+  const before = storeText(storeDir());
 
   assert.throws(() => requestSwitch(REPO, other.id), (err) => err instanceof DeckRefusal && /pending/.test(err.message));
-  assert.equal(fs.readFileSync(storeFile(), 'utf8'), before, 'nothing written');
+  assert.equal(storeText(storeDir()), before, 'nothing written');
 });
 
 test('a co-pilot entry that is not live gives from null', (t) => {

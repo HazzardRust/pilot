@@ -8,6 +8,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
+import { storeText } from '../store-text.mjs';
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -40,7 +41,7 @@ test('the plugin declares the deck MCP server and the pinned Chrome DevTools MCP
 
 // --- the store -------------------------------------------------------------
 
-const { DeckRefusal, MAX_TEXT_BYTES, addReply, defaultStoreDir, listItems, postItem, storeFile } =
+const { DeckRefusal, MAX_TEXT_BYTES, addReply, defaultStoreDir, listItems, postItem, storeDir, storeFile } =
   await import('../store.mjs');
 
 test('the store lives under ~/.claude/pilot, never in the repository', () => {
@@ -79,7 +80,7 @@ test('a write leaves no temporary file behind', (t) => {
   const dir = tempDeck(t);
   postItem({ kind: 'walkthrough', title: 'Slice 1', body: 'open the deck' });
 
-  assert.deepEqual(fs.readdirSync(dir).sort(), [path.basename(storeFile()), 'deck.secret', 'machine.json'].sort());
+  assert.deepEqual(fs.readdirSync(dir).sort(), [path.basename(storeFile()), 'deck.db', 'deck.db-shm', 'deck.db-wal', 'deck.lock', 'deck.secret'].sort());
 });
 
 test('a corrupt store is reported, never silently discarded', (t) => {
@@ -108,7 +109,7 @@ test('a store written by a newer deck is reported, never rewritten', (t) => {
   fs.writeFileSync(storeFile(), '{"version":5,"items":[]}', 'utf8');
 
   assert.throws(() => listItems(), /version 5.*reads version 4/s);
-  assert.equal(fs.readFileSync(storeFile(), 'utf8'), '{"version":5,"items":[]}');
+  assert.equal(storeText(storeDir()), '{"version":5,"items":[]}');
 });
 
 // Slice 1 refused any kind outside its list. Slice 3 opened kinds up (A11), so
