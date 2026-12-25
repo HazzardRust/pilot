@@ -78,7 +78,7 @@
     },
     {
       "slice": "S9 The crew works from the private folder",
-      "state": "pushed d2742c1",
+      "state": "pushed f01884b",
       "after": [
         "S4",
         "S5"
@@ -88,7 +88,7 @@
     },
     {
       "slice": "S10 A cleared session and the ticket page find the plan",
-      "state": "pushed 9cc53d2",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -110,8 +110,8 @@
       "text": "Once QA has read its pull request, delete the private throwaway repository HazzardRust/clock-demo-6cfc9e28 (made-up content only), in PowerShell: `gh repo delete HazzardRust/clock-demo-6cfc9e28`"
     }
   ],
-  "next": "S10 then S5 integrating in one chain; then S4 (6d83a2d), S6 (b806a89, trailers sent), S9: ac8912b9b18697efd merges S6's b806a89 into it, trailers to re-send with its new head. L1's folder question closed on its default: assumed. Then sweep, principles, security, QA. One full suite at a time",
-  "updatedAt": "2026-12-25T10:40:09.405Z",
+  "next": "S10 integrated at 396f7ba6; S5 integrating; then S4 (6d83a2d), S6 (b806a89), S9 (f01884b), all trailers sent, in one chain. L1's folder question closed on its default: assumed. Then sweep, principles, security, QA in one message, and checks over every leg. One full suite at a time",
+  "updatedAt": "2026-12-25T11:00:59.163Z",
   "friction": [
     {
       "agent": "pilot:pilot-implementer",
@@ -435,7 +435,7 @@
       ]
     },
     "S9": {
-      "at": "d2742c12fc0cbe3061583813c627d4ee7ad8ffc9",
+      "at": "f01884b470c052c770d38dcb51a7eec2e149bcb3",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: WARN",
         "Review: pilot:typescript-reviewer ac936d0780841bb9d 0/0/2/4/0 0 0 5 1",
@@ -724,6 +724,15 @@
       "exit": 0,
       "minutes": 17.83,
       "at": "2026-12-25T10:32:11.536Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "97c21c11333fe9c3715217a54a17e99672011d98",
+      "scope": "full suite: selection is 53094 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 18.98,
+      "at": "2026-12-25T10:51:30.220Z"
     }
   ]
 }
