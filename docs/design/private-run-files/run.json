@@ -51,7 +51,7 @@
     },
     {
       "slice": "S6 Personal text never leaves",
-      "state": "pushed 0aa5e8b; integrating",
+      "state": "integrated",
       "after": [
         "S4"
       ],
@@ -78,7 +78,7 @@
     },
     {
       "slice": "S9 The crew works from the private folder",
-      "state": "pushed 3148b01; waits for S4 and S6",
+      "state": "pushed 24e4d4e; integrating again, the last try failed on one 1-second timing test in the deck window",
       "after": [
         "S4",
         "S5"
@@ -119,29 +119,9 @@
       "text": "Once QA has read its pull request, delete the private throwaway repository HazzardRust/clock-demo-6cfc9e28 (made-up content only), in PowerShell: `gh repo delete HazzardRust/clock-demo-6cfc9e28`"
     }
   ],
-  "next": "S4 is in at 84d2d34b; integrate S6 (0aa5e8b), S9 (3148b01), S12 (81a0c39); then sweep, principles, security, QA in one message, checks on every leg",
-  "updatedAt": "2026-12-25T13:51:38.658Z",
+  "next": "S4 and S6 are in at fa4c5507; integrate S9 (24e4d4e), then S12 (81a0c39); then sweep, principles, security, QA in one message, checks on every leg",
+  "updatedAt": "2026-12-25T15:45:00.474Z",
   "friction": [
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "the Retry test also timed the restarted deck's first answer, so a slow deck read as an ignored press",
-      "evidence": "deck's /api/view held back 1.2 s: old test failed with Retry waited 1.85s, press at 6019 ms, connect at 6020 ms"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S6, assumed by the co-pilot: the personal check skips an old-style run's own docs/design/<slug>/ (architecture.md or run.json there), and does not scan messages already on a remote; new messages quoting a full path are refused, so trailers must use repository-relative paths",
-      "evidence": "spec 9, L2; S6's month run: 1,058 hits under docs/design, 24 in messages, 23 of them in Evidence or Reviewed-by lines, which note F6 had missed"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S6 B7 not met as written: 8 hits counted F6's way against a bar of 3. Of 24 message hits 1 is a clear misfire, 13 looked at are the user's real folder, 10 not looked at. architecture.md line 71 (F6: only placeholders in messages) is wrong",
-      "evidence": "S6 report at 99a15a1"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "For S9: crew texts must ask for repository-relative paths in Evidence and Reviewed-by lines, and a commit and its push in separate calls with the branch written out; the new push check refuses the rest",
-      "evidence": "S6 report at 99a15a1"
-    },
     {
       "agent": "pilot:pilot-implementer",
       "what": "each scan test takes 1 to 2 seconds, because it starts several git processes; the worktree checkout and two commands were moved to the background when messages arrived",
@@ -321,6 +301,26 @@
       "agent": "pilot:pilot-co-pilot",
       "what": "a PowerShell child of the suite with no local app data folder wrote Microsoft/Windows/PowerShell/ModuleAnalysisCache into the feat worktree, and the README test then fails on every later run there until it is removed; which test starts it was not traced",
       "evidence": "log 20261225T125122480Z: actual [ 'Microsoft' ]; file dated 12:55:18Z, inside the run; 10 other files timed out under load, all green alone, 141 pass"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a new test that reads the whole tree must be added to TREE_TESTS by hand; the guard for it is not run by the slice's own named tests, so only integrate's full suite, 25 minutes in, showed it",
+      "evidence": "log 20261225T141652668Z: tree-census.test.mjs, scripts/test/no-committed-plans.test.mjs missing"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S9's missing TREE_TESTS entry takes 1 second to show with pilot test --since, but its count run named files, so the guard never ran; and daemon.test.mjs's `a poll that finds a reply` timed out once under load, green alone",
+      "evidence": "S9 24e4d4e: 700 pass over 56 files; S12: 629 pass, 1 timeout, then 75 pass alone"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "deck-starting tests fail the full suite when the machine is short of memory; S8's plan-move-tree test runs 37 tests inside one, so one slow deck start in there fails it too",
+      "evidence": "log 20261225T144515455Z: 3 reds (30 s timeout, no deck in 10 s, ECONNRESET), 19 of 19 alone; 2.3 GB free; 33 minutes lost"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the deck window's test a_post_shows_its_card_within_a_second fails under load on features that do not touch it, and integrate's line then says `merged red: 7353 pass, 0 fail` without naming it",
+      "evidence": "deck/rune/tests/deck/queue.rs:712; red in 3 logs since 23 Dec: 20261223T074406543Z, 20261225T055042399Z, 20261225T152015287Z"
     }
   ],
   "trailers": {
@@ -445,7 +445,7 @@
       ]
     },
     "S9": {
-      "at": "3148b0162dab6c857131b9493e97c5e44ffdc44f",
+      "at": "24e4d4ee118428e601b6914a4ece4ddf7ce5d3f9",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: WARN",
         "Review: pilot:typescript-reviewer ac936d0780841bb9d 0/0/2/4/0 0 0 5 1",
@@ -688,6 +688,12 @@
       "slice": "S4",
       "start": "2026-12-25T12:17:00.000Z",
       "end": "2026-12-25T12:50:50.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-25T14:43:00.000Z",
+      "end": "2026-12-25T14:45:00.000Z"
     }
   ],
   "tests": [
@@ -825,6 +831,42 @@
       "exit": 0,
       "minutes": 22.53,
       "at": "2026-12-25T13:51:28.933Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "84d2d34b6b7892d8546f1c9b532da86f6e4a66bd",
+      "scope": "full suite: selection is 64635 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 24.68,
+      "at": "2026-12-25T14:16:30.297Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "fa4c55074c651897943ccfc19ca0f01c6e9dadb3",
+      "scope": "full suite: selection is 69998 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 21.57,
+      "at": "2026-12-25T14:38:26.768Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "fa4c55074c651897943ccfc19ca0f01c6e9dadb3",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 1,
+      "minutes": 32.95,
+      "at": "2026-12-25T15:18:12.481Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "fa4c55074c651897943ccfc19ca0f01c6e9dadb3",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 1,
+      "minutes": 24.16,
+      "at": "2026-12-25T15:44:25.118Z"
     }
   ]
 }
