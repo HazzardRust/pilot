@@ -27,7 +27,7 @@ const RUN_RECORD = /^docs\/design\/[^/]+\/run\.json$/;
  * (a conflicted one still does, outside the conflicting hunk), else null: a hand-written
  * README, or one that only quotes the header, is never regenerated.
  */
-function generatedIndex(dir) {
+export function generatedIndex(dir) {
   const file = path.join(dir, INDEX);
   // A committed symlink is never followed: the regenerated index would land wherever it points.
   if (!fs.existsSync(file) || fs.lstatSync(file).isSymbolicLink()) return null;

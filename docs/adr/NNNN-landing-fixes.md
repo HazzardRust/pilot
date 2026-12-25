@@ -1,0 +1,25 @@
+---
+status: proposed
+date: 2026-12-26
+tags: [git, landing, adr]
+supersedes: []
+superseded_by: []
+paths: [scripts/own-edits.mjs, scripts/sync.mjs, scripts/adr-allocate.mjs, scripts/land-adr.mjs, docs/design/landing-fixes/architecture.md]
+---
+# Pilot's own edits to a landing come after its tests
+
+We decided that whatever pilot itself changes in a landing, the ADR number above all, is changed once the merge's suite
+is green, in a clean worktree at the tested commit, and is checked before the push. This amends the allocation rule of
+ADR 0167, kept by its successor ADR 0200, which numbered the merge before the suite: a landing that stopped in its tests
+left the number in the kept folder, another feature took the same number, and the retry landed a duplicate or was
+renumbered by hand. A kept folder now never holds a number, so a retry takes the next free one with nothing to undo.
+What lands is the tested commit plus pilot's own edits: a file the suite committed, changed or left in its folder is
+neither pushed nor counted. Before the push, the generated ADR index, the front matter and the glossary are read on the
+edited tree, and a problem the tested commit did not have refuses the landing by name. The number is one past the
+highest on the tested merge's first parent; when the pilot branch has moved, git refuses the push and the landing
+merges, tests and numbers again. We rejected renumbering a taken number, because a citation of it in a merged file may
+be the other feature's, and `git reset --hard` in the tested folder, which leaves the untracked files that the
+numbering and the index read.
+
+**Consequences**: the commit that lands differs from the tested one by pilot's own edits, and a landing that numbers an
+ADR checks out a second worktree.

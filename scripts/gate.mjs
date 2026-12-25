@@ -198,10 +198,13 @@ const POLL_MS = 1_000;
  * 2026-12-25, deck-in-memory merged with hazzardrust-pilot 88cc819a (c4b30d33), this machine: one full run read `spawns 15964 (node 1414, git 14043, other 507)`, 7236 pass, 0 fail, over 15743.
  *   Cause: the 241 the three deck-in-memory lines above add to 15722, which is 15963; the 1 left has no cause shown.
  *   The ceilings are 15964+12+9 / 14043+12+6 (A4, S7).
+ * 2026-12-26, landing-fixes S1 (4ac9f4cb) on 6bf524ff, this machine: one full run read `spawns 16449 (node 1417, git 14514, other 518)`, 7252 pass, 0 fail, over 15985 / 14061.
+ *   Cause: own-edits.test.mjs, new, 407 / 396; the 78 / 75 left are not split by file. S4 (8c4ff198) then adds 100 / 87 and S7 (9e6f1b6b) 128 / 127, measured on their changed test files before and after.
+ *   The ceilings are 16449+228+12+9 / 14514+214+12+6 (A4, S7): one full run plus a measured part, not a full run of the final tree.
  */
-export const SPAWN_CEILING = 15985;
+export const SPAWN_CEILING = 16698;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 14061;
+export const GIT_CEILING = 14746;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

@@ -29,8 +29,11 @@ import { gitView, holdsIn, tipOf } from './git-view.mjs';
 import { installPackages } from './install-packages.mjs';
 import { git as gitAt, NO_TEST, redLine, runTests, testCommand } from './integrate.mjs';
 import { conflictLine, conflictPaths, mergeResolved } from './merge-generated.mjs';
-import { allocateAdr } from './adr-allocate.mjs';
+import { allocateAdr, placeholders } from './adr-allocate.mjs';
+import { ownEdits, removeWorktree } from './own-edits.mjs';
 import { hostFor } from '../deck/host.mjs';
+
+export { removeWorktree };
 
 /** The one ref a sync or a landing writes: the pilot branch `name` (user-pilot-branch L5). */
 const targetOf = (name) => `refs/heads/${name}`;
@@ -49,15 +52,16 @@ const short = (sha) => sha.slice(0, 7);
  * (red-lands-on-pilot L5); with `reuse` it already holds the merge (`land` checks it), which
  * is tested and pushed instead, and kept when that fails. `push` false (with `keep`) prepares
  * the merge for the press: it is committed and kept in `keep`, with no test, no push and no ADR allocated. Answers `{ sha, merged, line, counts, adr }`, `counts` the run's or null,
- * `adr` what `allocateAdr` answered on a pushed merge (the placeholder renamed, the merge amended) or null:
+ * `adr` what `allocateAdr` answered on a pushed merge (the placeholder renamed, the merge amended) or null, `sha` the pushed commit:
  * `merged` false, and nothing pushed, when `source` is already an ancestor of
  * `origin/pilot`. Throws `exitCode` 3 with `paths` (and `dir`, the kept worktree) on a
  * conflict, with `why` when the resolver could not finish, 1 otherwise, with `pushRejected` when
  * the push itself failed, `log` a red run's log, and `reason` unprefixed; either way nothing is pushed. A stop on generated files only (`mergeResolved`,
  * `side` the writer side, 'theirs' the source) is resolved and goes on; the merged ADR index
  * is regenerated when it differs (clean-landing L1-L3), so `paths` names source files alone.
- * `afterGreen(dir)`, given for a main-cut run (audit-f14 L7), replaces the in-merge allocation: it
- * runs once the suite is green, its `{ from, to }` is `adr`, and the HEAD it leaves is what is pushed.
+ * A placeholder ADR in the tested commit is numbered once the suite is green, by `ownEdits` in a clean worktree, so
+ * `dir` never holds a number (landing-fixes L3, L4). `afterGreen(dir)`, given for a main-cut run (audit-f14 L7),
+ * replaces that allocation there: its `{ from, to }` is `adr`, and the HEAD it leaves is what is pushed.
  */
 export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args), source, message, test, label: taken, keep, reuse = false, side = 'theirs', push = true, since, afterGreen }) {
   if (!/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(String(source))) throw fail(`${JSON.stringify(source)} is not a full commit SHA`);
@@ -101,21 +105,20 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
     }
     // A resolution that fails from here on stays where it was made.
     kept = reuse;
-    // The feature's placeholder ADR is numbered in the merge that will be tested and pushed,
-    // the lander's reused one included; the prepared trial and sync's main merge allocate nothing (one-integration-line L4).
-    // A main-cut run's is numbered on feat by `afterGreen`, once the suite is green (audit-f14 L7).
-    let adr = null;
-    try {
-      if (push && side === 'theirs' && !afterGreen) adr = allocateAdr(dir, { since: pilotTip });
-    } catch (err) {
-      throw fail(firstLine(err));
-    }
     // Read before the install and the tests run code in `dir`: the push is the merge that was tested.
     const sha = gitAt(dir, 'rev-parse', 'HEAD');
     if (!push) {
       // Prepared for the press: the landing reuses it, and tests and pushes it then.
       kept = true;
       return { sha, merged: true, line: `prepared ${pilot} ${short(sha)} (${taken}) in ${dir}`, counts: null, adr: null };
+    }
+    // The feature's placeholder ADR takes its number after the suite; sync's main merge numbers nothing. Read from
+    // the tested commit, never the folder, and two are refused before a suite is spent on them.
+    let numbered;
+    try {
+      numbered = side === 'theirs' && placeholders(dir, sha).length > 0;
+    } catch (err) {
+      throw fail(firstLine(err));
     }
     // Given `since`, the selection since it, in no slot (suite-at-landing L4, L9); absent, the full command.
     const chosen = test ? { command: test, selected: false } : testCommand(dir, { since });
@@ -137,13 +140,14 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
       throw fail(`the tests could not run (${firstLine(err)})`);
     }
     if (run.status !== 0) throw Object.assign(fail(redLine(taken, run)), { log: run.log });
-    // Green: feat takes its number and is pushed before pilot, from the tested merge (L7).
+    // Green: pilot's own edits, on the tested commit and never in the folder the suite ran in (landing-fixes L3, L4).
     let pushed = sha;
-    if (afterGreen) {
+    let adr = null;
+    if (numbered) {
       try {
-        gitAt(dir, 'reset', '-q', '--hard', sha);
-        adr = afterGreen(dir);
-        pushed = gitAt(dir, 'rev-parse', 'HEAD');
+        const edited = ownEdits({ cwd, sha, edits: [afterGreen ?? ((clean) => allocateAdr(clean, { since: pilotTip }))] });
+        pushed = edited.sha;
+        [adr] = edited.results;
       } catch (err) {
         throw fail(firstLine(err));
       }
@@ -160,12 +164,6 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
       if (runs === null) git(['update-ref', target, pushed, pilotTip]);
       else git(['push', '-q', runs, `${pushed}:${target}`]);
     } catch (err) {
-      // A kept resolution goes back to the tested merge, so the retry resumes it, not afterGreen's remerge.
-      try {
-        if (pushed !== sha) gitAt(dir, 'reset', '-q', '--hard', sha);
-      } catch {
-        // A failed reset must not mask the rejection: land retries on `pushRejected` (F9).
-      }
       throw Object.assign(fail(`the push failed (${firstLine(err)})`), { pushRejected: true });
     }
     kept = false;
@@ -202,29 +200,6 @@ function mergeTree(cwd, ours, theirs) {
   } catch {
     return null;
   }
-}
-
-/**
- * Removes the worktree at `dir`, best effort: a Windows handle still open there must not replace the outcome.
- * `worktree prune` runs only when `worktree remove` failed (a locked tree, a handle), since a removal that
- * succeeded left no entry to prune. Answers whether `dir` is gone.
- */
-export function removeWorktree(cwd, dir) {
-  let removed = true;
-  try {
-    gitAt(cwd, 'worktree', 'remove', '--force', dir);
-  } catch {
-    removed = false;
-  }
-  try {
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-  } catch {}
-  if (!removed) {
-    try {
-      gitAt(cwd, 'worktree', 'prune');
-    } catch {}
-  }
-  return !fs.existsSync(dir);
 }
 
 const out = (at, ...args) => spawnSync('git', args, { cwd: at, encoding: 'utf8', windowsHide: true }).stdout?.trim() ?? '';
