@@ -174,6 +174,9 @@ export function scanRange(cwd, from, to = 'HEAD') {
   });
 }
 
+/** Origin's default branch: what a feature took from it is old text. */
+export const MAIN = 'refs/remotes/origin/HEAD';
+
 const LISTED = 50;
 
 /** What a refusal says of `hits`: each place, 50 at most and how many more, then the command that allows one. */
@@ -184,11 +187,35 @@ export function refusal(hits) {
   return [...rows, `Take it out; or, if it may be public, allow it: git config --local --add ${ALLOW} '<text>'`].join('\n');
 }
 
+/** `refusal` on one line, as every caller prints an error. */
+const onOneLine = (hits) => refusal(hits).replaceAll('\n', '; ');
+
+/** The hits in `texts`, `{ <place>: text }`, each prose. */
+function textHits(git, texts) {
+  const rules = { ...rulesOf(git), kind: 'prose' };
+  return Object.entries(texts).flatMap(([file, text]) => (text === undefined ? [] : personalHits(text, rules).map((hit) => ({ file, ...hit }))));
+}
+
 /** Throws, naming the place, when a text about to be sent to the host holds personal text. `texts` is `{ <place>: text }`. */
 export function assertSendable(git, texts) {
-  const rules = { ...rulesOf(git), kind: 'prose' };
-  const hits = Object.entries(texts).flatMap(([file, text]) => (text === undefined ? [] : personalHits(text, rules).map((hit) => ({ file, ...hit }))));
-  if (hits.length > 0) throw new Error(`not sent, it holds personal text: ${refusal(hits).replaceAll('\n', '; ')}`);
+  const hits = textHits(git, texts);
+  if (hits.length > 0) throw new Error(`not sent, it holds personal text: ${onOneLine(hits)}`);
+}
+
+/**
+ * Throws, naming the place, when what a pilot command is about to push holds personal text, or cannot be read for it:
+ * the commits of `tips` that none of `known` holds, and the `trailers` a new commit will carry. A `known` ref that
+ * does not exist holds nothing, so more is read, never less.
+ */
+export function assertPushClean(cwd, { known: refs, tips = ['HEAD'], trailers = [] }) {
+  let hits;
+  try {
+    const held = refs.filter((ref) => ref.endsWith('/*') || gitAt(cwd, 'for-each-ref', '--count=1', ref) !== '');
+    hits = [...textHits((args) => gitAt(cwd, ...args), { trailer: trailers.join('\n') }), ...tips.flatMap((tip, at) => scanRange(cwd, [...held, ...tips.slice(0, at)], tip))];
+  } catch (err) {
+    throw new Error(`what it pushes could not be read for personal text (${firstLine(err)})`);
+  }
+  if (hits.length > 0) throw new Error(`personal text in what it pushes: ${onOneLine(hits)}; a later commit that takes a line out still sends it`);
 }
 
 function main([from, to]) {
