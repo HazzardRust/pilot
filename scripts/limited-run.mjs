@@ -44,11 +44,11 @@ export function lastTouch(file) {
  * `status` is null and `error` is `ETIMEDOUT` with `lateLine`'s message. Throws when the runner itself ended early.
  */
 export function limitedRun(command, { cwd, env, fd, limitMs }) {
-  const options = { cwd, env, stdio: ['pipe', fd, fd], windowsHide: true };
-  if (limitMs === undefined) return spawnSync(command, { ...options, shell: true });
+  const options = { cwd, env, stdio: ['pipe', fd, fd] };
+  if (limitMs === undefined) return spawnSync(command, { ...options, shell: true, windowsHide: true });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-run-'));
   try {
-    const ran = spawnSync(process.execPath, [fileURLToPath(import.meta.url), command, String(limitMs), dir], options);
+    const ran = spawnSync(process.execPath, [fileURLToPath(import.meta.url), command, String(limitMs), dir], { ...options, windowsHide: true });
     if (ran.error) return ran;
     const file = path.join(dir, 'answer.json');
     if (!fs.existsSync(file)) throw new Error(`the runner of the tests ended early, ${ran.signal ?? `exit ${ran.status}`}; they may still be running`);
