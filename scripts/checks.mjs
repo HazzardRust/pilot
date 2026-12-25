@@ -125,14 +125,16 @@ export function runRecordOnly(git, from, to, slug) {
 
 /**
  * The commit whose checks a landing of `sha` stands on (land-again-kept L3): `sha` itself by `checksGate`, and only
- * when `sha` reads none with CI configured, its nearest first-parent ancestor C with any checks, within `WALK`, if
- * `sha` is record-only past C and C passes `checksGate`. Red, pending or unread at `sha` refuse as `checksGate` does.
+ * when `sha` reads none with CI configured, or pending (landing-fixes spec 14), its nearest first-parent ancestor C
+ * with any checks, within `WALK`, if `sha` is record-only past C and C passes `checksGate`. A pending `sha` no C stands
+ * in for refuses with its own pending line. Red or unread at `sha` refuse as `checksGate` does.
  */
 export function checkedTip({ host, git, sha, slug }) {
   const gate = checksGate({ host, git, sha });
   const refused = { ok: false, sha, line: gate.line };
   if (gate.ok) return { ok: true, sha, line: gate.line };
-  if (parseCheckLine(gate.line)?.state !== 'none') return refused;
+  const state = parseCheckLine(gate.line)?.state;
+  if (state !== 'none' && state !== 'pending') return refused;
   let ancestors;
   try {
     ancestors = git(['rev-list', '--first-parent', `--max-count=${WALK + 1}`, sha]).split(/\r?\n/).filter(Boolean);
@@ -146,7 +148,8 @@ export function checkedTip({ host, git, sha, slug }) {
     if (!runRecordOnly(git, at, sha, slug)) return refused;
     const there = checksGate({ host, git, sha: at });
     const line = `${there.line} (run record to ${sha.slice(0, 7)})`;
-    return there.ok ? { ok: true, sha: at, line } : { ok: false, sha, line };
+    if (there.ok) return { ok: true, sha: at, line };
+    return state === 'pending' ? refused : { ok: false, sha, line };
   }
   return refused;
 }

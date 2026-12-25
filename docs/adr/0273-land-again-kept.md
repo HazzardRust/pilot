@@ -24,6 +24,9 @@ run's run record alone, and that this amends ADR 0201 L5.
 - **L3** C stands in only when the tip reads `none` with CI configured (`checkedTip`); C is the nearest first-parent
   ancestor with any check run, read within 20, and C must pass `checksGate`. The check line names both:
   `checks green at <c7> (run record to <t7>)`. ADR 0201 L11 holds: nothing here passes a red run.
+  *Amended 2026-12-26 (landing-fixes spec 14):* C stands in for a `pending` tip too, by the same walk and the same
+  record-only rule, so a landing that pushed only its run record does not wait for the host to repeat C's checks.
+  A pending tip that C does not stand in for refuses with its own pending line.
 - **L4** A kept resolution is re-parented onto the feature's new tip, its tree with the run record from that tip,
   parents `(resolution^1, tip)`, so the feat tip is an ancestor of pilot and the PR reads merged.
 - **L5** `resume` stays generic: its `stale` predicate is optional, and `sync` passes none.
@@ -41,7 +44,7 @@ Each a row of `scripts/test/land-checks-record.test.mjs`, over a scratch reposit
 5. a rename from another path into the record;
 6. another slug's run.json;
 7. a red tip;
-8. a pending tip;
+8. a pending tip, unless it is record-only past a green C (amended 2026-12-26, landing-fixes spec 14);
 9. C red;
 10. C pending;
 11. C none: no first-parent ancestor within 20 has a check run.

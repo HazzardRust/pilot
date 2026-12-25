@@ -257,8 +257,8 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step }) {
     throw fail(`${firstLine(err)}; nothing pushed`);
   }
   chainGuard({ cwd, runs, git });
-  // The caught-up tip's checks, before the record commit or any push (ci-gate L4, A2): red, pending, unread refuse.
-  // A tip with none stands on its checked commit's green when only this run's record moved past it (land-again-kept L3).
+  // The caught-up tip's checks, before the record commit or any push (ci-gate L4, A2): red, pending, unread refuse. A tip
+  // with none, or still pending, stands on its checked commit's green when only this run's record moved past it (land-again-kept L3).
   const tip = tipOf(git, 'HEAD');
   const slug = head.slice('feat/'.length);
   const checks = checkedTip({ host, git, sha: tip, slug });
