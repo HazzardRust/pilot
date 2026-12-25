@@ -6,6 +6,7 @@
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 
 import { hostFor } from '../deck/host.mjs';
 import { provenTree } from './checks.mjs';
@@ -49,6 +50,15 @@ function ciProof(cwd, host, base) {
   } catch (err) {
     return { tree: null, line: `no ci proof: ${String(err?.message ?? err).split(/\r?\n/)[0]}` };
   }
+}
+
+/** The line the gate prints last when nothing but its process caps made it red (landing-fixes S2, S4). */
+const CAPS_LINE = 'gate: red only on the process caps';
+
+/** Whether a red run's own gate printed `CAPS_LINE` in `output`: one before the last `spawns` line is a nested gate's. */
+export function ownCapsRed(output) {
+  const lines = output.split(/\r?\n/);
+  return lines.lastIndexOf(CAPS_LINE) > lines.findLastIndex((line) => line.startsWith('spawns '));
 }
 
 // `home` reaches `runTests` as given: inside the suite an unpassed one reads and writes no row (L8).
@@ -116,6 +126,8 @@ export function testCli(argv, { cwd = process.cwd(), home, host, print = console
   }
   const failing = run.failing.length ? `; failing: ${run.failing.slice(0, 3).join(', ')}` : '';
   print(`tests red: ${counts}${failing}; ${run.minutes} min; log ${run.log}`);
+  // Repeated here for the lander, which reads this output and cannot open the log.
+  if (ownCapsRed(fs.readFileSync(run.log, 'utf8'))) print(CAPS_LINE);
   return typeof run.status === 'number' ? run.status : 1;
 }
 
