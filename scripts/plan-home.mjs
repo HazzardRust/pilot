@@ -21,6 +21,7 @@ import { isSlug } from '../deck/runs.mjs';
 import { storeDir } from '../deck/store-dir.mjs';
 import { pathKey } from '../hooks/lib/platform.js';
 import { firstLine } from './pilot-branch.mjs';
+import { moveCommand } from './plan-move.mjs';
 
 const KEY = 'pilot.plans';
 const KEY_SHAPE = /^[a-z0-9][a-z0-9-]{0,80}$/;
@@ -32,10 +33,10 @@ const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 
 const POLL_MS = 50;
 
 /** The environment less what a hook or an alias passes down (`GIT_DIR`, `git -c`, …); where the user keeps their git config stays. */
-const gitEnv = () => Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^GIT_/i.test(name) || /^GIT_CONFIG_(GLOBAL|SYSTEM|NOSYSTEM)$/i.test(name)));
+export const gitEnv = () => Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^GIT_/i.test(name) || /^GIT_CONFIG_(GLOBAL|SYSTEM|NOSYSTEM)$/i.test(name)));
 
 /** git in `cwd`: its output trimmed, or git's own first line thrown with its exit code as `status`. */
-function git(cwd, args, input = '') {
+export function git(cwd, args, input = '') {
   try {
     return execFileSync('git', args, { cwd, input, env: gitEnv(), encoding: 'utf8', stdio: 'pipe', maxBuffer: 64 * 1024 * 1024, windowsHide: true }).trim();
   } catch (err) {
@@ -313,23 +314,27 @@ function commit(root, slug, message) {
   }
 }
 
-const USAGE = 'usage: pilot plan dir <slug> | pilot plan save <slug> [-m <message>]';
+const USAGE = 'usage: pilot plan dir <slug> | pilot plan save <slug> [-m <message>] | pilot plan move [--dry-run]';
 
 /** `pilot plan`: exit 0 with the folder or the version printed, 1 with why not, 2 usage. */
 export function main(argv, { cwd = process.cwd(), log = console.log, error = console.error } = {}) {
   let parsed;
   try {
-    parsed = parseArgs({ args: argv, allowPositionals: true, options: { message: { type: 'string', short: 'm' } } });
+    parsed = parseArgs({ args: argv, allowPositionals: true, options: { message: { type: 'string', short: 'm' }, 'dry-run': { type: 'boolean' } } });
   } catch {
     parsed = { positionals: [], values: {} };
   }
-  const { positionals: [verb, slug, ...more], values: { message } } = parsed;
-  if (!['dir', 'save'].includes(verb) || slug === undefined || more.length || (verb === 'dir' && message !== undefined)) {
+  const { positionals: [verb, slug, ...more], values: { message, 'dry-run': dryRun } } = parsed;
+  const usable = verb === 'move'
+    ? slug === undefined && message === undefined
+    : ['dir', 'save'].includes(verb) && slug !== undefined && !more.length && !dryRun && !(verb === 'dir' && message !== undefined);
+  if (!usable) {
     error(USAGE);
     return 2;
   }
   try {
-    if (verb === 'save') log(savePlan({ repo: cwd, slug, message }).version);
+    if (verb === 'move') moveCommand({ cwd, dryRun, log });
+    else if (verb === 'save') log(savePlan({ repo: cwd, slug, message }).version);
     else {
       const { kind, dir } = planHome({ repo: cwd, slug });
       if (kind === 'store') fs.mkdirSync(dir, { recursive: true });

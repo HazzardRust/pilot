@@ -68,9 +68,9 @@ test('the record reads back', async (t) => {
   assert.deepEqual(body.record.slices.map((row) => [row.slice, row.state]), record.slices.map((row) => [row.slice, row.state]));
 });
 
-// A committed run.json from before findings became objects, with the principles record run.json now carries (fundamentalist-evidence L5).
+// architect-deeper's run.json as it was committed, its worktrees and one retired word changed, from before findings became objects, with the principles record run.json now carries (fundamentalist-evidence L5).
 test('a legacy run.json with string findings and a principles record still seeds', async (t) => {
-  const committed = JSON.parse(fs.readFileSync(new URL('../../docs/design/architect-deeper/run.json', import.meta.url), 'utf8'));
+  const committed = JSON.parse(fs.readFileSync(new URL('../../scripts/test/fixtures/legacy-run.json', import.meta.url), 'utf8'));
   assert.ok(committed.findings.every((line) => typeof line === 'string'));
   const record = { ...committed, worktree: tempDir(t, 'pilot-seed-tree-'), principles: { ran: true, at: '2026-11-30T00:00:00.000Z' } };
   const file = path.join(tempDir(t, 'pilot-seed-legacy-'), 'run.json');

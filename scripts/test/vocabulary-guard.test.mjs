@@ -68,7 +68,7 @@ test('the migration may spell the old words', () => {
 
 test('the whole repository is clean', () => {
   assert.ok(SCOPE.includes('agents/pilot.md') && SCOPE.includes('scripts/vocabulary.mjs') && SCOPE.includes('scripts/test/vocabulary-guard.test.mjs'));
-  assert.ok(SCOPE.some((file) => file.startsWith('docs/adr/')) && SCOPE.some((file) => file.startsWith('docs/design/')));
+  assert.ok(SCOPE.some((file) => file.startsWith('docs/adr/')));
   const run = spawnSync(process.execPath, [SCRIPT, 'check'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stdout + run.stderr);
   const none = spawnSync(process.execPath, [SCRIPT, 'check', 'no/such/path'], { cwd: ROOT, encoding: 'utf8' });
