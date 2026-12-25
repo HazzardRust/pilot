@@ -26,7 +26,7 @@ import { seed } from './lib/seed.mjs';
 const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-right-land-')));
 after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }));
 
-const PILOTS = ['green', 'red', 'spent', 'retry', 'clash', 'merge', 'late'].map((name) => `${name}-pilot`);
+const PILOTS = ['green', 'red', 'spent', 'retry', 'clash', 'merge', 'late', 'read'].map((name) => `${name}-pilot`);
 const from = (branch, name, files, message) => ({ branch: name, from: branch, files, message });
 const { origin, sha } = seed(root, [
   { branch: 'main', files: { 'total.txt': 'off by one\n', 'other.txt': 'a\n' }, message: 'main' },
@@ -34,7 +34,8 @@ const { origin, sha } = seed(root, [
   from('main', 'seed/other', { 'other.txt': 'b\n' }, 'an unrelated change'),
   from('main', 'seed/long', { 'total.txt': 'long\n'.repeat(100) }, 'one line past the bar'),
   from('main', 'seed/clash', { 'total.txt': 'something else\n' }, 'the same line'),
-], Object.fromEntries([...PILOTS, 'feat/shop', 'feat/moved', 'feat/called-off'].map((name) => [name, 'main'])));
+  from('main', 'seed/personal', { 'total.txt': `right\n${['C:', 'Users', 'marwick'].join('/')}\n` }, 'a made-up path'),
+], Object.fromEntries([...PILOTS, 'feat/shop', 'feat/read', 'feat/moved', 'feat/called-off'].map((name) => [name, 'main'])));
 const { main: base, 'seed/fix': head, 'seed/other': other, 'seed/long': long, 'seed/clash': clash } = sha;
 const repo = path.join(root, 'work');
 gitAt(root, 'clone', '-q', origin, repo);
@@ -267,7 +268,17 @@ test('a feature branch takes its fix with no force, and lands on its own checks'
   assert.deepEqual(host.opened, [], 'no PR targets a feature branch');
 });
 
-test('a feature branch that moved is left alone', async (t) => {
+test('a fix that holds personal text is pushed nowhere', (t) => {
+  onPilot(t, 'read-pilot');
+  for (const branch of ['read-pilot', 'feat/read']) {
+    const { git, pushes } = aGit();
+    const host = aHost({ [sha['seed/personal']]: passed });
+    assert.throws(() => settle(aRight(branch, { head: sha['seed/personal'] }), { git, host }), /total\.txt:2 user folder/, branch);
+    assert.deepEqual([pushes, host.opened, onOrigin(branch)], [[], [], base], branch);
+  }
+});
+
+test('a feature branch that moved is left alone',async (t) => {
   const right = stored(t, 'feat/moved');
   fs.writeFileSync(path.join(origin, 'refs', 'heads', 'feat', 'moved'), `${other}\n`);
   const { git, pushes } = aGit();

@@ -171,3 +171,16 @@ test('an opened PR is named on the ticket', (t) => {
   fake.exit(0, 'feature PR #12 opened\n');
   assert.deepEqual(deckLines(ticket), ['feature PR #12 opened']);
 });
+
+test('a branch with no commit yet is said on the ticket once', (t) => {
+  tempDeck(t);
+  const repo = plainRepo(t);
+  const { ticket } = withTicket({}, repo);
+  const fake = aSpawn();
+  const line = 'no PR yet; it opens at the first commit';
+  for (const said of [line, line, 'feature PR #12 opened']) {
+    startPrWrite(ticket, repo, { spawn: fake.spawn, env: {} });
+    fake.exit(0, `${said}\n`);
+  }
+  assert.deepEqual(deckLines(ticket), [line, 'feature PR #12 opened']);
+});

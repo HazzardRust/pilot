@@ -31,6 +31,7 @@ import { git as gitAt, NO_TEST, redLine, runTests, testCommand } from './integra
 import { conflictLine, conflictPaths, mergeResolved } from './merge-generated.mjs';
 import { allocateAdr, placeholders } from './adr-allocate.mjs';
 import { ownEdits, removeWorktree } from './own-edits.mjs';
+import { assertPushClean, MAIN } from './personal.mjs';
 import { hostFor } from '../deck/host.mjs';
 
 export { removeWorktree };
@@ -69,12 +70,14 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
   let pilotTip;
   let pilot;
   let target;
+  let main;
   try {
     pilot = pilotBranch(git);
     target = targetOf(pilot);
     assertPushable(target, { git });
     runs = runRemote(git);
     pilotTip = pilotTipOf(git, runs, pilot);
+    main = side === 'ours' ? source : tipOf(git, MAIN); // sync's source is main; read before the worktree's write empties the view
   } catch (err) {
     throw fail(firstLine(err));
   }
@@ -117,6 +120,8 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
     let numbered;
     try {
       numbered = side === 'theirs' && placeholders(dir, sha).length > 0;
+      // What the lander wrote to resolve a conflict is in no branch any check read (private-run-files L8); under `none` nothing leaves.
+      if (runs !== null) assertPushClean(dir, { git, remote: runs, known: [pilotTip, main].filter(Boolean), tips: [sha] });
     } catch (err) {
       throw fail(firstLine(err));
     }
@@ -148,6 +153,8 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
         const edited = ownEdits({ cwd, sha, edits: [afterGreen ?? ((clean) => allocateAdr(clean, { since: pilotTip }))] });
         pushed = edited.sha;
         [adr] = edited.results;
+        // The edits' own commit is one the check before the suite did not read: a commit hook may have written in it.
+        if (runs !== null) assertPushClean(cwd, { git, remote: runs, known: [sha], tips: [pushed] });
       } catch (err) {
         throw fail(firstLine(err));
       }

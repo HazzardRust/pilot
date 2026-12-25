@@ -88,9 +88,25 @@ export const isPilotBase = (base, name) => base === name || base === LEGACY_PILO
 /** The subjects a landing of `head` carries: onto `name`, or onto the legacy pilot before the move (L8). */
 export const landingSubjects = (head, name) => [`Merge ${head} into ${name}`, `Merge ${head} into ${LEGACY_PILOT}`];
 
-/** `git` in `cwd`, argv only, its output trimmed; throws when git exits non-zero. */
-export const git = (cwd, ...args) =>
-  execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, maxBuffer: 256 * 1024 * 1024 }).trim();
+/**
+ * `head`'s landing merges on `ref`'s first-parent history: two-parent commits subjected with one of
+ * `landingSubjects(head, <the pilot branch>)`, so a landing onto the legacy pilot before the move counts (L8).
+ */
+export function landingsOf(git, head, ref) {
+  const subjects = landingSubjects(head, pilotBranch(git));
+  return git(['log', '--first-parent', '--format=%H %P%x00%s', ref])
+    .split('\n')
+    .map((line) => line.split('\0'))
+    .filter(([ids, s]) => subjects.includes(s) && ids.split(' ').length === 3)
+    .map(([ids]) => ids.split(' ')[0]);
+}
+
+/** `git` in `cwd`, argv only, its output as git wrote it; throws when git exits non-zero. */
+export const gitRaw = (cwd, ...args) =>
+  execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, maxBuffer: 256 * 1024 * 1024 });
+
+/** `gitRaw`, its output trimmed. */
+export const git = (cwd, ...args) => gitRaw(cwd, ...args).trim();
 
 export const firstLine = (err) => String(err.stderr?.trim() || err.message).split('\n')[0];
 

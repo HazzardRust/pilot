@@ -177,6 +177,20 @@ test('a main-cut run whose number breaks a check pushes nothing, feat included',
   assert.equal(git(origin, 'for-each-ref'), before);
 });
 
+for (const [run, extra] of [['a run on the pilot branch', {}], ['a main-cut run', { afterGreen }]]) {
+  test(`personal text a commit hook adds to the numbered commit is not pushed: ${run}`, (t) => {
+    const { dir, origin, b } = repos(t);
+    const before = git(origin, 'for-each-ref');
+    // As a package's own install step does: the tested merge was made before the hook was there.
+    const hook = `#!/bin/sh\necho "from ${['C:', 'Users', 'marwick', 'notes'].join('/')}" >> "$1"\n`;
+    const hooked = suite(dir, `fs.writeFileSync(${JSON.stringify(path.join(b, '.git/hooks/commit-msg'))}, ${JSON.stringify(hook)}, { mode: 0o755 });`);
+
+    assert.throws(() => merge(b, { test: hooked, ...extra }), /personal text in what it pushes: commit [0-9a-f]{8}:\d+ user folder/);
+
+    assert.equal(git(origin, 'for-each-ref'), before);
+  });
+}
+
 test('two placeholders are refused before the suite runs', (t) => {
   const { dir, b } = repos(t);
   fs.writeFileSync(path.join(b, 'docs/adr/NNNN-c.md'), adr('c'));

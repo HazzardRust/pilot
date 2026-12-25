@@ -1,6 +1,6 @@
 /**
  * S3 of edge-cases-in-plans (spec 5, L8; E7, E8, E10): QA's gate2 comment carries a line per edge case of the plan.
- * The plan is this feature's own architecture.md, cut to its first three rows, so the table is the architect's shape.
+ * The plan is a copy of that feature's own architecture.md, cut to its first three rows, so the table is the architect's shape.
  */
 
 import { test } from 'node:test';
@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { qaRowGaps } from '../gate2-evidence.mjs';
 
 const ARTEFACT = 'docs/design/edge-cases-in-plans/architecture.md';
-const real = readFileSync(new URL(`../../${ARTEFACT}`, import.meta.url), 'utf8');
+const real = readFileSync(new URL('../../scripts/test/fixtures/edge-cases-plan.md', import.meta.url), 'utf8');
 /** The real plan with only E1 to E3 left in its table. */
 const threeRows = real.split(/\r?\n/).filter((line) => !/^\| E(?:[4-9]|\d\d+) \|/.test(line)).join('\n');
 /** The plan with its §2.1 table taken out, as one signed before this change. */
@@ -33,7 +33,7 @@ test('a missing row is refused', () => {
   const read = reader(threeRows);
   const gaps = qaRowGaps(ticket, qa('| E1 | ran it | passed |\nE3: ran it, passed'), read);
   assert.deepEqual(gaps, ["the comment has no line for E2 of the plan's edge cases; run it and add its line"]);
-  assert.deepEqual(read.calls, [['C:/repo', 'abc1234', ARTEFACT]]);
+  assert.deepEqual(read.calls, [['C:/repo', ticket.plan]]);
 });
 
 test('every row passes', () => {

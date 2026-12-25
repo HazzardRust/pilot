@@ -390,9 +390,9 @@ function advice(input, seen, marks, threshold, onDeck) {
         "stands right now, with each slice's state, branch, worktree and PR, including what " +
         'is in flight, and `slug`, `branch`, `worktree`, `artefact`, `findings` and `next`, the ' +
         'exact next move, and `friction`: every crew row not yet sent and your own drains; a row is never a credential or a transcript.\n' +
-        '2. Run `pilot handoff` once (Bash; `--trailer "<line>"` per commit trailer). It commits ' +
-        'and pushes the `docs/design/<slug>/run.json` the deck wrote into your `feat/<slug>` ' +
-        'worktree as `chore(<slug>): run record`, posts the one `handoff` item for this repository from the record, and answers ' +
+        '2. Run `pilot handoff` once (Bash; `--trailer "<line>"` per commit trailer). It saves ' +
+        'the `run.json` the deck wrote in the run folder (an old-style run\'s it commits in your ' +
+        'worktree as `chore(<slug>): run record`), pushes the branch, posts the one `handoff` item for this repository from the record, and answers ' +
         'in one line. Where the hand-off mod is loaded the `/clear` is typed for you: stop there. If the line ' +
         'says the mod will not clear it, tell the user to type `/clear` — the fallback — and ' +
         'stop there; if it names a failure, nothing was posted, so fix that and run it again.\n' +

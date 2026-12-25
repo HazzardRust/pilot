@@ -1,0 +1,881 @@
+{
+  "slug": "private-run-files",
+  "feature": "Pilot's files stay out of your repos",
+  "ticket": "itm_2318753690b8",
+  "branch": "feat/private-run-files",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-private-run-files",
+  "artefact": "docs/design/private-run-files/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 A run's files are kept and saved in a private folder",
+      "state": "integrated",
+      "branch": "feat/private-run-files-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s1"
+    },
+    {
+      "slice": "S2 A Gate 1 is posted and signed on a private plan",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/private-run-files-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s2"
+    },
+    {
+      "slice": "S3 A signed plan that changes is seen",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "feat/private-run-files-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s3"
+    },
+    {
+      "slice": "S4 A run integrates and lands with no plan in the repository",
+      "state": "integrated",
+      "after": [
+        "S3"
+      ],
+      "branch": "feat/private-run-files-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s4"
+    },
+    {
+      "slice": "S5 A pull request says only what others need",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "feat/private-run-files-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s5"
+    },
+    {
+      "slice": "S6 Personal text never leaves",
+      "state": "integrated",
+      "after": [
+        "S4"
+      ],
+      "branch": "feat/private-run-files-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s6"
+    },
+    {
+      "slice": "S7 Plans go to a second computer with the deck",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/private-run-files-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s7"
+    },
+    {
+      "slice": "S8 One command clears old plans out of a repository",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/private-run-files-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s8"
+    },
+    {
+      "slice": "S9 The crew works from the private folder",
+      "state": "integrated",
+      "after": [
+        "S4",
+        "S5"
+      ],
+      "branch": "feat/private-run-files-s9",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s9"
+    },
+    {
+      "slice": "S10 A cleared session and the ticket page find the plan",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "feat/private-run-files-s10",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s10"
+    },
+    {
+      "slice": "S11 Retry reconnects at once (added)",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "feat/private-run-files-s11",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s11"
+    },
+    {
+      "slice": "S12 An export names a signed plan it does not hold (added)",
+      "state": "pushed 81a0c39; integrating",
+      "after": [
+        "S7"
+      ],
+      "branch": "feat/private-run-files-s12",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s12"
+    }
+  ],
+  "humanSteps": [
+    {
+      "text": "Once QA has read its pull request, delete the private throwaway repository HazzardRust/clock-demo-6cfc9e28 (made-up content only), in PowerShell: `gh repo delete HazzardRust/clock-demo-6cfc9e28`"
+    }
+  ],
+  "next": "S4, S6 and S9 are in at b3be37fa; integrate S12 (81a0c39), the last; then sweep, principles, security, QA in one message, checks on every leg",
+  "updatedAt": "2026-12-25T16:07:31.692Z",
+  "friction": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "each scan test takes 1 to 2 seconds, because it starts several git processes; the worktree checkout and two commands were moved to the background when messages arrived",
+      "evidence": "S6 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a bare node --test fails the spawn pin falsely even with PILOT_BRANCH=pilot; tests without a private home are refused the real deck store only once they run",
+      "evidence": "S4: 23 git against 18, 18 under scripts/gate.mjs; 2 files needed the import"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S4's required reading fills most of a context, and the wide integrate and land run is slow",
+      "evidence": "S4 passed the 225k notice; about 6 minutes, 8024 processes"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S6 raises an earlier feature's limit on git calls per integrate from 18 to 22, counted and not measured; the co-pilot takes it only at the measured number, and lists it as assumed",
+      "evidence": "scripts/test/integrate-pin.test.mjs at 8164c66"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the machine was busy, so named runs took minutes and commands were moved to the background",
+      "evidence": "S6: one named run started 18:36 was still going at 18:43"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "what": "S6 assumed, for the hand-back: the personal check also runs before sync's merge push and self-right's pushes, which L8 does not name; an old plan folder is exempt only once the destination remote holds it; a message already pushed there is not caught later; images stay unread",
+      "evidence": "both S6 reviews of 8164c66: typescript BLOCK 0/1/3/1, security BLOCK 0/2/7/2"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S6 for the hand-back: B7 not met (4 hits against 3 when last measured, before the fixes); known gap with a second remote set, where integrate counts text held there as already sent though it pushes to origin",
+      "evidence": "S6 report at 25ae4a2; security MEDIUM, left open by the co-pilot"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "with test runs held, every trace was by hand, and reading the callers and their tests took most of a context",
+      "evidence": "S6 fix round, 245k tokens"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the hold leaves fixes stacked on tests that have not run, so one red may come from any of several commits",
+      "evidence": "S6: every test from 8164c66 to df3faa9 is unrun"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S9 risk, not checked: the private folder is under ~/.claude/pilot, and Claude Code may ask for permission when an agent writes there, which would stop an unattended architect; S9's queued run 5 shows it, read it before Gate 2",
+      "evidence": "S9 report at 66dd093"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the old plan path is spelled three ways, so finding every place took several searches; QA's and the architect's texts have 4.5 and 3.25 tokens of room left",
+      "evidence": "S9 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a fixture folder that is reused fails on Windows while a database in it is open, so a test pointing PILOT_DECK_DIR at one needs closeStore; store-door matches words, so a file that only names the store can be flagged",
+      "evidence": "base merge fae05b9: 3 EPERM reds in gate1-private-plan"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "after Deck in memory a plan read off the deck is a proxy that no worker thread can be sent; git showed no conflict, and S3's first grant and gate2 check would have failed",
+      "evidence": "cb37b16, planRefOf in deck/recut.mjs"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "every slice that raises the process ceiling edits the same two constants, so each merge needs a sum by hand; tests that replace planCheck dropped the deck argument the daemon passes, which hid a real bug",
+      "evidence": "2 of 3 conflicts in scripts/gate.mjs; cb37b16"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "S3 on the new base fails to load: `Cannot access 'DATABASE' before initialization`, deck/store-takeover.mjs:26, an import cycle. S11's tip passes 3 of the same files, so S3's merge brings it; suspect S3's new imports (deck/plan-check.mjs, replan.mjs, recut.mjs) reaching the store. Not every one of the 53 reds was traced to it",
+      "evidence": "~/.claude/pilot/logs/20261225T090853027Z-feat-private-run-files-s3.log"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "S11's integrate ran 93 of 906 files, so the merged base itself has had no full local suite; its CI at 5d066b0 still waits on the windows gate",
+      "evidence": "integrate line, pilot checks 5d066b0"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "piping pilot integrate through tail -40 cut off its summary line and log path; send its output to a file instead",
+      "evidence": "S3's integration"
+    },
+    {
+      "kind": "drain",
+      "what": "waits of up to ten minutes through a three-hour test hold, each woken by a message or an old wait's notice",
+      "size": 25000
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "nothing in the repository reports a new import cycle; it surfaced only in integrate's full suite, as 53 failures at a line that was not at fault",
+      "evidence": "S3 fix 485ae9c: the base brought store-read-as -> recut, S3 brought recut -> plan-home; finding the chain took a throwaway graph script"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S6 assumed, for the hand-back: three git-call limits of earlier features go up to the measured counts, integrate 18 to 21, sync 14 to 16, land 28 to 30, because the personal check reads the range and two settings before each push",
+      "evidence": "S6 run 4 at 5a96e68: integrate 21 green, sync 16 and land 30 red against the old limits; allowed by the co-pilot"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S9 for the hand-back: writing a plan under .claude/pilot asks for permission in default and acceptEdits mode, and is denied in dontAsk; auto (one try) and bypass write it. L1 fixes the folder, so moving it is the user's call",
+      "evidence": "S9 run 5 on a scratch home: `which is a sensitive file`; the real folder not tried"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "QA's text has 0.25 tokens of room left and the architect's 1.75; one review fix took three rounds of rewording",
+      "evidence": "S9 report at d2742c1"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S9 left open: on a private run an overview QA rewrites after Sign off never reaches the pull request, which reads the signed version",
+      "evidence": "S9 review LOW; judged with step 7's findings"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "plan-home's four-writer test hit its 60 s timeout while another feature's full suite ran, and its live writers then failed the 11 tests after it with EPERM, so one slow test costs a whole integration",
+      "evidence": "S3's integration log 20261225T094106621Z: 7270 pass, 13 fail; the two files alone at 485ae9c: 14 pass, that test 17.8 s"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "S6 for the hand-back: B7 reads 2 hits against a bar of 3, with 2 more (docs/design/statusline-tokens/brief.md:4 and :34) skipped by the old-run rule since 7f15706d; if that run's remote branches go, the count is expected to be 4 again",
+      "evidence": "S6 report at fa0dcc3; range d795448a..3aff3f84"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the agent ids of S6's first review rounds are lost, so they stand in no Review row: typescript BLOCK 0/1/3/1 and security BLOCK 0/2/7/2 on 8164c66, security 0/0/1/2 on 80e665cc..c85cbd54, all rows said fixed or named as gaps in notes.md",
+      "evidence": "the earlier implementer's transcript no longer resolves; run.json has no S6 trailers"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S6's neighbour tests took 12 minutes for 427 tests and started 8,631 processes, 8,379 of them git",
+      "evidence": "S6 run 6b"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "assumed, for the hand-back: private plans stay inside the .claude folder (L1 unchanged). The question closed on its default with no answer from the user; in default and accept-edits mode an unattended planner stops at a permission question",
+      "evidence": "itm_e9e93b738a9d, relayed by main; S9 run 5"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "S4 broke one of S3's behaviours and its own named tests did not cover it, so only integrate's full suite, 20 minutes in, showed it: a slice stacked on another should also run that slice's own verification",
+      "evidence": "plan-edited.test.mjs `the ticket says it once` fails 3 of 3 at 6d83a2d; S4's four files were 15 of 15"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "assumed, for the hand-back: an export that lacks a signed plan still writes its bundle and names the ticket, but refuses to replace an existing file; built as the added slice S12",
+      "evidence": "S4 fix report: after a lost folder an export held only run.json and reported success"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "importing deck/testUtils.mjs in a scratch script moves the store to a temporary home though PILOT_DECK_DIR is set; it cost a failed live run, as it did in S2",
+      "evidence": "S12 report at 81a0c39"
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "what": "S12 accepted as built: naming a lost plan's folder may write the pilot.plans key into the repository's own git config, as every plan command does (L5), also when the export then refuses; and no test covers the branch where the check itself fails",
+      "evidence": "deck/store-move.mjs:83 at 81a0c39; LOW, argued by the co-pilot"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "integrate says `merged red: 7308 pass, 0 fail` when only the process limit is passed; the reason stands in the log's last lines alone. S6's and S12's tests are not in the limit yet, so each would be refused in turn, 20 minutes apiece",
+      "evidence": "log 20261225T115134460Z: spawns 17968 (git 16009) over 17960; S6 counted no raise, S12 about 78 git"
+    },
+    {
+      "kind": "drain",
+      "what": "one reviewer and one integration waited out after the 225k notice",
+      "size": 8000
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the process limit is a hand-kept sum, so slices built in parallel each hit it at integrate; S6's personal check alone adds 865 processes to 60 existing test files, and no tool compares two --cost tables",
+      "evidence": "S4 fix 2eabc43: 117 files in S4 took about 8 minutes, 116 in S6 about 15; its advice is that each slice report its --cost difference at its own gate"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a PowerShell child of the suite with no local app data folder wrote Microsoft/Windows/PowerShell/ModuleAnalysisCache into the feat worktree, and the README test then fails on every later run there until it is removed; which test starts it was not traced",
+      "evidence": "log 20261225T125122480Z: actual [ 'Microsoft' ]; file dated 12:55:18Z, inside the run; 10 other files timed out under load, all green alone, 141 pass"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a new test that reads the whole tree must be added to TREE_TESTS by hand; the guard for it is not run by the slice's own named tests, so only integrate's full suite, 25 minutes in, showed it",
+      "evidence": "log 20261225T141652668Z: tree-census.test.mjs, scripts/test/no-committed-plans.test.mjs missing"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S9's missing TREE_TESTS entry takes 1 second to show with pilot test --since, but its count run named files, so the guard never ran; and daemon.test.mjs's `a poll that finds a reply` timed out once under load, green alone",
+      "evidence": "S9 24e4d4e: 700 pass over 56 files; S12: 629 pass, 1 timeout, then 75 pass alone"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "deck-starting tests fail the full suite when the machine is short of memory; S8's plan-move-tree test runs 37 tests inside one, so one slow deck start in there fails it too",
+      "evidence": "log 20261225T144515455Z: 3 reds (30 s timeout, no deck in 10 s, ECONNRESET), 19 of 19 alone; 2.3 GB free; 33 minutes lost"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the deck window's test a_post_shows_its_card_within_a_second fails under load on features that do not touch it, and integrate's line then says `merged red: 7353 pass, 0 fail` without naming it",
+      "evidence": "deck/rune/tests/deck/queue.rs:712; red in 3 logs since 23 Dec: 20261223T074406543Z, 20261225T055042399Z, 20261225T152015287Z"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "164baf3b33cb78a987cb871d3417f1e97f22b5ed",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a6400ee700bc0badb 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: 4 processes with 6 saves each: 24 commits, 0 failures",
+        "Evidence: B2 test: a process that exits holding the lock is taken over, with an old index.lock left behind; a living one is waited for, then named by pid",
+        "Evidence: B3 test: `repo` for a docs/design artefact, a plan in the checkout, and one on design/<slug> (local) or feat/<slug> (local and origin); `store` otherwise",
+        "Evidence: B4 test: one folder for a worktree and its repository, for 3 address forms, and for a repository moved with its address changed; no credential in the key",
+        "Evidence: B5 test: a save is refused while a remote is set; a push exits 1 under a global hooks path; a lost hooks setting is put back by the next save",
+        "Evidence: B6 test: CRLF, LF, mixed and globally ignored files read back equal under global autocrlf, attributes, ignore and signing",
+        "Evidence: B7 run: in a scratch repository's worktree: folder printed, save printed 5027d1d7f3f0783250d9f4e4117572716af268c1, `git status --porcelain` empty, same folder from the main checkout"
+      ]
+    },
+    "S2": {
+      "at": "a8941b466473ee2d409f5cc38b303d405ff9e16f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer aaaa39bf45343d8e9 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: red \"could not be read at <sha>\", then green; verdicts are read from the run store with no plan in the repository, and an unverdicted version is refused.",
+        "Evidence: B2 test: red, then green; refused naming `pilot plan save` with no version, an unknown one, a short one, the code sha, and any version on a docs/design artefact.",
+        "Evidence: B3 test: red, then green; the signed ticket's plan holds the posted `sha` and `planVersion` in separate fields.",
+        "Evidence: B4 test: red, then green; `planAt` gives the signed text after the working file changed, and null with no version or no run store.",
+        "Evidence: B5 test: red, then green; a branch equal to pilot's tip is refused without a green test row, then posted and signed with one.",
+        "Evidence: B6 look: on a scratch deck in both clients the two Gate 1s match but for their own names, plus path and sha on the web page. The Rune window draws neither path nor sha for either. I pressed Sign off on the private one in the web page and closed it through the tool; its ticket went yellow with both values."
+      ]
+    },
+    "S3": {
+      "at": "485ae9cc235de938f8b35cfaa58df2a778c0482c",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a062f8a680186af99 0/0/0/1/0 0 0 0 1",
+        "Review: pilot:typescript-reviewer ad13544f94aa6e24d 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: planEdits answered changed §2 for an unsaved edit and again once saved; also §5, §8, S1 edited, S3 deleted, S10 added. Red first: no export planEdits",
+        "Evidence: B2 test: unreadable with the folder for a removed run folder, a removed run store and a missing version",
+        "Evidence: B3 test: fileAt at planRef returned the signed text after the unsaved and the saved edit",
+        "Evidence: B4 test: same after edits to §10, notes.md and run.json, unsaved and saved",
+        "Evidence: B5 test: one line after 3 status updates and 2 concurrent checks; a new line when S3 changed too; the grant and the gate2 check as well. Red first: no line",
+        "Evidence: B6 test: planDrift ok on a branch equal to its base, moved for src/a.mjs; replan moves sha and planVersion and refuses a §2 change. Red: with the old plan read put back, drift answered unchecked",
+        "Evidence: B7 test: replan.test.mjs and plan-drift.test.mjs pass unedited"
+      ]
+    },
+    "S4": {
+      "at": "2eabc436691f4967db739d8a76f2965c5b7a5fa4",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer a9009ccad6255c784 0/0/1/2/0 0 0 1 0",
+        "Review: pilot:typescript-reviewer adb3b126a068da87e 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: the record goes to the run folder: red (no run.json in the run folder), then green; built by the previous implementer; a deleted plan is still said to be gone when only run.json is back, red then green",
+        "Evidence: B2 test: integrate reads it back: red (recordIn is not a function), then green; a lookup never makes a run store",
+        "Evidence: B3 test: a slice commit holds no evidence line: red (publicTrailers is not a function), then green through a real integrate; a slice missing B2's evidence is still refused",
+        "Evidence: B4 test: nothing is committed as a run record: red (no version in the run store), then green; the hand-off test went red, then green too",
+        "Evidence: B5 test: a branch at its base survives the prune: red (merged-clean), then green (open); a landed run still prunes",
+        "Evidence: B6 run: a whole run leaves no plan: throwaway repository, bare origin, scratch deck; plan, integrate, handoff, land, prune: 0 paths under docs/design, 0 Evidence: or Review: lines, 0 run record commits over all commits. Run before the last hand-off fix, which its own test covers"
+      ]
+    },
+    "S5": {
+      "at": "5c48a24341d27e886c9980c8b6bf1d7656fd0b8f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a683ba106695b9a49 0/1/3/2/0 1 0 6 0",
+        "Review: validator a70174f740656dbf6 0/1/0/0/0 1 0 0 0",
+        "Evidence: B1 test: the body and comment sent to the host hold 0 copies of a marker put in §2, §3, §6, slice states, findings, the brief and a later unsigned overview",
+        "Evidence: B2 test: publicNote returns the two opening lines alone; a table without outer pipes and an \"E1:\" line also end the note",
+        "Evidence: B3 test: one gap for a private run's QA gate2 with no note, none for an old-style run; the check a post runs reports it too",
+        "Evidence: B4 test: \"already on pilot\" and 0 writes while equal to its base, then one draft with this body, then unchanged",
+        "Evidence: B5 test: an old-style run's body equals a literal copy of today's, and its QA comment is published whole",
+        "Evidence: B6 look: a real draft PR opened by pilot pr through a scratch deck; its text read back from GitHub is the overview, \"1 of 2 parts\", the footer and the two-line note. GitHub's rendered HTML was viewed in a local page, not on github.com"
+      ]
+    },
+    "S6": {
+      "at": "0aa5e8b9bcd80cc62c03ad2805c411d57b78447d",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a50bf6496561305aa 0/0/0/2/0 0 0 2 0",
+        "Review: pilot:security-reviewer a89f8c62b726d40ef 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 test: nine refusals, 9 of 9 green: a user folder, a temp folder and an address, each in a file, a commit message and a pull request; a hit is named on its own line, red then green",
+        "Evidence: B2 test: examples pass: 0 hits for placeholder and runner names, example domains and noreply addresses",
+        "Evidence: B3 test: code is held to the user's own: red on the lower-case drive spelling, then green; another name still passes",
+        "Evidence: B4 test: old text never blocks: green; its companion tests on old-run folders, markers and sent messages are red at 8164c66a, green now",
+        "Evidence: B5 test: an allowed address passes, and the refusal prints the command",
+        "Evidence: B6 run: pilot integrate in a throwaway repository exited 1 naming a.md:2 user folder, remote unchanged; the git push half is by test through the hook: 5 guard tests, 2 command tests and 1 self-right test red at 8164c66a, green now",
+        "Evidence: B7 run: 2 hits against a bar of 3 on d795448a..3aff3f84, both user folders in test files; 2 more in an old run's committed brief are skipped by the old-run rule"
+      ]
+    },
+    "S7": {
+      "at": "59ee8b326750dbd34755d5c25caa9125aa3d1438",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer aaf4f7862bb102bba 0/2/1/1/0 2 0 4 0",
+        "Review: validator a295a07a8c3c0830c 0/1/0/0/0 1 0 0 0",
+        "Review: validator a27672f7043d691f3 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:typescript-reviewer a27aa7d29d3dc061f 0/1/0/0/0 0 0 1 0",
+        "Review: pilot:typescript-reviewer a16e51fc440194a4b 0/1/0/0/0 0 0 1 0",
+        "Evidence: B1 test: after export and import 0 files differ, and the first signed version reads back byte for byte, CRLF included",
+        "Evidence: B2 test: a `run.json` changed since the last save and a run never saved both arrive, also with `status.showUntrackedFiles = no`; an empty run folder does not fail the export",
+        "Evidence: B3 test: 10 bad entries refused with the folder unchanged, plus a bare repository in another spelling refused wherever git would open it; not run on a Mac",
+        "Evidence: B4 test: `placePlans([])` gives `[]`; a bundle with no plans imports its threads and makes no plans folder",
+        "Evidence: B5 test: after import a real `git push` is refused with \"private plans are never pushed\", and a save commits as pilot",
+        "Evidence: B6 run: docs/design (240 folders, 2223 files) makes a 5.0 MB bundle, 6.6 MB opened, 2.5% of the 256 MB limit; 0 files differ. Export 134 s with all 240 unsaved, 3.6 s once saved; import 4.4 s. Measured before the review fixes"
+      ]
+    },
+    "S8": {
+      "at": "4ded44e5ad4d7075fb92ea762296ccde2739e527",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer ab1e41bd53af4b3ba 0/1/2/1/0 1 0 3 0",
+        "Review: validator aa3f3c256ad68e1da 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:typescript-reviewer a6594deb7dd9e62f1 0/0/2/1/0 0 0 3 0",
+        "Review: pilot:typescript-reviewer a79d34979ad7604c0 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: `finished folders go, live ones stay` is green, with the two-tickets-one-name and no-trailing-slash cases added. `a clone that fetches one branch still sees the others` is also green.",
+        "Evidence: B2 test: `every file is kept` is green: each file is byte-equal in the store, read from git, and the checkout is untouched.",
+        "Evidence: B3 test: `a bad copy removes nothing` is green: it throws naming notes.bin, with no branch and no PR.",
+        "Evidence: B4 test: `twice is safe` is green: the second run moves nothing and names the open PR, #8.",
+        "Evidence: B5 test: `with no host the branch is left` is green: `pr` is null, the branch name is printed and nothing is pushed.",
+        "Evidence: B6 test: `the suite needs no committed plan` is green: the four files pass on a copy with no docs/design.",
+        "Evidence: B7 run: run on a scratch copy of pilot with a copied deck and a fake host: 210 moved, 30 left, 1917 files, 0 differing. 0 moved folders are left on the branch, 1917 files removed, no other change, 231 s. The PR text says 205 files name a removed folder, 174 of them decision records."
+      ]
+    },
+    "S9": {
+      "at": "24e4d4ee118428e601b6914a4ece4ddf7ce5d3f9",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer ac936d0780841bb9d 0/0/2/4/0 0 0 5 1",
+        "Evidence: B1 test: scripts/test/no-committed-plans.test.mjs 3 pass, 0 files named; red when an unlisted file names docs/design",
+        "Evidence: B2 run: an architect wrote and saved a plan with pilot plan dir demo and pilot plan save demo; an implementer, a reviewer and QA, each in its own worktree with its own agent text, ran pilot plan dir demo and quoted the plan's title. 4 of 4, all under bypassPermissions, on haiku",
+        "Evidence: B3 run: pilot plan dir old printed docs/design/old of the checkout; pilot plan save old exit 1, commit it there",
+        "Evidence: B4 read: the reviewer read each changed line against the commands; 6 findings, 5 fixed"
+      ]
+    },
+    "S10": {
+      "at": "9cc53d226c97b5ebd75bc7e010ba37e4172323cb",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: BLOCK, on one row a validator refuted",
+        "Review: pilot:typescript-reviewer a96fdde13b430ea24 0/1/0/1/0 0 1 0 0",
+        "Review: validator a92a0e5529040a3b0 0/1/0/0/0 0 1 0 0",
+        "Evidence: B1 test: red then green; a private plan's start text carries `dir` and `planVersion` inside the fence, an old-style one is byte-identical with or without a served dir; GET /api/record serves a folder that opens, with the store elsewhere.",
+        "Evidence: B2 test: red then green; row `artefact.version` is `0123456` for a private plan, no key for an old one.",
+        "Evidence: B3 test: red then green; `plans/pears/architecture.md` passes the ticket shape and doctor's slugs, `docs/plans/...` does not.",
+        "Evidence: B4 run: a fresh `claude -p` on a scratch deck (source startup, not a typed /clear) opened architecture.md and slices/S2.md in the private folder and named S2. A first try, whose record `next` pointed at the slice table, named S1: the start text carries `next`, not the table.",
+        "Evidence: B5 look: ticket row, run, thread and archive look as today; the archive detail gained a \"Version b66290e\" line, in Rune only since the web has no archive screen. The web ticket row was captured in light only."
+      ]
+    },
+    "S11": {
+      "at": "19133ff9d4e726218b5a9b03e00a71819fdd0b6b",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:rust-reviewer a4beb696f9228485e 0/0/0/2/0 0 0 0 1",
+        "Evidence: B1 test: red with Retry made a no-op (\"Retry waited 2.0114912s\"); green 10 of 10 runs at 3 to 7 ms",
+        "Fixes: rune-deck: ci"
+      ]
+    },
+    "S12": {
+      "at": "81a0c395034e40f13e7123adde133588dd88ce6b",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer aaa21c6cf9c1da646 0/1/0/1/0 1 0 1 1",
+        "Review: validator a532d6446d8ba4bbf 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:typescript-reviewer a1786c532a2d9e8d6 0/0/0/1/1 0 0 0 1",
+        "Evidence: B1 test: red then green; one line with title, ticket id and run folder, bundle written, exit 0",
+        "Evidence: B2 test: red then green; existing file byte-identical, exit 1, name another file",
+        "Evidence: B3 test: red then green; only the control ticket is named among present, old-style, closed and no-plan ones; a moved repository is not named",
+        "Evidence: B4 test: red then green; a missing version beside newer ones, and a run store gone altogether, are named"
+      ]
+    }
+  },
+  "gate1At": "2026-12-24T07:21:53.078Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-25T01:46:00.000Z",
+      "end": "2026-12-25T02:03:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-25T02:45:00.000Z",
+      "end": "2026-12-25T03:08:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-25T02:45:00.000Z",
+      "end": "2026-12-25T03:40:00.000Z"
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "slice": "S7",
+      "start": "2026-12-25T03:09:00.000Z",
+      "end": "2026-12-25T03:11:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-25T03:15:00.000Z",
+      "end": "2026-12-25T03:26:00.000Z"
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "slice": "S8",
+      "start": "2026-12-25T03:45:00.000Z",
+      "end": "2026-12-25T03:50:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-25T03:47:00.000Z",
+      "end": "2026-12-25T04:47:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-25T04:18:30.000Z",
+      "end": "2026-12-25T05:23:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-25T05:49:00.000Z",
+      "end": "2026-12-25T06:15:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-25T05:49:00.000Z",
+      "end": "2026-12-25T06:19:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S10",
+      "start": "2026-12-25T05:49:00.000Z",
+      "end": "2026-12-25T06:10:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-25T06:17:00.000Z",
+      "end": "2026-12-25T06:32:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S11",
+      "start": "2026-12-25T06:21:00.000Z",
+      "end": "2026-12-25T06:42:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-25T06:43:00.000Z",
+      "end": "2026-12-25T07:26:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-25T06:43:00.000Z",
+      "end": "2026-12-25T07:01:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-25T07:27:00.000Z",
+      "end": "2026-12-25T07:43:00.000Z"
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "slice": "S6",
+      "start": "2026-12-25T07:44:00.000Z",
+      "end": "2026-12-25T07:47:30.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "slice": "S6",
+      "start": "2026-12-25T07:44:00.000Z",
+      "end": "2026-12-25T07:49:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-25T07:52:00.000Z",
+      "end": "2026-12-25T08:06:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-25T08:08:00.000Z",
+      "end": "2026-12-25T08:24:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-25T08:08:00.000Z",
+      "end": "2026-12-25T08:29:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "start": "2026-12-25T09:21:00.000Z",
+      "end": "2026-12-25T09:32:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "start": "2026-12-25T09:38:00.000Z",
+      "end": "2026-12-25T09:58:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-25T09:32:09.000Z",
+      "end": "2026-12-25T09:45:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-25T09:32:09.000Z",
+      "end": "2026-12-25T09:40:44.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-25T09:41:40.000Z",
+      "end": "2026-12-25T10:14:32.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-25T09:42:20.000Z",
+      "end": "2026-12-25T10:03:53.000Z"
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "slice": "S6",
+      "start": "2026-12-25T10:16:00.000Z",
+      "end": "2026-12-25T10:17:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-25T10:33:00.000Z",
+      "end": "2026-12-25T10:40:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-25T11:33:00.000Z",
+      "end": "2026-12-25T11:39:28.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S12",
+      "start": "2026-12-25T11:51:43.000Z",
+      "end": "2026-12-25T12:10:30.000Z"
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "slice": "S12",
+      "start": "2026-12-25T12:10:40.000Z",
+      "end": "2026-12-25T12:11:32.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-25T12:17:00.000Z",
+      "end": "2026-12-25T12:50:50.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-25T14:43:00.000Z",
+      "end": "2026-12-25T14:45:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "68464603a82188538caaf7995f6783393aef59ee",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 16.12,
+      "at": "2026-12-25T02:20:55.886Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "bcd1569f36dab23e4da260c6f2d83ecfb5883a05",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 20.6,
+      "at": "2026-12-25T02:42:51.826Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "c1b7ce818de5829bd6ebc1959a6c3c075c60f18a",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 24.01,
+      "at": "2026-12-25T03:44:36.796Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "e8f99c4cd77b049081a14e4db160133aac6b9fc7",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 24.29,
+      "at": "2026-12-25T05:11:07.338Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "2b72a6fd291aec5b82eae3649ab6c5a4ab778893",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 22.65,
+      "at": "2026-12-25T05:47:47.512Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "fae05b91c667485465c231f70ce2fbf43ded4be5",
+      "scope": "selected 93 of 906 test files since fae05b9",
+      "exit": 0,
+      "minutes": 6.6,
+      "at": "2026-12-25T09:08:33.752Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "5d066b017542c7aabcf657ee6b6d9d197db130d6",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 17.77,
+      "at": "2026-12-25T09:26:38.951Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "5d066b017542c7aabcf657ee6b6d9d197db130d6",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 30.86,
+      "at": "2026-12-25T10:11:58.252Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "5d066b017542c7aabcf657ee6b6d9d197db130d6",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 17.83,
+      "at": "2026-12-25T10:32:11.536Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "97c21c11333fe9c3715217a54a17e99672011d98",
+      "scope": "full suite: selection is 53094 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 18.98,
+      "at": "2026-12-25T10:51:30.220Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "396f7ba654029758bb57a1d7c2f907f0d2907d48",
+      "scope": "full suite: selection is 62427 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 21.46,
+      "at": "2026-12-25T11:13:09.094Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "c5391f26d54c6ab8c8b5fc307416a574972cd5db",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 26.57,
+      "at": "2026-12-25T11:40:02.924Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "c5391f26d54c6ab8c8b5fc307416a574972cd5db",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 23.7,
+      "at": "2026-12-25T12:15:16.331Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "c5391f26d54c6ab8c8b5fc307416a574972cd5db",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 34.06,
+      "at": "2026-12-25T13:25:26.334Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "c5391f26d54c6ab8c8b5fc307416a574972cd5db",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 22.53,
+      "at": "2026-12-25T13:51:28.933Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "84d2d34b6b7892d8546f1c9b532da86f6e4a66bd",
+      "scope": "full suite: selection is 64635 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 24.68,
+      "at": "2026-12-25T14:16:30.297Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "fa4c55074c651897943ccfc19ca0f01c6e9dadb3",
+      "scope": "full suite: selection is 69998 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 21.57,
+      "at": "2026-12-25T14:38:26.768Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "fa4c55074c651897943ccfc19ca0f01c6e9dadb3",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 1,
+      "minutes": 32.95,
+      "at": "2026-12-25T15:18:12.481Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "fa4c55074c651897943ccfc19ca0f01c6e9dadb3",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 1,
+      "minutes": 24.16,
+      "at": "2026-12-25T15:44:25.118Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "fa4c55074c651897943ccfc19ca0f01c6e9dadb3",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 22.24,
+      "at": "2026-12-25T16:07:21.050Z"
+    }
+  ]
+}

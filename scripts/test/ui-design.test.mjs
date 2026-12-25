@@ -81,8 +81,8 @@ test('the pilot and the architect carry a Design notes heading naming the run\'s
     const at = body.search(paragraphHeading('Design notes'));
     assert.ok(at >= 0, `agents/${agent}.md has no **Design notes** paragraph`);
     const paragraph = body.slice(at).split(/\n\s*\n/)[0];
-    // lint: field exists, the paragraph names the committed `docs/design/<slug>/notes.md`
-    assert.ok(paragraph.includes('docs/design/<slug>/notes.md'), `agents/${agent}.md's **Design notes** names no docs/design/<slug>/notes.md`);
+    // lint: field exists, the paragraph names the run's `notes.md`
+    assert.ok(paragraph.includes('`notes.md`'), `agents/${agent}.md's **Design notes** names no notes.md`);
   }
 });
 

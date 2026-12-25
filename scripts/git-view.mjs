@@ -103,6 +103,15 @@ export function tips(git) {
   })));
 }
 
+/** The branch checked out where `git` runs, or undefined on a detached HEAD. */
+export function branchIn(git) {
+  try {
+    return git(['symbolic-ref', '-q', '--short', 'HEAD']);
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Whether `args` exits 0 through `git`, any throw reading false as `holds` reads it. A read's answer,
  * false too, is remembered for the epoch; a write is run every time.

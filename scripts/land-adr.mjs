@@ -8,6 +8,7 @@
 
 import { allocateAdr } from './adr-allocate.mjs';
 import { assertUnbroken, ownChecks } from './own-edits.mjs';
+import { assertPushClean } from './personal.mjs';
 import { assertPushable, git } from './pilot-branch.mjs';
 
 /**
@@ -40,6 +41,8 @@ export function afterGreen(dir) {
     at('checkout', '-q', '--detach', remerged);
     // Checked before feat is pushed: a refused edit pushes nothing.
     assertUnbroken(dir, before);
+    // The feature's numbered commit is new since the landing's check (private-run-files L8).
+    assertPushClean(dir, { known: [tip], tips: [numbered] });
     const ref = `${numbered}:refs/heads/${head}`;
     assertPushable(ref, { git: (args) => git(dir, ...args) });
     at('push', '-q', 'origin', ref);
