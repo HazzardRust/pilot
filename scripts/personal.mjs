@@ -11,6 +11,7 @@
  * a remote never fetched. After a commit the remote is origin.
  */
 
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
@@ -162,7 +163,7 @@ export function scanRange(cwd, from, to = 'HEAD', { remote, rules = rulesOf((arg
   const allOf = (name) => (REMOTE.test(name) ? [`--remotes=${name}`] : []);
   // Random, so no message can write a mark of its own and hide the lines after it.
   const mark = `pilot-${randomUUID()}`;
-  const log = gitAt(cwd, '-c', 'core.quotePath=false', 'log', '--cc', '--raw', '--no-abbrev', '--full-index', '-U0', '--no-ext-diff', '--no-textconv',
+  const log = gitAt(cwd, '-c', 'core.quotePath=false', '-c', 'log.showRoot=true', 'log', '--cc', '--raw', '--no-abbrev', '--full-index', '-U0', '--no-ext-diff', '--no-textconv',
     '--no-color', '--no-relative', '--submodule=short', '--src-prefix=a/', '--dst-prefix=b/', '--no-show-signature', '--encoding=UTF-8',
     `--format=${mark} %H%n%B%n${mark} end`,
     // After `--end-of-options` a revision is never read as an option, and one that does not exist stops git.
@@ -215,7 +216,9 @@ export function scanRange(cwd, from, to = 'HEAD', { remote, rules = rulesOf((arg
   let held; // every remote's branches, latest first, where a live run's folder is soon found
   const isOldRun = (slug) => {
     held ??= [...new Set(gitAt(cwd, 'for-each-ref', '--sort=-committerdate', '--format=%(objectname)', 'refs/remotes/').split('\n').filter(Boolean))];
-    return held.some((tip) => gitAt(cwd, 'ls-tree', '--full-tree', '--name-only', tip, '--', `docs/design/${slug}/run.json`, `docs/design/${slug}/architecture.md`) !== '');
+    // One git over every tip: the hook has seconds, and a repository hundreds of branches.
+    const input = held.map((tip) => ['run.json', 'architecture.md'].map((name) => `${tip}:docs/design/${slug}/${name}\n`).join('')).join('');
+    return / blob \d+$/m.test(execFileSync('git', ['cat-file', '--batch-check'], { cwd, input, encoding: 'utf8', stdio: 'pipe', windowsHide: true, maxBuffer: Infinity }));
   };
   const old = new Map();
   return hits.filter(({ file: at, commit: sha }) => {
@@ -237,7 +240,7 @@ export function refusal(hits) {
   const rows = hits.slice(0, LISTED).map((hit) => `${hit.file ?? `commit ${hit.commit.slice(0, 8)}`}:${hit.line || 'its name'} ${hit.what}`);
   if (hits.length > LISTED) rows.push(`and ${hits.length - LISTED} more`);
   if (hits.some((hit) => hit.commit)) rows.push('In a message, name a path relative to the repository.');
-  return [...rows, `Take it out. Only the user may say it can be public, by running this themselves: git config --local --add ${ALLOW} '<text>'`].join('\n');
+  return [...rows, `take it out. Only the user may say it can be public, by running this themselves: git config --local --add ${ALLOW} '<text>'`].join('\n');
 }
 
 /** `refusal` on one line, as every caller prints an error. */

@@ -89,7 +89,8 @@ test('a push that cannot be read is refused, and says why', () => {
 });
 
 test('a commit and its push in one call are refused, since the commit is not there to read yet', () => {
-  for (const command of ['git commit -qm x && git push', 'git merge main; git push origin HEAD', 'bash -c "git commit -m x && git push"']) {
+  for (const command of ['git commit -qm x && git push', 'git merge main; git push origin HEAD', 'bash -c "git commit -m x && git push"',
+    'git update-ref refs/heads/feat/x HEAD~1 && git push', 'git branch -f b HEAD; git push origin b', 'git fetch origin main:b && git push origin b']) {
     assert.match(reasonOf(call(command, clean)), /a call of its own/, command);
   }
   assert.strictEqual(call('git add a.md && git push', clean), null, 'staging moves no commit');
@@ -104,6 +105,22 @@ test('what a message holds hides no push after it', () => {
     assert.match(reasonOf(call(`git commit -qm ${said(body)} && git push`, clean)), /moves the branch first/, body);
     assert.match(reasonOf(call(`echo ${said(body)} && git push`, personal)), /a\.md:2 user folder/, body);
     assert.strictEqual(call(`git commit -qm ${said(`${body}, then git push`)}`, personal), null, body);
+  }
+});
+
+test('a push in backticks is read, and one a text feeds to a shell is refused', () => {
+  for (const command of ['`git push`', 'X=`git push origin HEAD`', 'echo "sent `git push`"', 'echo `echo \\`git push\\``', 'cat <<EOF\n`git push`\nEOF']) {
+    assert.ok(reasonOf(call(command, personal)).includes('a.md:2 user folder'), `${command}: ${reasonOf(call(command, personal))}`);
+  }
+  assert.match(reasonOf(call('git -C `pwd` push', personal)), /not written out/, 'a backtick before the verb hides no push');
+  const write = call('echo `date` > a.md', personal);
+  assert.ok(reasonOf(write).includes('a.md'), `a write after a backtick is still seen: ${reasonOf(write)}`);
+  for (const command of ['eval "git push"', 'eval git push origin HEAD', 'echo HEAD | xargs git push origin', 'bash <<EOF\ngit push\nEOF', "sh -s <<'EOF'\ngit push\nEOF",
+    'bash <<< "git push"', 'cat <<EOF | bash\ngit push\nEOF', 'echo "git push" | sh']) {
+    assert.match(reasonOf(call(command, clean)), /from a text this check does not read/, command);
+  }
+  for (const command of ['echo `date`', "echo 'a `git push` in words'", 'cat <<EOF\ngit push\nEOF', 'git diff --name-only | xargs grep push', 'eval "$(cat env)"', 'bash <<EOF\ngit status\nEOF']) {
+    assert.strictEqual(call(command, personal), null, command);
   }
 });
 

@@ -125,6 +125,7 @@ test('every version travels', (t) => {
   const run = imported(file);
 
   assert.equal(run.code, 0, run.said);
+  assert.ok(run.said.includes(`git config --local pilot.plans ${KEY}`), 'a clone whose own key would differ is told the one to set');
   assert.deepEqual(files(path.join(there, 'plans', KEY)), files(path.join(dir, 'plans', KEY)));
   const ref = planRef({ repo, plan: { artefact: ARTEFACT, planVersion: first } });
   assert.ok(ref.dir.startsWith(there + path.sep), ref.dir);

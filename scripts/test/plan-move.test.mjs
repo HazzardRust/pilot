@@ -8,9 +8,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { main, planHome, savePlan } from '../plan-home.mjs';
+import { main as planMain, planHome, savePlan } from '../plan-home.mjs';
 import { textKey } from '../../deck/store-text.mjs';
-import { finishedRuns, movePlans } from '../plan-move.mjs';
+import { finishedRuns, main, movePlans } from '../plan-move.mjs';
 import { fakeGh } from './lib/land-repos.mjs';
 
 delete process.env.PILOT_DECK_DIR; // the store is the fake home's
@@ -191,26 +191,27 @@ test('with no host the branch is left', (t) => {
   git(repo, 'config', 'pilot.host', 'none');
   const said = [];
   const wrong = [];
-  const plan = (...argv) => main(argv, { cwd: path.join(repo, 'docs'), log: (line) => said.push(line), error: (line) => wrong.push(line) });
+  const move = (...argv) => main(argv, { cwd: path.join(repo, 'docs'), log: (line) => said.push(line), error: (line) => wrong.push(line) });
   const file = path.join(STORE, 'deck.json');
   fs.rmSync(file, { force: true });
-  assert.equal(plan('move'), 1, 'with no deck to ask, every run would look finished');
+  assert.equal(move(), 1, 'with no deck to ask, every run would look finished');
   assert.match(wrong[0], /no deck store/);
 
   put(file, JSON.stringify({ version: 4, seq: 0, items: [], runs: [], records: DECK.records }));
   const stored = textKey(STORE);
-  assert.equal(plan('move', '--dry-run'), 0, wrong[1]);
+  assert.equal(move('--dry-run'), 0, wrong[1]);
   assert.deepEqual([moves(repo), fs.existsSync(path.join(STORE, 'plans'))], ['', false], 'a dry run changes nothing');
   assert.ok(said.includes('would move done') && said.some((line) => line.startsWith('left live: ')) && said.some((line) => line.includes('**What changes**')), said.join('\n'));
 
-  assert.equal(plan('move'), 0, wrong[1]);
+  assert.equal(move(), 0, wrong[1]);
   const branch = moves(repo);
   assert.match(branch, /^chore\/plan-move-[0-9a-f]+$/);
   assert.ok(said.at(-1).includes(branch) && said.includes('moved done'), said.join('\n'));
   assert.equal(git(path.join(repo, '..', 'origin.git'), 'for-each-ref', 'refs/heads/chore'), '', 'nothing is pushed');
   assert.deepEqual(movePlans({ repo, deck, host: null }), { moved: [], left: finishedRuns({ repo, deck }).live, pr: null, branch, text: null }, 'and again names it');
   assert.equal(textKey(STORE), stored, 'the deck is only read');
-  for (const argv of [['move', 'done'], ['move', '-m', 'x'], ['dir', 'done', '--dry-run'], ['save', 'done', '--dry-run']]) assert.equal(plan(...argv), 2, argv.join(' '));
+  for (const argv of [['done'], ['-m', 'x'], ['--dry-run', 'done']]) assert.equal(move(...argv), 2, argv.join(' '));
+  for (const argv of [['dir', 'done', '--dry-run'], ['save', 'done', '--dry-run'], ['move']]) assert.equal(planMain(argv, { cwd: repo, error: () => {} }), 2, argv.join(' '));
 });
 
 test('with no run remote a branch pushed to origin still holds its folder', (t) => {

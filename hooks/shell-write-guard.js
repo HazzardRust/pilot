@@ -43,14 +43,30 @@ function skipBodies(command, i, pending) {
       i = stop + 1;
       if ((tabs ? line.replace(/^\t+/, '') : line) === delim) break;
     }
-    if (!quoted) at.subs.push(...bodySubs(command.slice(start, i)));
+    at.body = command.slice(start, i);
+    if (!quoted) at.subs.push(...bodySubs(at.body));
   }
   return i;
 }
 
-/** The tokens of each `$(…)` that runs in the body of a heredoc whose delimiter is bare, where bash still expands them. */
+/** The tokens of the backticks whose script starts at `from`, one level of their escapes gone; `end` is the index past the closing one. */
+function ticked(text, from) {
+  let end = from;
+  while (end < text.length && text[end] !== '`') end += text[end] === '\\' ? 2 : 1;
+  const inner = tokens(text.slice(from, end).replace(/\\([\\`$"])/g, '$1'));
+  return Object.assign(inner, { open: inner.open || end >= text.length, end: end + 1 });
+}
+
+/** The tokens of each `$(…)` and backtick pair that runs in the body of a heredoc whose delimiter is bare, where bash still expands them. */
 function bodySubs(body) {
   const subs = [];
+  for (let at = 0; at < body.length; at++) {
+    if (body[at] === '\\') at++;
+    else if (body[at] === '`') {
+      subs.push(ticked(body, at + 1));
+      at = subs[subs.length - 1].end - 1;
+    }
+  }
   for (let at = body.indexOf('$('); at >= 0;) {
     const escaped = /\\*$/.exec(body.slice(0, at))[0].length % 2 === 1;
     const inner = escaped || body[at + 2] === '(' ? null : tokens(body, at + 2);
@@ -105,6 +121,11 @@ function tokens(command, from = null) {
           subs.push(inner);
           open = open || inner.open;
           j = inner.end;
+        } else if (command[j] === '`') {
+          const inner = ticked(command, j + 1);
+          subs.push(inner);
+          open = open || inner.open;
+          j = inner.end;
         } else j++;
         word += command.slice(start, j);
       }
@@ -115,6 +136,13 @@ function tokens(command, from = null) {
       const joined = /^\\\r?\n/.exec(command.slice(i)); // a line continuation is nothing
       if (joined) i += joined[0].length;
       else { word = (word || '') + (command[i + 1] || ''); i += 2; }
+    } else if (c === '`') {
+      const inner = ticked(command, i + 1);
+      subs.push(inner);
+      word = (word || '') + command.slice(i, inner.end); // kept whole, so what follows stays in the same command
+      lit = false;
+      open = open || inner.open;
+      i = inner.end;
     } else if (c === ' ' || c === '\t' || c === '\r') {
       end();
       i++;
@@ -397,8 +425,11 @@ const PERSONAL = path.join(__dirname, '..', 'scripts', 'personal.mjs');
 /** How long the scans of one call may take, under the hook's own timeout: a killed hook would let the push run. */
 const SCAN_MS = 45000;
 /** The git verbs that move a branch, so the commits a later push in the same call sends are not there to read yet. */
-const MOVES = new Set(['commit', 'merge', 'rebase', 'cherry-pick', 'revert', 'am', 'pull', 'reset', 'checkout', 'switch']);
+const MOVES = new Set(['commit', 'merge', 'rebase', 'cherry-pick', 'revert', 'am', 'pull', 'reset', 'checkout', 'switch', 'update-ref', 'branch', 'fetch']);
 const UNKNOWN_DIR = 'its folder is not written out: use `git -C <folder> push`';
+
+/** Whether a simple command's words, or the text it is fed, name a push. */
+const namesPush = ({ words, redirs }) => /\bgit\b[^]*\bpush\b/.test([...words.map(({ w }) => w), ...redirs.map(({ op, to }) => to.body || (op === '<<<' ? to.w : ''))].join(' '));
 
 /** The verb a simple command gives git, its operands, and the folder it runs in, null when that is not written out. */
 function gitCall(args, base) {
@@ -457,7 +488,9 @@ function pushesIn(toks, cwd, state, depth) {
   const found = [];
   let base = cwd;
   let changed = false;
-  for (const { words, redirs, sep } of commands(toks)) {
+  let piped = false; // whether the command before names a push and is piped into this one
+  for (const cmd of commands(toks)) {
+    const { words, redirs, sep } = cmd;
     for (const { subs } of [...words, ...redirs.map((redir) => redir.to)]) for (const sub of subs) found.push(...pushesIn(sub, base, state, depth));
     const { args } = underTimeout(words);
     const name = args.length > 0 ? baseName(args[0].w) : '';
@@ -465,6 +498,7 @@ function pushesIn(toks, cwd, state, depth) {
     if (words.some(({ w }) => /^GIT_DIR=/.test(w))) state.elsewhere = true; // before the command, or exported for a later one
     const from = words.slice(0, words.length - args.length).some(({ w }) => /^(?:-C|--chdir)/.test(w)) ? null : base; // `env -C`
     if (inner) found.push(...pushes(inner.script, from, state, depth + 1));
+    else if ((/^(?:eval|xargs)$/.test(name) || SHELLS.test(name)) && (namesPush(cmd) || (piped && SHELLS.test(name)))) found.push({ why: `${name} runs it from a text this check does not read: run \`git push\` itself` });
     else if (name === 'cd' || name === 'pushd' || name === 'popd') {
       const target = args.length === 2 && args[1].lit && args[1].w !== '-' ? native(args[1].w) : null;
       base = target === null || (base === null && !path.isAbsolute(target)) ? null : path.resolve(base || '/', target);
@@ -478,6 +512,7 @@ function pushesIn(toks, cwd, state, depth) {
       if (sent && state.moved) found.push({ why: 'the same call moves the branch first, so its commits are not there to read yet: push in a call of its own' });
       else if (sent) found.push(dir === null && !sent.why ? { why: UNKNOWN_DIR } : { dir, ...sent });
     }
+    piped = sep === '|' && namesPush(cmd);
     if (sep === ')' && changed) base = null; // a subshell's `cd` ends with it
   }
   return found;

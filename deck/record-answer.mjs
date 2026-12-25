@@ -35,11 +35,11 @@ function yellowFor(repo, deck) {
 }
 
 /**
- * `answer` with its yellow plan's run folder on this machine (private-run-files S10), found off main since
+ * `answer` with its private yellow plan's run folder on this machine (private-run-files S10), found off main since
  * `planHome` runs git (ADR 0298). A folder that cannot be found is left out, and the rest is still served.
  */
 export async function withPlanDir(answer, repo) {
-  if (!answer.yellow) return answer;
+  if (!answer.yellow?.plan.planVersion) return answer; // an old-style plan is read where it is committed
   const { plan } = answer.yellow;
   try {
     const dir = await offMain('../scripts/plan-home.mjs', 'planDir', { repo, artefact: plan.artefact });

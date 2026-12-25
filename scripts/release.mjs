@@ -7,12 +7,10 @@
  * string.
  */
 
-import fs from 'node:fs';
 import path from 'node:path';
 
-import { storeDir } from '../deck/store-dir.mjs';
 import { firstLine, landingSubjects, LEGACY_PILOT, pilotBranch, remoteDefaultBranch } from './pilot-branch.mjs';
-import { git as storeGit, planHome } from './plan-home.mjs';
+import { git as storeGit, storedRun } from './plan-home.mjs';
 import { overviewOf, publicGap, quiet, whatChangesOf } from './pr-overview.mjs';
 import { runRef, runRemote } from './remotes.mjs';
 
@@ -88,10 +86,9 @@ function firstChange(markdown) {
 
 /** `slug`'s artefact as last saved in the run store: a landed run's ticket, and so its signed version, may be gone. Throws when there is none. */
 function savedArtefact(git, slug) {
-  // Asked first, so a repository that never held a private run is given no key for one.
-  if (!fs.existsSync(path.join(storeDir(), 'plans'))) throw new Error('no run store');
   const repo = String(git(['rev-parse', '--path-format=absolute', '--git-common-dir'])).trim();
-  const { dir } = planHome({ repo, slug, artefact: `plans/${slug}/architecture.md` });
+  const dir = storedRun(repo, slug);
+  if (dir === null) throw new Error(`no private run ${slug}`);
   return storeGit(path.dirname(dir), ['cat-file', 'blob', `HEAD:${slug}/architecture.md`]);
 }
 

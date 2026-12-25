@@ -167,6 +167,26 @@ test('a marker since removed from the remote exempts nothing', (t) => {
   assert.deepEqual(scanRange(dir, base, 'HEAD'), [{ file: 'docs/design/ran/notes.md', line: 1, what: 'user folder' }]);
 });
 
+test('one git asks every remote branch for a marker', (t) => {
+  const { dir, commit, base } = makeRepo(t);
+  for (let at = 0; at < 20; at += 1) git(dir, 'update-ref', `refs/remotes/origin/b${at}`, git(dir, 'commit-tree', '-m', `b${at}`, `${base}^{tree}`));
+  commit({ 'docs/design/none/notes.md': `${FOLDER}\n` }, 'notes');
+  const trace = path.join(dir, '.git', 'trace');
+  process.env.GIT_TRACE = trace;
+  t.after(() => delete process.env.GIT_TRACE);
+  assert.equal(scanRange(dir, base, 'HEAD').length, 1);
+  const starts = fs.readFileSync(trace, 'utf8').split('\n').filter((line) => line.includes('trace: built-in'));
+  assert.ok(starts.length < 10, `${starts.length} gits for 20 branches`);
+});
+
+test("a first commit's files are read whatever log.showRoot says", (t) => {
+  const { dir, commit } = makeRepo(t);
+  git(dir, 'config', 'log.showRoot', 'false');
+  git(dir, 'checkout', '-q', '--orphan', 'fresh');
+  commit({ 'a.md': `${FOLDER}\n` }, 'a start of its own');
+  assert.deepEqual(scanRange(dir, 'main', 'HEAD'), [{ file: 'a.md', line: 1, what: 'user folder' }]);
+});
+
 test('a message the destination already holds passes, a file line it holds does not', (t) => {
   const { dir, commit, base } = makeRepo(t);
   const pushed = commit({ 'a.md': `${FOLDER}\n` }, `pushed from ${FOLDER}`);
@@ -280,6 +300,7 @@ test('an allowed address passes, and a refusal prints the command that allows on
 test('a refused message is told to name the path relative to the repository', () => {
   const relative = /relative to the repository/;
   assert.match(refusal([{ commit: 'a'.repeat(40), line: 1, what: 'user folder' }]), relative);
+  assert.match(refusal([{ file: 'a.md', line: 1, what: 'user folder' }]), /user folder\ntake it out\./, 'one sentence when a caller joins the lines');
   assert.doesNotMatch(refusal([{ file: 'a.md', line: 1, what: 'user folder' }]), relative);
 });
 

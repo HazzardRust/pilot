@@ -18,7 +18,7 @@ import { readDeck, readOnlyStore } from '../deck/store-core.mjs';
 import { storeDir } from '../deck/store-dir.mjs';
 import { storeBytes } from '../deck/store-text.mjs';
 import { assertPushable, namePilotBranch, pilotBranch } from './pilot-branch.mjs';
-import { git as gitIn, gitEnv, planHome, savePlan } from './plan-home.mjs';
+import { USAGE, git as gitIn, gitEnv, planHome, savePlan } from './plan-home.mjs';
 import { runRef, runRemote, shortRef } from './remotes.mjs';
 
 const RUNS = 'docs/design/';
@@ -270,8 +270,24 @@ function storedDeck() {
   return readDeck();
 }
 
-/** `pilot plan move`: each folder moved or left with why, then the PR, or the branch when there is no host. */
-export function moveCommand({ cwd, dryRun, log }) {
+/** `pilot plan move`, `argv` what follows it: exit 0 when done, 1 with why not, 2 usage. */
+export function main(argv, { cwd = process.cwd(), log = console.log, error = console.error } = {}) {
+  const dryRun = argv[0] === '--dry-run';
+  if (argv.length > Number(dryRun)) {
+    error(USAGE);
+    return 2;
+  }
+  try {
+    moveCommand({ cwd, dryRun, log });
+    return 0;
+  } catch (err) {
+    error(`pilot plan: ${err.message}`);
+    return 1;
+  }
+}
+
+/** Prints each folder moved or left with why, then the PR, or the branch when there is no host. */
+function moveCommand({ cwd, dryRun, log }) {
   const repo = path.normalize(gitIn(cwd, ['rev-parse', '--show-toplevel']));
   const { moved, left, pr, branch, text } = movePlans({ repo, deck: storedDeck, host: hostFor(repo), dryRun, log });
   for (const slug of moved) log(`${dryRun ? 'would move' : 'moved'} ${slug}`);

@@ -235,7 +235,11 @@ export function syncFeaturePr({ host, git, record }) {
   prOn ??= pilotName();
   // A branch already in its base gets no new PR; an open one is still kept level (no-main-cut spec 4). A base that
   // will not fetch is not a landing.
-  if (open.length === 0 && landedOn(git, tip, prOn)) return { line: `no PR: ${head} already on ${prOn}`, wrote: 'none' };
+  if (open.length === 0 && landedOn(git, tip, prOn)) {
+    // A private run's branch starts with no commit of its own, on one of its base's; a landed one is a merge's second parent.
+    const unstarted = hidden && gitStep(git, ['rev-list', '--first-parent', `refs/remotes/origin/${prOn}`]).split('\n').includes(gitStep(git, ['rev-parse', tip]).trim());
+    return { line: unstarted ? 'no PR yet; it opens at the first commit' : `no PR: ${head} already on ${prOn}`, wrote: 'none' };
+  }
   const named = hidden && publicGap(feature) !== null ? slug : feature;
   const done = writePr(host, open, { base: prOn, head, body, title: quiet(`feat(${slug}): ${named}`) });
   const said = typeof record.qaComment === 'string' && record.qaComment.trim() !== '' ? record.qaComment : null;

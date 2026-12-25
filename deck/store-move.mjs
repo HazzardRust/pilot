@@ -375,7 +375,7 @@ export function importStore(argv, deps = {}) {
   const deck = JSON.parse(bundle.entries.get('deck.json').toString('utf8'));
   const archives = [...bundle.entries.keys()].filter((name) => name.startsWith('deck.archive-')).length;
   out(`imported ${file} into ${dir}: ${deck.items.length} items, ${Array.isArray(deck.records) ? deck.records.length : 0} records, ${archives} month archives`);
-  for (const { key, runs } of placed) out(`plans ${key}: ${runs.length} runs`);
+  for (const { key, runs } of placed) out(`plans ${key}: ${runs.length} runs; if their repository here does not find them, run in it: git config --local pilot.plans ${key}`);
   for (const line of rootLines) out(line);
   if (aside) out(`the store it replaced is kept in ${aside}`);
   if (keptBackup) out(`the last backup of the deck before it is kept as ${keptBackup}`);

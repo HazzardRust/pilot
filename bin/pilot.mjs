@@ -53,6 +53,7 @@ import { searchPathOnly } from '../scripts/pilot-branch.mjs';
 import { main as worktrees } from '../scripts/worktrees.mjs';
 import { main as lander } from '../scripts/lander.mjs';
 import { main as plan } from '../scripts/plan-home.mjs';
+import { main as planMove } from '../scripts/plan-move.mjs';
 import { main as selfRight } from '../scripts/self-right.mjs';
 import { main as liveRoot } from '../scripts/live-root.mjs';
 import { parseVerdictMessage, writeVerdicts } from '../scripts/verdicts.mjs';
@@ -636,7 +637,7 @@ export async function run(argv, deps) {
   }
 
   if (command === 'plan') {
-    process.exitCode = plan(argv.slice(1));
+    process.exitCode = argv[1] === 'move' ? planMove(argv.slice(2)) : plan(argv.slice(1));
     return undefined;
   }
 

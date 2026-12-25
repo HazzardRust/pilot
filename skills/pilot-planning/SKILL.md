@@ -73,8 +73,8 @@ terminal. Never run a `--scope user` line.
 Name anything only the user can supply (a credential, an
 account, a decision that is theirs to make) and hand those over now, by
 the `wizard` row. Send the first `deck_status` before the architect is
-spawned, with `slug`, `feature`, `artefact: plans/<slug>/architecture.md` (without it the
-record is committed in the first `worktree` you name), `base`, `slices: []` and `next` naming the open items
+spawned, with `slug`, `feature`, `artefact: plans/<slug>/architecture.md` (the
+record is kept beside it, never committed), `base`, `slices: []` and `next` naming the open items
 and the design branch, so the run has a record from the start, and
 start step 2: the architect
 gets the problem and the draft spec, not a finished one, and step 3 finishes

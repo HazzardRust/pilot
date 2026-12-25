@@ -92,12 +92,12 @@ export function ticketLabelOf(item, state, items) {
 
 /**
  * A planned ticket's slice count, never minutes (ticket-states spec 7 as amended at Gate 2),
- * and its artefact, linked to the gate1 that carries it.
+ * and its artefact, a private one's version beside it, linked to the gate1 that carries it.
  */
 function renderPlan({ plan }) {
   return (
     renderSlices(plan.sliceCount) +
-    `<a class="artefact" href="/thread/${encodeURIComponent(plan.gate1)}">${escapeHtml(plan.artefact)}</a>`
+    `<a class="artefact" href="/thread/${encodeURIComponent(plan.gate1)}">${escapeHtml(plan.artefact)}${plan.planVersion ? ` at ${escapeHtml(plan.planVersion.slice(0, 7))}` : ''}</a>`
   );
 }
 

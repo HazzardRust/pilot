@@ -18,6 +18,8 @@ import { deckOnAPort, postStored, registered, tempDeck } from '../testUtils.mjs'
 const { heldSlugs } = await import('../doctor.mjs');
 const { ticketShapeGaps } = await import('../ticket-shape.mjs');
 const { ticketsView } = await import('../view/tickets.mjs');
+const { deckLanes, listItems, registerRun } = await import('../store.mjs');
+const { renderHomePage } = await import('../ui/render.mjs');
 const { archiveDetail } = await import('../archive-detail.mjs');
 
 const MINE = 'C:/work/pilot';
@@ -53,15 +55,14 @@ test('the record answer carries the folder and version of a private plan, the fo
   assert.equal(fs.readFileSync(path.join(plan.dir, 'architecture.md'), 'utf8'), '# Pears\n');
 });
 
-test('an old-style plan is served its folder in the repository and no version', async (t) => {
+test('an old-style plan is served no folder and no version, since it is read where it is committed', async (t) => {
   const base = await deckOnAPort(t);
   const { repo } = aPrivatePlan(t);
   aYellow(repo, { artefact: 'docs/design/pears/architecture.md' });
 
   const { plan } = (await served(base, repo)).yellow;
 
-  assert.equal(path.normalize(plan.dir), path.join(repo, 'docs', 'design', 'pears'));
-  assert.equal('planVersion' in plan, false);
+  assert.equal('dir' in plan || 'planVersion' in plan, false);
 });
 
 test('a plan whose folder cannot be found is still served', async (t) => {
@@ -91,6 +92,11 @@ test('the ticket row shows 7 characters of the version on a private plan, none o
   tempDeck(t);
   assert.deepEqual(rowArtefact(PRIVATE), { name: PRIVATE.artefact, gate1: PRIVATE.gate1, version: '0123456' });
   assert.deepEqual(rowArtefact(OLD), { name: OLD.artefact, gate1: OLD.gate1 });
+  const run = registerRun({ repo: MINE, pid: process.pid });
+  for (const plan of [PRIVATE, OLD]) postStored({ kind: 'ticket', title: 't', body: 'spec', repo: MINE, state: 'yellow', plan });
+  const page = renderHomePage(listItems(), [{ ...run, alive: true }], MINE, false, {}, {}, Date.now(), [], null, null, { weekly: true }, deckLanes());
+  assert.ok(page.includes('>plans/pears/architecture.md at 0123456</a>'), 'and the page draws it');
+  assert.ok(page.includes('>docs/design/pears/architecture.md</a>'));
 });
 
 test('the archive page shows the version beside the artefact, and nothing for an old plan', (t) => {

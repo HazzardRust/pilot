@@ -46,7 +46,7 @@ import { recutTicket } from './store-tickets.mjs';
 import { DEFAULT_WAIT_MS, MAX_POLL_MS, MAX_READ_ITEMS, MAX_READ_LIMIT, TOOLS, deckUrl } from './tools.mjs';
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { step } from '../hooks/lib/wrapper-log.js';
-import { isPrivate } from '../scripts/plan-home.mjs';
+import { isOldStyle, isPrivate } from '../scripts/plan-home.mjs';
 
 // --- the tools, as the deck performs them ----------------------------------
 //
@@ -228,12 +228,14 @@ function mirrorPrivate(slug, repo, files, done) {
  * repository's (deck-writes-github spec 3). The principles report is not in run.json but beside it,
  * as `principles.md` under a header, when the pass ran (fundamentalist-evidence L5). Says what
  * happened, in a clause for the answer. A run whose artefact, or whose ticket's signed plan, is private
- * (private-run-files L2) has both files written to its run folder instead, worktree or none, and the clause is a promise.
+ * (private-run-files L2), and one that names neither with no plan under `docs/design/` in its worktree, has both files
+ * written to its run folder instead, and the clause is a promise.
  */
 export function mirrorRecord(record, runRepo) {
-  const inStore = isPrivate(record?.artefact ?? (record?.ticket === undefined ? undefined : listItems().find((item) => item.id === record.ticket)?.plan?.artefact));
-  if (!inStore && record?.worktree === undefined) return 'no worktree, so run.json not written';
-  if (!inStore && !isWorktree(record.worktree, runRepo)) return 'run.json not written: the recorded worktree is gone';
+  const artefact = record?.artefact ?? (record?.ticket === undefined ? undefined : listItems().find((item) => item.id === record.ticket)?.plan?.artefact);
+  if (!isPrivate(artefact) && record?.worktree === undefined) return 'no worktree, so run.json not written';
+  if (!isPrivate(artefact) && !isWorktree(record.worktree, runRepo)) return 'run.json not written: the recorded worktree is gone';
+  const inStore = !isOldStyle(artefact) && (isPrivate(artefact) || !fs.existsSync(path.join(record.worktree, 'docs', 'design', record.slug, 'architecture.md')));
   const { qaComment, ...mirrored } = record;
   let report;
   if (mirrored.principles !== undefined) {

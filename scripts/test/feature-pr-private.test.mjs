@@ -174,13 +174,22 @@ test('a comment with no opening is refused', () => {
 test('the PR opens at the first commit', (t) => {
   const made = scratch(t);
   const { host, writes } = recordingHost();
-  assert.deepEqual(sync(made, host), { line: 'no PR: feat/demo already on pilot', wrote: 'none' });
+  assert.deepEqual(sync(made, host), { line: 'no PR yet; it opens at the first commit', wrote: 'none' });
   assert.deepEqual(writes, []);
   firstCommit(made.work);
   assert.equal(sync(made, host, { plan: undefined }).wrote, 'none', 'nor before the plan is signed');
   assert.equal(sync(made, host).wrote, 'created');
   assert.equal(sync(made, host).wrote, 'unchanged');
   assert.deepEqual(writes, [{ verb: 'open', base: 'pilot', head: 'feat/demo', title: 'feat(demo): a clock with seconds', body: FULL_BODY, draft: true }]);
+});
+
+test('a landed private branch opens no PR, and is not said to have no commit', (t) => {
+  const made = scratch(t);
+  firstCommit(made.work);
+  gitAt(made.work, 'checkout', '-q', '-b', 'pilot', 'origin/pilot');
+  gitAt(made.work, 'merge', '-q', '--no-ff', '-m', 'Merge feat/demo into pilot', 'feat/demo');
+  gitAt(made.work, 'push', '-q', 'origin', 'pilot');
+  assert.deepEqual(sync(made, recordingHost().host), { line: 'no PR: feat/demo already on pilot', wrote: 'none' });
 });
 
 test("an old run's PR is as today", (t) => {
@@ -208,7 +217,12 @@ test("the release names a private run's change from its run folder", (t) => {
   gitAt(work, 'branch', '-f', 'feat/demo', 'pilot');
   gitAt(work, 'reset', '-q', '--hard', 'pilot~1');
   gitAt(work, 'merge', '-q', '--no-ff', '-m', 'Merge feat/demo into pilot', 'feat/demo');
+  gitAt(work, 'config', '--unset', 'pilot.plans');
+  assert.equal(notes(), '- demo');
+  assert.throws(() => gitAt(work, 'config', 'pilot.plans'), 'a repository with no private run is given no key');
+  gitAt(work, 'config', 'pilot.plans', path.basename(path.dirname(home.dir)));
   const saved = (overview) => {
+    fs.writeFileSync(home.file('run.json'), '{}');
     fs.writeFileSync(home.file('architecture.md'), planWith(overview));
     savePlan({ repo: work, slug: 'demo', artefact: ARTEFACT });
   };

@@ -179,6 +179,8 @@ new one. Nothing syncs them (ADR 0230): a bundle moves only when you move it.
    same drive; any other root needs `--root <name>=<path>`. Over a store that already holds data, add `--replace`:
    the old files are set aside under `replaced-<date>/`, never overwritten. A repository's plans already on this device
    are set aside the same way when the bundle carries that repository's, and left alone when it does not.
+   A repository finds its plans by its origin address. One with no origin, or whose address has changed, does not:
+   import prints a `git config --local pilot.plans <key>` line for each repository's plans; run it in that clone.
 5. Rebuild the worktrees: import prints one `git -C <repo> worktree add <worktree> <branch>` line for each open run
    whose worktree is missing here, and creates none. Run the ones you want.
 6. Start the deck. Runs have no session, leases are released, and a landing that was running reads `interrupted on

@@ -426,6 +426,27 @@ fn recut_and_blocking_are_red_badges() {
     }
 }
 
+/// private-run-files S10: a private plan's version is beside its artefact, as on the page.
+#[test]
+fn a_private_plan_shows_its_version() {
+    let deck = Scratch::start();
+    ticket(&deck, "Head");
+    let words = |artefact: Value| {
+        let rt = drawn_with(&deck, red_open(), |tickets| {
+            tickets["groups"][0]["rows"][0]["artefact"] = artefact;
+        });
+        let shown = rt.elements().into_iter().filter_map(|e| e.text);
+        shown
+            .filter(|text| text.contains("architecture.md"))
+            .collect::<Vec<_>>()
+    };
+    let private =
+        json!({ "name": "plans/x/architecture.md", "gate1": "itm_1", "version": "0123456" });
+    assert_eq!(words(private), ["plans/x/architecture.md at 0123456"]);
+    let old = json!({ "name": "docs/design/x/architecture.md", "gate1": "itm_1" });
+    assert_eq!(words(old), ["docs/design/x/architecture.md"]);
+}
+
 /// Spec 3b: a fold holding the row in hand opens itself from empty prefs, and a press leaves it open and
 /// writes nothing.
 #[test]

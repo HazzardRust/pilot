@@ -21,7 +21,7 @@ import { threadView } from '../view/thread.mjs';
 const hook = createRequire(import.meta.url)('../../hooks/lib/deck.js');
 
 const QA = 'pilot:pilot-qa';
-const QUIET = ['drift-kept', 'landing-progress', 'plan-changed', 'pr-opened', 'replanned', 'worktrees-pruned'];
+const QUIET = ['drift-kept', 'landing-progress', 'plan-changed', 'pr-opened', 'pr-waiting', 'replanned', 'worktrees-pruned'];
 const stored = (id) => listItems().find((item) => item.id === id);
 /** Whether the Stop hook holds the pilot's turn on this thread. */
 const held = (id) => hook.unanswered([stored(id)], [], 0, stored(id).repo).length === 1;

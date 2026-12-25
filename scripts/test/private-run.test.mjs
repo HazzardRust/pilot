@@ -83,6 +83,20 @@ test('the record goes to the run folder', async (t) => {
   assert.deepEqual(fs.readdirSync(folder), ['run.json'], 'a pass that did not run leaves no report');
 });
 
+test('a record naming no artefact is old only beside a plan under docs/design', async (t) => {
+  const { work, folder } = repositories(t);
+  const run = registerRun({ repo: work, pid: process.pid });
+  const status = (slug) => callTool('deck_status', { run: run.id, slug, worktree: work, slices: [] });
+
+  await status('demo');
+  assert.equal(JSON.parse(read(folder, 'run.json')).slug, 'demo');
+  assert.equal(git(work, 'status', '--porcelain', '--untracked-files=all'), '', 'nothing for integrate to commit');
+
+  put(path.join(work, 'docs', 'design', 'old', 'architecture.md'), '# Old\n');
+  await status('old');
+  assert.equal(JSON.parse(read(work, 'docs', 'design', 'old', 'run.json')).slug, 'old');
+});
+
 test('integrate reads it back', async (t) => {
   const made = repositories(t);
   const { work, folder, tip } = made;

@@ -12,8 +12,8 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
-import { firstLine, git } from '../scripts/pilot-branch.mjs';
-import { savePlan, settle } from '../scripts/plan-home.mjs';
+import { firstLine } from '../scripts/pilot-branch.mjs';
+import { hasFiles, saveFolder, settle, storeGit } from '../scripts/plan-home.mjs';
 import { isSlug } from './runs.mjs';
 import { eachStructuredPath, toStored } from './store-codec.mjs';
 import { isDeck } from './store-recovery.mjs';
@@ -228,9 +228,6 @@ export function unpackBundle(bytes, { maxBytes }) {
 
 const MAIN = 'refs/heads/main';
 
-/** git in the run store at `root`, named outright, so a damaged one fails rather than git finding a repository above it. */
-const gitIn = (root, ...args) => git(root, `--git-dir=${path.join(root, '.git')}`, `--work-tree=${root}`, ...args);
-
 /** What `act` returns, given a file of its own outside any store that is gone afterwards. */
 function withTempFile(act) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-plans-'));
@@ -241,14 +238,12 @@ function withTempFile(act) {
   }
 }
 
-const holdsFile = (dir) => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).some((entry) => entry.isFile());
-
-/** The runs of the run store at `root` with files no version holds. A folder with no file is none: `savePlan` refuses it. */
+/** The runs of the run store at `root` with files no version holds. A folder with no file is none: `saveFolder` refuses it. */
 function unsavedRuns(root) {
-  const runs = fs.readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory() && isSlug(entry.name) && holdsFile(path.join(root, entry.name))).map((entry) => entry.name);
+  const runs = fs.readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory() && isSlug(entry.name) && hasFiles(path.join(root, entry.name))).map((entry) => entry.name);
   if (!fs.existsSync(path.join(root, '.git', 'HEAD'))) return runs;
   // The branch line comes first, so trimming the output takes nothing off a path's own line.
-  const changed = new Set(gitIn(root, 'status', '--porcelain', '--branch', '--untracked-files=normal', '--ignored', '--no-renames', '-z').split('\0').slice(1).map((line) => line.slice(3).split('/')[0]));
+  const changed = new Set(storeGit(root, 'status', '--porcelain', '--branch', '--untracked-files=normal', '--ignored', '--no-renames', '-z').split('\0').slice(1).map((line) => line.slice(3).split('/')[0]));
   return runs.filter((run) => changed.has(run));
 }
 
@@ -264,16 +259,10 @@ export function planEntries(dir) {
     const name = `plans/${entry.name}.gitbundle`;
     if (!entry.isDirectory() || planKey(name) === null) continue;
     const root = path.join(plans, entry.name);
-    const unsaved = unsavedRuns(root);
-    if (unsaved.length > 0) {
-      if (!fs.existsSync(path.join(root, '.git', 'HEAD'))) settle(root);
-      // `savePlan` finds a run store by its repository's key; the repository may be gone, so the store names itself.
-      gitIn(root, 'config', '--local', 'pilot.plans', entry.name);
-      for (const slug of unsaved) savePlan({ repo: root, slug, artefact: `plans/${slug}/architecture.md`, message: `save ${slug} for an export` });
-    }
-    if (!fs.existsSync(path.join(root, '.git', 'HEAD')) || gitIn(root, 'for-each-ref', MAIN) === '') continue;
+    for (const slug of unsavedRuns(root)) saveFolder(root, slug, `save ${slug} for an export`);
+    if (!fs.existsSync(path.join(root, '.git', 'HEAD')) || storeGit(root, 'for-each-ref', MAIN) === '') continue;
     const text = withTempFile((file) => {
-      gitIn(root, 'bundle', 'create', '-q', file, MAIN);
+      storeGit(root, 'bundle', 'create', '-q', file, MAIN);
       return fs.readFileSync(file, 'base64');
     });
     entries.push({ name, text });
@@ -303,14 +292,14 @@ function openPlans(file, root) {
   // Anything else git would take for an address: the text `gitdir: <path>` fetches from that repository.
   if (!/^# v[23] git bundle\n/.test(fs.readFileSync(file, 'latin1'))) throw new Error('it is no git bundle');
   settle(root);
-  gitIn(root, '-c', 'fetch.fsckObjects=true', 'fetch', '-q', '--update-head-ok', '--no-tags', '--no-write-fetch-head', '--no-recurse-submodules', file, `${MAIN}:${MAIN}`);
-  const top = gitIn(root, 'ls-tree', '-z', MAIN).split('\0').filter(Boolean).map((line) => ({ folder: line.startsWith('040000 '), name: line.slice(line.indexOf('\t') + 1) }));
+  storeGit(root, '-c', 'fetch.fsckObjects=true', 'fetch', '-q', '--update-head-ok', '--no-tags', '--no-write-fetch-head', '--no-recurse-submodules', file, `${MAIN}:${MAIN}`);
+  const top = storeGit(root, 'ls-tree', '-z', MAIN).split('\0').filter(Boolean).map((line) => ({ folder: line.startsWith('040000 '), name: line.slice(line.indexOf('\t') + 1) }));
   const stray = top.find(({ folder, name }) => !folder || !isSlug(name));
   if (stray) throw new Error(`${JSON.stringify(stray.name)} is no run's folder`);
   // `-d` leaves the files out: folders, and links to another repository's commit, which would arrive as empty folders.
-  const link = gitIn(root, 'ls-tree', '-r', '-d', '-z', MAIN).split('\0').find((line) => line.startsWith('160000 '));
+  const link = storeGit(root, 'ls-tree', '-r', '-d', '-z', MAIN).split('\0').find((line) => line.startsWith('160000 '));
   if (link) throw new Error(`${JSON.stringify(link.slice(link.indexOf('\t') + 1))} is a link to another repository, with none of its files`);
-  gitIn(root, '-c', 'core.symlinks=false', 'reset', '-q', '--hard');
+  storeGit(root, '-c', 'core.symlinks=false', 'reset', '-q', '--hard');
   const runs = top.map(({ name }) => name);
   for (const run of runs) {
     const bare = bareRepository(path.join(root, run));

@@ -22,7 +22,6 @@ import { storeDir } from '../deck/store-dir.mjs';
 import { renameRetrying } from '../hooks/lib/atomic-write.js';
 import { pathKey } from '../hooks/lib/platform.js';
 import { firstLine } from './pilot-branch.mjs';
-import { moveCommand } from './plan-move.mjs';
 
 const KEY = 'pilot.plans';
 const KEY_SHAPE = /^[a-z0-9][a-z0-9-]{0,80}$/;
@@ -32,6 +31,8 @@ const NEVER_PUSHED = 'private plans are never pushed';
 
 /** Whether a plan's `artefact` is kept in the run store and read at a `planVersion` (L2); any other is old-style. */
 export const isPrivate = (artefact) => String(artefact ?? '').replaceAll('\\', '/').startsWith(NEW);
+/** Whether a plan's `artefact` says an old-style run, committed under `docs/design/`; with none named, the folder decides (L2). */
+export const isOldStyle = (artefact) => String(artefact ?? '').replaceAll('\\', '/').startsWith(OLD);
 
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const POLL_MS = 50;
@@ -49,7 +50,7 @@ export function git(cwd, args, input = '') {
 }
 
 /** git in the run store at `root`, named outright: a damaged store fails rather than git finding a repository above it. */
-const storeGit = (root, ...args) => git(root, [`--git-dir=${path.join(root, '.git')}`, `--work-tree=${root}`, ...args]);
+export const storeGit = (root, ...args) => git(root, [`--git-dir=${path.join(root, '.git')}`, `--work-tree=${root}`, ...args]);
 
 /** The key `repo`'s config holds, or null; throws, naming it, off the shape, since it becomes a folder name. */
 function storedKey(repo) {
@@ -165,7 +166,7 @@ export function planHome({ repo, slug, artefact }) {
   assertSlug(slug);
   const named = String(artefact ?? '').replaceAll('\\', '/');
   const top = () => path.normalize(git(repo, ['rev-parse', '--show-toplevel']));
-  const old = named.startsWith(OLD) || (!isPrivate(named) && isOldRun(top(), slug));
+  const old = isOldStyle(named) || (!isPrivate(named) && isOldRun(top(), slug));
   const dir = old ? path.join(top(), OLD, slug) : path.join(storeRoot(repo), slug);
   const file = (name) => {
     const at = path.resolve(dir, name);
@@ -340,7 +341,8 @@ export function settle(root) {
   keep(path.join(gitDir, 'info', 'attributes'), ATTRIBUTES);
 }
 
-const hasFiles = (dir) => fs.existsSync(dir) && fs.readdirSync(dir, { recursive: true, withFileTypes: true }).some((entry) => entry.isFile());
+/** Whether `dir` holds a file at any depth. */
+export const hasFiles = (dir) => fs.existsSync(dir) && fs.readdirSync(dir, { recursive: true, withFileTypes: true }).some((entry) => entry.isFile());
 
 /**
  * Saves run `slug`'s folder, and no other's, as one version: `{ version, changed }`, the full commit. With nothing
@@ -350,8 +352,12 @@ const hasFiles = (dir) => fs.existsSync(dir) && fs.readdirSync(dir, { recursive:
 export function savePlan({ repo, slug, message, artefact }, { wait = 30_000 } = {}) {
   const { kind, dir } = planHome({ repo, slug, artefact });
   if (kind === 'repo') throw new Error(`${slug} is kept in the repository, under ${OLD}${slug}: commit it there`);
-  if (!hasFiles(dir)) throw new Error(`${dir} has no files to save`);
-  const root = path.dirname(dir);
+  return saveFolder(path.dirname(dir), slug, message, wait);
+}
+
+/** `savePlan` for run `slug` of the run store at `root`, whose repository may be gone. */
+export function saveFolder(root, slug, message, wait = 30_000) {
+  if (!hasFiles(path.join(root, slug))) throw new Error(`${path.join(root, slug)} has no files to save`);
   return locked(root, wait, () => {
     clearGitLocks(path.join(root, '.git'));
     settle(root);
@@ -386,27 +392,23 @@ function commit(root, slug, message) {
   }
 }
 
-const USAGE = 'usage: pilot plan dir <slug> | pilot plan save <slug> [-m <message>] | pilot plan move [--dry-run]';
+export const USAGE = 'usage: pilot plan dir <slug> | pilot plan save <slug> [-m <message>] | pilot plan move [--dry-run]';
 
-/** `pilot plan`: exit 0 with the folder or the version printed, 1 with why not, 2 usage. */
+/** `pilot plan dir` and `save`; `move` is `plan-move.mjs`'s: exit 0 with the folder or the version printed, 1 with why not, 2 usage. */
 export function main(argv, { cwd = process.cwd(), log = console.log, error = console.error } = {}) {
   let parsed;
   try {
-    parsed = parseArgs({ args: argv, allowPositionals: true, options: { message: { type: 'string', short: 'm' }, 'dry-run': { type: 'boolean' } } });
+    parsed = parseArgs({ args: argv, allowPositionals: true, options: { message: { type: 'string', short: 'm' } } });
   } catch {
     parsed = { positionals: [], values: {} };
   }
-  const { positionals: [verb, slug, ...more], values: { message, 'dry-run': dryRun } } = parsed;
-  const usable = verb === 'move'
-    ? slug === undefined && message === undefined
-    : ['dir', 'save'].includes(verb) && slug !== undefined && !more.length && !dryRun && !(verb === 'dir' && message !== undefined);
-  if (!usable) {
+  const { positionals: [verb, slug, ...more], values: { message } } = parsed;
+  if (!['dir', 'save'].includes(verb) || slug === undefined || more.length || (verb === 'dir' && message !== undefined)) {
     error(USAGE);
     return 2;
   }
   try {
-    if (verb === 'move') moveCommand({ cwd, dryRun, log });
-    else if (verb === 'save') log(savePlan({ repo: cwd, slug, message }).version);
+    if (verb === 'save') log(savePlan({ repo: cwd, slug, message }).version);
     else {
       const { kind, dir } = planHome({ repo: cwd, slug });
       if (kind === 'store') fs.mkdirSync(dir, { recursive: true });
