@@ -16,6 +16,7 @@ import { digestsOf } from './digest.mjs';
 import { KIND_CHAT, sameRepo } from './items.mjs';
 import { lanesOf } from './lanes.mjs';
 import { idleRecordOf } from './listen-idle.mjs';
+import { offMain } from './off-main.mjs';
 import { owedThreadsOf } from './owed.mjs';
 import { openWindow } from './read.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
@@ -31,6 +32,22 @@ function yellowFor(repo, deck) {
   const coPilot = coPilotFor(repo, deck);
   if (coPilot === null || !(coPilot.live || successorDue(deck.items, coPilot.ticket, repo))) return null;
   return yellowHeadOf(repo, { ...deck, items: deck.items.filter(({ id }) => id === coPilot.ticket) });
+}
+
+/**
+ * `answer` with its yellow plan's run folder on this machine (private-run-files S10), found off main since
+ * `planHome` runs git (ADR 0298). A folder that cannot be found is left out, and the rest is still served.
+ */
+export async function withPlanDir(answer, repo) {
+  if (!answer.yellow) return answer;
+  const { plan } = answer.yellow;
+  try {
+    const dir = await offMain('../scripts/plan-home.mjs', 'planDir', { repo, artefact: plan.artefact });
+    return { ...answer, yellow: { ...answer.yellow, plan: { ...plan, dir } } };
+  } catch (err) {
+    console.error(`[deck] no run folder for the plan ${plan.artefact} of ${repo}: ${err.message}`);
+    return answer;
+  }
 }
 
 /** The record answer for `query` (`repo`, and `ticket` when asked for), read off `deck`. Throws `DeckRefusal` as each helper does. */

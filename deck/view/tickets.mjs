@@ -72,7 +72,9 @@ export function ticketsView(reads, query = {}) {
         questions: { count: asked.length, blocking: asked.filter(isBlocking).length },
         slices: Number.isInteger(slices) ? slices : null,
         size: sizeOf(ticket),
-        artefact: ticket.plan ? { name: String(ticket.plan.artefact), gate1: ticket.plan.gate1 } : null,
+        artefact: ticket.plan
+          ? { name: String(ticket.plan.artefact), gate1: ticket.plan.gate1, ...(ticket.plan.planVersion && { version: String(ticket.plan.planVersion).slice(0, 7) }) }
+          : null,
         threads: items
           .filter((item) => item.ticket === ticket.id && isQueued(item))
           .map(({ id, kind, title }) => ({ id, kind, title })),
