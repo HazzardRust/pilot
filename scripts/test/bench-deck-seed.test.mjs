@@ -16,6 +16,7 @@ import { landerDue } from '../../deck/landing-replies.mjs';
 import { listItems, registerRun } from '../../deck/store.mjs';
 import { readDeck, writeDeck } from '../../deck/store-core.mjs';
 import { readLander, writeLander } from '../../deck/store-landers.mjs';
+import { closeStore } from '../../deck/store-rows.mjs';
 import { postStored } from '../../deck/testUtils.mjs';
 import { seedCopy } from '../bench-deck.mjs';
 
@@ -25,7 +26,10 @@ const lander = { pid: 4242, startedAt: at, lastMoveAt: at, moveless: 0 };
 /** A store of its own in a temp folder, and a repository's path under it. */
 function aStore(t) {
   const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'bench-seed-')));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }));
+  t.after(() => {
+    closeStore(path.join(dir, 'store'));
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
   process.env.PILOT_DECK_DIR = path.join(dir, 'store');
   return (name) => path.join(dir, name);
 }

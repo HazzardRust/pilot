@@ -1,25 +1,27 @@
-`this project is built for Claude Code users and is intentionally built to fit with a max plan (yummy token subsidization) - not to say that it is token inefficient, but that it was built around large workloads and isn't the best fit at smaller scales. Not a swarm level orchestrator, just long horizon coding tasks.`
+Pilot takes a software feature from an idea to a reviewed, working change, and asks you only for the decisions that are yours.
 
-# ALPHA 
-### UI unpolished, CPU intensive at times, still much token usage optimization potential, but autonomous workflows are really good, probably another week of work till polished when my exams are done
+> **Alpha.** It works end to end and is used daily, but only on Windows 11 so far; CI also covers macOS and Ubuntu.
+> Expect rough edges in the interface and high CPU use at times. It is built for Claude Code on a Max plan and for
+> features that take hours, not for one-line fixes or large agent swarms.
 
 # Pilot Deck Claude Code
 
-Built on the principles and practices of agentic development pioneers [Matt Pocock](https://github.com/mattpocock) and [Affaan Mustafa](https://github.com/affaan-m), Pilot Deck is a crew of agents that carries any software feature, from cloud configuration to web app, from idea all the way to a reviewed pull request.
+Pilot is a Claude Code plugin. You talk to one agent, the **pilot**. It works out the plan with you, then directs a crew
+of agents that design, build, review and test the feature while you do something else.
 
-- Every question the agents have waits as a thread on one local webpage, the **deck**, and the reply you type there reaches them while the run keeps going.
-- You are grilled only as deep as you choose, every question comes with a researched default, and **Teach me** walks you through any decision until it is yours.
-- Plan hard, then walk away: you sign the plan at **Gate 1**, the crew builds while you are away, and you sign the finished feature at **Gate 2**.
+- **One inbox.** Every question, plan and sign-off waits as a thread on the **deck**, a local app, and your reply reaches the agent that asked.
+- **Two sign-offs.** You approve the plan at **Gate 1** and the working feature at **Gate 2**; in between, the crew needs nothing from you.
+- **Your depth.** You choose how much you are asked, every question comes with a recommended answer, and **Teach me** explains any of them.
 
-![The Pilot deck: tickets on the left, an open Gate 1 and Gate 2 thread on the right](docs/images/deck.png)
+![The deck's browser page: tickets on the left, open Gate 1 and Gate 2 threads on the right](docs/images/deck.png)
 
-Contents: [Install](#install) · [Use](#use) · [Features](#features) · [How it fits together](#how-it-fits-together) · [Principles](#principles) · [Your part](#your-part) · [Layout](#layout) · [Built on](#built-on) · [Licence](#licence)
+Contents: [Install](#install) · [Use](#use) · [Your part](#your-part) · [How it fits together](#how-it-fits-together) · [Features](#features) · [Principles](#principles) · [Layout](#layout) · [Built on](#built-on) · [Licence](#licence)
 
 ## Install
-`only dog-fed on windows 11, yet to try e2e on other OS · CI: windows, macos, ubuntu`
 
-Open Claude Code anywhere and paste this in. Claude does the rest, and asks you
-before it changes anything of yours:
+You need Claude Code, Node 22.8 or later, git, and `gh` signed in (or `glab` for GitLab; plain git with no host works too).
+
+Open Claude Code anywhere and paste this in. Claude does the rest, and asks before it changes anything of yours:
 
 ```text
 Install the pilot plugin on this machine and set it up for me.
@@ -31,25 +33,23 @@ Run these two, in this order:
 
 Then find the plugin's directory with `claude plugin list --json` (the entry
 whose id is pilot@pilot), read docs/INSTALL.md inside it, and do exactly what it
-says, in order: the dependency install, the global `pilot` command, the settings
-merge, the rules copy, the CLAUDE.md excerpt and the verification at the end.
+says, in order, through to the verification at the end.
 
-Ask me the three questions it tells you to ask, and wait for my answers.
+Ask me the questions it tells you to ask, one at a time, and wait for my answers.
 Overwrite nothing I already have, and end with its table of what changed and
 what you left alone.
 ```
 
-The install is a prompt because a settings merge, a rules copy and a consent step are what an agent gets right and a
-person gets wrong by hand (ADR 0002). [`docs/INSTALL.md`](docs/INSTALL.md) says exactly what is written where.
+[`docs/INSTALL.md`](docs/INSTALL.md) lists every file the install touches. By default a plain `claude` session stays as
+it was: only `pilot start` loads the pilot. `pilot reach` changes that.
 
-A second run changes nothing. To update, `claude plugin update pilot@pilot` is all there is.
-
-If auto mode's classifier keeps refusing or stalling the crew in a repository you trust, `pilot bypass on`, typed in
-a terminal there, makes its `pilot start` open with permissions bypassed. The cost: your deny and ask rules still bind,
-but nothing else checks what the crew runs. Only you turn it on (`pilot bypass off` reverts it); the pilot never does.
-
-On a Mac, macOS asks before a terminal reads `~/Desktop`, `~/Documents`, `~/Downloads` or iCloud Drive: keep
-repositories elsewhere, or give your terminal Full Disk Access in System Settings > Privacy & Security.
+- **Update** with `pilot update`. **Remove** with `pilot uninstall`, which lists what it would do; add `--yes` to do it.
+- **Check** the machine with `pilot doctor`. It names what is missing and how to fix it.
+- **Permissions.** If auto mode keeps refusing the crew in a repository you trust, type `pilot bypass on` in a terminal
+  there. Its runs then start with permissions bypassed: your deny and ask rules still bind, but nothing else checks what
+  the crew runs. Only you can turn it on; `pilot bypass off` reverts it.
+- **On a Mac**, keep repositories out of `~/Desktop`, `~/Documents`, `~/Downloads` and iCloud Drive, or give your terminal
+  Full Disk Access in System Settings > Privacy & Security.
 
 ## Use
 
@@ -59,109 +59,74 @@ In the repository you want to work on:
 pilot start
 ```
 
-That is the one command you type; the deck's Start does the same. Everything after it waits for you on the
-deck, at <http://127.0.0.1:4321>,
-bound to the loopback interface only. Its state lives in `~/.claude/pilot/`, never in your repository, and it
-refuses to store anything that looks like a key or a token.
+A pilot session opens in a new window. Tell it what you want: a feature, a bug, or a path to a spec. From then on,
+everything that needs you is on the deck.
 
-A run has a day and a night. By day you plan with the pilot: the grilling, then Gate 1, while the ticket shows red.
-By night, yellow, the crew builds for as long as it takes and needs nothing from you. It turns green once the feature is
-built and QA brings it to you, and your Gate 2 press ends it.
+Each piece of work is a **ticket**, and its colour says whether it needs you:
 
-Starting a run without the wrapper, the commands under the hood, where run branches live and slow gates on Windows: [`docs/OPERATING.md`](docs/OPERATING.md).
+| Ticket | What is happening | You |
+| --- | --- | --- |
+| Red | planning: questions, then the plan | answer, then sign Gate 1 |
+| Yellow | building and reviewing | are free to leave |
+| Green | testing the finished feature | try it, then sign Gate 2 |
 
-## Principles
+One ticket can be in each colour at once, so you can plan the next feature while the last one is built.
 
-In the order they matter, each with what delivers it today:
+A signed feature lands on your own branch, `<login>-pilot`. One open pull request carries that branch to main, and you
+merge it when you like.
 
-1. **Close the intent gap both ways, as fast or as exactly as you choose.** Your intent reaches the crew through the grilling,
-   theirs reaches you through Teach me and QA's walkthrough, and the depth dial trades speed for accuracy.
-2. **Make sure you understand.** The grilling puts each load-bearing decision to you even when the pilot knows the answer,
-   and Gate 1 waits on your press; turn the depth down when you would rather it decided.
-3. **Spend tokens and attention on purpose.** What repeats moves into deterministic scripts and refusals, a Haiku helper
-   runs the fundamentalist's fixed checks, models are picked per role, and every agent reports its friction.
-4. **Keep a long memory.** Each run's record lives on the deck and mirrors into the repository, its decisions become ADRs,
-   and friction rows survive every session.
-5. **Optimise on its own.** Each closing report ranks the crew's friction into "make agents cheaper here", and
-   the audit (`/pilot:audit`), offered every 20 hand-offs, measures what slows agents in your repository; you pick what lands.
-6. **The system wayfinds on its own.** Nothing to memorise: once the idea is in, the deck's questions, the three lanes and the
-   slice chain grill, architect, schedule, build, review and merge each slice into the feature's branch, and you just answer the questions.
+`pilot deck` opens the deck by itself. It is a native window where a build exists (Windows x64, macOS on Apple silicon,
+Linux x64) and otherwise a page at <http://127.0.0.1:4321>. The first run downloads that build from this repository's
+releases and runs it only if its hash matches the one in the plugin.
 
-Model and harness agnosticity is the intent for later; today Pilot is built on Claude Code and Claude models.
+The deck listens on your machine only and keeps its state in `~/.claude/pilot/`. That includes local logs of token
+counts, which `pilot logging off` stops. Each run's plan and record are committed to your repository under `docs/design/`.
 
-## Features
+Commands, branch settings, using a second device, and slow tests on Windows are in [`docs/OPERATING.md`](docs/OPERATING.md).
 
-- **Day and night**: red planning and green concluding need you, yellow implementing does not, so a burst of planning feeds a long stretch away from the keyboard.
-- **Chain of command**: the pilot keeps the big picture; the co-pilot, the role agents and their helpers each work a level of detail below it and report back up the chain.
-- **Principles review**: once per feature an Opus fundamentalist argues against the finished design, walking it one API surface at a time against the whole surface each belongs to, subtraction first, judging modularity, minimalism, readability, maintainability, efficiency, performance, scalability and extensibility by the literature (Parnas, Ousterhout, Beck, Fowler, Lehman), on measured coverage, mutation, complexity and duplication.
-- **Three lanes**: a planning, an implementing and a concluding ticket run at once, so the next feature is planned while this one is built.
-- **Walkthroughs**: Where ever a user only step is needed - reviewing user facing features, configuring cloud environments, permission blocked steps - the pilot presents a step by step walkthrough on how to do it.
-- **Co-pilot**: builds a signed ticket in the background, slice by slice, while the pilot plans the next.
-- **Tickets in colour**: work queues on the deck's rail as tickets, red while planned, yellow while built, green while concluded, each with its slice count and its open questions.
-- **Vertical Slices**: tickets broken down into vertical slices rather than layer by layer, allowing for faster and more isolated verification loops.
-- **Slice graph**: each run draws its slices as a git graph whose dots fill as a slice goes from planned to in progress to integrated.
-- **Yours column**: the status table names your next action on each slice, and every tab counts the threads waiting behind it.
-- **Usage at a glance**: the deck's header and Claude Code's status line show how full the context is and how much of the five-hour and weekly limits is gone.
-- **Audit, offered on its own**: on a repository's first run and every 20 hand-offs after, the pilot asks whether to audit it for what slows agents; on yes it runs in the background.
-- **Permission refusal**: a crew permission prompt never stalls a run; it is refused and posted to the deck as a blocked item.
-- **Bypass opt-in**: `pilot bypass on`, typed by you in a terminal, starts one repository with permissions bypassed; deny and ask rules still bind, nothing else checks the crew, and `pilot doctor` says whether a repository uses it.
-- **Hand-off and recovery**: a context hands off at specific token caps (e.g. 230k tokens) to a fresh session rather than compact, and a crashed run recovers from its record.
-- **Observability**: CLI remains open on the terminal to inspect agents at the lower level whilst they work,
-- **Landing from the deck**: a finished feature lands on your pilot branch (`<login>-pilot`, one per user of a repository) before QA, and your Gate 2 Sign off merges the last fixes and readies its PR.
-- **Closing report**: every run ends with its slices, its PRs and the crew's friction ranked into "make agents cheaper here".
-- **Mechanisms over habits**: a move agents keep re-deriving becomes a script, a record or a refusal.
-- **Budgets**: the agents are capped per lane, and each role and slice gets the model its job needs.
-- **Run record and ADRs**: a run's state lives on the deck and mirrors into the repository; its decisions become ADRs.
+## Your part
+
+Three steps stay yours through a run:
+
+- **The plan.** You answer the questions that shape it and sign it at Gate 1, before anything is built.
+- **The result.** You follow a short walkthrough of the running feature and sign it at Gate 2, before it lands.
+- **The merge to main.** Agents review the code, but the pilot never merges to main; that pull request is yours to read and merge.
 
 ## How it fits together
 
-The graph is the same on any repository and any stack, from cloud configuration to a web app:
-the same agents pass the work along the same machinery, and the same deck
-is where everything that needs you waits. Only the gate's commands and the reviewer's language change.
+The crew is a chain of command. The pilot holds the big picture, the co-pilot directs one ticket, each role agent owns one
+step, and helpers answer one question each. The flow is the same for any stack; only the checks and the reviewer's
+language change.
 
-The crew is a chain of command. The pilot holds the big picture; a level down the co-pilot directs one ticket and
-each role agent owns one step; below them a helper answers one question. Each reports to the agent that spawned
-it, so most news reaches the pilot as a conclusion, never as a file dump.
+A typical run:
 
-An average run, then the same steps drawn:
-
-1. You give `pilot:pilot` your idea in the session `pilot start` opens, and it asks first how deep to be grilled.
-2. **The grilling** puts each decision to you on the deck, with a researched recommended answer.
-3. `pilot:pilot-architect` cuts the design into slices that each work end to end.
-4. You press **Gate 1** on the plan, and its ticket queues to be built.
-5. `pilot:pilot-co-pilot` builds that ticket in the background while the pilot plans the next.
-6. `pilot:pilot-implementer` builds each slice to its behaviours, with evidence for each, through the gate and one reviewer; the co-pilot merges it into the feature's branch.
-7. `pilot:pilot-fundamentalist` argues against the whole feature once, one API surface at a time, subtraction first, by principles from the literature; the kept findings are fixed and the feature lands on your pilot branch.
-8. `pilot:pilot-qa` runs the feature where it is meant to run and hands you a walkthrough to work.
-9. You press **Gate 2**: the deck lands the feature on your pilot branch, QA's fixes with it.
+1. You describe the work to `pilot:pilot`, and it asks how deep to go: functionality, technical detail too, or no questions.
+2. **The grilling** puts each decision to you with a recommended answer.
+3. `pilot:pilot-architect` writes the plan and cuts it into slices, each a small piece that works end to end.
+4. You sign **Gate 1**, and the ticket queues to be built.
+5. `pilot:pilot-co-pilot` takes the ticket and starts each slice as soon as the ones it depends on are in.
+6. `pilot:pilot-implementer` builds one slice in its own worktree, tests it, and has a fresh agent review it.
+7. `pilot:pilot-fundamentalist` reviews the whole feature's design, beside a bug finder and, when the change calls for it, a security reviewer.
+8. `pilot:pilot-qa` runs the finished feature, fixes what the reviews found, and gives you a walkthrough.
+9. You sign **Gate 2**, and the feature lands on your pilot branch.
 
 ```mermaid
 ---
 config:
   flowchart:
-    wrappingWidth: 140
+    wrappingWidth: 160
 ---
 flowchart TD
   user(["you"])
   pilot["pilot:pilot"]
   explorer["pilot:pilot-explorer"]
-  hooks["hooks, run around every tool call"]
-  depth(["the first question of every run: how deep to be grilled"])
-  grilling["the grilling: the pilot interviews you, one question per decision, each with a recommended answer"]
-  question(["a question: one decision, with its researched recommended answer"])
+  teacher["pilot:pilot-teacher"]
+  grilling(["the grilling: your decisions, one question each"])
   architect["pilot:pilot-architect"]
   gate1(["Gate 1: you sign the plan"])
-  ticket(["the ticket: your signed plan, queued to be built"])
-  teacher["pilot:pilot-teacher"]
-  lesson(["a lesson: one decision, taught a step at a time"])
-  auditor["pilot:pilot-auditor"]
-  audit(["the audit: what slows agents in your repository, ranked"])
-  analyst["pilot:pilot-problem-analyst"]
-  opportunist["pilot:pilot-opportunity-analyst"]
-  opportunities(["the opportunities: the fix, a bit further, the same weakness elsewhere, extensions"])
   coPilot["pilot:pilot-co-pilot"]
   implementer["pilot:pilot-implementer"]
-  helpers["`reviewers and helpers
+  helpers["`slice reviewers and helpers
     pilot:typescript-reviewer
     pilot:react-reviewer
     pilot:python-reviewer
@@ -169,117 +134,140 @@ flowchart TD
     pilot:rust-reviewer
     pilot:cpp-reviewer
     pilot:database-reviewer
-    pilot:security-reviewer
     pilot:silent-failure-hunter
-    pilot:bug-finder
-    pilot:security-sweeper
-    pilot:sweep-reviewer
     pilot:build-error-resolver
     pilot:react-build-resolver
     pilot:code-explorer
     pilot:docs-lookup`"]
-  gate["the gate: the repository's own checks (tests, lint, build)"]
-  feat["the feature's integration branch"]
+  feat["the feature branch"]
   fundamentalist["pilot:pilot-fundamentalist"]
   evidence["pilot:pilot-evidence-runner"]
+  sweep["`feature reviewers
+    pilot:bug-finder
+    pilot:security-reviewer`"]
   qa["pilot:pilot-qa"]
-  walkthrough(["the walkthrough: QA's steps for you to run and look at"])
   gate2(["Gate 2: you sign off the finished feature"])
   lander["pilot:pilot-lander"]
-  righter["pilot:pilot-self-righter"]
-  rightreader["pilot:pilot-self-right-reader"]
-  pr["the feature, landed on your pilot branch"]
-  report(["the closing report: what was built, and any step left to you"])
+  branch["your pilot branch"]
+  main(["main: you merge the release pull request"])
 
-  user -->|"your first prompt or question"| pilot
-  hooks -->|"warnings when the context fills, refused calls, a check before it stops"| pilot
-  pilot <-->|"one question about the code; back: the answer, with file paths as evidence"| explorer
+  analyst["pilot:pilot-problem-analyst"]
+  opportunist["pilot:pilot-opportunity-analyst"]
+  righter["pilot:pilot-self-righter"]
+  rightReader["pilot:pilot-self-right-reader"]
+  auditor["pilot:pilot-auditor"]
+  sweeper["`on request: a security sweep
+    pilot:security-sweeper
+    pilot:sweep-reviewer`"]
+  tickets(["proposed tickets: you say yes to the ones you want"])
+
+  user -->|"a feature, a bug or a question"| pilot
+  pilot <-->|"a question about the code; back: an answer with evidence"| explorer
   pilot -->|"a decision you asked to be taught"| teacher
-  teacher -->|"posts the lesson, one step or question per reply"| lesson
-  lesson -->|"your explain-back, until it holds"| teacher
-  pilot -->|"your yes to auditing the repository for what slows agents"| auditor
-  auditor -->|"posts what it measured, each row with its evidence"| audit
-  audit -->|"the fixes you pick, which it posts as tickets"| auditor
-  pilot -->|"a bug or a slowness whose cause is unknown, in your words"| analyst
-  analyst -->|"a cause it confirmed by experiment, with its small fix, started with no question to you"| righter
-  pilot -->|"a confirmed cause too big for a small fix, or a small fix that did not land, handed over as a case"| opportunist
-  opportunist -->|"posts one table: the fix and what it opens, ranked by value over cost"| opportunities
-  opportunities -->|"your yes, which it posts as tickets"| opportunist
-  pilot -->|"the problem in your words, and a first list of what the feature must do"| depth
-  depth -->|"at technical + functionality, the low-level detail too"| grilling
-  depth -->|"at functionality, what it does and how it should feel, look and operate"| grilling
-  depth -->|"the problem to solve; at no grilling, the pilot's recommended answers stand"| architect
-  grilling -->|"the pilot posts each decision to you"| question
-  question -->|"your answer, locked"| architect
-  architect -->|"posts the design, cut into pieces that each work end to end"| gate1
-  gate1 -->|"your press queues the signed plan"| ticket
-  ticket -->|"the next ticket, with queued work on the same files folded in"| coPilot
-  coPilot -->|"the brief for one piece"| implementer
-  implementer <-->|"the finished change, for review; back: a review verdict"| helpers
-  implementer -->|"TDD; tests written first, then the code"| gate
-  gate -->|"all checks green: a draft pull request for the piece"| coPilot
-  coPilot -->|"the piece, merged and checked again"| feat
-  feat -->|"the whole feature, once its last piece is in"| fundamentalist
-  fundamentalist <-->|"the changed lines, to measure; back: coverage, complexity and duplication numbers"| evidence
-  fundamentalist -->|"design findings, each with its fix"| coPilot
-  fundamentalist -->|"the feature, with the kept findings fixed"| qa
-  qa -->|"fixes for what its own pass and yours find"| feat
-  qa -->|"posts a step-by-step walkthrough for you to run and look at"| walkthrough
-  walkthrough -->|"what you found, fixed; then your press"| gate2
-  pilot -->|"a small break, described; the deck starts it, and it leaves one tested commit"| righter
-  righter -->|"the commit, if it is small enough; the deck starts the reader, which passes or refuses it"| rightreader
-  gate2 -->|"your sign-off; the deck lands the feature"| pr
-  gate2 -->|"a merge that conflicts: the pilot spawns it, and it resolves, tests and says Land again"| lander
-  lander -->|"the resolved merge, landed by the deck"| pr
-  pr -->|"the pilot posts the run's slices, PRs and friction"| report
+  pilot -->|"the draft spec"| grilling
+  grilling -->|"your answers"| architect
+  architect -->|"the plan, cut into slices"| gate1
+  gate1 -->|"the signed plan"| coPilot
+  coPilot -->|"one slice"| implementer
+  implementer <-->|"the change; back: a review"| helpers
+  implementer -->|"the reviewed slice, merged by the co-pilot"| feat
+  feat -->|"the whole feature, once"| fundamentalist
+  feat -->|"the same diff"| sweep
+  fundamentalist <-->|"changed lines; back: measurements"| evidence
+  fundamentalist -->|"design findings the co-pilot kept"| qa
+  sweep -->|"defects the co-pilot kept"| qa
+  qa -->|"a walkthrough, with fixes for what you find"| gate2
+  gate2 -->|"your sign-off"| lander
+  lander -->|"the feature, with any conflict resolved"| branch
+  branch -->|"one open pull request"| main
+
+  pilot -->|"a problem with no known cause"| analyst
+  analyst -->|"a proven cause with a small fix"| righter
+  righter -->|"the fix"| rightReader
+  rightReader -->|"a passed fix, once CI is green"| branch
+  analyst -->|"a proven cause too big for a small fix"| opportunist
+  opportunist -->|"ranked options"| tickets
+  pilot -->|"your yes to an audit"| auditor
+  auditor -->|"what slows agents here, ranked"| tickets
+  tickets -->|"new work, queued"| pilot
+  user -->|"a sweep of the whole repository"| sweeper
 ```
 
-## Your part
+## Features
 
-Three steps stay yours through a run, in order:
+**Planning**
 
-- **Spec design** — you sign off the architecture artefact at Gate 1, before a slice is built.
-- **Quality assurance** — you work the QA agent's walkthrough of the feature where it is meant to run, at Gate 2, before the feature PR lands on your pilot branch.
-- **Code review** — mostly AI: a language reviewer per slice, then one principles pass per feature. The plugin stops short of merging the feature PR; to have it merge its own PRs, say so as a standing rule in your own `CLAUDE.md`.
+- **Grilling levels**: be asked about what the feature does, about the technical detail too, or not at all.
+- **Teach me**: a press on any question or sign-off opens a lesson on that one decision.
+- **Edge cases up front**: every plan lists the cases that could go wrong and what should happen in each.
+
+**Building**
+
+- **Vertical slices**: each slice works end to end, so mistakes show early and stay small.
+- **Three lanes**: one ticket plans, one builds and one concludes at the same time.
+- **Layered review**: a language reviewer reads every slice; design, bug and security reviewers read the whole feature.
+- **Models by role**: Opus for judgement, Sonnet for routine work, Haiku for fixed checks, with a cap on live agents.
+
+**While you are away**
+
+- **No stalls**: a refused permission or an unanswered question that blocks its ticket sets it aside, and the next ticket starts.
+- **Hand-offs**: a session whose context fills passes the run to a fresh one, and a crashed run resumes from its record.
+- **Small breaks fix themselves**: red CI on your pilot branch can be fixed without a sign-off, but only by a small change that a second agent and CI have passed.
+- **Keep awake**: the deck asks your computer not to sleep while work is in flight.
+
+**On the deck**
+
+- **Live status**: a graph of the slices, the agents at work, and the next thing each ticket needs from you.
+- **Usage**: how close the context is to a hand-off, and how much of your five-hour and weekly limits is gone.
+- **Closing reports**: each run ends with what was built, any step left to you, and what cost the agents time.
+
+**On request**
+
+- **Problem analysis**: a bug with no known cause is reproduced and its cause proved before any fix is proposed.
+- **Audit**: `/pilot:audit` measures what slows agents in your repository; the pilot also offers it every 20 hand-offs.
+- **Security sweep**: `/pilot:security-sweep` reviews a whole repository and writes one report outside it.
+
+## Principles
+
+1. **Close the intent gap.** Questions carry your intent to the crew; the walkthrough and Teach me carry theirs back to you.
+2. **You should understand what you sign.** Neither gate passes without your press, and no agent can press for you.
+3. **Evidence over claims.** Each behaviour in the plan names what will prove it, and no agent reviews its own code.
+4. **Spend tokens and attention on purpose.** Repeated work becomes a script, and each role gets the model its job needs.
+5. **Keep a long memory.** Runs are recorded and their decisions become ADRs, so a fresh session can carry on.
+6. **Improve from use.** Agents report what slowed them down, and you choose which fixes become tickets.
 
 ## Layout
 
-Start here: [`docs/architecture.md`](docs/architecture.md) for how the directories connect, then [`deck/README.md`](deck/README.md) for the order to read the deck in.
+Start with [`docs/architecture.md`](docs/architecture.md) for how the parts connect and [`GLOSSARY.md`](GLOSSARY.md) for the words.
 
 | Path | What it is |
 | --- | --- |
-| `.claude-plugin/` | the plugin manifest and this repository's marketplace entry |
-| `agents/` | the pilot and its crew, the auditor `/pilot:audit` runs, and the seventeen reviewers and helpers they call |
+| `.claude-plugin/` | the plugin manifest and marketplace entry |
+| `agents/` | the pilot, its crew, and the reviewers and helpers they call |
 | `bin/` | the `pilot` command and its launcher |
-| `deck/` | the deck: MCP server, HTTP server, JSON store, page; [`deck/README.md`](deck/README.md) maps its modules |
+| `deck/` | the deck: server, store, browser page and native window; [`deck/README.md`](deck/README.md) maps it |
+| `docs/` | install and operating guides, the [decision records](docs/adr/README.md), and one design directory per feature |
+| `fixtures/` | sample repositories with planted problems, used to test the audit |
 | `hooks/` | the Claude Code hooks the plugin registers |
-| `rules/` | the rules the install copies into `~/.claude/rules/` |
-| `skills/` | the methodology the crew loads |
-| `vendor/` | the fragments `VENDOR.md` is assembled from |
-| `scripts/` | the install's own steps, and the checks that keep the vendoring honest |
-| `fixtures/` | repositories-to-be with planted friction, which QA copies out and audits; never collected by `npm test` |
-| [`docs/adr/`](docs/adr/README.md) | the architecture decision records; its index is the first read |
-| `docs/INSTALL.md` | what Claude follows when you paste the prompt above |
-| `docs/design/` | the architecture artefact each feature is built from, one directory per feature |
+| `rules/` | the crew's working rules and the language rules |
+| `scripts/` | install steps, landing and test tooling, and repository checks |
+| `skills/` | the methods the crew follows |
+| `vendor/` | the parts `VENDOR.md` is assembled from |
 
 ## Built on
 
-Pilot is by HazzardRust (MIT, as [`LICENSE`](LICENSE) says). Some of it was copied
-from two MIT-licensed projects rather than depended on:
+Pilot builds on the practices of [Matt Pocock](https://github.com/mattpocock) and
+[Affaan Mustafa](https://github.com/affaan-m), and includes adapted copies of:
 
-- the methodology skills from [Matt Pocock's skills](https://github.com/mattpocock/mattpocock-skills) (Copyright (c) 2026 Matt Pocock);
-- the reviewer agents, six skills and the whole rules tree from [ECC](https://github.com/affaan-m/ECC) by Affaan Mustafa (Copyright (c) 2026 Affaan Mustafa).
+- methodology skills from [Matt Pocock's skills](https://github.com/mattpocock/mattpocock-skills) (MIT);
+- agents, skills, a hook and the language rules from [ECC](https://github.com/affaan-m/ECC) by Affaan Mustafa (MIT);
+- the design review checklist from [claude-code-workflows](https://github.com/OneRedOak/claude-code-workflows) by Patrick Ellis (MIT);
+- the review method from Anthropic's [code-review plugin](https://github.com/anthropics/claude-plugins-official) (Apache-2.0);
+- security review material from Anthropic's [claude-code-security-review](https://github.com/anthropics/claude-code-security-review) (MIT) and Cloudflare's [security-audit-skill](https://github.com/cloudflare/security-audit-skill) (MIT).
 
-The security reviewer's diff method is generated from [Cloudflare's security-audit-skill](https://github.com/cloudflare/security-audit-skill)
-(MIT, Copyright (c) 2025-2026 Cloudflare, Inc.) at a pinned commit, and a test checks its hash.
-
-Both notices travel whole in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md). [`VENDOR.md`](VENDOR.md) is the
-ledger of what was taken and changed, and why; every copied file carries a provenance header, and
-`node scripts/check-upstream.mjs` reports which have drifted from the upstream on your machine.
-
-One dependency is fetched rather than vendored: `chrome-devtools-mcp@1.9.0` (Apache-2.0), pinned, which the
-implementer and the QA agent use to drive a browser.
+The full notices are in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md), and [`VENDOR.md`](VENDOR.md) records what was
+taken and changed. The browser tool, `chrome-devtools-mcp` (Apache-2.0), is fetched at a pinned version, not copied.
 
 ## Licence
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

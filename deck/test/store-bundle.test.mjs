@@ -16,6 +16,8 @@ import zlib from 'node:zlib';
 
 import { readSecret } from '../../hooks/lib/deck-secret.js';
 import { packBundle } from '../store-bundle.mjs';
+import { savedMachine } from '../store-rows.mjs';
+import { storeText } from '../store-text.mjs';
 import { archiveOld, postItem, registerRun, resolveItem, setSlices } from '../store.mjs';
 import { tempDeck } from '../testUtils.mjs';
 
@@ -41,11 +43,11 @@ test('a bundle carries no secret', (t) => {
   const dir = aStore(t);
   const secret = readSecret(dir);
   assert.ok(secret && secret.length >= 16, 'the scratch store has a secret');
-  assert.ok(fs.existsSync(path.join(dir, 'machine.json')), 'the run wrote a machine file');
-  fs.writeFileSync(path.join(dir, 'machine.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(dir, 'machine.json'), 'utf8')), note: secret }));
+  assert.equal(Object.values(savedMachine(dir).sessions)[0].pid, process.pid, 'the run saved its machine state');
+  fs.writeFileSync(path.join(dir, 'machine.json'), JSON.stringify({ ...savedMachine(dir), note: secret }));
   for (const name of ['deck.pid', 'deck.v3-2026-11-01.json', 'deck-open.html']) fs.writeFileSync(path.join(dir, name), `${process.pid} ${secret}`);
   // A deck.json from before the machine split, put back by hand, still names its run's pid (spec 2).
-  const deck = JSON.parse(fs.readFileSync(path.join(dir, 'deck.json'), 'utf8'));
+  const deck = JSON.parse(storeText(dir));
   deck.runs[0].pid = process.pid;
   fs.writeFileSync(path.join(dir, 'deck.json'), JSON.stringify(deck));
 
@@ -73,7 +75,7 @@ test('logs travel only when asked', (t) => {
 
 test('the manifest counts the store', (t) => {
   const dir = aStore(t);
-  const deck = JSON.parse(fs.readFileSync(path.join(dir, 'deck.json'), 'utf8'));
+  const deck = JSON.parse(storeText(dir));
   const months = fs.readdirSync(dir).filter((name) => /^deck\.archive-\d{4}-\d{2}\.json$/.test(name));
   assert.equal(months.length, 1, 'the scratch store has one month archive');
 

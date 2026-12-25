@@ -9,6 +9,7 @@ import { AGENT_ID } from '../hooks/lib/deck.js';
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { parseVerdictMessage } from '../scripts/verdicts.mjs';
 import { CREW_WAIT_MS, crewWaitOf } from './crew-handoff.mjs';
+import { itemOfKind } from './item-index.mjs';
 import {
   KIND_CREW_HANDOFF,
   KIND_GATE2,
@@ -55,8 +56,8 @@ import { deckLine, enterStage } from './store-stage.mjs';
  * 19, L5, L6): the pilot resumes QA from its record's qa refs.
  */
 export function parkedTicketOf(items, reply) {
-  const walk = items.find((item) => item.id === reply?.itemId && item.kind === KIND_WALKTHROUGH);
-  const ticket = walk && items.find((item) => item.id === walk.ticket && item.kind === KIND_TICKET);
+  const walk = itemOfKind(items, reply?.itemId, KIND_WALKTHROUGH);
+  const ticket = walk && itemOfKind(items, walk.ticket, KIND_TICKET);
   return ticket && ticket.live !== true && stateOf(ticket) === 'green' && sameRepo(ticket.repo, walk.repo) ? ticket.id : undefined;
 }
 

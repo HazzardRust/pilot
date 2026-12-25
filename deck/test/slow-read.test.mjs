@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import './no-open.mjs';
 import { bearer } from '../../hooks/lib/deck-secret.js';
 import { startScratch, stopScratch } from '../scratch.mjs';
 import { loopDelayMax, noteToolTime, startLoopSampler } from '../slow-read.mjs';
@@ -15,12 +16,13 @@ import { loopDelayMax, noteToolTime, startLoopSampler } from '../slow-read.mjs';
 startLoopSampler();
 
 // Preloaded into the scratch daemon only: once the test drops `block-loop` in the deck's dir,
-// it says so with `block-started` and holds the daemon's loop for 1.5 s.
+// it says so with `block-started` and holds the daemon's loop for 1.5 s. The daemon's backup
+// process inherits the preload, and must not take `block-loop` in its place.
 const BLOCKER = `
 import fs from 'node:fs';
 import path from 'node:path';
 const dir = process.env.PILOT_DECK_DIR;
-const timer = setInterval(() => {
+const timer = path.basename(process.argv[1]) === 'daemon.mjs' && setInterval(() => {
   const ask = path.join(dir, 'block-loop');
   if (!fs.existsSync(ask)) return;
   fs.rmSync(ask);
@@ -29,7 +31,7 @@ const timer = setInterval(() => {
   const until = Date.now() + 1500;
   while (Date.now() < until) { /* the injected block */ }
 }, 20);
-timer.unref();
+if (timer) timer.unref();
 `;
 
 function said(name, ms, loopDelayMs) {

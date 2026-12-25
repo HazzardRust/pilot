@@ -7,6 +7,7 @@
 import { isMainThread, parentPort, receiveMessageOnPort } from 'node:worker_threads';
 
 if (!isMainThread) {
+  parentPort.postMessage({ ready: true });
   const pause = new Int32Array(new SharedArrayBuffer(4));
   parentPort.on('message', ({ asked }) => {
     if (asked?.id !== 'first') return parentPort.postMessage({ text: 'next' });

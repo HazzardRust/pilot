@@ -336,7 +336,8 @@ async function landRecreated(gate, { worktree, slug }, startedAt, deps) {
   const { recreate: add = (...args) => offMain('./landing.mjs', 'recreate', ...args), announce = () => {} } = deps;
   running += 1;
   try {
-    const refusal = await add(gate, slug, worktree).then(() => null, (err) =>
+    // Plain fields: `gate` is a draft, which no worker can be sent (deck-in-memory L3).
+    const refusal = await add({ id: gate.id, repo: gate.repo, sha: gate.sha }, slug, worktree).then(() => null, (err) =>
       err instanceof DeckRefusal ? err : notRun(`the worktree ${worktree} is gone and could not be recreated (${err?.message ?? err})`));
     await writeTurn(); // two recreates that end together do not add up to one hold (deck-never-blocks S17)
     const landing = deckSnapshot().items.find((item) => item.id === gate.id)?.landing;

@@ -20,6 +20,7 @@ import { KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_REPORT, KIND_STEPS, SIGN_
 import { closeLandedAtStart, startLanding } from '../landing.mjs';
 import { reportAskGaps } from '../report-shape.mjs';
 import { callTool } from '../server-tools.mjs';
+import { storeText } from '../store-text.mjs';
 import { addReply, listItems, noteLanding, postItem, recordForTicket, registerRun, setSlices, settleLanding } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
 
@@ -286,8 +287,8 @@ test("a lander's bodiless report with no run record is refused", async (t) => {
   const { ticket, gate } = aSignedGate2(repo);
   settleLanding(gate.id, { ok: true, sha: '1a2b3c4', line: LAND_LINE });
   closeLanded(gate.id);
-  const { storeFile } = await import('../store.mjs');
-  const deck = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+  const { storeDir, storeFile } = await import('../store.mjs');
+  const deck = JSON.parse(storeText(storeDir()));
   deck.records = [];
   fs.writeFileSync(storeFile(), JSON.stringify(deck));
 

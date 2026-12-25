@@ -15,9 +15,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
+import { storeText } from '../store-text.mjs';
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 
-const { addReply, listItems, markDelivered, postItem, registerRun, storeFile } = await import('../store.mjs');
+const { addReply, listItems, markDelivered, postItem, registerRun, storeDir, storeFile } = await import('../store.mjs');
 const { messagesOf, threadState } = await import('../items.mjs');
 const { callTool } = await import('../server.mjs');
 const { renderHomePage } = await import('../ui/render.mjs');
@@ -124,7 +125,7 @@ test('deck_read items carry their owner', (t) => {
   walkthrough();
   question();
   // An item stored before owners existed has none on disk, and reads as its author (A2).
-  const deck = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+  const deck = JSON.parse(storeText(storeDir()));
   for (const item of deck.items) delete item.owner;
   fs.writeFileSync(storeFile(), `${JSON.stringify(deck, null, 2)}\n`);
 
