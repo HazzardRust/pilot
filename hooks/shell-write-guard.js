@@ -425,8 +425,10 @@ function sentBy(operands) {
   for (let k = 0; k < operands.length; k++) {
     const w = operands[k].w;
     if (/^--repo(?:=|$)/.test(w)) repo = true;
-    if (/^(?:-o|--push-option|--receive-pack|--exec|--repo)$/.test(w)) k++;
-    else if (/^(?:--delete|--dry-run|-[fquv46]*[dn][a-z]*)$/.test(w)) return null;
+    if (/^(?:-o|--push-option|--receive-pack|--exec|--repo)$/.test(w)) {
+      // An empty `$E` leaves no word, so git would take the next one, a flag read here, as the value.
+      if (operands[++k] && !operands[k].lit) return { why: "an option's value is not written out: write it out" };
+    } else if (/^(?:--delete|--dry-run|-[fquv46]*[dn][a-z]*)$/.test(w)) return null;
     else if (/^--(?:all|branches|mirror|tags|follow-tags)$/.test(w)) return { why: `${w} names no branch: push each branch by name` };
     else if (w[0] !== '-') names.push(operands[k]);
   }
