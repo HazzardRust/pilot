@@ -10,12 +10,12 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 
 import { repoKey } from '../items.mjs';
-import { DeckRefusal, registerRun, requestSwitch, storeFile } from '../store.mjs';
-import { aTicket, deckOnAPort, page, rowsOf, storedDeck, takeLive, tempDeck } from '../testUtils.mjs';
+import { storeText } from '../store-text.mjs';
+import { DeckRefusal, registerRun, requestSwitch, storeDir } from '../store.mjs';
+import { aTicket, deckOnAPort, page, rowsOf, savesOf, storedDeck, takeLive, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.resolve('D:/work/pilot');
 const OTHER = path.resolve('D:/work/other');
@@ -57,16 +57,9 @@ test('requestSwitch writes the record and the reply in one write', (t) => {
   takeLive(from.id);
   const to = aTicket('To', 'red');
 
-  const writes = [];
-  const rename = fs.renameSync;
-  t.mock.method(fs, 'renameSync', (source, target) => {
-    writes.push(target);
-    return rename(source, target);
-  });
-  const record = requestSwitch(REPO, to.id);
-  t.mock.restoreAll();
+  const { result: record, saves } = savesOf(() => requestSwitch(REPO, to.id));
 
-  assert.equal(writes.filter((file) => path.resolve(file) === path.resolve(storeFile())).length, 1, 'one writeDeck');
+  assert.equal(saves, 1, 'one writeDeck');
   assert.deepEqual({ from: record.from, to: record.to }, { from: from.id, to: to.id });
   const deck = stored();
   assert.deepEqual(deck.switches[repoKey(REPO)].planning, record, 'the record, per repository and lane');
@@ -84,10 +77,10 @@ test('a second request while one is pending is refused', (t) => {
   const first = aTicket('First', 'green');
   const second = aTicket('Second', 'green');
   requestSwitch(REPO, first.id);
-  const before = fs.readFileSync(storeFile(), 'utf8');
+  const before = storeText(storeDir());
 
   assert.throws(() => requestSwitch(REPO, second.id), (err) => err instanceof DeckRefusal && /pending/.test(err.message));
-  assert.equal(fs.readFileSync(storeFile(), 'utf8'), before, 'nothing written');
+  assert.equal(storeText(storeDir()), before, 'nothing written');
 });
 
 test('a closed, in-hand or other directory\'s to is refused', (t) => {
@@ -96,12 +89,12 @@ test('a closed, in-hand or other directory\'s to is refused', (t) => {
   takeLive(live.id);
   const closed = aTicket('Closed', 'closed');
   const elsewhere = aTicket('Elsewhere', 'green', OTHER);
-  const before = fs.readFileSync(storeFile(), 'utf8');
+  const before = storeText(storeDir());
 
   for (const to of [closed.id, live.id, elsewhere.id]) {
     assert.throws(() => requestSwitch(REPO, to), DeckRefusal, to);
   }
-  assert.equal(fs.readFileSync(storeFile(), 'utf8'), before, 'nothing written');
+  assert.equal(storeText(storeDir()), before, 'nothing written');
 });
 
 test('POST /switch from another origin is a 403', async (t) => {

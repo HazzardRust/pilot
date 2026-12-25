@@ -18,8 +18,8 @@ The hand-off asks nothing of the user. Two steps, in order, nothing more:
    `next`, the exact next move, and `friction`: every crew row not yet sent
    and your drains.
 2. Run `pilot handoff` once (Bash; `--trailer "<line>"` per trailer). It
-   commits and pushes the `docs/design/<slug>/run.json` the deck wrote into
-   your `feat/<slug>` worktree as `chore(<slug>): run record`, posts the one
+   saves the `run.json` the deck wrote in the run folder (an old-style run's it commits in
+   your worktree as `chore(<slug>): run record`), pushes the branch, posts the one
    `handoff` item for this repository from the record, and answers in one
    line. The record is the hand-off; no prose is written anywhere.
 

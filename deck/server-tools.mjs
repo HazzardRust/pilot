@@ -14,6 +14,8 @@ import { foundFor, gateReads } from './gate-reads.mjs';
 import { landerWait, noteLanderWrite } from './lander.mjs';
 import { startLanding } from './landing.mjs';
 import { LAND_AGAIN, LANDING_KINDS } from './landing-replies.mjs';
+import { offMain } from './off-main.mjs';
+import { notePlanEdits } from './plan-check.mjs';
 import { postedStep } from './posted-step.mjs';
 import { startPrWrite } from './pr-writes.mjs';
 import { pruneStageOf, startRunPrune } from './run-prune.mjs';
@@ -37,12 +39,14 @@ import {
   ownerFilter, parkedTicketOf, parkTicket, pivotTicket, recordFor, recordVerdicts, refusePoster, repliesSince, resolveItem,
   setCoPilot, setQaComment, setSlices, takeTicket,
 } from './store.mjs';
-import { SHA, driftLine, fileAt, neverGranted, numberedSections, planChanges, planDrift } from './recut.mjs';
+import { driftLine, neverGranted, planDrift } from './recut.mjs';
+import { replanned } from './replan.mjs';
 import { noteDeck } from './store-items.mjs';
-import { recutTicket, replanTicket } from './store-tickets.mjs';
+import { recutTicket } from './store-tickets.mjs';
 import { DEFAULT_WAIT_MS, MAX_POLL_MS, MAX_READ_ITEMS, MAX_READ_LIMIT, TOOLS, deckUrl } from './tools.mjs';
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { step } from '../hooks/lib/wrapper-log.js';
+import { isOldStyle, isPrivate } from '../scripts/plan-home.mjs';
 
 // --- the tools, as the deck performs them ----------------------------------
 //
@@ -204,32 +208,51 @@ function isWorktree(dir, runRepo) {
 const runOf = (id) => listStoredRuns().find((run) => run.id === id);
 const repoOfRun = (id) => runOf(id)?.repo;
 
+/** The last private record write: each waits for the one before, so the newest record is the one that stands. */
+let mirroring = Promise.resolve();
+
+/** `files` written into the run's private folder, off main since finding it runs git (ADR 0298). A write that fails is said in the clause: the deck holds the record. */
+function mirrorPrivate(slug, repo, files, done) {
+  const written = mirroring.then(() => offMain('../scripts/plan-home.mjs', 'writeRunFiles', { repo, slug, files })).then(() => done, (err) => {
+    console.error(`[deck] the run record of ${slug} was not written: ${err.message}`);
+    return `run.json not written: ${err.message}`;
+  });
+  mirroring = written;
+  return written;
+}
+
 /**
  * Write the record into the feature worktree as `docs/design/<slug>/run.json`, in
  * exactly the stored bytes (L20) less `qaComment` and `principles.report`, so the mirror is a copy and never a
  * re-serialisation; `pilot integrate` commits it, and QA's PR comment is GitHub's text, never the
  * repository's (deck-writes-github spec 3). The principles report is not in run.json but beside it,
  * as `principles.md` under a header, when the pass ran (fundamentalist-evidence L5). Says what
- * happened, in a clause for the answer.
+ * happened, in a clause for the answer. A run whose artefact, or whose ticket's signed plan, is private
+ * (private-run-files L2), and one that names neither with no plan under `docs/design/` in its worktree, has both files
+ * written to its run folder instead, and the clause is a promise.
  */
-function mirrorRecord(record, runRepo) {
-  if (record?.worktree === undefined) return 'no worktree, so run.json not written';
-  if (!isWorktree(record.worktree, runRepo)) return 'run.json not written: the recorded worktree is gone';
-  const dir = path.join(record.worktree, 'docs', 'design', record.slug);
+export function mirrorRecord(record, runRepo) {
+  const artefact = record?.artefact ?? (record?.ticket === undefined ? undefined : listItems().find((item) => item.id === record.ticket)?.plan?.artefact);
+  if (!isPrivate(artefact) && record?.worktree === undefined) return 'no worktree, so run.json not written';
+  if (!isPrivate(artefact) && !isWorktree(record.worktree, runRepo)) return 'run.json not written: the recorded worktree is gone';
+  const inStore = !isOldStyle(artefact) && (isPrivate(artefact) || !fs.existsSync(path.join(record.worktree, 'docs', 'design', record.slug, 'architecture.md')));
   const { qaComment, ...mirrored } = record;
   let report;
   if (mirrored.principles !== undefined) {
     ({ report, ...mirrored.principles } = mirrored.principles);
   }
+  const ran = mirrored.principles?.ran === true;
+  const json = `${JSON.stringify(mirrored, null, 2)}\n`;
+  // Null, removed: a later {ran: false} leaves no earlier pass's report standing beside it.
+  const review = ran ? `# Principles review of ${record.slug} at ${mirrored.principles.at}\n\n${report}\n` : null;
+  const done = `run.json ${ran ? 'and principles.md ' : ''}written`;
+  if (inStore) return mirrorPrivate(record.slug, runRepo, { 'run.json': json, 'principles.md': review }, done);
+  const dir = path.join(record.worktree, 'docs', 'design', record.slug);
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'run.json'), `${JSON.stringify(mirrored, null, 2)}\n`);
-  if (mirrored.principles?.ran !== true) {
-    // A later {ran: false} leaves no earlier pass's report standing beside it.
-    fs.rmSync(path.join(dir, 'principles.md'), { force: true });
-    return 'run.json written';
-  }
-  fs.writeFileSync(path.join(dir, 'principles.md'), `# Principles review of ${record.slug} at ${mirrored.principles.at}\n\n${report}\n`);
-  return 'run.json and principles.md written';
+  fs.writeFileSync(path.join(dir, 'run.json'), json);
+  if (ran) fs.writeFileSync(path.join(dir, 'principles.md'), review);
+  else fs.rmSync(path.join(dir, 'principles.md'), { force: true });
+  return done;
 }
 
 /**
@@ -253,61 +276,14 @@ function threadId(args) {
   return id;
 }
 
-/** The sha a replan diffs from: the re-cut mark's, else the signed plan's own. */
-const replanFrom = (ticket) => ticket?.recut?.from ?? ticket?.plan?.sha;
-
-/** The signed sections of architecture.md (recut-decision A1, overturned): §2 spec, §5 locked decisions, §8 slices. */
-const SIGNED = ['2', '5', '8'];
-
-/**
- * `deck_ticket replan` (recut-decision L4, A1 overturned): a re-cut or signed yellow ticket moves its plan to `sha`
- * when §2, §5 and §8 of its architecture.md read the same there as at `replanFrom` (L5); any other edit under
- * `docs/design/<slug>/` passes and is named on the ticket line. A signed-section change, a section missing, or a sha
- * git cannot read is refused, so the plan takes a gate1.
- */
-async function replanned(id, sha, mover) {
-  const ticket = listItems().find((item) => item.id === id && item.kind === KIND_TICKET);
-  const from = replanFrom(ticket);
-  if (typeof from !== 'string' || typeof ticket.repo !== 'string' || typeof ticket.plan?.artefact !== 'string') {
-    throw new DeckRefusal(`${id} carries no re-cut mark or signed plan; only a re-cut or signed ticket is replanned, any other takes a gate1`);
-  }
-  if (typeof sha !== 'string' || !SHA.test(sha)) throw new DeckRefusal('a replan names the new plan commit as its sha');
-  const gate1 = `${ticket.recut ? '' : 'deck_ticket recut, then '}post a gate1 with a \`Changed since ${from.slice(0, 7)}:\` line`;
-  // Only a plan whose artefact sits at the top of `docs/design/<slug>/` names the dir to diff; any other is never proven unchanged (L5).
-  const artefact = ticket.plan.artefact.replaceAll('\\', '/');
-  const slug = /^docs\/design\/([^/]+)\/[^/]+$/.exec(artefact)?.[1];
-  if (slug === undefined) throw new DeckRefusal(`replan ${id}: its plan's artefact ${ticket.plan.artefact} is not in docs/design/<slug>/; ${gate1}`);
-  const changed = await planChanges(ticket.repo, from, sha, slug);
-  if (changed === null) throw new DeckRefusal(`replan ${id}: ${from.slice(0, 7)} or ${sha} cannot be read in ${ticket.repo}, so the plan is never proven unchanged; ${gate1}`);
-  const [before, after] = await Promise.all([from, sha].map((at) => fileAt(ticket.repo, at, artefact)));
-  // A missing or twice-headed §2, §5 or §8 at either sha is never proven unchanged (L5): numberedSections maps it to null.
-  const [was, now] = [before, after].map((text) => (text === null ? null : numberedSections(text)));
-  if (![was, now].every((sections) => sections !== null && SIGNED.every((n) => typeof sections.get(n) === 'string'))) {
-    throw new DeckRefusal(`replan ${id}: ${artefact} lacks §2, §5 or §8 at ${from.slice(0, 7)} or ${sha.slice(0, 7)}, so the plan is never proven unchanged; ${gate1}`);
-  }
-  const moved = SIGNED.filter((n) => was.get(n) !== now.get(n)).map((n) => `§${n}`);
-  if (moved.length > 0) throw new DeckRefusal(`replan ${id}: ${moved.join(', ')} changed since ${from.slice(0, 7)}; ${gate1}`);
-  // The diff proved the plan unchanged since `from`; a re-cut or replan written while git ran moved it, so it proves nothing.
-  if (replanFrom(listItems().find((item) => item.id === id)) !== from) throw new DeckRefusal(`replan ${id}: it was re-cut again while its plan was read; replan it again`);
-  const reworded = [...changed.filter((file) => file !== artefact), ...(changed.includes(artefact) ? rewordedSections(was, now, artefact) : [])];
-  replanTicket(id, sha);
-  noteDeck(id, EVENT.replanned, `Replanned at ${sha.slice(0, 7)} by ${mover}: ${reworded.length === 0 ? 'unchanged' : `reworded ${reworded.join(', ')}`}`);
-  return asText(`Replanned ${id} at ${sha.slice(0, 7)}: signed plan kept${reworded.length === 0 ? '' : `; reworded ${reworded.join(', ')}`}.`);
-}
-
-/** Each `§<n>` whose body differs between two section maps of the artefact, or the artefact itself when no section does. */
-function rewordedSections(was, now, artefact) {
-  const differs = [...new Set([...was.keys(), ...now.keys()])].filter((n) => was.get(n) !== now.get(n)).map((n) => `§${n}`);
-  return differs.length > 0 ? differs : [artefact];
-}
-
 /**
  * Most of these are a question to the store and nothing more. `deck_read` is the one
  * exception: it hands the replies it is about to return over to `handOff`, which writes
  * once when that hand-off is new (D4), and announces its own change rather than through
  * `WRITING_TOOLS` below. Synchronous, so a refusal is thrown where the caller stands and
  * nothing is half-written behind it. `deps` is `startLanding`'s and `startPrWrite`'s seams, for the
- * tests, and `prWrite(ticket, repo)`, the deck write a gate1 post and a status of its ticket start (spec 2).
+ * tests, and `prWrite(ticket, repo)`, the deck write a gate1 post and a status of its ticket start (spec 2), and
+ * `planCheck(ticket)`, the look for a changed signed plan (private-run-files L7).
  * `lineageTimeout` is a gate1's lineage and verdict deadline in ms, for the tests; unset, the deck's live 5 s
  * (lineage-slow-git L1). `ledgerHome` is the home whose test ledger a gate1's test check reads, for the tests; unset, the user's.
  * `reads` is `gateReads`' answer for this call, only ever `runTool`'s own; left out, its git runs here (deck-never-blocks L10, L11).
@@ -332,6 +308,7 @@ function storeTool(name, args, deps) {
   const {
     prWrite = (ticket, repo) => startPrWrite(ticket, repo, deps),
     runPrune = (ticket, repo, slug, stage) => startRunPrune(ticket, repo, slug, stage, deps),
+    planCheck = (ticket, deck) => void notePlanEdits(ticket, { deck, announce: announceChange }),
     reads,
     lineageTimeout,
     ledgerHome,
@@ -358,8 +335,10 @@ function storeTool(name, args, deps) {
     const before = fields.kind === KIND_WALKTHROUGH || fields.kind === KIND_GATE2 ? stateOfNamed(deckSnapshot()) : undefined;
     let concluded = '';
     let commented = null;
+    let written;
     // The lander's bodiless report is filled from the run record (lander S15).
     const item = postFilled(fields, found, (deck, { ticket, comment }) => {
+      written = deck;
       if (before === 'yellow' && stateOfNamed(deck) === 'green') concluded = ` ${ticket} is now green (concluding); the yellow lane is free.`;
       // QA's comment goes to its ticket's record in the post's own write, the newest text winning (spec 3, A5; deck-never-blocks S8).
       if (typeof comment === 'string') commented = setQaComment(deck, ticket, comment);
@@ -370,6 +349,7 @@ function storeTool(name, args, deps) {
     postedStep(item, { tokens, session: item.kind === KIND_HANDOFF ? runOf(run)?.session : undefined });
     // A gate1 opens the feature PR, by a deck write the poster never waits on (spec 2, L1); QA's comment is carried to it the same way.
     if (item.kind === KIND_GATE1) prWrite(item.ticket, item.repo);
+    if (item.kind === KIND_GATE2) planCheck(item.ticket, written);
     if (commented !== null) prWrite(item.ticket, commented);
     // In yellow (thread-types-phase L12): the item stays open for a later answer, and the
     // caller goes on with its own default now rather than waiting for one.
@@ -531,6 +511,7 @@ function storeTool(name, args, deps) {
     // Every status of a ticket with a gate1 rewrites its feature PR from the record just saved (spec 2).
     const gate1 = record?.ticket === undefined ? undefined : listItems().find((item) => item.kind === KIND_GATE1 && item.ticket === record.ticket);
     if (gate1) prWrite(gate1.ticket, gate1.repo);
+    planCheck(record?.ticket);
     // Gate 1 signed or the run abandoned: a detached child prunes the run's trees, no git in this request (A4).
     const stage = pruneStageOf(args?.finished);
     if (stage !== null && typeof runRepo === 'string') runPrune(record?.ticket, runRepo, record?.slug, stage);
@@ -542,7 +523,9 @@ function storeTool(name, args, deps) {
     const posted = chained?.handoff ? `; chained ${chained.handoff.id}` : '';
     const taken = chained?.handoff === null && chained.taken ? `; took ${chained.taken.join(' and ')} live here` : '';
     const trimmed = args?.friction !== undefined && record?.friction?.length === MAX_FRICTION ? `; friction keeps the newest ${MAX_FRICTION}` : '';
-    return asText(`${count} saved; ${mirrorRecord(record, runRepo)}${trimmed}${taken}${posted}.`);
+    const answer = (mirrored) => asText(`${count} saved; ${mirrored}${trimmed}${taken}${posted}.`);
+    const mirrored = mirrorRecord(record, runRepo);
+    return typeof mirrored === 'string' ? answer(mirrored) : mirrored.then(answer);
   }
   if (name === 'deck_ticket') {
     const id = threadId(args);
@@ -554,7 +537,7 @@ function storeTool(name, args, deps) {
     }
     // One replan covers a red re-cut and a yellow signed ticket: it passes when §2, §5 and §8 of architecture.md are
     // unchanged and names any other edit, with no press (recut-decision L4, L5).
-    if (args?.action === 'replan') return replanned(id, args?.sha, mover);
+    if (args?.action === 'replan') return replanned(id, args, mover).then(asText);
     // Need and pivot are the pilot's two state writes (overview-one-ticket spec 15, 18; L7, L8).
     // The pilot reads both lanes on the line that moves one (idle-main-lane spec 5; yellow-lane spec 2), read only by the answers that say them.
     const both = () => {
@@ -576,6 +559,7 @@ function storeTool(name, args, deps) {
         const entry = setCoPilot(id, true);
         noteGrant(granted.repo);
         coPilotStep('granted', id);
+        planCheck(id);
         if (drifted) noteDeck(id, EVENT.driftKept, drifted);
         return asText(`Co-pilot ${id}: live${replacedClause(id, entry)}${closeCrewHandoffs(id)}.${drifted ? ` drift: ${drifted}.` : ''}${drift.state === 'unchecked' ? ` drift unchecked: ${drift.reason}.` : ''} ${both()}`);
       });
@@ -585,6 +569,7 @@ function storeTool(name, args, deps) {
       if (args.action === 'co-pilot') {
         noteGrant(granted.repo);
         coPilotStep('granted', id);
+        planCheck(id);
         return asText(`Co-pilot ${id}: live${replacedClause(id, entry)}${closeCrewHandoffs(id)}. ${both()}`);
       }
       // A release naming another ticket leaves the live one holding the /clear, so it never reads "released".

@@ -14,7 +14,9 @@ import path from 'node:path';
 import { mock, test } from 'node:test';
 
 import { bearer } from '../../hooks/lib/deck-secret.js';
-import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
+import { takeOver } from '../store-takeover.mjs';
+import { storeText } from '../store-text.mjs';
+import { asFile, deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
 const { archiveOld, listItems } = await import('../store.mjs');
 const { archiveRows, NEVER_SHOWN } = await import('../archive.mjs');
@@ -88,10 +90,13 @@ test('closed tickets from both stores are rows', (t) => {
 test("rows sit in daySections' sections", async (t) => {
   const base = await deckOnAPort(t);
   const { old, today, yesterday, chat } = seed();
+  const dir = asFile();
+  fs.copyFileSync(path.join(dir, 'deck.json'), path.join(dir, 'deck.json.bak'));
+  takeOver(dir);
 
   const { regions } = await view(base, 'screen=archive');
 
-  // The seeded v2 store was upgraded and written today, so its upgrade copy and `deck.json.bak` are rows of today's
+  // The seeded store was taken over today, so the copy that keeps and `deck.json.bak` are rows of today's
   // section too (S15, F3).
   const todayKey = new Date().toLocaleDateString('sv-SE');
   const expected = daySections([today, yesterday, old, chat]).map(({ key, label, items }) => ({ key, heading: label, count: items.length + (key === todayKey ? 2 : 0) }));
@@ -113,13 +118,13 @@ test('the screen writes nothing', async (t) => {
   seed();
   const noticed = closed('a ticket with a notice', 2 * HOUR, { notice: true });
   listItems();
-  const files = [path.join(dir, 'deck.json'), ...monthFiles(dir).map((name) => path.join(dir, name))];
-  const before = files.map(sha);
+  const state = () => [storeText(dir), ...monthFiles(dir).map((name) => sha(path.join(dir, name)))];
+  const before = state();
 
   await view(base, 'screen=archive');
   await view(base, `screen=archive&id=${noticed.id}`);
 
-  assert.deepEqual(files.map(sha), before, 'no stored byte changed');
+  assert.deepEqual(state(), before, 'no stored byte changed');
   assert.equal(listItems().find((item) => item.id === noticed.id).notice, true, 'the notice is still there');
 });
 
@@ -153,6 +158,7 @@ test('other screens never read the archive', async (t) => {
 
   // In-process: the route builds this same call on the view pool's worker, whose reads no spy here sees.
   let regions;
+  fs.utimesSync(path.join(process.env.PILOT_DECK_DIR, 'deck.json'), new Date(), new Date()); // a file changed by another, so home reads it
   const seen = await readsDuring(() => {
     ({ regions } = viewOf(readDeck(), { screen: 'home' }));
   });

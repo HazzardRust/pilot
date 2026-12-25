@@ -15,7 +15,8 @@ import path from 'node:path';
 
 import { KIND_GATE2 } from '../items.mjs';
 import { startLanding } from '../landing.mjs';
-import { listItems, listStoredRuns, noteLanding, postItem, recordForTicket, registerRun, setSlices, storeFile } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { listItems, listStoredRuns, noteLanding, postItem, recordForTicket, registerRun, setSlices, storeDir, storeFile } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
 
 const SLUG = 'x';
@@ -51,7 +52,7 @@ function aRecordedTicket(repo, worktree, pid = 4242) {
 }
 
 /** A run as the store holds it, alive or not. */
-const storedRun = (id) => JSON.parse(fs.readFileSync(storeFile(), 'utf8')).runs.find((candidate) => candidate.id === id);
+const storedRun = (id) => JSON.parse(storeText(storeDir())).runs.find((candidate) => candidate.id === id);
 
 const featureRow = (repo, ticket) => recordForTicket(repo, ticket).record.slices.find((row) => row.slice === SLUG);
 
@@ -135,7 +136,7 @@ test('a run table the merge refuses is passed over, and the record is still writ
   tempDeck(t);
   const repo = scratch(t, 'repo');
   const { evidence, run } = aRecordedTicket(repo);
-  const deck = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+  const deck = JSON.parse(storeText(storeDir()));
   deck.runs.find((candidate) => candidate.id === run.id).slices.push(null);
   fs.writeFileSync(storeFile(), JSON.stringify(deck));
 
@@ -147,11 +148,11 @@ test('a ticket with no record is a no-op', (t) => {
   tempDeck(t);
   const repo = scratch(t, 'repo');
   const { ticket } = withTicket({ pr: '#250', sha: '0305827' }, repo, 'yellow');
-  const before = fs.readFileSync(storeFile(), 'utf8');
+  const before = storeText(storeDir());
 
   assert.doesNotThrow(() => noteLanding(repo, ticket, { ok: false, line: RED }));
   assert.doesNotThrow(() => noteLanding(repo, 'itm_nosuchticket', { ok: false, line: RED }));
-  assert.equal(fs.readFileSync(storeFile(), 'utf8'), before, 'nothing written');
+  assert.equal(storeText(storeDir()), before, 'nothing written');
 });
 
 test('the settle reaches the row', (t) => {

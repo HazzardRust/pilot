@@ -142,6 +142,30 @@ _Avoid_: Test plan, checklist, script
 The architecture document for a run: spec, design, locked and assumed decisions, slice DAG, verdicts, status table.
 _Avoid_: Plan, PRD
 
+**Run store**:
+Pilot's private folder of run files, `plans/` under the pilot folder: one local git repository per user repository, never pushed.
+_Avoid_: Plan store, private repository
+
+**Run folder**:
+One run's files in the run store: its artefact, slice files, brief, notes, principles report and run record.
+_Avoid_: Design folder, plan directory
+
+**Plan version**:
+The run store commit a plan was saved as; a gate1 and a signed plan name it `planVersion`, never `sha`.
+_Avoid_: Plan sha, revision
+
+**Code sha**:
+A commit in the user's own repository; the field is `sha`.
+_Avoid_: Plan version, artefact sha
+
+**Old-style run**:
+A run whose artefact is committed in the user's repository; its files stay there until it ends.
+_Avoid_: Legacy run, committed run
+
+**Personal text**:
+A user folder, a temp folder or a real email address, in a file, a commit message or PR text.
+_Avoid_: PII, secret, sensitive data
+
 **Slice file**:
 One slice's fields in a file of their own in the run's design folder, beside the artefact, which keeps the slice list; a brief passes its path.
 _Avoid_: Slice section, ticket
@@ -301,8 +325,18 @@ The status-table column naming the user's next action for a slice, rendered from
 _Avoid_: Action, todo
 
 **Store**:
-The deck's JSON on disk in the pilot's folder of the user's Claude home. The daemon is its only writer.
-_Avoid_: Database, state file
+The deck's threads and records on disk in the pilot's folder of the user's Claude home: a database beside a marker file. The daemon is its only writer.
+_Avoid_: State file
+
+**Marker**:
+The small JSON file left under the old store file's name once the store is a database: version 5, where the threads are, and the deck numbers. A file of that name that holds a real deck wins over the database.
+
+**Take-over**:
+Moving a JSON store file that holds a real deck into the database, at the daemon's start or the first save, never on a read.
+_Avoid_: Migration, which is a version upgrade of the JSON store file
+
+**Write-back**:
+`pilot store write-back`: the database written out as the version 4 JSON store file and its machine file, so the previous version opens it.
 
 **Owner (media)**:
 The ticket a media file belongs to, or the item itself when it has no ticket; its files sit in one folder of the store's media folder and go at its close unless kept.
@@ -626,8 +660,12 @@ The half-open interval `[from, to)` a line's tokens were counted over.
 _Avoid_: Period, bucket, tick
 
 **Store snapshot**:
-The deck's parsed store, deep-frozen and shared by the view and every parked wait; parsed again only when the file's identity changes.
+The deck's one frozen copy of the store in memory, shared by every reader; a save replaces it, sharing every unchanged thread.
 _Avoid_: Snapshot (the status line's usage state), cache
+
+**Draft**:
+The editable view `readDeck()` gives over the store snapshot; it copies only what is edited, and saving it writes only that.
+_Avoid_: Clone, transaction
 
 **View pool**:
 The deck's one worker thread that builds each `GET /api/view` request off the main thread, answering 503 when it stops or hangs.

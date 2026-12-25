@@ -18,6 +18,7 @@ function planFields(plan, items) {
   if (plan === null || typeof plan !== 'object') return null;
   const named = [
     ['Artefact', plan.artefact],
+    ['Version', typeof plan.planVersion === 'string' ? plan.planVersion.slice(0, 7) : undefined],
     ['Branch', plan.branch],
     ['Commit', plan.sha],
     ['Slices', plan.sliceCount],

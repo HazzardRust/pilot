@@ -140,5 +140,5 @@ The literature, one line per row of the debugging-workflow artefact's §3 table.
 - ADR 0004: the deck is the only inbox, so a human step is a `walkthrough` and a question a `question` item.
 - ADR 0180 L3: an agent without `deck_post` sends the ranked list to its addressee; two failed fixes end in that list.
 - ADR 0209: a domain word is looked up in the repository's `GLOSSARY.md` with `glossary.mjs term`.
-- debugging-workflow L3, L4, L6 (`docs/design/debugging-workflow/architecture.md` §5): the analyst fixes nothing, works only in trees it created, and keeps its logbook at its brief's path.
+- debugging-workflow L3, L4, L6 (that run's plan, §5): the analyst fixes nothing, works only in trees it created, and keeps its logbook at its brief's path.
 - Package rule: a credential never reaches the deck, a log or a report, so it is redacted; neither it nor a store export is ever committed.

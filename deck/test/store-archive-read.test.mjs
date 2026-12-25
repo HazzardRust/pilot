@@ -14,6 +14,7 @@ import test from 'node:test';
 
 import { DeckRefusal, addReply, archiveOld, archivedItem } from '../store.mjs';
 import { storeDir } from '../store-dir.mjs';
+import { storeText } from '../store-text.mjs';
 import { deckOnAPort } from '../testUtils.mjs';
 
 const NOW = new Date('2026-10-17T12:00:00.000Z');
@@ -129,7 +130,7 @@ test('archivedItem reads past a corrupt month file, naming it once, and archiveO
   assert.equal(archivedItem('itm_nowhere'), null, 'an unknown id is not an error');
   const said = errors.mock.calls.map((call) => call.arguments.join(' '));
   assert.ok(said.length >= 1 && said.every((line) => line.includes(corrupt)), said.join(' | '));
-  const live = JSON.parse(fs.readFileSync(path.join(storeDir(), 'deck.json'), 'utf8'));
+  const live = JSON.parse(storeText(storeDir()));
   live.items.push({ ...old, id: 'itm_october', resolvedAt: '2026-10-01T00:00:00.000Z' });
   fs.writeFileSync(path.join(storeDir(), 'deck.json'), JSON.stringify(live));
   assert.throws(() => archiveOld({ now: new Date('2026-11-15T00:00:00.000Z') }), /deck\.archive-2026-10\.json is not readable JSON/);

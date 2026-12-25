@@ -13,7 +13,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { KIND_TICKET, nextTicketOf } from '../items.mjs';
-import { listItems, listLiveRuns, listStoredRuns, registerRun, storeFile } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { listItems, listLiveRuns, listStoredRuns, registerRun, storeDir, storeFile } from '../store.mjs';
 import { shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
 const MAIN = path.resolve('D:/work/pilot');
@@ -44,7 +45,7 @@ function write0719(t) {
   fs.writeFileSync(storeFile(), JSON.stringify(deck));
 }
 
-const stored = () => JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+const stored = () => JSON.parse(storeText(storeDir()));
 
 test('nextTicketOf never returns a yellow ticket', () => {
   const items = [ticket('t1', 'Yellow head', 'yellow'), ticket('t2', 'Yellow too', 'yellow')];

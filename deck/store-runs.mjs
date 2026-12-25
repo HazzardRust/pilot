@@ -25,6 +25,7 @@ import {
 } from './items.mjs';
 import { answeredBy } from './items-answer.mjs';
 import { passedAt } from './items-pass.mjs';
+import { itemNamed } from './item-index.mjs';
 import {
   MAX_RUNS,
   RunRefusal,
@@ -126,7 +127,7 @@ export function ownerFilter(kind) {
       items = deckSnapshot().items;
       queueMicrotask(() => (items = null));
     }
-    const item = items.find((candidate) => candidate.id === reply?.itemId);
+    const item = itemNamed(items, reply?.itemId);
     // A parked green ticket's walkthrough: its QA agent has ended, so the reply is the live pilot's.
     const parked = parkedTicketOf(items, reply) !== undefined;
     if (parked && kind !== 'pilot') return false;
@@ -730,9 +731,9 @@ export function yellowHeadOf(dir, deck = readDeck()) {
   const { key } = recordHomeOf(deck, dir);
   const ticket = deck.items.find((item) => item?.kind === KIND_TICKET && typeof item.repo === 'string' && repoKey(item.repo) === key && isOpen(item) && stateOf(item) === 'yellow' && item.plan);
   if (!ticket) return null;
-  const { artefact, branch, sha, sliceCount } = ticket.plan;
+  const { artefact, branch, sha, planVersion, sliceCount } = ticket.plan;
   const record = recordsOf(deck).findLast((entry) => entry?.repo === key && entry?.record?.ticket === ticket.id)?.record ?? null;
-  return { ticket: { id: ticket.id, title: ticket.title }, plan: { artefact, branch, sha, sliceCount }, record };
+  return { ticket: { id: ticket.id, title: ticket.title }, plan: { artefact, branch, sha, ...(planVersion && { planVersion }), sliceCount }, record };
 }
 
 /**

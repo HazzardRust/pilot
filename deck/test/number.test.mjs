@@ -32,9 +32,10 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { storeText } from '../store-text.mjs';
 import { tempDeck } from '../testUtils.mjs';
 
-const { dismissRun, listDeckNumbers, registerRun, storeFile } = await import('../store.mjs');
+const { dismissRun, listDeckNumbers, registerRun, storeDir, storeFile } = await import('../store.mjs');
 const { repoKey } = await import('../runs.mjs');
 const { callTool } = await import('../server.mjs');
 
@@ -186,7 +187,7 @@ test('a deck written before this slice reads, and numbers from the next registra
 
   assert.equal(numberOf(MINE), 1, 'and the first registration after this slice numbers it');
   assert.equal(
-    JSON.parse(fs.readFileSync(storeFile(), 'utf8')).items.filter((item) => item.kind !== 'chat').length,
+    JSON.parse(storeText(storeDir())).items.filter((item) => item.kind !== 'chat').length,
     1,
     'without dropping anything the old deck was holding (the registration adds its chat beside it)',
   );

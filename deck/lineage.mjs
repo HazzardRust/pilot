@@ -8,6 +8,7 @@ import path from 'node:path';
 
 import { edgeCaseGaps } from '../scripts/edge-cases.mjs';
 import { gitUnder, isPilotName, pilotBranch, pilotLineage } from '../scripts/pilot-branch.mjs';
+import { isPrivate, planRef } from '../scripts/plan-home.mjs';
 import { runRef, runRemote, shortRef } from '../scripts/remotes.mjs';
 import { ledgerHome, reusableRun } from '../scripts/test-ledger.mjs';
 import { assumedIds, unverdicted, verdictsOf } from '../scripts/verdicts.mjs';
@@ -78,40 +79,52 @@ export function assertOnPilotTip(repo, branch, { timeout = LINEAGE_MS, base } = 
 }
 
 /**
- * Refuses a gate1 whose artefact, read at the gate's `sha` and never from the working file,
+ * Refuses a gate1 whose artefact, read where `planRef` says (the gate's `sha`, or a private plan's
+ * `planVersion` in the run store; private-run-files L3) and never from the working file,
  * has an edge-case gap (`edgeCaseGaps`, edge-cases-in-plans spec 2, 4; L4, L9), holds an
  * assumed decision (A‹n›) with no verdict, or whose `body` leaves an A‹n› id out
  * (verdict-pass spec 3, 5; L2-L6, A2). Its Verdict lines must equal `record`, the ticket's
  * verdict record, id for id, whoever posts it; an A‹n› with no record is refused
- * (architect-runs-red spec 4; L2, A1). An artefact unreadable at `sha` is refused, naming
+ * (architect-runs-red spec 4; L2, A1). An artefact unreadable there is refused, naming
  * both (L5); one with no A‹n› and no record passes (L6). A `repo` that is not a git repository is not
  * checked, and a `sha` not shaped as one is left to the store's own refusal. Git runs as
  * `cat-file`, which runs no textconv, with no shell and `core.fsmonitor` off, under one
  * deadline of `timeout` ms.
  */
-export function assertVerdicts(repo, { sha: given, artefact, body } = {}, { record, timeout = LINEAGE_MS } = {}) {
+export function assertVerdicts(repo, { sha: given, planVersion, artefact, body } = {}, { record, timeout = LINEAGE_MS } = {}) {
   if (typeof repo !== 'string' || !path.isAbsolute(repo) || repoOf(repo) === null) return;
   // Trimmed as the store trims it, so a padded sha the store accepts is never a way past the check.
-  const sha = typeof given === 'string' ? given.trim() : given;
-  if (typeof sha !== 'string' || !SHA_FIELD.shape.test(sha) || typeof artefact !== 'string') return;
+  const code = typeof given === 'string' ? given.trim() : given;
+  if (typeof code !== 'string' || !SHA_FIELD.shape.test(code) || typeof artefact !== 'string') return;
+  let ref;
+  try {
+    ref = planRef({ repo, plan: { artefact, sha: code, planVersion: typeof planVersion === 'string' ? planVersion.trim() : undefined } });
+  } catch (err) {
+    throw new DeckRefusal(`a gate1's plan has no place to be read: ${err.message}`);
+  }
+  const { dir, sha } = ref;
+  // How the agent puts a refused plan right: a private one is saved, never committed (L3).
+  const [save, unread] = isPrivate(artefact)
+    ? [`run pilot plan save ${ref.root} for a new planVersion`, `run pilot plan save ${ref.root} and post the planVersion it prints`]
+    : ['commit', 'commit it and post the sha that holds it'];
   let read;
   try {
-    read = gitUnder(repo, { timeout })(['cat-file', 'blob', `${sha}:${artefact}`]);
+    read = gitUnder(dir, { timeout })(['cat-file', 'blob', `${sha}:${ref.artefact}`]);
   } catch (err) {
     if (err.code === 'ETIMEDOUT') throw new DeckRefusal(`git did not answer on a gate1's artefact ${artefact} within 5 s; post again`);
-    throw new DeckRefusal(`a gate1's artefact ${artefact} could not be read at ${sha} in ${repo}: ${err.message}`);
+    throw new DeckRefusal(`a gate1's artefact ${artefact} could not be read at ${sha} in ${dir}: ${err.message}`);
   }
   if (read.status !== 0) {
-    throw new DeckRefusal(`a gate1's artefact ${artefact} could not be read at ${sha} in ${repo}; commit it and post the sha that holds it`);
+    throw new DeckRefusal(`a gate1's artefact ${artefact} could not be read at ${sha} in ${dir}; ${unread}`);
   }
   // The same read holds the plan's edge cases; a re-cut is held to them too (edge-cases-in-plans L4, L9).
   const gaps = edgeCaseGaps(read.stdout);
   if (gaps.length > 0) {
-    throw new DeckRefusal(`a gate1's artefact has edge-case gaps at ${sha.slice(0, 7)}: ${gaps.join('; ')}; fix them, commit, and post again`);
+    throw new DeckRefusal(`a gate1's artefact has edge-case gaps at ${sha.slice(0, 7)}: ${gaps.join('; ')}; fix them, ${save}, and post again`);
   }
   const open = unverdicted(read.stdout);
   if (open.length > 0) {
-    throw new DeckRefusal(`a gate1's artefact has ${open.join(', ')} with no verdict at ${sha}; add a "Verdict: stands" or "Verdict: overturned: <why>" line to each, commit, and post again`);
+    throw new DeckRefusal(`a gate1's artefact has ${open.join(', ')} with no verdict at ${sha}; add a "Verdict: stands" or "Verdict: overturned: <why>" line to each, ${save}, and post again`);
   }
   const ids = assumedIds(read.stdout);
   if (ids.length > 0 && !record) {
@@ -120,7 +133,7 @@ export function assertVerdicts(repo, { sha: given, artefact, body } = {}, { reco
   const written = verdictsOf(read.stdout);
   const differ = [...new Set([...ids, ...Object.keys(record ?? {})])].filter((id) => written[id] !== record?.[id]);
   if (differ.length > 0) {
-    throw new DeckRefusal(`a gate1's artefact at ${sha} differs from the pilot's verdict record on ${differ.join(', ')}; write the recorded verdicts (pilot verdicts), commit, and post again`);
+    throw new DeckRefusal(`a gate1's artefact at ${sha} differs from the pilot's verdict record on ${differ.join(', ')}; write the recorded verdicts (pilot verdicts), ${save}, and post again`);
   }
   const text = typeof body === 'string' ? body : '';
   const missing = ids.filter((id) => !new RegExp(`\\b${id}\\b`).test(text));

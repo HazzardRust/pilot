@@ -1,15 +1,17 @@
 /**
- * `pilot store restore` (store-durability S3, S6; spec 4, 9; L2, A5): the store one write back, swapped in
- * by hand, refused while a deck serves this store on any port. Imported by `bin/pilot.mjs`; split from
- * `store-recovery.mjs` so that module imports nothing from `store-core.mjs`, which imports it.
+ * The two commands that swap the store by hand, refused while a deck serves it on any port: `pilot store restore`
+ * (store-durability S3, S6; spec 4, 9; L2, A5) puts the last backup in, and `pilot store write-back` (deck-in-memory
+ * A4) the `deck.json` the previous version reads. Imported by `bin/pilot.mjs`.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { atomicWriteFileSync } from '../hooks/lib/atomic-write.js';
+import { writeBack, writeBackInTurn } from './store-back.mjs';
 import { DeckRefusal, storeDir, storeFile } from './store-core.mjs';
 import { isDeck, readDeckFile, setAside } from './store-recovery.mjs';
+import { inDatabase, inTurn } from './store-takeover.mjs';
 import { DECK_HOST, deckPort } from './tools.mjs';
 
 /**
@@ -27,7 +29,7 @@ export async function storePid({ dir = storeDir(), probe = healthPid } = {}) {
   try {
     text = fs.readFileSync(file, 'utf8').trim();
   } catch (err) {
-    if (err.code !== 'ENOENT') throw new DeckRefusal(`${file} cannot be read (${err.code}); nothing restored`);
+    if (err.code !== 'ENOENT') throw new DeckRefusal(`${file} cannot be read (${err.code}); nothing changed`);
   }
   const named = /^([1-9]\d{0,9}) ([1-9]\d{0,4})$/.exec(text);
   if (named && Number(named[2]) < 65536) {
@@ -37,21 +39,31 @@ export async function storePid({ dir = storeDir(), probe = healthPid } = {}) {
   return probe(deckPort());
 }
 
+/** Refuses unless `daemonPid()` (the commands pass `storePid`'s answer) says for sure that no deck serves: null. */
+function requireStopped(daemonPid, then) {
+  const pid = daemonPid();
+  if (pid === undefined) throw new DeckRefusal('cannot tell whether a deck daemon serves this store; nothing changed');
+  if (pid !== null) throw new DeckRefusal(`deck daemon ${pid} serves this store; stop it first, then ${then}`);
+}
+
 /**
- * Restores the store (spec 4, 9; L2, A5). Refused, changing nothing, unless `daemonPid()` (`main` passes
- * `storePid`'s answer) says for sure that no deck serves (null), and when `.bak` does not parse as a deck.
- * deck.json is first set aside as `deck.json.replaced-<YYYY-MM-DD>[-n]`, never overwriting one; then, when
- * it parses, it and `.bak` swap, so a second restore puts it back; when it does not, `.bak`'s bytes go in
- * and `.bak` stays.
+ * Restores the store (spec 4, 9; L2, A5). Refused, changing nothing, while a deck may serve it and when `.bak` does
+ * not parse as a deck. A deck in the database is written back first, so `machine.json` holds today's live tickets.
+ * deck.json is then set aside as `deck.json.replaced-<YYYY-MM-DD>[-n]`, never overwriting one; when it parses, it
+ * and `.bak` swap, so a second restore puts it back; when it does not, `.bak`'s bytes go in and `.bak` stays.
  */
 export function restoreStore({ daemonPid = () => undefined } = {}) {
-  const pid = daemonPid();
-  if (pid === undefined) throw new DeckRefusal('cannot tell whether a deck daemon serves this store; nothing restored');
-  if (pid !== null) throw new DeckRefusal(`deck daemon ${pid} serves this store; stop it first, then restore`);
+  requireStopped(daemonPid, 'restore');
   const file = storeFile();
   const backup = `${file}.bak`;
   const raw = readDeckFile(backup);
   if (raw === null) throw new DeckRefusal(`${backup} does not parse as a deck; nothing restored`);
+  return inTurn(storeDir(), () => swapIn(file, backup, raw)); // so a save meanwhile waits, then finds the restored deck
+}
+
+/** `restoreStore` in its turn: `raw`, the text of `backup`, put in `file`. */
+function swapIn(file, backup, raw) {
+  if (inDatabase(storeDir())) writeBackInTurn(storeDir());
   if (!fs.existsSync(file)) throw new DeckRefusal(`${file} is missing; start the deck once to make one, then restore`);
   const current = fs.readFileSync(file);
   let swap = false;
@@ -67,19 +79,32 @@ export function restoreStore({ daemonPid = () => undefined } = {}) {
   return { restored: file, kept };
 }
 
-/** `pilot store restore`: one line out, exit 0 restored or 1 refused. The store comes from `storeDir()` only. */
-export async function main(argv) {
+/** Writes the store back as a `deck.json` the previous version reads (deck-in-memory A4), while no deck serves it. */
+export function writeBackStore({ daemonPid = () => undefined } = {}) {
+  requireStopped(daemonPid, 'write it back');
+  return writeBack(storeDir());
+}
+
+/** `pilot store <name>`: `run`'s one line out, exit 0 done or 1 refused. The store comes from `storeDir()` only. */
+async function command(name, argv, run) {
   try {
-    if (argv.length) throw new DeckRefusal('usage: pilot store restore (it takes no arguments)');
+    if (argv.length) throw new DeckRefusal(`usage: pilot store ${name} (it takes no arguments)`);
     const pid = await storePid();
-    const { restored, kept } = restoreStore({ daemonPid: () => pid });
-    console.log(`restored ${restored} from its backup; the store it replaced is kept as ${kept}`);
+    console.log(run({ daemonPid: () => pid }));
     return 0;
   } catch (err) {
-    console.error(`pilot store restore: ${err.message}`);
+    console.error(`pilot store ${name}: ${err.message}`);
     return 1;
   }
 }
+
+export const main = (argv) => command('restore', argv, (stopped) => {
+  const { restored, kept } = restoreStore(stopped);
+  return `restored ${restored} from its backup; the store it replaced is kept as ${kept}`;
+});
+
+export const mainWriteBack = (argv) => command('write-back', argv, (stopped) =>
+  `wrote ${writeBackStore(stopped).file} for the previous version; install that version before a deck starts here again`);
 
 /** The pid the deck on `port` reports; null when nothing listens there, undefined when it cannot be told. */
 async function healthPid(port) {

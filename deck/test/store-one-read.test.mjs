@@ -30,29 +30,29 @@ function readsOf(t, run) {
   return reads;
 }
 
-test('a reply on an open thread reads the store once', (t) => {
+test('a reply on an open thread reads no file',(t) => {
   tempDeck(t);
   const question = postItem({ kind: 'question', title: 'A or B', body: 'Which?', repo: REPO, author: '' });
 
   const reads = readsOf(t, () => addReply(question.id, 'A'));
 
-  assert.equal(reads, 1);
+  assert.equal(reads, 0);
 });
 
-test('a reply on a closed thread reads again after the reopen, and lands', (t) => {
+test('a reply on a closed thread reads no file for the reopen either, and lands',(t) => {
   tempDeck(t);
   const question = postItem({ kind: 'question', title: 'A or B', body: 'Which?', repo: REPO, author: '' });
   resolveItem(question.id, 'Settled: A');
 
   const reads = readsOf(t, () => addReply(question.id, 'B after all'));
 
-  assert.equal(reads, 3, 'the reply, the reopen and the write each read');
+  assert.equal(reads, 0, 'the reply, the reopen and the write share the held tree');
   const thread = listItems().find((item) => item.id === question.id);
   assert.equal(thread.resolution, undefined);
   assert.equal(thread.replies.at(-1).text, 'B after all');
 });
 
-test("a change's timers read the store once between them", (t) => {
+test("a change's timers parse nothing",(t) => {
   tempDeck(t);
   postItem({ kind: 'question', title: 'Open', body: 'Which?', repo: REPO, author: '' });
 
@@ -63,5 +63,5 @@ test("a change's timers read the store once between them", (t) => {
   armCrewWaits();
   armDefaults();
 
-  assert.equal(snapshotParses() - before, 1, 'the five timers share exactly one parse of the store');
+  assert.equal(snapshotParses() - before, 0, 'the five timers read the held tree');
 });

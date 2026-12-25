@@ -9,14 +9,14 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 
 import { KIND_GATE1, KIND_GATE2, KIND_REPORT, KIND_TICKET, NOT_YET, SIGN_OFF, TICKET_STATES, stateOf, ticketQueueOf } from '../items.mjs';
-import { DeckRefusal, addReply, dismissItem, listItems, moveTicket, postItem, reopenItem, resolveItem, storeFile } from '../store.mjs';
+import { DeckRefusal, addReply, dismissItem, listItems, moveTicket, postItem, reopenItem, resolveItem, storeDir } from '../store.mjs';
 import { renderHomePage } from '../ui/render.mjs';
 import { ANSWER_PARTS } from '../gate2-answer.mjs';
-import { postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
+import { storeText } from '../store-text.mjs';
+import { asFile, postStored, savesOf, shapedTicketBody,takeLive, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.join('D:', 'work', 'pilot');
 const EVIDENCE = { artefact: 'docs/design/x/architecture.md', sha: '0305827', locked: 3, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', surface: false };
@@ -35,22 +35,6 @@ const aGate2 = (ticket) => postItem({ kind: KIND_GATE2, title: 'Gate 2', body: C
 const aReport = (ticket) => postItem({ kind: KIND_REPORT, title: 'Closing report', body: 'Done.', repo: REPO, ticket });
 const stored = (title, state) => postStored({ kind: KIND_TICKET, title, body: shapedTicketBody(title), repo: REPO, state });
 const reread = (id) => listItems().find((item) => item.id === id);
-/** How many times `act` writes the store: a transition is in the event's own write (L3). */
-const writesOf = (t, act) => {
-  const writes = [];
-  const rename = fs.renameSync;
-  const mock = t.mock.method(fs, 'renameSync', (from, to) => {
-    writes.push(to);
-    return rename(from, to);
-  });
-  let result;
-  try {
-    result = act();
-  } finally {
-    mock.mock.restore();
-  }
-  return { result, count: writes.filter((file) => path.resolve(file) === path.resolve(storeFile())).length };
-};
 const refusedNaming = (...words) => (error) =>
   error instanceof DeckRefusal && words.every((word) => error.message.includes(word));
 
@@ -95,15 +79,7 @@ test('signing a gate1 turns its ticket yellow in the same write', (t) => {
   assert.equal(gate.ticket, ticket.id, 'the gate carries its ticket');
   addReply(gate.id, SIGN_OFF);
 
-  const writes = [];
-  const rename = fs.renameSync;
-  t.mock.method(fs, 'renameSync', (from, to) => {
-    writes.push(to);
-    return rename(from, to);
-  });
-  resolveItem(gate.id, 'Signed off.');
-
-  assert.equal(writes.filter((file) => path.resolve(file) === path.resolve(storeFile())).length, 1, 'one writeDeck');
+  assert.equal(savesOf(() => resolveItem(gate.id, 'Signed off.')).saves, 1, 'one writeDeck');
   assert.equal(reread(ticket.id).state, 'yellow');
   assert.ok(reread(gate.id).resolvedAt);
 });
@@ -167,8 +143,8 @@ test('posting a gate2 turns its yellow ticket green', (t) => {
   resolveItem(gate1.id, 'Signed off.');
   assert.equal(reread(ticket.id).state, 'yellow');
 
-  const { result: gate2, count } = writesOf(t, () => aGate2(ticket.id));
-  assert.equal(count, 1, 'one writeDeck: the gate and the state together');
+  const { result: gate2, saves } = savesOf(() => aGate2(ticket.id));
+  assert.equal(saves, 1, 'one writeDeck: the gate and the state together');
   assert.equal(gate2.ticket, ticket.id, 'the gate carries its ticket');
   assert.equal(reread(ticket.id).state, 'green', 'at post, not at sign-off');
   assert.equal(reread(gate2.id).resolvedAt, undefined, 'the gate itself is still open');
@@ -203,8 +179,8 @@ test('a gate2 naming a red or closed ticket is refused by name', (t) => {
 test('posting a closing report closes and resolves its green ticket; a report naming a ticket that is not green is refused by name', (t) => {
   tempDeck(t);
   const ticket = stored('green one', 'green');
-  const { result: report, count } = writesOf(t, () => aReport(ticket.id));
-  assert.equal(count, 1, 'one writeDeck: the report and the close together');
+  const { result: report, saves } = savesOf(() => aReport(ticket.id));
+  assert.equal(saves, 1, 'one writeDeck: the report and the close together');
   assert.equal(report.ticket, ticket.id);
   const closed = reread(ticket.id);
   assert.equal(closed.state, 'closed');
@@ -372,11 +348,13 @@ test(`an unplanned row reads "sized at Gate 1" whatever count it holds; a planne
 test('a stored ticket with estimate reads back without it, and a second read changes nothing', (t) => {
   tempDeck(t);
   const ticket = stored('Old', 'red');
-  assert.equal(postStored({ kind: KIND_TICKET, title: 'Minutes', body: shapedTicketBody(), repo: REPO, estimate: 90 }).estimate, undefined);
+  stored('Minutes', 'red');
+  asFile(({ items }) => (items.find((item) => item.title === 'Minutes').estimate = 90));
+  assert.equal(storeText(storeDir()).includes('"estimate"'), true, 'the store holds one');
   const first = reread(listItems().find((item) => item.title === 'Minutes').id);
   assert.equal('estimate' in first, false);
   assert.deepEqual(listItems(), listItems(), 'a second read changes nothing');
   assert.equal(reread(ticket.id).title, 'Old', 'a ticket without one is untouched');
   postItem({ kind: KIND_TICKET, title: 'Write', body: shapedTicketBody(), repo: REPO });
-  assert.equal(fs.readFileSync(storeFile(), 'utf8').includes('"estimate"'), false, 'gone from the file after the next write');
+  assert.equal(storeText(storeDir()).includes('"estimate"'), false, 'gone from the store after the next write');
 });

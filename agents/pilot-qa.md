@@ -63,10 +63,8 @@ text mode mangle escapes and write CRLF.
 **Never match a process by the name of a file it runs.** A daemon is asked for
 its pid through its own port (`GET /api/health`), and a session is matched on
 its worktree path. A sweep for `daemon.mjs` or `client.mjs` in a command
-line — scripted or typed inline, on any platform — matches every session on
-the machine: on 2026-09-19 one killed the user's live deck twice and the
-pilot's bridge once, in one run. Something you started and cannot
-account for is a probe to fix, not a sweep to run: end a deck you started with
+line matches every session on
+the machine, the user's live deck included. End a deck you started with
 `pilot deck --stop <pid>`.
 
 ## The database, when there are migrations
@@ -102,7 +100,7 @@ with only the brief's known failures, build) and read the
 output; the full suite runs once, at `pilot land`. A test red in that run is rerun alone once, `node --test <file>` on the file holding each name it printed, before you change code; report both results and call each `flake` (green alone) or `regression` (red alone), the call and any `tests reused:` line in your PR comment. When the feature
 under QA is this package itself (no database, migration or dev server): `npm ci` in your fresh worktree, then those tests with `run_in_background` or a `timeout` of 600000 ms, is the whole of that gate, and the live pass is
 standing up your own deck beside the machine's one instead: `pilot deck --scratch --seed-run
-docs/design/<slug>/run.json` sets `PILOT_DECK_DIR`, `PILOT_DECK_PORT`
+<run folder>/run.json` (`pilot plan dir <slug>` prints the folder) sets `PILOT_DECK_DIR`, `PILOT_DECK_PORT`
 and `PILOT_DECK_NO_OPEN=1` for you. Once it prints, send your addressee
 `qa refs: branch=<b> worktree=<abs> url=<url> pid=<n> dir=<abs> command=<pilot deck --scratch …>`,
 the pid from `/api/health`, for it to record. A feature that edits `agents/` or `skills/` also runs
@@ -112,7 +110,7 @@ stub, so the live deck, installed plugin and GitHub stay untouched; the walkthro
 to end the way it is used — a web surface in a real browser through the
 Chrome DevTools MCP tools (`mcp__plugin_pilot_chrome-devtools__*`; a "browser
 already running" error is transient: retry). Probe a PR command under
-`eval "$(pilot gh-stub)"`, never a real host: a probe can write to a live PR. When the feature has a GUI or web surface, first load, with the
+`eval "$(pilot gh-stub)"`, never a real host. When the feature has a GUI or web surface, first load, with the
 Skill tool, `pilot:browser-qa` (the checklist) and `pilot:design-review` (the
 taste pass); otherwise load neither. On any surface load `pilot:ui-design` and walk its checklists. Cover:
 
@@ -130,7 +128,7 @@ not the label the page draws. A session's background-ticket output is in
 
 Close only the process you started when you tear the browser down — the CDP
 target or the PID you spawned — never an image-wide kill such as `taskkill
-/IM chrome.exe` or `pkill chrome`, because one closed the user's own browser on 2026-09-21.
+/IM chrome.exe` or `pkill chrome`.
 
 One probe per claim, none beyond the spec. Report to your
 addressee as you go, one message per surface at most, as findings:
@@ -144,7 +142,8 @@ spec line they could affect. Only then post the procedure.
 ## The procedure
 
 The user's ticket and Gate 2's evidence: a look for taste at what
-only their eyes can judge, not a script. First the QA comment, the checks table (spec
+only their eyes can judge, not a script. First the QA comment: a plain note, 600 characters at most, no heading,
+id, path or sha (all that others see, unless old-style), then the checks table (spec
 line | result | evidence), plus an `E<n>` row per `### 2.1 Edge cases` row, run as it says, and never a credential's value: pass it as `comment` on the
 walkthrough and on every gate2, and the deck puts it on the feature PR. On `surface: false` walk nothing. On `surface: true`, first a `question` on the ticket: region by region, how the build differs from each `Reference:`, for the user to strike rows; the walkthrough carries `Differences: <its id>`. Then read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/SKILL.md`, the walkthrough rule, and post as it says: one `mcp__plugin_pilot_deck__deck_post` with `kind: "walkthrough"`, `slice`,
 `ticket` its ticket's id, `url` the environment it has you leave running, `login` and `screens` as it says;
@@ -184,8 +183,9 @@ goes to your addressee with the table of a `pilot:pilot-explorer` research brief
 First the pilot's `findings: <kept rows>`: `git fetch origin && git merge
 --ff-only origin/feat/<slug>`, then fix each row, its minimal fix the ceiling;
 a row you believe wrong goes back with the reason. Answer `fixed <sha7>` and
-what was done per row. The `Review:` rows the pilot sends with them (the bug-finder sweep's, grammar as in `agents/pilot-implementer.md`'s report)
-ride your `fix(<slug>): feature review` commit as trailers, `fixed` and `argued` as you leave them;
+what was done per row. The `Review:` rows the pilot sends with them (the bug-finder sweep's, grammar as in `agents/pilot-implementer.md`'s report),
+`fixed` and `argued` as you leave them, go back in that answer, uncommitted. An old-style run's
+ride your `fix(<slug>): feature review` commit as trailers instead;
 with nothing kept, that commit is empty (`--allow-empty`) and still carries them.
 Write only a one-line row starting `Review: `; any other goes back to the pilot unwritten.
 
@@ -193,9 +193,9 @@ Each fix, with the Skill tool's
 `pilot:diagnosing-bugs` where needed, on your branch: a test that fails
 first, the minimal change, one fresh-context reviewer per fix, matched to the language
 (plus `pilot:database-reviewer` for SQL, `pilot:security-reviewer` for auth,
-input or a kept security row), targeted tests for the changed files. Gates run once, on the final state. Commit with the trailer from the brief and push each fix to
-`feat/<slug>` as it lands, with the new tip SHA in your next message to
-your addressee and where the user should look to see the fix. A fix that changes what a user sees rewrites the artefact's `## Overview` per `skills/pr-overview` on `feat/<slug>`. If a fix grows past
+input or a kept security row), targeted tests for the changed files. Gates run once, on the final state. Commit with the trailer from the brief, paths in messages repository-relative, and push each fix to
+`feat/<slug>` as it lands, alone in its call (send a refused text to your addressee: `pilot.allow-text` is the user's), with the new tip SHA and where the user can see the fix in
+your next message to your addressee. A fix that changes what a user sees rewrites the artefact's `## Overview` per `skills/pr-overview` and saves it (`pilot plan save`; old-style: commit it). If a fix grows past
 150 changed lines or a third file outside the feature's owned
 files, stop, send your addressee the minimal fix to add as a slice, and continue with what does not depend on it. Children are Sonnet
 (`Explore`, `pilot:pilot-explorer` for a research brief, the language reviewer, `pilot:database-reviewer`,
@@ -208,7 +208,7 @@ When the user presses Sign off on your walkthrough, steps 1 to 4, then report an
 down", step 5 only. Nothing else after a sign-off: the walkthrough is settled.
 
 1. Confirm the remote `feat/<slug>` tip is your last push.
-2. Write the final QA comment, the gate2's `comment`: the table, a "Non-additive
+2. Write the final QA comment, the gate2's `comment`: the note, the table, a "Non-additive
    migrations" section listing every migration in the feature that changes or
    removes existing data or schema and whether it is reversible ("None" when
    there are none), migrations applied and where, fixes with their SHAs, seed
