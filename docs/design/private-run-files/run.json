@@ -78,7 +78,7 @@
     },
     {
       "slice": "S9 The crew works from the private folder",
-      "state": "pushed 24e4d4e; integrating again, the last try failed on one 1-second timing test in the deck window",
+      "state": "integrated",
       "after": [
         "S4",
         "S5"
@@ -106,7 +106,7 @@
     },
     {
       "slice": "S12 An export names a signed plan it does not hold (added)",
-      "state": "pushed 81a0c39",
+      "state": "pushed 81a0c39; integrating",
       "after": [
         "S7"
       ],
@@ -119,8 +119,8 @@
       "text": "Once QA has read its pull request, delete the private throwaway repository HazzardRust/clock-demo-6cfc9e28 (made-up content only), in PowerShell: `gh repo delete HazzardRust/clock-demo-6cfc9e28`"
     }
   ],
-  "next": "S4 and S6 are in at fa4c5507; integrate S9 (24e4d4e), then S12 (81a0c39); then sweep, principles, security, QA in one message, checks on every leg",
-  "updatedAt": "2026-12-25T15:45:00.474Z",
+  "next": "S4, S6 and S9 are in at b3be37fa; integrate S12 (81a0c39), the last; then sweep, principles, security, QA in one message, checks on every leg",
+  "updatedAt": "2026-12-25T16:07:31.692Z",
   "friction": [
     {
       "agent": "pilot:pilot-implementer",
@@ -867,6 +867,15 @@
       "exit": 1,
       "minutes": 24.16,
       "at": "2026-12-25T15:44:25.118Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "fa4c55074c651897943ccfc19ca0f01c6e9dadb3",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 22.24,
+      "at": "2026-12-25T16:07:21.050Z"
     }
   ]
 }
