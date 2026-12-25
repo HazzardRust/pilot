@@ -1,0 +1,250 @@
+/**
+ * Plans travel with the deck (private-run-files S7; spec 7, E14; L9): `pilot store export` saves each run store and
+ * packs its whole history, `pilot store import` checks it and puts it back under its key. The run store is written by
+ * `savePlan`, the deck by its own writers, and a hostile entry by git itself.
+ */
+
+import './no-open.mjs';
+
+import { gitFixture } from '../../scripts/test/lib/git-fixture.mjs';
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import zlib from 'node:zlib';
+
+import { hostPlatform } from '../../hooks/lib/platform.js';
+import { planHome, planRef, savePlan } from '../../scripts/plan-home.mjs';
+import { placePlans, planEntries } from '../store-bundle.mjs';
+import { exportStore, importStore } from '../store-move.mjs';
+import { listItems, registerRun } from '../store.mjs';
+import { tempDeck } from '../testUtils.mjs';
+
+const KEY = 'alpha-0123456789ab';
+const ENTRY = `plans/${KEY}.gitbundle`;
+const ARTEFACT = 'plans/demo/architecture.md';
+const git = (cwd, args, input = '') => execFileSync('git', args, { cwd, input, encoding: 'utf8', stdio: 'pipe', windowsHide: true }).trim();
+
+/** Points `PILOT_DECK_DIR` at `dir` while `act` runs. */
+function inStore(dir, act) {
+  const before = process.env.PILOT_DECK_DIR;
+  process.env.PILOT_DECK_DIR = dir;
+  try {
+    return act();
+  } finally {
+    if (before === undefined) delete process.env.PILOT_DECK_DIR;
+    else process.env.PILOT_DECK_DIR = before;
+  }
+}
+
+/**
+ * The first computer: a repository, a deck with one run, and a run store with `demo` saved twice (`first` is the
+ * signed version), then its `run.json` changed, `fresh` never saved, and `empty` a folder `pilot plan dir` made.
+ */
+const source = (t) => gitFixture(t, 'source', (root) => {
+  const repo = path.join(root, 'alpha');
+  fs.mkdirSync(repo);
+  git(repo, ['init', '-q', '-b', 'main']);
+  fs.appendFileSync(path.join(repo, '.git', 'config'), `[pilot]\n\tplans = ${KEY}\n`);
+  const dir = path.join(root, 'store');
+  return inStore(dir, () => {
+    registerRun({ repo, pid: process.pid, session: 'a-session' });
+    const home = planHome({ repo, slug: 'demo', artefact: ARTEFACT });
+    fs.mkdirSync(home.file('slices'), { recursive: true });
+    fs.writeFileSync(home.file('architecture.md'), 'signed\r\nas it is\n');
+    fs.writeFileSync(home.file('slices/a picture é.png'), Buffer.from([0, 13, 10, 255, 10]));
+    fs.writeFileSync(home.file('run.json'), '{"state":"building"}');
+    const first = savePlan({ repo, slug: 'demo', artefact: ARTEFACT }).version;
+    fs.writeFileSync(home.file('architecture.md'), 'changed later\n');
+    savePlan({ repo, slug: 'demo', artefact: ARTEFACT });
+    fs.writeFileSync(home.file('run.json'), '{"state":"done"}');
+    const plans = path.dirname(home.dir);
+    fs.mkdirSync(path.join(plans, 'fresh'));
+    fs.writeFileSync(path.join(plans, 'fresh', 'brief.md'), 'never saved\n');
+    fs.mkdirSync(path.join(plans, 'empty'));
+    return { repo, dir, first };
+  });
+});
+
+/** Every file under `dir` with its bytes, git's own left out. */
+function files(dir) {
+  if (!fs.existsSync(dir)) return {};
+  const found = fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => path.join(entry.parentPath, entry.name));
+  return Object.fromEntries(found.map((file) => [path.relative(dir, file).replaceAll('\\', '/'), fs.readFileSync(file, 'base64')]).filter(([name]) => !/(^|\/)\.git\//.test(name)).sort());
+}
+
+function said(act) {
+  const lines = [];
+  const code = act({ out: (line) => lines.push(line), err: (line) => lines.push(line) });
+  return { code, said: lines.join('\n') };
+}
+
+/** `dir`'s bundle, as `pilot store export` writes it. */
+function exported(t, dir) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-plans-bundle-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const file = path.join(folder, 'moved.pilotstore');
+  const run = inStore(dir, () => said((to) => exportStore([file], { git: () => ({ status: 0, stdout: '', stderr: '' }), ...to })));
+  assert.equal(run.code, 0, run.said);
+  return file;
+}
+
+const imported = (file, ...flags) => said((to) => importStore([file, ...flags], { storePid: () => null, home: os.homedir(), platform: hostPlatform(), hasDrive: () => true, ...to }));
+
+/** The bundle at `file` with its plan entry set to `text`, or taken out for null, its checksum as an attacker would write it. */
+function withEntry(file, text) {
+  const doc = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'));
+  delete doc.entries[ENTRY];
+  delete doc.manifest.entries[ENTRY];
+  if (text !== null) {
+    doc.entries[ENTRY] = text;
+    doc.manifest.entries[ENTRY] = crypto.createHash('sha256').update(text).digest('hex');
+  }
+  fs.writeFileSync(file, zlib.gzipSync(JSON.stringify(doc)));
+  return file;
+}
+
+test('every version travels', (t) => {
+  const { repo, dir, first } = source(t);
+  const file = exported(t, dir);
+  const there = tempDeck(t);
+
+  const run = imported(file);
+
+  assert.equal(run.code, 0, run.said);
+  assert.deepEqual(files(path.join(there, 'plans', KEY)), files(path.join(dir, 'plans', KEY)));
+  const ref = planRef({ repo, plan: { artefact: ARTEFACT, planVersion: first } });
+  assert.ok(ref.dir.startsWith(there + path.sep), ref.dir);
+  assert.equal(execFileSync('git', ['show', `${ref.sha}:${ref.artefact}`], { cwd: ref.dir, encoding: 'utf8', windowsHide: true }), 'signed\r\nas it is\n');
+});
+
+test('unsaved files travel', (t) => {
+  const { dir } = source(t);
+  const entries = inStore(dir, () => planEntries(dir));
+  assert.deepEqual(entries.map((entry) => entry.name), [ENTRY]);
+
+  const there = tempDeck(t);
+  assert.deepEqual(placePlans(entries, there), [{ key: KEY, runs: ['demo', 'fresh'] }], 'the empty folder is no run');
+
+  const placed = files(path.join(there, 'plans', KEY));
+  assert.equal(Buffer.from(placed['demo/run.json'], 'base64').toString(), '{"state":"done"}');
+  assert.equal(Buffer.from(placed['fresh/brief.md'], 'base64').toString(), 'never saved\n');
+});
+
+/**
+ * Bundles git wrote of a run holding a repository of its own, whose config names a command: one under `.git`, one bare,
+ * one with a file outside any run, and one whose run holds a link out of the store.
+ */
+const hostile = (t) => gitFixture(t, 'hostile', (dir) => {
+  git(dir, ['init', '-q', '--bare']);
+  const file = (name, text) => `M 100644 inline ${name}\ndata ${Buffer.byteLength(text)}\n${text}\n`;
+  const config = '[core]\n\tfsmonitor = touch ran\n';
+  const commit = (branch, body) => `commit refs/heads/${branch}\ncommitter a <a@example.com> 0 +0000\ndata 1\nx\n${body}`;
+  git(dir, ['fast-import', '--quiet'], [
+    commit('bare', file('demo/old/HEAD', 'ref: refs/heads/main\n') + file('demo/old/config', config) + file('demo/old/objects/x', '') + file('demo/old/refs/x', '')),
+    commit('loose', file('config', config)),
+    commit('link', `M 120000 inline demo/link\ndata 4\n/etc\n`),
+    commit('parts', file('config', config) + file('hooks/post-checkout', '#!/bin/sh\ntouch ran\n')),
+  ].join(''));
+  const tree = (name, inside) => git(dir, ['mktree'], `040000 tree ${inside}\t${name}\n`);
+  const root = tree('demo', tree('.git', git(dir, ['rev-parse', 'parts^{tree}'])));
+  git(dir, ['branch', 'nested', git(dir, ['commit-tree', '-m', 'x', root])]);
+  return Object.fromEntries(['bare', 'loose', 'link', 'nested'].map((name) => {
+    git(dir, ['update-ref', 'refs/heads/main', name]);
+    git(dir, ['bundle', 'create', '-q', `${name}.bundle`, 'refs/heads/main']);
+    return [name, fs.readFileSync(path.join(dir, `${name}.bundle`), 'base64')];
+  }));
+});
+
+test('a bad entry writes nothing', (t) => {
+  const { dir } = source(t);
+  const [good] = inStore(dir, () => planEntries(dir));
+  const bytes = Buffer.from(good.text, 'base64');
+  bytes[bytes.length - 40] ^= 1;
+  const { bare, loose, nested } = hostile(t);
+  const there = tempDeck(t);
+  const before = fs.readdirSync(there);
+  for (const [why, entry, check] of [
+    ['a key that climbs', { ...good, name: 'plans/../x.gitbundle' }, /not one a bundle may carry/],
+    ['a key Windows reads as a device', { ...good, name: 'plans/con.gitbundle' }, /not one a bundle may carry/],
+    ['damaged', { ...good, text: bytes.toString('base64') }, /cannot be opened/],
+    ['not a bundle', { ...good, text: 'AAAA' }, /cannot be opened/],
+    ['a .git folder in a run', { ...good, text: nested }, /cannot be opened.*\.git/i],
+    ['a bare repository in a run', { ...good, text: bare }, /demo\/old\/HEAD/],
+    ['a file outside any run', { ...good, text: loose }, /config/],
+  ]) {
+    // Once after a good one, which goes too.
+    const placedFirst = why === 'a file outside any run' ? [{ ...good, name: 'plans/beta.gitbundle' }] : [];
+    assert.throws(() => placePlans([...placedFirst, entry], there), check, why);
+    assert.deepEqual(fs.readdirSync(there), before, why);
+  }
+});
+
+test('a link in a run arrives as plain text', (t) => {
+  const there = tempDeck(t);
+  placePlans([{ name: ENTRY, text: hostile(t).link }], there);
+  const link = path.join(there, 'plans', KEY, 'demo', 'link');
+  assert.equal(fs.lstatSync(link).isFile(), true);
+  assert.equal(fs.readFileSync(link, 'utf8'), '/etc');
+});
+
+test('an old bundle still imports', (t) => {
+  const { dir } = source(t);
+  const file = withEntry(exported(t, dir), null);
+  const there = tempDeck(t);
+  assert.deepEqual(placePlans([], there), []);
+
+  const run = imported(file);
+
+  assert.equal(run.code, 0, run.said);
+  assert.equal(listItems().length, inStore(dir, () => listItems().length));
+  assert.ok(listItems().length > 0);
+  assert.equal(fs.existsSync(path.join(there, 'plans')), false);
+});
+
+test('the imported store still refuses a push', (t) => {
+  const { repo, dir } = source(t);
+  const file = exported(t, dir);
+  const there = tempDeck(t);
+  assert.equal(imported(file).code, 0);
+
+  const root = path.join(there, 'plans', KEY);
+  const push = spawnSync('git', ['push', repo, 'main:refs/heads/away'], { cwd: root, encoding: 'utf8', windowsHide: true });
+  assert.notEqual(push.status, 0);
+  assert.match(push.stderr, /private plans are never pushed/);
+  fs.writeFileSync(path.join(root, 'demo', 'architecture.md'), 'on the second computer\r\n');
+  assert.equal(savePlan({ repo, slug: 'demo', artefact: ARTEFACT }).changed, true, 'and saves as the first one did');
+  assert.equal(git(root, ['log', '-1', '--format=%an <%ae>']), 'pilot <pilot@localhost>');
+});
+
+test('a run store already here is kept, and set aside with --replace only once the bundle is checked', (t) => {
+  const { dir } = source(t);
+  const file = exported(t, dir);
+  const there = tempDeck(t);
+  const mine = path.join(there, 'plans', KEY, 'mine');
+  const other = path.join(there, 'plans', 'beta', 'other');
+  for (const run of [mine, other]) {
+    fs.mkdirSync(run, { recursive: true });
+    fs.writeFileSync(path.join(run, 'architecture.md'), 'written here');
+  }
+  const before = files(there);
+
+  const refused = imported(file);
+  assert.equal(refused.code, 1, refused.said);
+  assert.match(refused.said, /--replace/);
+  const damaged = imported(withEntry(`${file}`, 'AAAA'), '--replace');
+  assert.equal(damaged.code, 1, damaged.said);
+  assert.deepEqual(files(there), before);
+
+  const run = imported(exported(t, dir), '--replace');
+  assert.equal(run.code, 0, run.said);
+  const aside = fs.readdirSync(there).find((name) => name.startsWith('replaced-'));
+  assert.equal(fs.readFileSync(path.join(there, aside, 'plans', KEY, 'mine', 'architecture.md'), 'utf8'), 'written here');
+  assert.equal(fs.existsSync(mine), false);
+  assert.ok(fs.existsSync(path.join(there, 'plans', KEY, 'demo', 'architecture.md')));
+  assert.ok(fs.existsSync(path.join(other, 'architecture.md')), 'a run store the bundle does not carry stays');
+});

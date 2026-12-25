@@ -151,12 +151,13 @@ On device 2, in PowerShell on Windows or your login shell elsewhere:
 
 ### Moving the store to another device
 
-To carry the deck's tickets, threads, chats and run records to a new machine, export on the old one and import on the
+To carry the deck's tickets, threads, chats, run records and private plans to a new machine, export on the old one and import on the
 new one. Nothing syncs them (ADR 0230): a bundle moves only when you move it.
 
 1. On the old device: `pilot store export [<file>] [--logs]`. It writes one bundle of the portable store, never the
    secret, the pids or a backup, and prints each open run's worktree that holds work not on its remote (uncommitted
    changes or unpushed commits). Push those first; export writes the bundle either way. `--logs` adds the deck's logs.
+   Plans travel with every saved version, and export saves the unsaved ones first.
 2. The old device's queue is now handed over: its next deck start warns that it may be owned elsewhere, and
    `pilot doctor` shows an `exported` row with the time.
 3. Copy the bundle to the new device. Install pilot and clone the repository there as `### Setting up a second
@@ -164,7 +165,8 @@ new one. Nothing syncs them (ADR 0230): a bundle moves only when you move it.
 4. On the new device, with no deck running: `pilot store import <bundle> --dry-run` prints what the import would
    write and writes nothing. Then `pilot store import <bundle>`. `home` maps to this home and a drive root to the
    same drive; any other root needs `--root <name>=<path>`. Over a store that already holds data, add `--replace`:
-   the old files are set aside under `replaced-<date>/`, never overwritten.
+   the old files are set aside under `replaced-<date>/`, never overwritten. A repository's plans already on this device
+   are set aside the same way when the bundle carries that repository's, and left alone when it does not.
 5. Rebuild the worktrees: import prints one `git -C <repo> worktree add <worktree> <branch>` line for each open run
    whose worktree is missing here, and creates none. Run the ones you want.
 6. Start the deck. Runs have no session, leases are released, and a landing that was running reads `interrupted on
