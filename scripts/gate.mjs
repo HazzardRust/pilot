@@ -29,6 +29,7 @@ import { rebuildLedgers } from './ledgers.mjs';
 import { RUNE_TARGET_MAX, boundTarget, holdBuild, runeTargetDir, staleRoot } from './rune-target.mjs';
 import { CARGO_DEFERRED, FULL_TRIGGERS, TEST_GLOB, scopeLine, selectTests } from './select-tests.mjs';
 import { costTable } from './test-cost.mjs';
+import { CAPS_ONLY } from './raise-caps.mjs';
 
 export const MAX_CONCURRENCY = 4;
 export const CHILD_HEAP_MB = 512;
@@ -596,7 +597,9 @@ function writerLines(log) {
  * With `homeStore` it is red too when that file's stat changed and `deckPid()` names no deck.
  * With `homeStore` and `which` it runs `cargoStep`'s steps after the suite, in that window, red when one fails,
  * given the selection, holding the shared target with `hold` and bounding it with `bound` first.
- * With `--cost` (cheap-suite S1; L4) it adds the cost reporter and prints the cost table last, its status unchanged.
+ * With `--cost` (cheap-suite S1; L4) it adds the cost reporter and prints the cost table after its lines, its status unchanged.
+ * Red for a passed ceiling and nothing else, it prints `CAPS_ONLY` last, once everything here has ended (landing-fixes
+ * A3): a landing raises a cap on that line. A gate inside the gate never prints it, since no landing runs one.
  */
 export function runGate(args, { syntax = () => undefined, ledgers = () => [], cwd = ROOT, spawn = spawnSync, slot = takeSlot, read = processTable, spawns, ceiling = SPAWN_CEILING, gitCeiling = GIT_CEILING, select = selectTests, homeStore, deckPid = deckPidNow, which, platform = hostPlatform(), bound = boundTarget, stale = staleRoot, hold = holdBuild, ...rest } = {}) {
   if (!syntaxClean(syntax, cwd)) return 1;
@@ -636,6 +639,8 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
   // and names `selected` for its suite (R9), so a gate its tests start takes no slot either.
   const held = selection?.files || named ? { slot: process.env.PILOT_GATE_SLOT || 'selected', release() {} } : slot({ cwd, env: process.env });
   let scratch;
+  let status;
+  let capsOnly;
   try {
     if (spawns === undefined || homeStore !== undefined || cost) scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-gate-spawns-'));
     const file = spawns ?? path.join(scratch, 'spawns.txt');
@@ -674,11 +679,16 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
     const written = guard ? writerLines(guard.log) : [];
     process.stdout.write(`${[...after.lines, ...counted, ...(home ? [home.line] : []), ...written].join('\n')}\n`);
     if (costFile) process.stdout.write(costLines(costFile, count.owners));
-    return after.red || counted.length > 1 || home?.red || written.length > 0 || rune !== 0 ? 1 : (run.status ?? 1);
+    const over = counted.length > 1;
+    const beside = after.red || home?.red || written.length > 0 || rune !== 0 ? 1 : (run.status ?? 1);
+    status = over ? 1 : beside;
+    capsOnly = over && beside === 0 && !process.env.PILOT_GATE_HOME_STORE;
   } finally {
     held.release();
     if (scratch) fs.rmSync(scratch, { recursive: true, force: true });
   }
+  if (capsOnly) process.stdout.write(`${CAPS_ONLY}\n`);
+  return status;
 }
 
 /**
