@@ -21,6 +21,7 @@ import { KIND_GATE1, KIND_GATE2, KIND_TICKET, SIGN_OFF } from '../items.mjs';
 import { notePlanEdits } from '../plan-check.mjs';
 import { fileAt, planDrift, planEdits } from '../recut.mjs';
 import { DeckRefusal, addReply, listItems, postItem, registerRun, resolveItem } from '../store.mjs';
+import { closeStore } from '../store-rows.mjs';
 import { recutTicket } from '../store-tickets.mjs';
 import { shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 import { plan as planText } from './lib/plan-fixture.mjs';
@@ -55,6 +56,7 @@ function scratch(t) {
     return { origin, work, store, dir, later: sha.later, plan: { artefact: ARTEFACT, branch: 'feat/demo', sha: sha.pilot, planVersion: version } };
   });
   process.env.PILOT_DECK_DIR = made.store;
+  t.after(() => closeStore(made.store)); // Windows removes no open file, and the next test's fixture takes this folder's place
   const write = (name, text) => fs.writeFileSync(path.join(made.dir, name), text);
   const save = () => savePlan({ repo: made.work, slug: 'demo', artefact: ARTEFACT }).version;
   return { ...made, write, save };
@@ -153,7 +155,7 @@ function signedTicket(repo, plan) {
 /** A tool call whose plan check is waited for: what the daemon starts and leaves running. */
 async function called(name, args) {
   const checks = [];
-  const said = await callTool(name, args, { prWrite: () => {}, planCheck: (id) => checks.push(notePlanEdits(id)) });
+  const said = await callTool(name, args, { prWrite: () => {}, planCheck: (id, deck) => checks.push(notePlanEdits(id, { deck })) });
   await Promise.all(checks);
   return { said: said.content[0].text, checks: checks.length };
 }
@@ -187,7 +189,9 @@ test('the grant and the gate2 look too', async (t) => {
   const { work, plan, write } = scratch(t);
   const { id } = signedTicket(work, plan);
   write('architecture.md', SPEC_EDITED);
-  assert.equal((await called('deck_ticket', { id, action: 'co-pilot' })).checks, 1, 'the first grant');
+  const first = await called('deck_ticket', { id, action: 'co-pilot' });
+  assert.equal(first.checks, 1, 'the first grant');
+  assert.doesNotMatch(first.said, /drift/, 'its plan read off the stored ticket');
   assert.deepEqual(saidOn(id), ['Plan changed since Sign off: §2']);
   await called('deck_ticket', { id, action: 'release' });
   write('slices/S1.md', slice('src/c.mjs'));

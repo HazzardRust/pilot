@@ -12,6 +12,9 @@ import path from 'node:path';
 
 import { git as gitSync, pilotBranch } from '../scripts/pilot-branch.mjs';
 import { isPrivate, planRef } from '../scripts/plan-home.mjs';
+import { offMain } from './off-main.mjs';
+
+export { neverGranted } from './store-read-as.mjs';
 
 const GIT_TIMEOUT_MS = 20_000;
 /** A plan's commit sha, as a plan, a re-cut mark and a replan name it. */
@@ -73,20 +76,6 @@ async function ownedAt(git, sha, artefact) {
   return owned;
 }
 
-/** Whether `ticket` holds a signed plan no co-pilot was ever granted on (L4), the one whose first grant checks drift. */
-export const neverGranted = (ticket) => ticket?.plan !== null && typeof ticket?.plan === 'object' && ticket.plan.grantedAt === undefined;
-
-/**
- * A deck from before `plan.grantedAt` existed (QA-F1) cannot say which plans a co-pilot was granted on, so on a store
- * without `grantsStamped` each unstamped ticket plan reads granted, `'legacy'`, and is never re-cut part-built (L4).
- * In place, at read; the store's next write keeps the stamps and the mark, so a plan signed after reads unstamped.
- */
-export function stampLegacyGrants(deck) {
-  if (deck.grantsStamped === true) return;
-  for (const item of deck.items) if (item?.kind === 'ticket' && neverGranted(item)) item.plan.grantedAt = 'legacy';
-  deck.grantsStamped = true;
-}
-
 /**
  * The drift of `plan` ({ sha, branch, artefact }) in the git repository `repoDir`, against `origin`. Never throws, and
  * answers within the deadline even when a transport helper git started outlives git's own kill.
@@ -123,9 +112,9 @@ export async function planChanges(repoDir, fromSha, toSha, slug, root = `docs/de
 /** `planRef` for the deck's main thread: a private plan's runs git, so it is asked off main (ADR 0298). */
 export async function planRefOf(repo, plan) {
   if (!isPrivate(plan.artefact)) return planRef({ repo, plan });
-  // Imported here, not above: `off-main.mjs` loads the store, whose core loads this module.
-  const { offMain } = await import('./off-main.mjs');
-  return offMain('../scripts/plan-home.mjs', 'planRef', { repo, plan });
+  // By field: a plan off `readDeck()`'s draft is a proxy, which no worker can be sent.
+  const { artefact, sha, planVersion } = plan;
+  return offMain('../scripts/plan-home.mjs', 'planRef', { repo, plan: { artefact, sha, planVersion } });
 }
 
 /** The signed sections of architecture.md (recut-decision A1, overturned): §2 spec, §5 locked decisions, §8 slices. */
@@ -229,8 +218,6 @@ async function driftOf(repoDir, plan) {
   if (typeof sha !== 'string' || !SHA.test(sha)) return { state: 'unchecked', reason: 'the plan has no sha' };
   if (typeof branch !== 'string' || !BRANCH.test(branch)) return { state: 'unchecked', reason: 'the plan has no branch' };
   if (typeof artefact !== 'string' || artefact === '' || artefact.startsWith('-')) return { state: 'unchecked', reason: 'the plan has no artefact' };
-  // Imported here, not above: `off-main.mjs` loads the store, whose core loads this module.
-  const { offMain } = await import('./off-main.mjs');
   const git = gitIn(repoDir);
   const must = async (args) => {
     const run = await git(args);

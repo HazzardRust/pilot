@@ -9,6 +9,7 @@
  */
 
 import { forEach } from './dom.mjs';
+import { notTaken, resend, unrefuse } from './inplace.mjs';
 
 export function install(env, settle) {
   var document = env.document;
@@ -89,21 +90,6 @@ export function install(env, settle) {
   var DISMISS_ITEM = '/dismiss-item';
 
   /**
-   * The press, posted the way a browser with no script would have posted it:
-   * the option as a hidden field of the form's own, because `form.submit()`
-   * carries no submitter. Only ever reached when the fetch could not deliver —
-   * a reply that disappears without a word is worse than a page that scrolls.
-   */
-  var resend = function (form, pressed) {
-    var field = document.createElement('input');
-    field.type = 'hidden';
-    field.name = pressed.name;
-    field.value = pressed.value;
-    form.appendChild(field);
-    form.submit();
-  };
-
-  /**
    * The press, answered before the deck has answered it (spec 18). A reply
    * sent over `fetch` leaves the page exactly as it was, which is the point of
    * sending it that way — and also means nothing on screen moves between the
@@ -123,13 +109,30 @@ export function install(env, settle) {
    * with a different option. So the answer is remembered and `resent` puts it
    * back on every page fetched from here on, beside the fold and the dropped
    * line. The mark itself is still drawn by `deck.css` and written nowhere
-   * else, and a refusal posts the form for real over the top of it.
+   * else, and a refusal posts the form for real over the top of it, except one
+   * that only asks for the press again, which undoes it.
+   *
+   * Returns that undoing: the buttons this press locked are let go and the focus
+   * goes back to the one pressed, which holds the redraw off the message.
    */
   var taken = function (pressed) {
-    pressed.classList.add('sent');
     var row = pressed.closest('.choices');
-    if (!row) return;
-    markTaken(row, pressed.value);
+    var locked = [];
+    if (row) {
+      forEach(row.querySelectorAll('button'), function (button) {
+        if (!button.disabled) locked.push(button);
+      });
+    }
+    pressed.classList.add('sent');
+    if (row) markTaken(row, pressed.value);
+    return function () {
+      pressed.classList.remove('sent');
+      forEach(locked, function (button) {
+        button.classList.remove('sent');
+        button.disabled = false;
+      });
+      pressed.focus();
+    };
   };
 
   /**
@@ -158,7 +161,8 @@ export function install(env, settle) {
     if (event.defaultPrevented || (action !== REPLY && action !== DISMISS_ITEM)) return;
     if (!pressed || pressed.name !== 'choice') return;
     event.preventDefault();
-    taken(pressed);
+    unrefuse(form);
+    var untake = taken(pressed);
     // Remembered under the item's own id, so the swap this send is about to
     // announce puts the mark back rather than the question (spec 18).
     var named = form.querySelector('input[name="id"]');
@@ -183,7 +187,12 @@ export function install(env, settle) {
       redirect: 'manual',
     })
       .then(function (answer) {
-        if (answer.type !== 'opaqueredirect' && !answer.ok) return resend(form, pressed);
+        if (answer.type !== 'opaqueredirect' && !answer.ok) {
+          return notTaken(document, answer, form, pressed, form, function () {
+            if (named) delete answered[named.value];
+            untake();
+          });
+        }
         // The box has been sent, so it is emptied the way a reloaded page's
         // would have been. Unsent text is what `busy` protects, and text that
         // has been sent would go on protecting a region that is now out of date.
@@ -202,7 +211,7 @@ export function install(env, settle) {
       }, function () {
         // Only a fetch that failed is resent: a throw after the deck took the
         // reply would post it twice, so it is left to surface instead.
-        resend(form, pressed);
+        resend(document, form, pressed);
       });
   });
 

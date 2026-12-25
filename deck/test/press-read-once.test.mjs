@@ -16,7 +16,6 @@ import { setImmediate } from 'node:timers/promises';
 
 import { fillLanes } from '../chain.mjs';
 import { closeCrewHandoffs, settleCrew } from '../crew-settle.mjs';
-import { warmEncoder } from '../daemon.mjs';
 import { KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_REPORT, KIND_STEPS, KIND_TICKET } from '../items.mjs';
 import { ensureLanderSoon, reconcileLanders } from '../lander.mjs';
 import { adoptLandings, closeLandedAtStart, startLanding } from '../landing.mjs';
@@ -27,7 +26,9 @@ import { addReply, archiveOld, beginLanding, listItems, needTicket, postItem, re
 import { readDeck, writeDeck } from '../store-core.mjs';
 import { takeTickets } from '../store-tickets.mjs';
 import { readLander, writeLander } from '../store-landers.mjs';
+import { revisionIn } from '../store-rows.mjs';
 import { deckSnapshot, snapshotParses } from '../store-snapshot.mjs';
+import { storeText } from '../store-text.mjs';
 import { seeThread } from '../view/thread.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, takeLive, tempDeck, withTicket } from '../testUtils.mjs';
 import { writeTurn } from '../write-line.mjs';
@@ -142,23 +143,6 @@ test('seeThread and settleCrew run over the frozen deck', (t) => {
   assert.equal(closeCrewHandoffs(ticket.id), '', 'nothing left open to close');
 });
 
-// S3 (behaviour 1): the start runs the store encoder once so the first press's write is not its cold first call.
-test('the encoder warm-up writes nothing, reads the store once at most, and a failure is only logged', async (t) => {
-  tempDeck(t);
-  addReply(ask('Warmed').id, 'a reply, so the machine file is written too');
-  const files = ['deck.json', 'machine.json'].map((name) => path.join(storeDir(), name));
-  const state = () => files.map((file) => [fs.readFileSync(file, 'utf8'), fs.statSync(file).mtimeMs]);
-  const before = state();
-
-  const opens = await opensOf(() => warmEncoder());
-
-  assert.ok(opens <= 1, `${opens} deck.json opens`);
-  assert.deepEqual(state(), before, 'deck.json and machine.json are byte-identical and untouched');
-  const logged = [];
-  assert.doesNotThrow(() => warmEncoder({ read: () => { throw new Error('store unreadable'); }, log: (line) => logged.push(line) }));
-  assert.match(logged.join('\n'), /store unreadable/);
-});
-
 // S3 (behaviour 2): the press's response is sent before the parse its change notice costs the waiters.
 test('a press answers before the post-write snapshot parse, and a parked waiter still hears it', async (t) => {
   tempDeck(t);
@@ -198,23 +182,14 @@ test('a press answers before the post-write snapshot parse, and a parked waiter 
   assert.equal(parsesAtEnd.at(-1), settled, 'no snapshot parse ran before the post was answered');
 });
 
-/** How often `call` opens `deck.json` to read it and renames a new one into place, and what it answered. */
+/** How often `call` opens `deck.json` to read it and saves the store, each save one revision, and what it answered. */
 async function storeUse(call) {
-  const rename = fs.renameSync;
-  let writes = 0;
+  const before = Number(revisionIn(storeDir()));
   let answer;
-  const spy = mock.method(fs, 'renameSync', function (from, to) {
-    if (path.basename(String(to)) === 'deck.json') writes += 1;
-    return rename.call(this, from, to);
+  const reads = await opensOf(async () => {
+    answer = await call();
   });
-  try {
-    const reads = await opensOf(async () => {
-      answer = await call();
-    });
-    return { reads, writes, answer: answer.content[0].text };
-  } finally {
-    spy.mock.restore();
-  }
+  return { reads, writes: Number(revisionIn(storeDir())) - before, answer: answer.content[0].text };
 }
 
 /** A closed yellow ticket and its closed gate2, landed: what a store keeps of each feature that landed. */
@@ -225,7 +200,7 @@ function landedGate(repo) {
 }
 
 // deck-never-blocks S13 (B2): the start's sweeps share the one parse, however many features landed and in how many repositories.
-test("the start's sweeps read the store once between them and write nothing when nothing is left to settle", async (t) => {
+test("the start's sweeps read no file and write nothing when nothing is left to settle", async (t) => {
   tempDeck(t);
   for (const name of ['one', 'one', 'two']) landedGate(path.join('D:', 'work', name));
 
@@ -236,7 +211,7 @@ test("the start's sweeps read the store once between them and write nothing when
     return { content: [{}] };
   });
 
-  assert.deepEqual([reads, writes], [1, 0], '[reads, writes]');
+  assert.deepEqual([reads, writes], [0, 0],'[reads, writes]');
 });
 
 // deck-never-blocks S13 (B2): the two steps a Sign off takes after its stored answer, a lane fill and a landing's start.
@@ -267,7 +242,7 @@ test('a Sign off fills both lanes in one write, and stores its landing and the r
   assert.equal(stored(second.id).landing.state, 'queued');
 
   const counts = Object.fromEntries(Object.entries({ fill, start, queue }).map(([step, { reads, writes }]) => [step, [reads, writes]]));
-  assert.deepEqual(counts, { fill: [1, 1], start: [1, 1], queue: [1, 1] }, 'each step [reads, writes]');
+  assert.deepEqual(counts, { fill: [0, 1], start: [0, 1], queue: [0, 1] }, 'each step [reads, writes]');
 });
 
 test('a refused take changes nothing and stops no other', (t) => {
@@ -282,20 +257,19 @@ test('a refused take changes nothing and stops no other', (t) => {
   assert.equal(refused.length, 1);
   const live = listItems().filter((item) => item.live).map(({ id }) => id);
   assert.deepEqual(live, [open.id]);
-  const before = fs.readFileSync(path.join(storeDir(), 'deck.json'), 'utf8');
+  const before = storeText(storeDir());
   assert.deepEqual(takeTickets(readDeck(), [closed.id]).taken, []);
-  assert.equal(fs.readFileSync(path.join(storeDir(), 'deck.json'), 'utf8'), before, 'nothing taken writes nothing');
+  assert.equal(storeText(storeDir()), before, 'nothing taken writes nothing');
 });
 
 test('a landing whose row note fails stores neither', (t) => {
   tempDeck(t);
   const gate = postStored({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo: REPO });
-  const file = path.join(storeDir(), 'deck.json');
-  const before = fs.readFileSync(file, 'utf8');
+  const before = storeText(storeDir());
 
   assert.throws(() => beginLanding(gate.id, { worktree: 'w', within: () => { throw new Error('no note'); } }), /no note/);
 
-  assert.equal(fs.readFileSync(file, 'utf8'), before);
+  assert.equal(storeText(storeDir()), before);
 });
 
 /** `n` signed features of one repository, each gate2 with its run record and a worktree that is there, and a `land` child the test ends. */
@@ -342,7 +316,7 @@ async function settleUse(child, code, said, after = () => {}) {
 }
 
 // deck-never-blocks S14 (B2): the first landing's settle held the deck for most of a second beside the second Sign off.
-test('a landing settles its thread, its row and its gate2 in one read and one write', async (t) => {
+test('a landing settles its thread, its row and its gate2 in one write and no read', async (t) => {
   tempDeck(t);
   const { gates: [refused, landed], children, row, deps } = landable(t, 2);
   const stored = (id) => listItems().find((item) => item.id === id);
@@ -360,10 +334,10 @@ test('a landing settles its thread, its row and its gate2 in one read and one wr
   assert.equal(stored(asked.id).resolution, 'Moot: landed 1a2b3c4');
   assert.match(row(landed.ticket), /^landed: /);
 
-  assert.deepEqual({ no, yes }, { no: [1, 1, 1], yes: [1, 1, 1] }, '[own reads, writes, shared parses]');
+  assert.deepEqual({ no, yes }, { no: [0, 1, 0], yes: [0, 1, 0] }, '[own reads, writes, shared parses]');
 });
 
-test('a settle starts the queued landing in a later pass, on one read of its own', async (t) => {
+test('a settle starts the queued landing in a later pass, and reads no file', async (t) => {
   tempDeck(t);
   const { gates: [first, second, third], children, row, deps } = landable(t, 3);
   const states = () => [first, second, third].map(({ id }) => listItems().find((item) => item.id === id).landing.state);
@@ -379,8 +353,8 @@ test('a settle starts the queued landing in a later pass, on one read of its own
   assert.equal(children.length, 2, 'one land in the repository at a time');
   assert.equal(listItems().find((item) => item.id === second.id).landing.pid, children[1].pid);
   assert.deepEqual([row(first.ticket), row(second.ticket).slice(0, 18)], ['refused: the suite is red', 'landing started in']);
-  // Writes: the settle, `running` before the spawn, the pid after it. Reads: the settle's, the start's, the third's place in the queue.
-  assert.deepEqual([use[0], use[1]], [3, 3], '[own reads, writes]');
+  // Writes: the settle, `running` before the spawn, the pid after it.
+  assert.deepEqual([use[0], use[1]], [0, 3], '[own reads, writes]');
 });
 
 // deck-never-blocks S14 (B3): a note is a cell on a table, and the landing is signed.
@@ -396,7 +370,7 @@ test('a row note that throws is logged, and the landing is still stored and star
   const { reads, writes } = await storeUse(() => ({ content: [{ text: startLanding(id, deps) }] }));
 
   assert.equal(landing()?.state, 'running');
-  assert.deepEqual([reads, writes], [1, 2], '[reads, writes]: running with its line, then the pid');
+  assert.deepEqual([reads, writes], [0, 2], '[reads, writes]: running with its line, then the pid');
   assert.equal(children.length, 1, 'land is spawned');
   assert.match(String(logged.mock.calls[0].arguments), /a landing step failed/);
 
@@ -458,23 +432,8 @@ test("a Sign off's lander starts on a later turn, and one that throws is only lo
   assert.match(String(logged.mock.calls[0].arguments), /no lander started in .*no lander/);
 });
 
-// deck-never-blocks S13 (B2): a request is answered between two parts of the warm-up.
-test('the encoder warm-up yields between its parts', async (t) => {
-  tempDeck(t);
-  const items = Array.from({ length: 120 }, (_, n) => ({ id: `itm_${n}`, kind: KIND_QUESTION, repo: REPO, replies: [] }));
-  let turns = 0;
-  let warming = true;
-  const count = () => warming && (turns += 1, globalThis.setImmediate(count));
-  globalThis.setImmediate(count);
-
-  await warmEncoder({ read: () => ({ items }) });
-  warming = false;
-
-  assert.ok(turns >= 3, `${turns} turns of the event loop while 120 items were encoded`);
-});
-
 // deck-never-blocks S8 (B1, B2). A plain directory, so no check runs git.
-test('a gate1 and a gate2 post each read and write the store once', async (t) => {
+test('a gate1 and a gate2 post each write the store once and read no file', async (t) => {
   tempDeck(t);
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-once-'));
   t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
@@ -495,7 +454,7 @@ test('a gate1 and a gate2 post each read and write the store once', async (t) =>
   const gate2 = await storeUse(() => runTool('deck_post', { kind: KIND_GATE2, title: 'Gate 2', body: checks, repo, run: run.id, pr: '#4', sha: '18a7d20', ticket, author: 'pilot:pilot-qa', comment: checks }));
 
   const counts = { gate1: [gate1.reads, gate1.writes], gate2: [gate2.reads, gate2.writes] };
-  assert.deepEqual(counts, { gate1: [1, 1], gate2: [1, 1] }, 'each gate [reads, writes]');
+  assert.deepEqual(counts, { gate1: [0, 1], gate2: [0, 1] }, 'each gate [reads, writes]');
   assert.match(gate2.answer, new RegExp(`${ticket} is now green \\(concluding\\); the yellow lane is free`));
   assert.equal(recordsFor(repo).find((record) => record.ticket === ticket).qaComment, checks, "QA's comment is on the record");
   assert.equal(listItems().find((item) => item.id === ticket).state, 'green');
@@ -513,7 +472,7 @@ function reportable(closed) {
 }
 
 // deck-never-blocks S16 (B2, B3).
-test("a closing report posts its steps, itself, its line, its finish and its lander's move in one read and one write", async (t) => {
+test("a closing report posts its steps, itself, its line, its finish and its lander's move in one write and no read", async (t) => {
   tempDeck(t);
   const { repo, ticket, on, post } = reportable({ resolution: 'landed at 1a2b3c4', resolvedAt: ago(1000) });
   const moved = ago(60_000);
@@ -522,7 +481,7 @@ test("a closing report posts its steps, itself, its line, its finish and its lan
 
   const { reads, writes } = await storeUse(post);
 
-  assert.deepEqual([reads, writes], [1, 1], '[reads, writes]');
+  assert.deepEqual([reads, writes], [0, 1], '[reads, writes]');
   assert.deepEqual(listItems().slice(-2).map(({ kind }) => kind), [KIND_STEPS, KIND_REPORT], 'the steps before the report');
   assert.equal(listItems().find((item) => item.id === ticket).state, 'green', 'left green under its open steps thread');
   assert.equal(on(KIND_REPORT)[0].replies.length, 1, 'its report due line');
@@ -533,12 +492,11 @@ test("a closing report posts its steps, itself, its line, its finish and its lan
 test('a closing report refused at the write stores nothing, and a retry posts it whole', async (t) => {
   tempDeck(t);
   const { gate, on, post } = reportable({});
-  const file = path.join(storeDir(), 'deck.json');
-  const before = fs.readFileSync(file, 'utf8');
+  const before = storeText(storeDir());
 
   await assert.rejects(post(), new RegExp(`once its gate2 is resolved, and ${gate.id} is open`));
 
-  assert.equal(fs.readFileSync(file, 'utf8'), before);
+  assert.equal(storeText(storeDir()), before);
   const deck = readDeck();
   Object.assign(deck.items.find((item) => item.id === gate.id), { resolution: 'landed at 1a2b3c4', resolvedAt: ago(0) });
   writeDeck(deck);

@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { crewRoles, jargonTokens, words } from './pr-overview.mjs';
 import { answerOf, gate2AnswerGaps } from '../deck/gate2-answer.mjs';
 import * as deckItems from '../deck/items.mjs';
+import { storeText } from '../deck/store-text.mjs';
 
 const { KIND_GATE2, authorKind } = deckItems;
 
@@ -107,6 +108,9 @@ function argsOf(argv) {
   return store === null || store === '' ? null : { store, json };
 }
 
+/** The text `--store` names: a deck's own `deck.json` through the store's door, any other file (a backup) as it is. */
+const textAt = (file) => (path.basename(file) === 'deck.json' ? storeText(path.dirname(file)) : fs.readFileSync(file, 'utf8'));
+
 function table(rows) {
   const head = ['kind', 'items', 'words/sentence', 'jargon/100 words', 'gate2 answer first', 'answer jargon/100 words'];
   const gate2 = (row, cell) => (row.answerFirst === undefined ? '' : cell);
@@ -122,7 +126,12 @@ function main(argv) {
   }
   let items;
   try {
-    const store = JSON.parse(fs.readFileSync(args.store, 'utf8'));
+    const text = textAt(args.store);
+    if (text === null) {
+      process.stderr.write('cannot read the store: missing or unreadable\n');
+      return 2;
+    }
+    const store = JSON.parse(text);
     items = Array.isArray(store?.items) ? store.items : null;
   } catch (error) {
     process.stderr.write(`cannot read the store: ${error.code ?? error.name}\n`);

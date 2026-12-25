@@ -83,3 +83,28 @@ jobs:
       - name: Name the tested tree
         shell: bash
         run: echo "::notice title=tested-tree::$(git rev-parse 'HEAD^{tree}')"
+
+  # The suite on the oldest Node package.json's engines admits (deck-in-memory spec 11). Not a `gate (<os>)` job,
+  # so it names no tree and `provenTree` does not count it.
+  floor:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'all-os') || endsWith(github.base_ref, '-pilot') || github.base_ref == 'pilot' || github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test suite
+        run: npm test

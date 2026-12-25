@@ -5,6 +5,7 @@
  * `threadView` is pure; `seeThread` is the one write, the notice clear `GET /thread/<id>` makes.
  */
 import { labelOf } from '../../hooks/lib/deck-events.js';
+import { itemNamed } from '../item-index.mjs';
 import {
   KIND_REPORT, KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, OWNER_KINDS, accentOf, authorKind, isBlocking,isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
   standingOf, threadState, ticketWornBy, waitingOn,
@@ -16,7 +17,7 @@ import { GATE_NAMES, STATE_BUCKETS, stepsOwedOf } from '../ui/render-cards.mjs';
 import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
 
 const HELD_ID = /(\/thread\/)?\b(itm_[0-9a-f]{12})\b/g;
-const titleOf = (items, id) => items.find((each) => each.id === id)?.title;
+const titleOf = (items, id) => itemNamed(items, id)?.title;
 
 /** Plain text with each id of an item the deck holds read as that item's title, for a field drawn as plain text. */
 export const plainTitled = (text, items) =>
@@ -178,7 +179,7 @@ const stepsView = (item) => {
 /** `query` is `{ id, all }`; null for an id the deck does not hold. */
 export function threadView(reads, { id, all = false }) {
   const { items, lanes } = reads;
-  const item = items.find((each) => each.id === id);
+  const item = itemNamed(items, id);
   if (!item) return null;
   const tabs = tabsOf(reads.runs, items, reads.agents, reads.added, lanes);
   const tab = tabFor(tabs, item.repo);
@@ -230,7 +231,7 @@ export function threadView(reads, { id, all = false }) {
  */
 export function seeThread(id, announce) {
   // The check reads the shared snapshot (press-read-once L1); the clear stays a write on its own fresh read.
-  if (deckSnapshot().items.find((each) => each.id === id)?.notice === undefined) return;
+  if (itemNamed(deckSnapshot().items, id)?.notice === undefined) return;
   clearNotice(id);
   announce('thread-seen');
 }

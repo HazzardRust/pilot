@@ -19,6 +19,7 @@ import { testCli } from '../../scripts/test-cli.mjs';
 import { planAt, qaRowGaps } from '../gate2-evidence.mjs';
 import { KIND_GATE1, SIGN_OFF } from '../items.mjs';
 import { assertVerdicts } from '../lineage.mjs';
+import { closeStore } from '../store-rows.mjs';
 import { DeckRefusal, addReply, listItems, postItem, recordVerdicts, resolveItem } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
 import { plan } from './lib/plan-fixture.mjs';
@@ -57,6 +58,7 @@ function scratch(t) {
     return { work, store, home, sha: sha.pilot, open, signed };
   });
   process.env.PILOT_DECK_DIR = made.store;
+  t.after(() => closeStore(made.store)); // Windows removes no open file, and the next test's fixture takes this folder's place
   return made;
 }
 

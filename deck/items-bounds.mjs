@@ -3,7 +3,8 @@
  * slice characters an item may carry, the words the deck itself offers (`SIGN_OFF`,
  * `TEACH_ME`, `NOT_YET` and the rest), the shapes of the fields a kind may carry, and
  * `stepParts`. A leaf of `items.mjs`, which imports it and re-exports its public names:
- * it names no kind and imports nothing from `deck/`, so no cycle can form (audit-f1-f7 S20).
+ * it imports nothing from `deck/`, so no cycle can form (audit-f1-f7 S20), and names only the two kinds its other
+ * readers need, `KIND_TICKET` and `KIND_STEPS`.
  */
 
 
@@ -102,6 +103,15 @@ export const DISMISSED_BY_USER = 'Dismissed by the user.';
  */
 export const CLOSED_BY_USER = 'Closed by you.';
 export const CLOSED = 'Closed.';
+
+/**
+ * Run chaining (L2-L4): a ticket is agreed work stored for a later run, its title
+ * its name and its body its spec; a hand-off is what a pilot leaves for the
+ * session after it. The daemon posts a *chain* hand-off, one carrying `next`,
+ * when a run finishes cleanly with a ticket open (`deck/chain.mjs`). A ticket is in
+ * `KINDS` (S3); a hand-off is known but not in `KINDS` (thread-types-phase L4). Here for `item-index.mjs`.
+ */
+export const KIND_TICKET = 'ticket';
 
 /**
  * A ticket's human steps (human-steps L3, ADR 0202): what the user does by hand after a landing, under

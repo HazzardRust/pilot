@@ -21,7 +21,8 @@ import { hostPlatform } from '../../hooks/lib/platform.js';
 import { planHome, planRef, savePlan } from '../../scripts/plan-home.mjs';
 import { placePlans, planEntries } from '../store-bundle.mjs';
 import { exportStore, importStore } from '../store-move.mjs';
-import { listItems, registerRun } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { listItems, postItem, registerRun } from '../store.mjs';
 import { tempDeck } from '../testUtils.mjs';
 
 const KEY = 'alpha-0123456789ab';
@@ -265,6 +266,7 @@ test('a run store already here is kept, and set aside with --replace only once t
   const { dir } = source(t);
   const file = exported(t, dir);
   const there = tempDeck(t);
+  postItem({ kind: 'question', title: 'Only here?', body: 'b', repo: dir });
   const mine = path.join(there, 'plans', KEY, 'mine');
   const other = path.join(there, 'plans', 'beta', 'other');
   for (const run of [mine, other]) {
@@ -284,6 +286,8 @@ test('a run store already here is kept, and set aside with --replace only once t
   assert.equal(run.code, 0, run.said);
   const aside = fs.readdirSync(there).find((name) => name.startsWith('replaced-'));
   assert.equal(fs.readFileSync(path.join(there, aside, 'plans', KEY, 'mine', 'architecture.md'), 'utf8'), 'written here');
+  assert.match(storeText(path.join(there, aside)), /Only here\?/, 'its database goes aside with its plans');
+  assert.equal(listItems().some((item) => item.title === 'Only here?'), false);
   assert.equal(fs.existsSync(mine), false);
   assert.ok(fs.existsSync(path.join(there, 'plans', KEY, 'demo', 'architecture.md')));
   assert.ok(fs.existsSync(path.join(other, 'architecture.md')), 'a run store the bundle does not carry stays');

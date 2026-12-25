@@ -26,11 +26,12 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
+import { storeText } from '../store-text.mjs';
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 
 const agents = await import('../agents.mjs');
 const { LIVE_WINDOW_MS, forgetAgents, lastActive, noteActive, noteAgent } = agents;
-const { addPilotMessage, addReply, currentSeq, fallbackDue, listItems, postItem, storeFile } = await import('../store.mjs');
+const { addPilotMessage, addReply, currentSeq, fallbackDue, listItems, postItem, storeDir, storeFile } = await import('../store.mjs');
 const items = await import('../items.mjs');
 const { answeredBy } = await import('../items-answer.mjs');
 const { SIGN_OFF, messagesOf, ownerOf, threadState } = items;
@@ -307,7 +308,7 @@ test('an old walkthrough with author qa falls back', async (t) => {
   const walk = walkthrough();
   // Written before this feature: no `owner`, so it reads as its author (A2).
   const file = storeFile();
-  const deck = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const deck = JSON.parse(storeText(storeDir()));
   delete deck.items.find((item) => item.id === walk.id).owner;
   fs.writeFileSync(file, JSON.stringify(deck));
   assert.equal(ownerOf(stored(walk.id)), 'qa');
@@ -390,7 +391,7 @@ function handedWalkthrough(after) {
   const walk = walkthrough();
   addReply(walk.id, 'the button does nothing');
   const file = storeFile();
-  const deck = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const deck = JSON.parse(storeText(storeDir()));
   const item = deck.items.find((candidate) => candidate.id === walk.id);
   Object.assign(item.replies[0], { repliedAt: iso(HANDED - MINUTE), deliveredAt: iso(HANDED), deliveredTo: 'qa' });
   item.replies.push(...after.map(([author, at]) => ({ from: 'pilot', author, text: 'said', repliedAt: iso(at) })));
