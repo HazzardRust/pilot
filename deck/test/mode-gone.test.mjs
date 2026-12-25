@@ -12,7 +12,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { KIND_TICKET, repoKey } from '../items.mjs';
-import { listItems, postItem, registerRun, storeFile } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { listItems, postItem, registerRun, storeDir, storeFile } from '../store.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
 const MAIN = path.resolve('D:/work/pilot');
@@ -44,7 +45,7 @@ test('POST /mode is not a route', async (t) => {
 test('a deck.json with a stored mode entry still loads', async (t) => {
   const base = await deckOnAPort(t);
   const ticket = aYellowTicket('Build the kettle whistle');
-  const deck = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+  const deck = JSON.parse(storeText(storeDir()));
   deck.mode = { [repoKey(MAIN)]: { mode: 'autonomous' } };
   fs.writeFileSync(storeFile(), JSON.stringify(deck));
 
@@ -60,10 +61,10 @@ test('a deck.json with a stored mode entry still loads', async (t) => {
 test('a deck.json with a stored mode has none after the next write', (t) => {
   tempDeck(t);
   aYellowTicket('Build the kettle whistle');
-  const deck = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+  const deck = JSON.parse(storeText(storeDir()));
   deck.mode = { [repoKey(MAIN)]: { mode: 'autonomous' } };
   fs.writeFileSync(storeFile(), JSON.stringify(deck));
 
   postItem({ kind: KIND_TICKET, title: 'Any write', body: shapedTicketBody('Any write'), repo: MAIN });
-  assert.equal('mode' in JSON.parse(fs.readFileSync(storeFile(), 'utf8')), false, 'the write stores no mode');
+  assert.equal('mode' in JSON.parse(storeText(storeDir())), false, 'the write stores no mode');
 });

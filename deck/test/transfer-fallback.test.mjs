@@ -15,9 +15,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { storeText } from '../store-text.mjs';
 import { tempDeck } from '../testUtils.mjs';
 
-const { addPilotMessage, addReply, fallbackDue, listItems, postItem, storeFile } = await import('../store.mjs');
+const { addPilotMessage, addReply, fallbackDue, listItems, postItem, storeDir, storeFile } = await import('../store.mjs');
 const { messagesOf } = await import('../items.mjs');
 const { passedAt } = await import('../items-pass.mjs');
 
@@ -36,7 +37,7 @@ function passedQuestion({ before = 0 } = {}) {
   addReply(asked.id, 'answer for the analyst');
   addPilotMessage(asked.id, 'Passing this to you.', '', ANALYST);
   const file = storeFile();
-  const deck = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const deck = JSON.parse(storeText(storeDir()));
   const item = deck.items.find((candidate) => candidate.id === asked.id);
   const reply = item.replies.find((message) => message.from === 'user');
   const pass = item.replies.find((message) => Array.isArray(message.carries));

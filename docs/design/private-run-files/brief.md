@@ -26,7 +26,7 @@ Copies only (A6): a scratch deck on a copy of the store, a throwaway repository,
 
 ## Line bars
 
-800 lines a file, checked by `scripts/test/line-bar.test.mjs`. At f1eaf935: `deck/items.mjs` 799, `deck/store-items.mjs` 798, `scripts/integrate.mjs` 792, `deck/server-tools.mjs` 787, `hooks/session-handoff.js` 759. Recount after each base merge.
+800 lines a file, checked by `scripts/test/line-bar.test.mjs`. With 3aff3f84 merged in: `deck/doctor.mjs` 799, `deck/store-items.mjs` 798, `deck/store-runs.mjs` 797, `scripts/integrate.mjs` 792, `deck/server-tools.mjs` 785, `deck/items.mjs` 783, `hooks/session-handoff.js` 759; outside our slices, `deck/server-wait.mjs` 799 and `deck/server-routes.mjs` 798. Recount after each base merge.
 
 ## Commit trailer
 
