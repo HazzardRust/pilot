@@ -280,21 +280,24 @@ export function planEntries(dir) {
   return entries;
 }
 
-/** The first `HEAD` of `names` that git would take for a bare repository's: beside `objects` and `refs`, or a `commondir` that says where they are. */
+/**
+ * The first `HEAD` of `names` that git would take for a bare repository's: beside `objects` and `refs`, which need only
+ * exist, as a file or a folder, or beside a `commondir` that says where they are.
+ */
 function bareRepository(names) {
   const lower = names.map((name) => name.toLowerCase());
-  const holds = (folder, name) => lower.some((other) => other.startsWith(`${folder}${name}`));
+  const holds = (folder, name) => lower.some((other) => other === `${folder}${name}` || other.startsWith(`${folder}${name}/`));
   return names.find((name, at) => {
     if (!/(^|\/)head$/.test(lower[at])) return false;
     const folder = lower[at].slice(0, -'head'.length);
-    return lower.includes(`${folder}commondir`) || (holds(folder, 'objects/') && holds(folder, 'refs/'));
+    return lower.includes(`${folder}commondir`) || (holds(folder, 'objects') && holds(folder, 'refs'));
   });
 }
 
 /**
  * The bundle `file` opened as a new run store at `root`: the runs it holds. No bundle carries a hook or a setting, but a
  * tree may hold a repository of its own, which any git started inside would obey: git's own check refuses a `.git`
- * folder, and `bareRepository` a bare one. A link is written as plain text.
+ * folder, and `bareRepository` a bare one. A symbolic link is written as plain text.
  */
 function openPlans(file, root) {
   // Anything else git would take for an address: the text `gitdir: <path>` fetches from that repository.
@@ -304,8 +307,11 @@ function openPlans(file, root) {
   const top = gitIn(root, 'ls-tree', '-z', MAIN).split('\0').filter(Boolean).map((line) => ({ folder: line.startsWith('040000 '), name: line.slice(line.indexOf('\t') + 1) }));
   const stray = top.find(({ folder, name }) => !folder || !isSlug(name));
   if (stray) throw new Error(`${JSON.stringify(stray.name)} is no run's folder`);
+  // `-d` leaves the files out: folders, and links to another repository's commit, which would arrive as empty folders.
+  const link = gitIn(root, 'ls-tree', '-r', '-d', '-z', MAIN).split('\0').find((line) => line.startsWith('160000 '));
+  if (link) throw new Error(`${JSON.stringify(link.slice(link.indexOf('\t') + 1))} is a link to another repository, with none of its files`);
   gitIn(root, 'read-tree', MAIN);
-  const bare = bareRepository(gitIn(root, 'ls-files', '-z', '--', ...['HEAD', 'commondir', 'objects/**', 'refs/**'].map((name) => `:(icase,glob)**/${name}`)).split('\0'));
+  const bare = bareRepository(gitIn(root, 'ls-files', '-z', '--', ...['HEAD', 'commondir', 'objects', 'objects/**', 'refs', 'refs/**'].map((name) => `:(icase,glob)**/${name}`)).split('\0'));
   if (bare !== undefined) throw new Error(`${JSON.stringify(bare)} would make its folder a repository`);
   gitIn(root, '-c', 'core.symlinks=false', 'reset', '-q', '--hard');
   return top.map(({ name }) => name);

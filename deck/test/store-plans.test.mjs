@@ -151,7 +151,7 @@ test('unsaved files travel', (t) => {
 
 /**
  * Bundles git wrote of a run holding a repository of its own, whose config names a command: one under `.git`, one bare,
- * one with a file outside any run, and one whose run holds a link out of the store.
+ * two bare with `objects` and `refs` as empty files and as links to other repositories' commits, one with a file outside any run, and one whose run holds a link out of the store.
  */
 const hostile = (t) => gitFixture(t, 'hostile', (dir) => {
   git(dir, ['init', '-q', '--bare']);
@@ -160,6 +160,9 @@ const hostile = (t) => gitFixture(t, 'hostile', (dir) => {
   const commit = (branch, body) => `commit refs/heads/${branch}\ncommitter a <a@example.com> 0 +0000\ndata 1\nx\n${body}`;
   git(dir, ['fast-import', '--quiet'], [
     commit('bare', file('demo/old/HEAD', 'ref: refs/heads/main\n') + file('demo/old/config', config) + file('demo/old/objects/x', '') + file('demo/old/refs/x', '')),
+    // git asks only that the two names exist, in any case where case folds.
+    commit('bareFiles', file('demo/old/HEAD', 'ref: refs/heads/main\n') + file('demo/old/config', config) + file('demo/old/Objects', '') + file('demo/old/refs', '')),
+    commit('gitlinks', file('demo/old/HEAD', 'ref: refs/heads/main\n') + file('demo/old/config', config) + ['objects', 'refs'].map((name) => `M 160000 ${'1'.repeat(40)} demo/old/${name}\n`).join('')),
     commit('loose', file('config', config)),
     commit('link', `M 120000 inline demo/link\ndata 4\n/etc\n`),
     commit('parts', file('config', config) + file('hooks/post-checkout', '#!/bin/sh\ntouch ran\n')),
@@ -167,7 +170,7 @@ const hostile = (t) => gitFixture(t, 'hostile', (dir) => {
   const tree = (name, inside) => git(dir, ['mktree'], `040000 tree ${inside}\t${name}\n`);
   const root = tree('demo', tree('.git', git(dir, ['rev-parse', 'parts^{tree}'])));
   git(dir, ['branch', 'nested', git(dir, ['commit-tree', '-m', 'x', root])]);
-  return Object.fromEntries(['bare', 'loose', 'link', 'nested'].map((name) => {
+  return Object.fromEntries(['bare', 'bareFiles', 'gitlinks', 'loose', 'link', 'nested'].map((name) => {
     git(dir, ['update-ref', 'refs/heads/main', name]);
     git(dir, ['bundle', 'create', '-q', `${name}.bundle`, 'refs/heads/main']);
     return [name, fs.readFileSync(path.join(dir, `${name}.bundle`), 'base64')];
@@ -179,7 +182,7 @@ test('a bad entry writes nothing', (t) => {
   const [good] = inStore(dir, () => planEntries(dir));
   const bytes = Buffer.from(good.text, 'base64');
   bytes[bytes.length - 40] ^= 1;
-  const { bare, loose, nested } = hostile(t);
+  const { bare, bareFiles, gitlinks, loose, nested } = hostile(t);
   const there = tempDeck(t);
   const before = fs.readdirSync(there);
   for (const [why, entry, check] of [
@@ -190,6 +193,8 @@ test('a bad entry writes nothing', (t) => {
     ['the address of a repository here', { ...good, text: Buffer.from(`gitdir: ${path.join(dir, 'plans', KEY, '.git')}\n`).toString('base64') }, /cannot be opened/],
     ['a .git folder in a run', { ...good, text: nested }, /cannot be opened.*\.git/i],
     ['a bare repository in a run', { ...good, text: bare }, /demo\/old\/HEAD/],
+    ['a bare repository of plain files', { ...good, text: bareFiles }, /demo\/old\/HEAD/],
+    ['a link to another repository', { ...good, text: gitlinks }, /demo\/old\/objects.*repository/],
     ['a file outside any run', { ...good, text: loose }, /config/],
   ]) {
     // Once after a good one, which goes too.
