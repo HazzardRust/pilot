@@ -15,10 +15,12 @@
     },
     {
       "slice": "S2 A Gate 1 is posted and signed on a private plan",
-      "state": "planned",
+      "state": "pushed 9bfc85f, not reported yet",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "feat/private-run-files-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s2"
     },
     {
       "slice": "S3 A signed plan that changes is seen",
@@ -50,7 +52,7 @@
     },
     {
       "slice": "S7 Plans go to a second computer with the deck",
-      "state": "pushed 59ee8b3",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -59,7 +61,7 @@
     },
     {
       "slice": "S8 One command clears old plans out of a repository",
-      "state": "pushed b4837d5: second review found three small gaps, to be fixed",
+      "state": "pushed 4ded44e",
       "after": [
         "S1"
       ],
@@ -82,8 +84,8 @@
       ]
     }
   ],
-  "next": "S7 integrating. Then a fresh implementer merges origin/hazzardrust-pilot 88cc819a (Self-right is in), send main that sha for the replan, start S2. S8 on b4837d5 then rebases, fixes its second review (same ticket not same name; slug without a slash; fetch every origin branch), adds savePlan's refusal of a nested git repository, and splits its B6 test out",
-  "updatedAt": "2026-12-25T03:35:46.110Z",
+  "next": "Integrate S8 (4ded44e); S2 is pushed at 9bfc85f, wait for its report, rebase it over S8's gate.mjs, integrate, then S3, S5, S10. For QA: --seed-store ignores plans in a bundle; plan move only on a copy with its own PILOT_DECK_DIR, scratch origin, pilot.host none",
+  "updatedAt": "2026-12-25T04:46:38.049Z",
   "friction": [
     {
       "agent": "pilot",
@@ -214,6 +216,26 @@
       "agent": "pilot:pilot-implementer",
       "what": "the first worktree creation failed on a git index.lock and had to be run again",
       "evidence": "S8 report, friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a timing test in the Rust suite failed once in a full run and passed alone; it is not in the known-flaky list",
+      "evidence": "live::retry_reconnects_without_waiting_out_the_backoff waited 1.13 s; 453 pass, 1 fail, then green alone"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a pushed tip got no CI run, so the check watcher waited on nothing",
+      "evidence": "gh run list shows no run for 411756fb; pilot checks printed nothing for 33 minutes"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the scratchpad is shared between agents: another agent's folder of the same name replaced this one's mid-run",
+      "evidence": "S8's B7 run died with `not a git repository` and was repeated under a unique name"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the full npm test took about 30 minutes for the base merge",
+      "evidence": "part 1 report"
     }
   ],
   "trailers": {
@@ -246,6 +268,23 @@
         "Evidence: B4 test: `placePlans([])` gives `[]`; a bundle with no plans imports its threads and makes no plans folder",
         "Evidence: B5 test: after import a real `git push` is refused with \"private plans are never pushed\", and a save commits as pilot",
         "Evidence: B6 run: docs/design (240 folders, 2223 files) makes a 5.0 MB bundle, 6.6 MB opened, 2.5% of the 256 MB limit; 0 files differ. Export 134 s with all 240 unsaved, 3.6 s once saved; import 4.4 s. Measured before the review fixes"
+      ]
+    },
+    "S8": {
+      "at": "4ded44e5ad4d7075fb92ea762296ccde2739e527",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer ab1e41bd53af4b3ba 0/1/2/1/0 1 0 3 0",
+        "Review: validator aa3f3c256ad68e1da 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:typescript-reviewer a6594deb7dd9e62f1 0/0/2/1/0 0 0 3 0",
+        "Review: pilot:typescript-reviewer a79d34979ad7604c0 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: `finished folders go, live ones stay` is green, with the two-tickets-one-name and no-trailing-slash cases added. `a clone that fetches one branch still sees the others` is also green.",
+        "Evidence: B2 test: `every file is kept` is green: each file is byte-equal in the store, read from git, and the checkout is untouched.",
+        "Evidence: B3 test: `a bad copy removes nothing` is green: it throws naming notes.bin, with no branch and no PR.",
+        "Evidence: B4 test: `twice is safe` is green: the second run moves nothing and names the open PR, #8.",
+        "Evidence: B5 test: `with no host the branch is left` is green: `pr` is null, the branch name is printed and nothing is pushed.",
+        "Evidence: B6 test: `the suite needs no committed plan` is green: the four files pass on a copy with no docs/design.",
+        "Evidence: B7 run: run on a scratch copy of pilot with a copied deck and a fake host: 210 moved, 30 left, 1917 files, 0 differing. 0 moved folders are left on the branch, 1917 files removed, no other change, 231 s. The PR text says 205 files name a removed folder, 174 of them decision records."
       ]
     }
   },
@@ -286,6 +325,17 @@
       "slice": "S8",
       "start": "2026-12-25T03:45:00.000Z",
       "end": "2026-12-25T03:50:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-25T03:47:00.000Z",
+      "end": "2026-12-25T04:47:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-25T04:18:30.000Z"
     }
   ],
   "tests": [
@@ -306,6 +356,15 @@
       "exit": 0,
       "minutes": 20.6,
       "at": "2026-12-25T02:42:51.826Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "c1b7ce818de5829bd6ebc1959a6c3c075c60f18a",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 24.01,
+      "at": "2026-12-25T03:44:36.796Z"
     }
   ]
 }
