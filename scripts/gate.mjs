@@ -187,12 +187,12 @@ const POLL_MS = 1_000;
  *   The ceilings are 15449+217+12+9 / 13798+217+12+6 (A4, S7): one full run plus a measured part, not a full run of the final tree.
  * 2026-12-25, self-right landing merge with hazzardrust-pilot b1bbfd0, this machine: one full run read `spawns 15699 (node 1169, git 14046, other 484)`, 7073 pass, 0 fail, over 15687 / 14033.
  *   The first full run of the final tree. The ceilings are 15699+12+9 / 14046+12+6 (A4, S7).
- * 2026-12-25, self-right merged with hazzardrust-pilot 3d8aa011: sums, not a measurement: the 15699 / 14046 above plus explorer-any-command's growth over the sums before it, at most 23 / 1.
- *   The ceilings are 15699+23+12+9 / 14046+1+12+6 (A4, S7).
+ * 2026-12-25, self-right merged with hazzardrust-pilot 3d8aa011 (d7fe7f3f), this machine: one full run read `spawns 15722 (node 1169, git 14046, other 507)`, 7084 pass, 1 fail (deck-events' count of deck lines, which both sides raised).
+ *   The ceilings are 15722+12+9 / 14046+12+6 (A4, S7).
  */
 export const SPAWN_CEILING = 15743;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 14065;
+export const GIT_CEILING = 14064;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
