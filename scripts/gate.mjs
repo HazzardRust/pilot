@@ -199,10 +199,12 @@ const POLL_MS = 1_000;
  *   and one git more a save, plan-home 434 to 519 and store-plans 212 to 227 (both all git, 85 and 15). Not a full-suite measurement.
  * 2026-12-25, private-run-files S2: +106 / +104 over the line above, gate1-private-plan.test.mjs's own count (git 104, other 2) under `node scripts/gate.mjs <file>`.
  *   Not a full-suite measurement.
+ * 2026-12-25, private-run-files S3, S5 and S10, built at once: +486 / +486 over the line above, each test file's own count, all git: S3 plan-edited 207,
+ *   S5 feature-pr-private 250, S10 27 for its two files, and 2 that S2's note left out. Not a full-suite measurement.
  */
-export const SPAWN_CEILING = 17029;
+export const SPAWN_CEILING = 17515;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 15323;
+export const GIT_CEILING = 15809;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
