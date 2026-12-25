@@ -149,6 +149,8 @@ export async function planEdits(repo, plan) {
     dir = path.join(ref.dir, ref.root);
     const artefact = ref.artefact.slice(ref.root.length + 1);
     const working = await workingFiles(dir, artefact);
+    // The deck writes run.json here on every status update, so a deleted folder comes back with no plan in it.
+    if (working.size === 0) throw new Error('its folder holds no plan');
     const git = gitIn(ref.dir);
     const listed = await git(['ls-tree', '-r', '-z', `${ref.sha}:${ref.root}`]);
     const signed = new Map(listed.stdout.split('\0').filter(Boolean).map((line) => [line.slice(line.indexOf('\t') + 1), line.split(/\s/, 3)[2]]));
