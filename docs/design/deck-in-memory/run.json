@@ -5,6 +5,14 @@
   "branch": "feat/deck-in-memory",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-in-memory",
+  "qa": {
+    "branch": "qa/deck-in-memory",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-deck-in-memory",
+    "url": "http://127.0.0.1:57094",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-ffG6t6",
+    "pid": 22840,
+    "command": "pilot deck --scratch --seed-store C:/Users/jrylk/AppData/Local/Temp/claude/bf0d3f8195aecfc7/9dda20d5-e258-4a4d-ae48-469681cae9a1/scratchpad/qa-deck-in-memory/real.pilotstore"
+  },
   "artefact": "docs/design/deck-in-memory/architecture.md",
   "slices": [
     {
@@ -108,57 +116,112 @@
     },
     {
       "slice": "Feature QA",
-      "state": "planned; no deck on a raw store copy (can stop the real lander); store export writes exported.json into the store it reads; use the worktree's bin/pilot.mjs; leave deck.lock; see the refused-save message in Rune",
+      "state": "in QA; first QA agent handed off at its context limit, speed bars met: frozen 127 ms, press to view 196 ms, save 27 ms (median of 3)",
       "after": [
         "S9 Screens never answer unavailable while loading",
-        "S13"
+        "S13",
+        "S14",
+        "S15"
       ]
     },
     {
       "slice": "S13 The backup process no longer upsets two tests",
-      "state": "pushed 6b2b704",
+      "state": "integrated at 3d2af1be, 933 pass, 0 fail in the selection",
       "after": [
         "S9"
       ],
       "branch": "slice/deck-in-memory-s13",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s13"
+    },
+    {
+      "slice": "S14 An import over a lone database asks first",
+      "state": "pushed 0431403",
+      "after": [
+        "S13"
+      ],
+      "branch": "slice/deck-in-memory-s14",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s14"
+    },
+    {
+      "slice": "S15 Every refused press says so instead of being sent again",
+      "state": "pushed e7d7a01",
+      "after": [
+        "S13"
+      ],
+      "branch": "slice/deck-in-memory-s15",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s15"
     }
   ],
-  "next": "S13 6b2b704 is integrating, the last slice. Then full CI wait (the Windows job was only ever cancelled by the next push, so read it), bug sweep, security (trigger hit), principles, QA on PR 297.",
-  "updatedAt": "2026-12-24T23:51:00.812Z",
+  "findings": [
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 simplify — the write hold has no production caller; removed in S14"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 simplify — only its test half: the page test reads the message from stale-save.mjs, so a rewording goes red. The 409 is dropped: Rune's act.rs treats any status but 303, 400 and 403 as an unknown error"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 simplify — one list of the database's files and one stat key; built in S14"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 simplify — the design record misses S10 to S14 and store-tree.mjs, and S6 describes the backup wrongly"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F5 simplify — store-rows.test.mjs reads prepared statements instead of what a load returns"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "F6 simplify — one lock for the deck's whole life: about 130 lines of rework on the data path, the hourly backup takes the same lock, and writers other than the deck were not ruled out"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N1 to N5 simplify — nits with no symptom today; N4's save stays under its bar at ten times the threads"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "LOW — the kept copy of the old deck.json and deck.db.new are readable by others until chmod; built in S14"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "note — an import over a lone deck.db leaves it in place, so its live tickets reach the imported deck; confirmed in store-move.mjs:306, built in S14"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "LOW — with deck.json absent and deck.db damaged, a kill inside recovery makes the next start open an empty deck; store-takeover.mjs:221"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q1 — a refused press on a home card, and by reading on a ticket arrow, is posted again by the page and the message never shows; A2 chose the message"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q2 — a database held over 2 s answers 500 'database is locked' instead of a plain refusal"
+    },
+    {
+      "source": "qa",
+      "decision": "dropped",
+      "what": "Q3 — one save of 1984 ms while Rune was compiling, not seen again in 190 timed replies; cause unconfirmed, the median bar holds"
+    }
+  ],
+  "next": "S14 is integrating, then S15 e7d7a01. Then spawn a fresh QA in worktree pilot-qa-deck-in-memory with `findings:` (F4, F5, recovery LOW, Q2, thread-page redraw check) and `Security: approve`, on the first QA's handoff: probes in scratchpad qa-deck-in-memory/, still to do: import and Q1 re-probe, Archive page, full run, design checklists, walkthrough. Then one CI wait on the final tip.",
+  "updatedAt": "2026-12-25T00:24:27.666Z",
   "friction": [
-    {
-      "agent": "pilot-architect",
-      "what": "Second architect also passed its context notice before gate1",
-      "evidence": "243410 tokens, 70 tool uses"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "a docs-only gate1 needs a green 148-file test selection; run twice, about 6 min plus waiting for the computer",
-      "evidence": "tests green: 1470 pass, 2.76 min; first run red on this branch's own glossary"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "a glossary term naming deck.json or machine.json in backticks reads as a missing repository path",
-      "evidence": "the repository's glossary is clean, red; fixed in 5f05d2a0"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S2 filled one context before its review and full run",
-      "evidence": "handed off at e8b66998 at 226k tokens with B5, squash and report still to do",
-      "size": 1
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "a new deck/*.mjs file needs a deck/README.md row, which neither slice nor brief says",
-      "evidence": "S7: every deck module is listed went red and cost a second 3.8 min selection",
-      "size": 4
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "one compound command joined a pattern delete in the shared scratchpad to a git add; the refusal became a blocking item and began a yield after 20 minutes",
-      "evidence": "itm_ce5a75ac3ceb, S3"
-    },
     {
       "agent": "pilot:pilot-implementer",
       "what": "S8's CI job broke two pins in a test file the slice did not list",
@@ -341,6 +404,37 @@
       "agent": "pilot:pilot-implementer",
       "what": "the scratchpad is shared by all agents, so a first write replaced another slice's probe file",
       "evidence": "S13 overwrote S9's hold.mjs and restored its three lines from the edit record"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "pilot evidence cannot measure a diff this wide, so the largest features get no coverage or mutation result",
+      "evidence": "selection is 75388 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "knip has no config here, so its output cannot be used",
+      "evidence": "1019 unused files, 1398 lines"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "store-door.test.mjs keeps a hand list of every file that names and reads the store, so moving one stat call turned it red",
+      "evidence": "S14: one extra test run"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "testUtils.mjs deletes PILOT_DECK_DIR on import, so a scratch deck seeded with its help went to a throwaway home and the page showed empty",
+      "evidence": "S15's first look"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "filled one context on measuring and probing before the findings arrived",
+      "evidence": "handoff at its context notice, no walkthrough posted",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the chrome-devtools tools are not loaded in this session, so each agent drives Chrome with its own script",
+      "evidence": "QA and S15 both"
     }
   ],
   "trailers": {
@@ -513,7 +607,34 @@
         "Evidence: B2 test: scratch-seed with backups back to back and its copy repeated 150 times: red 2 of 2 with ENOENT, then green 2 of 2",
         "Evidence: added run: each file 20 of 20 green on Node 26.12.1 and on 22.13.0"
       ]
+    },
+    "S14": {
+      "at": "0431403058d0ae3ca66cdab0a7de587d97594d0e",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer af486ad7ea5ad34d5 0/0/0/2/0 0 0 1 1",
+        "Evidence: B1 test: red, import over a lone deck.db exited 0; green, refused naming deck.db, --replace moves it to replaced-<date>/; also run through bin/pilot.mjs on scratch stores",
+        "Evidence: B2 test: red, mode undefined on Windows and 664 on Linux; green on both, Linux in a container: 47 pass, 0 fail",
+        "Evidence: B3 run: one list, one stat key and the part query in store-rows.mjs; the named files green after store-door's file list lost one entry",
+        "Evidence: B4 run: holdWrites, WARM_LIMIT_MS and startTurns' parameter gone, with the two warm-up-failure tests; gate 1493 pass, 0 fail"
+      ]
+    },
+    "S15": {
+      "at": "e7d7a0112febaddc7338c8f9f4adb8f507d5b2a3",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a69a297450864e2c3 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: red (no message), then green: one POST, role alert, buttons live and unmarked after a redraw, second press sent",
+        "Evidence: B2 test: red, then green: message on the ticket's row, one POST, next press hides it and is sent",
+        "Evidence: B3 test: another 400, unreadable 400 body, 403 and network failure still post the form, for option and arrow",
+        "Evidence: B4 test: the expected text is built from new StaleSave().message",
+        "Evidence: look: headless Chrome on a scratch deck, light and dark, card and arrow: message shown, one POST per press, second press accepted; the 400 was injected, no real race was hit"
+      ]
     }
+  },
+  "principles": {
+    "ran": true,
+    "at": "3d2af1be"
   },
   "gate1At": "2026-12-24T06:05:23.922Z",
   "agents": [
@@ -654,6 +775,38 @@
       "slice": "S9",
       "start": "2026-12-24T23:17:00.000Z",
       "end": "2026-12-24T23:18:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "start": "2026-12-24T23:57:30.000Z",
+      "end": "2026-12-25T00:03:20.000Z"
+    },
+    {
+      "agent": "pilot:bug-finder",
+      "start": "2026-12-24T23:57:30.000Z",
+      "end": "2026-12-25T00:03:50.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "start": "2026-12-24T23:57:30.000Z",
+      "end": "2026-12-24T23:59:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-24T23:57:30.000Z",
+      "end": "2026-12-25T00:30:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S14",
+      "start": "2026-12-25T00:04:00.000Z",
+      "end": "2026-12-25T00:16:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S15",
+      "start": "2026-12-25T00:10:00.000Z",
+      "end": "2026-12-25T00:27:00.000Z"
     }
   ],
   "tests": [
@@ -899,6 +1052,42 @@
       "exit": 0,
       "minutes": 15.85,
       "at": "2026-12-24T23:50:40.601Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "8a83094d110375e0a2cbfbb99617ad6b9e9db2b8",
+      "scope": "selected 90 of 893 test files since 8a83094",
+      "exit": 0,
+      "minutes": 5.29,
+      "at": "2026-12-24T23:56:27.171Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s14",
+      "sha": "4ecb76c5a30d39d1c68e5cf95635e95e9b169669",
+      "scope": "selected 130 of 894 test files since 3d2af1b; deferred: selection is 50731 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.18,
+      "at": "2026-12-25T00:12:32.989Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s14",
+      "sha": "0431403058d0ae3ca66cdab0a7de587d97594d0e",
+      "scope": "selected 130 of 894 test files since 3d2af1b; deferred: selection is 52109 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.24,
+      "at": "2026-12-25T00:14:59.825Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s15",
+      "sha": "e7d7a0112febaddc7338c8f9f4adb8f507d5b2a3",
+      "scope": "selected 53 of 893 test files since 3d2af1b; deferred: selection is 38326 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.32,
+      "at": "2026-12-25T00:21:18.123Z"
     }
   ]
 }
