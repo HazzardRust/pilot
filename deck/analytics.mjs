@@ -16,6 +16,7 @@ import { identifierOf } from './status.mjs';
 import { storeDir } from './store.mjs';
 import { readRun } from './transcripts.mjs';
 import { listeningRepo } from './wait.mjs';
+import { storedRun } from '../scripts/plan-home.mjs';
 
 const USAGE = 'usage: pilot analytics <slug>\n';
 const FIGURES = ['Input', 'Cache write', 'Cache read', 'Output', 'Tool calls', 'Duration', 'Cost'];
@@ -255,7 +256,19 @@ function render(slug, run, record, recordPath, prices) {
   ].join('\n');
 }
 
-/** The run.json mirror in the cwd (A9), or null when it is missing or not a JSON object. */
+/** Run `slug`'s run.json: the mirror in the cwd (A9), else a private run's in the run store; the mirror's path when there is neither. */
+function recordFile(cwd, slug) {
+  const mirror = path.join(cwd, 'docs', 'design', slug, 'run.json');
+  if (fs.existsSync(mirror)) return mirror;
+  try {
+    const dir = storedRun(cwd, slug);
+    return dir ? path.join(dir, 'run.json') : mirror;
+  } catch {
+    return mirror; // not a repository, so it has no run store
+  }
+}
+
+/** The record in `file`, or null when it is missing or not a JSON object. */
 function readRecord(file) {
   try {
     const record = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -278,7 +291,7 @@ export function main(argv, { cwd = process.cwd(), repo = listeningRepo(cwd), pro
     process.stderr.write(`pilot analytics: ${error.message}\n`);
     return 1;
   }
-  const recordPath = path.join(cwd, 'docs', 'design', slug, 'run.json');
+  const recordPath = recordFile(cwd, slug);
   const record = readRecord(recordPath);
   const run = readRun(repo, slug, { needles: record ? needleTable(record).map((n) => n.needle) : [], projectsRoot });
   if (run.sessions.length === 0) {

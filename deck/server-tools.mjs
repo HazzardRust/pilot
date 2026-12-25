@@ -14,6 +14,7 @@ import { foundFor, gateReads } from './gate-reads.mjs';
 import { landerWait, noteLanderWrite } from './lander.mjs';
 import { startLanding } from './landing.mjs';
 import { LAND_AGAIN, LANDING_KINDS } from './landing-replies.mjs';
+import { offMain } from './off-main.mjs';
 import { notePlanEdits } from './plan-check.mjs';
 import { postedStep } from './posted-step.mjs';
 import { startPrWrite } from './pr-writes.mjs';
@@ -45,6 +46,7 @@ import { recutTicket } from './store-tickets.mjs';
 import { DEFAULT_WAIT_MS, MAX_POLL_MS, MAX_READ_ITEMS, MAX_READ_LIMIT, TOOLS, deckUrl } from './tools.mjs';
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { step } from '../hooks/lib/wrapper-log.js';
+import { isPrivate } from '../scripts/plan-home.mjs';
 
 // --- the tools, as the deck performs them ----------------------------------
 //
@@ -206,32 +208,49 @@ function isWorktree(dir, runRepo) {
 const runOf = (id) => listStoredRuns().find((run) => run.id === id);
 const repoOfRun = (id) => runOf(id)?.repo;
 
+/** The last private record write: each waits for the one before, so the newest record is the one that stands. */
+let mirroring = Promise.resolve();
+
+/** `files` written into the run's private folder, off main since finding it runs git (ADR 0298). A write that fails is said in the clause: the deck holds the record. */
+function mirrorPrivate(slug, repo, files, done) {
+  const written = mirroring.then(() => offMain('../scripts/plan-home.mjs', 'writeRunFiles', { repo, slug, files })).then(() => done, (err) => {
+    console.error(`[deck] the run record of ${slug} was not written: ${err.message}`);
+    return `run.json not written: ${err.message}`;
+  });
+  mirroring = written;
+  return written;
+}
+
 /**
  * Write the record into the feature worktree as `docs/design/<slug>/run.json`, in
  * exactly the stored bytes (L20) less `qaComment` and `principles.report`, so the mirror is a copy and never a
  * re-serialisation; `pilot integrate` commits it, and QA's PR comment is GitHub's text, never the
  * repository's (deck-writes-github spec 3). The principles report is not in run.json but beside it,
  * as `principles.md` under a header, when the pass ran (fundamentalist-evidence L5). Says what
- * happened, in a clause for the answer.
+ * happened, in a clause for the answer. A run whose artefact, or whose ticket's signed plan, is private
+ * (private-run-files L2) has both files written to its run folder instead, worktree or none, and the clause is a promise.
  */
-function mirrorRecord(record, runRepo) {
-  if (record?.worktree === undefined) return 'no worktree, so run.json not written';
-  if (!isWorktree(record.worktree, runRepo)) return 'run.json not written: the recorded worktree is gone';
-  const dir = path.join(record.worktree, 'docs', 'design', record.slug);
+export function mirrorRecord(record, runRepo) {
+  const inStore = isPrivate(record?.artefact ?? (record?.ticket === undefined ? undefined : listItems().find((item) => item.id === record.ticket)?.plan?.artefact));
+  if (!inStore && record?.worktree === undefined) return 'no worktree, so run.json not written';
+  if (!inStore && !isWorktree(record.worktree, runRepo)) return 'run.json not written: the recorded worktree is gone';
   const { qaComment, ...mirrored } = record;
   let report;
   if (mirrored.principles !== undefined) {
     ({ report, ...mirrored.principles } = mirrored.principles);
   }
+  const ran = mirrored.principles?.ran === true;
+  const json = `${JSON.stringify(mirrored, null, 2)}\n`;
+  // Null, removed: a later {ran: false} leaves no earlier pass's report standing beside it.
+  const review = ran ? `# Principles review of ${record.slug} at ${mirrored.principles.at}\n\n${report}\n` : null;
+  const done = `run.json ${ran ? 'and principles.md ' : ''}written`;
+  if (inStore) return mirrorPrivate(record.slug, runRepo, { 'run.json': json, 'principles.md': review }, done);
+  const dir = path.join(record.worktree, 'docs', 'design', record.slug);
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'run.json'), `${JSON.stringify(mirrored, null, 2)}\n`);
-  if (mirrored.principles?.ran !== true) {
-    // A later {ran: false} leaves no earlier pass's report standing beside it.
-    fs.rmSync(path.join(dir, 'principles.md'), { force: true });
-    return 'run.json written';
-  }
-  fs.writeFileSync(path.join(dir, 'principles.md'), `# Principles review of ${record.slug} at ${mirrored.principles.at}\n\n${report}\n`);
-  return 'run.json and principles.md written';
+  fs.writeFileSync(path.join(dir, 'run.json'), json);
+  if (ran) fs.writeFileSync(path.join(dir, 'principles.md'), review);
+  else fs.rmSync(path.join(dir, 'principles.md'), { force: true });
+  return done;
 }
 
 /**
@@ -502,7 +521,9 @@ function storeTool(name, args, deps) {
     const posted = chained?.handoff ? `; chained ${chained.handoff.id}` : '';
     const taken = chained?.handoff === null && chained.taken ? `; took ${chained.taken.join(' and ')} live here` : '';
     const trimmed = args?.friction !== undefined && record?.friction?.length === MAX_FRICTION ? `; friction keeps the newest ${MAX_FRICTION}` : '';
-    return asText(`${count} saved; ${mirrorRecord(record, runRepo)}${trimmed}${taken}${posted}.`);
+    const answer = (mirrored) => asText(`${count} saved; ${mirrored}${trimmed}${taken}${posted}.`);
+    const mirrored = mirrorRecord(record, runRepo);
+    return typeof mirrored === 'string' ? answer(mirrored) : mirrored.then(answer);
   }
   if (name === 'deck_ticket') {
     const id = threadId(args);

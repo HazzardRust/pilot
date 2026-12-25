@@ -31,3 +31,72 @@ Friction: the code names the plan path in three spellings (a string, `path.join`
 ## Order of work
 
 25 Dec, the user (chat): this ticket is built before Picture first, so S2, S4, S5 and S9 do not wait for it; Picture first's reader takes `planRef`, which is Picture first's work.
+
+## S4 handoff
+
+All six behaviours are built, on 833f9c6c, branch feat/private-run-files-s4. The full suite was on hold throughout (another landing needed a quiet machine): only named files ran, so integration runs it first.
+
+### Seam change, accepted
+
+`mirrorRecord` cannot stay a plain string for a private run: finding the run folder starts git, and the deck's main thread may not (ADR 0298). An old-style run's call stays synchronous, as its tests need.
+
+```
+mirrorRecord(record, runRepo): string | Promise<string>   // a private run's is a promise, written off main
+recordIn(cwd, head): { slug, kind, dir, record } | null
+commitRecords(cwd, trailers?, view?): boolean
+publicTrailers(kind, lines): string[]
+```
+
+Default, accepted: a record that names no `artefact`, and whose ticket has no signed plan, is still written into the worktree as today, because existing tests pin it. So a small run with no plan still commits `run.json`.
+
+### Done
+
+- B1 test: `the record goes to the run folder` red (ENOENT on `run.json` in the run folder), then green. 72 pass, 0 fail across `deck/test/record*`, `principles-mirror`, `qa-comment`, `sync-calls*` and `run-record-legacy`.
+- `scripts/plan-home.mjs`: new `writeRunFiles({ repo, slug, files })`, whole or not at all. Its half-written file sits in `<deck>/plans/`, which a save and an export both skip. Run by `offMain`, S10's pattern. It does not touch S10's `planDir` lines.
+- `deck/server-tools.mjs` (768 lines): `mirrorRecord` exported. A run is private when `record.artefact`, or else its ticket's signed plan, starts `plans/`. Private writes queue one behind another, so the newest record stands; they happen with or without a worktree. A failed write is said in the answer and in deck.log.
+- `scripts/test/private-run.test.mjs`: the fixture `repositories(t)` gives `{ origin, work, tip, folder }`: a bare origin, a clone on `feat/demo` equal to its base, `slice/demo-s1`, and `pilot.plans` already in the config.
+
+### B2 to B6, built to this design
+
+**`plan-home.mjs`, two read-only helpers.** Both answer at once with no git when `<storeDir>/plans` does not exist, which keeps the old tests at 0 extra processes.
+
+- `storedRun(repo, slug)`: the run's folder if it holds `run.json`, else null. It uses `storedKey` only, and must never make a key.
+- `storedRecords(repo)`: every `run.json` in the repository's run store.
+
+**B2, `recordIn`.** Move it from `integrate.mjs` to `scripts/worktrees.mjs`, beside `runRecord`; `integrate.mjs` already imports `worktrees.mjs`.
+
+- It answers `{ slug, kind: 'repo'|'store', dir, record }`. The worktree's `docs/design/<slug>/run.json` comes first, then `storedRun`.
+- In `integrate`, call it once before any merge and hand the result to `subjectOf`, `sliceFileOf` (reads `<dir>/slices/S<n>.md`) and `recordedOf`. `baseOf` keeps its own call. This also frees lines (792 of 800).
+- `land.mjs` `recordBase` becomes `recordIn(cwd, head)?.record.base`.
+
+**B3, `publicTrailers(kind, lines)`.** For `store`, keep only `Reviewed-by:` and `Fixes:`; otherwise all lines. Use it only where a commit is written: the base merge's second `-m` and the slice commit. `assertEvidence`, `fixClaim`, `proveAtTip` and `proveOnMerge` keep the full lines. Hand-given `--trailer` lines are filtered too, so a `Co-Authored-By` passed that way is dropped, as the signed interface says.
+
+**B4, `commitRecords`.** If a run store exists and `recordIn` for HEAD says `store`: `savePlan({ repo: cwd, slug, artefact: 'plans/<slug>/architecture.md', message: 'run record' })` and return false. Check that before `ls-files`, but only when a run store exists; a detached HEAD counts as old-style. In `handoff.mjs` `landRecord`, a record with a private artefact calls `savePlan` directly, since HEAD may be a design branch; it still pushes the branch, and its line must not say "record pushed".
+
+**B5, `worktrees.mjs`.**
+
+- A private record is unfinished when `finished` is undefined or `'planned'`: `planned` is only Gate 1.
+- `stateOf`: a tree on `feat/<slug>` that would be `merged-clean` is `open` while its private record is unfinished.
+- `landedRun` must also answer false then. Otherwise `prune --run` goes into its landed mode and force-removes unmoved slice trees. That is the dangerous half.
+- Changed while building: unfinished is not enough. The lander prunes a landed run before its record is finished (`agents/pilot-lander.md` step 5), so a real landing would have left its trees behind. `underWay` also asks git for the landing merge on the base (`landingsOf`, moved to `pilot-branch.mjs`).
+- Old-style runs stay as they are.
+
+**B6 (run).** A whole slice and landing in a throwaway repository against a scratch bare remote, a scratch deck and a temporary `PILOT_DECK_DIR`, with this worktree's pilot; never `pilot land` or `pilot integrate` on a real repository, never the live deck. Count paths under `docs/design` over every commit of every pushed branch, not only the tips. Importing `deck/testUtils.mjs` clears `PILOT_DECK_DIR`, so set it after that import.
+
+### Statistics
+
+- `review-stats`: a commit `feat(<slug>): S<n> …` with no `Review:` line takes those lines from `storedRun`'s `trailers[S<n>].lines`.
+- `audit-spend` `recordsAtHead`: add `storedRecords`, newest per slug, since a moved run can be in both places.
+- `analytics`: the `docs/design` record if it is there, else the stored one. Outside a repository `storedKey` throws (git exit 128): keep today's "No slice table" line.
+
+### Traps for a later slice
+
+- `node scripts/gate.mjs <file>` runs one file as the suite does. A bare `node --test` fails the spawn pins falsely, even with `PILOT_BRANCH=pilot`.
+- `commitRecords`, `recordIn` and `reviewStats` now look for the run store, so a test that calls them needs `lib/fake-home.mjs` or `tempDeck`, or it is refused the real deck store.
+
+### For S6 and S9
+
+- S9: the crew must send `artefact: plans/<slug>/architecture.md` with the first `deck_status` naming a worktree, or the record goes into the worktree (the default above).
+- S9: these texts still name `docs/design/<slug>/run.json`: `deck/tools.mjs:273`, `hooks/context-size-guard.js:394`, `skills/pilot-concluding` (`humanSteps`), `skills/pilot-context-full`, `skills/pilot-slices`, `agents/pilot-qa.md:105`, `skills/audit/areas/rederived.md:25`.
+- S9: commits that agents write by hand on the branch, such as QA fixes, are not filtered by `publicTrailers`.
+- S6: its check belongs before `pushHead` in `integrate` and `pushFeature` in `land`.
