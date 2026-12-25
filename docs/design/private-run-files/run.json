@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1 A run's files are kept and saved in a private folder",
-      "state": "pushed bdf8cf3",
+      "state": "pushed 164baf3",
       "branch": "feat/private-run-files-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s1"
     },
@@ -79,7 +79,7 @@
     }
   ],
   "next": "Integrate S1 (feat/private-run-files-s1 at bdf8cf3), then start S7 and S8; S2 waits for Self-right (PR #289) in the base, then merge origin/hazzardrust-pilot first",
-  "updatedAt": "2026-12-25T02:04:25.857Z",
+  "updatedAt": "2026-12-25T02:22:06.466Z",
   "friction": [
     {
       "agent": "pilot",
@@ -189,7 +189,7 @@
   ],
   "trailers": {
     "S1": {
-      "at": "bdf8cf3c6bcf1f59db47ba372ebc82042260cb72",
+      "at": "164baf3b33cb78a987cb871d3417f1e97f22b5ed",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Review: pilot:typescript-reviewer a6400ee700bc0badb 0/0/0/1/0 0 0 0 1",
@@ -210,6 +210,17 @@
       "slice": "S1",
       "start": "2026-12-25T01:46:00.000Z",
       "end": "2026-12-25T02:03:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "68464603a82188538caaf7995f6783393aef59ee",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 16.12,
+      "at": "2026-12-25T02:20:55.886Z"
     }
   ]
 }
