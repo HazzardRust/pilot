@@ -7,7 +7,7 @@
  *
  *   node scripts/personal.mjs <from> [<to>]   0 clean; 1 with one `<file>:<line> <what>` a hit, 50 at most; 2 unread
  *
- * `<from>` is a commit, or `<remote>/*` for all that remote is known to hold.
+ * `<from>` is a commit, or `<remote>/*` for all that remote is known to hold, `*` for all that any is.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -113,8 +113,9 @@ const PROSE = /\.(?:md|mdx|markdown|txt|rst|adoc|org|log|csv)$|(?:^|\/)(?:readme
 /** The commit `rev` names, as its sha, so no revision reaches `git log` as an option. */
 const commitOf = (cwd, rev) => gitAt(cwd, 'rev-parse', '--verify', '--end-of-options', `${rev}^{commit}`);
 
-/** `git log`'s words for what already left: a commit, or `<remote>/*`; a remote never fetched reads as every remote. */
+/** `git log`'s words for what already left: a commit, `<remote>/*`, or `*` for every remote; a remote never fetched reads as every remote. */
 function known(cwd, from) {
+  if (from === '*') return '--remotes';
   const remote = /^([\w][\w.-]*)\/\*$/.exec(from)?.[1];
   if (remote === undefined) return commitOf(cwd, from);
   return gitAt(cwd, 'for-each-ref', '--count=1', `refs/remotes/${remote}/`) === '' ? '--remotes' : `--remotes=${remote}`;

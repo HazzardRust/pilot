@@ -10,11 +10,14 @@
  * (L2). Every error fails open (L4); nothing is posted, and the reason says it is not a blocked
  * step. A relative target after a leading literal `cd <dir> &&` resolves against that dir; after
  * any other `cd` a relative target names an unknown dir and passes (L7).
+ *
+ * A lane's `git push` is read for personal text first, by `scripts/personal.mjs` (private-run-files spec 5, L8). That
+ * check fails closed: a push it cannot read is refused with the reason, since what has left cannot be taken back.
  */
 
 'use strict';
 
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const path = require('path');
 const { readStdin } = require('./lib/stdin.js');
 const { isWindows } = require('./lib/platform.js');
@@ -354,7 +357,122 @@ function isTracked(paths) {
   return tracked;
 }
 
-/** The PreToolUse deny for a pilot lane's shell edit of a tracked file, else null (fails open). */
+const PERSONAL = path.join(__dirname, '..', 'scripts', 'personal.mjs');
+/** How long the scans of one call may take, under the hook's own timeout: a killed hook would let the push run. */
+const SCAN_MS = 45000;
+/** The git verbs that move a branch, so the commits a later push in the same call sends are not there to read yet. */
+const MOVES = new Set(['commit', 'merge', 'rebase', 'cherry-pick', 'revert', 'am', 'pull', 'reset', 'checkout', 'switch']);
+const UNKNOWN_DIR = 'its folder is not written out: use `git -C <folder> push`';
+
+/** The verb a simple command gives git, its operands, and the folder it runs in, null when that is not written out. */
+function gitCall(args, base) {
+  let dir = base;
+  let k = 1;
+  for (; k < args.length && args[k].w[0] === '-'; k++) {
+    const option = args[k].w;
+    if (option === '-C') {
+      const to = args[++k];
+      const target = to && to.lit ? native(to.w) : null;
+      dir = target === null || (dir === null && !path.isAbsolute(target)) ? null : path.resolve(dir || '/', target);
+    } else if (/^--(?:git-dir|work-tree)(?:=|$)/.test(option)) {
+      dir = null;
+      if (!option.includes('=')) k++;
+    } else if (option === '-c' || option === '--namespace' || option === '--exec-path') k++;
+  }
+  return { verb: args[k] && args[k].w, operands: args.slice(k + 1), dir };
+}
+
+/** What `git push <operands>` sends: `{ remote, sources }`, a `why` when that cannot be told, or null for nothing. */
+function sentBy(operands) {
+  const names = [];
+  for (let k = 0; k < operands.length; k++) {
+    const w = operands[k].w;
+    if (/^(?:-o|--push-option|--receive-pack|--exec|--repo)$/.test(w)) k++;
+    else if (/^(?:--delete|--dry-run|-[fquv46]*[dn][a-z]*)$/.test(w)) return null;
+    else if (/^--(?:all|branches|mirror|tags)$/.test(w)) return { why: `${w} names no branch: push each branch by name` };
+    else if (w[0] !== '-') names.push(operands[k]);
+  }
+  const [remote, ...refspecs] = names;
+  const sources = [];
+  for (const { w, lit } of refspecs) {
+    const source = w.replace(/^\+/, '').split(':')[0];
+    if (!lit && /[$`*?[]/.test(source)) return { why: 'its branch is not written out: write the branch out, or push HEAD' };
+    if (source !== '') sources.push(source);
+  }
+  if (refspecs.length > 0 && sources.length === 0) return null; // `:branch` only deletes
+  return { remote: remote && remote.w, sources: sources.length > 0 ? sources : ['HEAD'] };
+}
+
+/** Each `git push` a command would run: where, and what it sends, or `why` that cannot be told; nested shells included. */
+function pushes(command, cwd, state = { moved: false }, depth = 0) {
+  const found = [];
+  let base = cwd;
+  let changed = false;
+  for (const { words, sep } of commands(tokens(command))) {
+    const { args } = underTimeout(words);
+    const name = args.length > 0 ? baseName(args[0].w) : '';
+    const inner = depth < 3 ? shellScript(words) : null;
+    if (inner) found.push(...pushes(inner.script, base, state, depth + 1));
+    else if (name === 'cd' || name === 'pushd' || name === 'popd') {
+      const target = args.length === 2 && args[1].lit && args[1].w !== '-' ? native(args[1].w) : null;
+      base = target === null || (base === null && !path.isAbsolute(target)) ? null : path.resolve(base || '/', target);
+      changed = true;
+    } else if (name === 'git') {
+      const { verb, operands, dir } = gitCall(args, base);
+      if (MOVES.has(verb)) state.moved = true;
+      const sent = verb === 'push' ? sentBy(operands) : null;
+      if (sent && state.moved) found.push({ why: 'the same call moves the branch first, so its commits are not there to read yet: push in a call of its own' });
+      else if (sent) found.push(dir === null && !sent.why ? { why: UNKNOWN_DIR } : { dir, ...sent });
+    }
+    if (sep === ')' && changed) base = null; // a subshell's `cd` ends with it
+  }
+  return found;
+}
+
+/** What `git push` with no remote named pushes to, by git's own rules; origin when git names none. */
+function pushRemote(dir) {
+  const asked = (args) => (spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', timeout: 3000, windowsHide: true }).stdout || '').trim();
+  const branch = asked(['symbolic-ref', '-q', 'HEAD']);
+  return (branch && asked(['for-each-ref', '--format=%(push:remotename)', branch])) || 'origin';
+}
+
+/** Why one push is refused: the personal text it holds, by place, or that it could not be read; null when it is clean. */
+function pushRefusal({ dir, remote, sources, why }, until) {
+  if (why) return `This push could not be checked for personal text: ${why}. `;
+  const to = remote || pushRemote(dir);
+  const from = /^\w[\w.-]*$/.test(to) ? `${to}/*` : '*'; // a path or a URL has no refs of its own: what any remote holds is old
+  for (const source of sources) {
+    const run = spawnSync(process.execPath, [PERSONAL, from, source], { cwd: dir, encoding: 'utf8', timeout: Math.max(1, until - Date.now()), windowsHide: true });
+    if (run.status === 1 && run.stdout) {
+      return `This push holds personal text:\n${run.stdout}Each is in a commit not pushed yet: change that commit, since a later one that takes the line out still sends it. `;
+    }
+    if (run.status !== 0) {
+      const said = run.error ? run.error.message : String(run.stderr).trim().split('\n')[0];
+      return `This push could not be checked for personal text, ${source} could not be read: ${said || 'the scan stopped'}. `;
+    }
+  }
+  return null;
+}
+
+/** The PreToolUse deny for a push that holds personal text or cannot be read, else null (private-run-files L8). */
+function pushDenial(command, cwd) {
+  let refusal = null;
+  try {
+    const until = Date.now() + SCAN_MS;
+    for (const push of pushes(command, cwd)) refusal = refusal || pushRefusal(push, until);
+  } catch (err) {
+    refusal = `This push could not be checked for personal text: ${err.message}. `;
+  }
+  return refusal && {
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: refusal + 'This is not a blocked step: post nothing, put it right and push again.',
+    },
+  };
+}
+
+/** The PreToolUse deny for a pilot lane's shell edit of a tracked file, its unbounded wait or its unread push, else null (all but the push fail open). */
 function decide(payload, deps) {
   try {
     if (!payload || typeof payload !== 'object' || !isPilotLane(payload)) return null;
@@ -362,7 +480,10 @@ function decide(payload, deps) {
     if (typeof command !== 'string') return null;
     const wait = waitDenial(command);
     if (wait) return wait;
-    const targets = writeTargets(command, typeof payload.cwd === 'string' ? payload.cwd : process.cwd());
+    const cwd = typeof payload.cwd === 'string' ? payload.cwd : process.cwd();
+    const push = pushDenial(command, cwd);
+    if (push) return push;
+    const targets = writeTargets(command, cwd);
     if (targets.length === 0) return null;
     const tracked = ((deps && deps.isTracked) || isTracked)([...new Set(targets.map((t) => t.path))]);
     if (tracked.length === 0) return null;
@@ -392,7 +513,7 @@ async function main() {
   process.exitCode = 0;
 }
 
-module.exports = { decide, writeTargets, isTracked, unboundedWaits };
+module.exports = { decide, writeTargets, isTracked, unboundedWaits, SCAN_MS };
 
 if (require.main === module) {
   main();
