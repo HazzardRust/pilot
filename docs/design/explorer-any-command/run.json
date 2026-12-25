@@ -33,7 +33,7 @@
     },
     {
       "slice": "Explorer can run any command",
-      "state": "gate2 itm_ddfdbc0ce4ce up at f5e3485, PR 287, walkthrough signed, test deck stopped",
+      "state": "signed at f5e3485, landing queued behind Self-right itm_96b0f60c97a5",
       "after": [
         "S3 A finished stop no longer looks failed (added)"
       ]
@@ -59,8 +59,8 @@
       "fixed": "e8b715b"
     }
   ],
-  "next": "Waits on user: gate2 itm_ddfdbc0ce4ce (this), itm_96b0f60c97a5 (Self-right, QA a2b5b0576259be43d), gate1 itm_bba8b5bfeec9. Each landing: one Findings: reply; tell QA to rerun its trial. Co-pilot a1f198baede1f928b live on itm_612560564b24. Yellow next: Picture first itm_54f03933ff50 (trial won, see its record), then itm_a58df08cb7b8 after Self-right. No wait is running: start one.",
-  "updatedAt": "2026-12-25T00:09:09.772Z",
+  "next": "Self-right landing, then this; each `report due`: one Findings: reply. Gate1 itm_bba8b5bfeec9 waits on user. Co-pilot a26d08560264cab84 on itm_612560564b24. User's yellow order: itm_2318753690b8 (after Self-right; its S2,S4,S5,S9 waited on Picture first: replan), itm_70fd73309b49 (L7 overruled), then Picture first itm_54f03933ff50 (replan), itm_a58df08cb7b8.",
+  "updatedAt": "2026-12-25T01:22:42.971Z",
   "friction": [
     {
       "kind": "drain",
