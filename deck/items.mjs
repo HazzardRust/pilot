@@ -211,7 +211,7 @@ const GATE1_FIELDS = [
   // The plan's design branch and its slice count (L7); `slices` stays the table.
   { name: 'sliceCount', required: true, count: true },
   { name: 'branch', required: true },
-  // Whether the plan changes a screen (short-path A2): named on every gate1 (walkthrough-surface L1).
+  // Whether the plan changes a screen: named on every gate1 (walkthrough-surface L1).
   { name: 'surface', flag: true },
   // The ticket it plans: an open red ticket.
   { ...TICKET_ID_FIELD, required: true },
@@ -548,12 +548,6 @@ export function liveTicketOf(items, dir, state) {
       item?.kind === KIND_TICKET && item.live === true && isOpen(item) && sameRepo(item.repo, dir) && (state === undefined || stateOf(item) === state) &&
       !isLanding(item, items),
   );
-}
-
-const SHORT_PATH_MAX = 2; // the most slices a short-path ticket's signed plan may have (short-path L2)
-/** A short-path ticket (short-path L2, A3): its signed plan is `SHORT_PATH_MAX` slices or fewer; read from the plan alone, never stored. */
-export function isShortPath(ticket) {
-  return Number.isInteger(ticket?.plan?.sliceCount) && ticket.plan.sliceCount <= SHORT_PATH_MAX;
 }
 
 /**

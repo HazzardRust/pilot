@@ -10,7 +10,6 @@ import {
   isLanding,
   isPaused,
   isQueued,
-  isShortPath,
   laneOfState,
   nextTicketOf,
   openQuestionsOf,
@@ -19,7 +18,8 @@ import {
 } from '../items.mjs';
 import { laneOf, runnableYellowOf } from '../lanes.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
-import { SIZED_AT_GATE_1, ticketLabelOf } from '../ui/render-rail.mjs';
+import { ticketLabelOf } from '../ui/render-rail.mjs';
+import { ticketMarks } from './ticket-marks.mjs';
 
 /** The page's three queues, in its order and under its headings (ticket-states spec 3). */
 const QUEUES = [
@@ -32,9 +32,10 @@ export function ticketsView(reads, query = {}) {
   const { run = null } = query;
   const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
-  if (!tab) return { repo: null, groups: [] };
+  if (!tab) return { repo: null, groups: [], running: [] };
   const { items } = reads;
   const { repo, switching, coPilot } = tab;
+  const { sizeOf, running } = ticketMarks(repo, { records: tab.records, rights: tab.rights });
   const lanes = Object.fromEntries(['red', 'green'].map((state) => [state, laneOf(items, repo, laneOfState(state), { switching })]));
   // The rows in hand: every live ticket, else each stage's next (overview-one-ticket spec 10; three-lanes spec 6).
   const live = Object.values(lanes).map((lane) => lane.ticket).filter(Boolean);
@@ -52,7 +53,7 @@ export function ticketsView(reads, query = {}) {
       colour === 'yellow'
         ? ticket.id === coPilot ? null : ticket.id === coPilotPendingTo ? 'pending' : coPilotPendingTo ? 'locked' : 'idle'
         : marked.has(ticket.id) || isLanding(ticket, items) ? null : ticket.id === pendingTo ? 'pending' : isPaused(ticket) ? null : pendingTo ? 'locked' : 'idle';
-    // The page row's further lines (`renderTicketRow`): `next`, live, re-cut, questions, size, artefact, short path, threads, spec.
+    // The page row's further lines (`renderTicketRow`): `next`, live, re-cut, questions, size, artefact, threads, spec.
     const head = lanes[colour] ? nextTicketOf(items, repo, colour) : yellowHead;
     const rows = tickets.map((ticket, index) => {
       const asked = openQuestionsOf(items, ticket.id);
@@ -71,9 +72,8 @@ export function ticketsView(reads, query = {}) {
         recut: ticket.recut && colour === 'red' ? String(ticket.recut.why ?? '') : null,
         questions: { count: asked.length, blocking: asked.filter(isBlocking).length },
         slices: Number.isInteger(slices) ? slices : null,
-        size: ticket.plan ? null : SIZED_AT_GATE_1,
+        size: sizeOf(ticket),
         artefact: ticket.plan ? { name: String(ticket.plan.artefact), gate1: ticket.plan.gate1 } : null,
-        shortPath: isShortPath(ticket),
         threads: namingIn(items, ticket.id)
           .filter((item) => item.ticket === ticket.id && isQueued(item))
           .map(({ id, kind, title }) => ({ id, kind, title })),
@@ -82,7 +82,7 @@ export function ticketsView(reads, query = {}) {
     });
     return { colour, label, rows };
   });
-  return { repo, groups };
+  return { repo, groups, running };
 }
 
 export default ({ reads, query }) => ticketsView(reads, query);

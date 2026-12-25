@@ -52,3 +52,10 @@ export const runRef = (runs, branch) => (runs === null ? `refs/heads/${branch}` 
 export const shortRef = (ref) => ref.replace(/^refs\/(?:heads|remotes)\//, '');
 /** The remote `branch` lives on: origin for a `feat/` branch (any case), else the run remote (null: local). */
 export const remoteOf = (runs, branch) => (/^feat\//i.test(branch) ? 'origin' : runs);
+
+/** The tip of `branch` as its remote has it now, fetched; the local branch's where there is no remote. */
+export function tipOf(git, branch) {
+  const remote = remoteOf(runRemote(git), branch);
+  if (remote !== null) git(['fetch', '-q', remote, `+refs/heads/${branch}:${runRef(remote, branch)}`]);
+  return git(['rev-parse', '--verify', `${runRef(remote, branch)}^{commit}`]).trim();
+}

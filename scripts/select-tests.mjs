@@ -97,6 +97,7 @@ export const TREE_TESTS = Object.freeze([
   'scripts/test/rules-references.test.mjs',
   'scripts/test/run-remote-readme.test.mjs',
   'scripts/test/security-method.test.mjs',
+  'scripts/test/self-right-wording.test.mjs',
   'scripts/test/start-text.test.mjs',
   'scripts/test/state-words.test.mjs',
   'scripts/test/ticket-states.test.mjs',
@@ -127,7 +128,7 @@ const presentFiles = (cwd, git) =>
   lines(git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'])).filter((rel) => fs.existsSync(path.join(cwd, rel)));
 
 /** The repository-relative paths, forward slashes, that `text` imports from `rel`. */
-function importsOf(text, rel) {
+export function importsOf(text, rel) {
   const dir = path.posix.dirname(rel);
   return [...text.matchAll(RELATIVE_IMPORT)].map((m) => path.posix.normalize(path.posix.join(dir, m[2])));
 }

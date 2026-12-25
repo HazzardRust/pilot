@@ -23,6 +23,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { KIND_GATE1, KIND_GATE2, KIND_REPORT, KIND_TICKET, SIGN_OFF, isOpen } from '../items.mjs';
 import { listItems, registerRun, setSlices, storeFile } from '../store.mjs';
+import { noteRight, openRight } from '../rights.mjs';
 import { writeLander } from '../store-landers.mjs';
 import { closeStore } from '../store-rows.mjs';
 import { freePort, postStored, shapedTicketBody, takeLive, withTicket } from '../testUtils.mjs';
@@ -67,7 +68,8 @@ const aCheckout = (t) => gitFixture(t, 'sync-calls-driven', (root) => {
     { branch: 'feat/x', from: 'pilot', files: { 'x.txt': 'x\n' }, message: 'a feature' },
   ], { 'feat/y': 'feat/x' });
   const work = path.join(root, 'work');
-  execFileSync('git', ['clone', '-q', origin, work], { stdio: 'pipe' });
+  // No host, so the scan the deck starts here asks none.
+  execFileSync('git', ['clone', '-q', '-c', 'pilot.host=none', origin, work], { stdio: 'pipe' });
   fs.mkdirSync(path.join(work, '.git', 'refs', 'heads', 'design'), { recursive: true });
   fs.writeFileSync(path.join(work, '.git', 'refs', 'heads', 'design', 'x'), `${sha['design/x']}\n`);
   return { origin, work, at: sha };
@@ -105,13 +107,16 @@ test('a driven daemon calls nothing else on main', { timeout: 4 * PATIENCE_MS },
   const refused = aGate2(work, at['feat/x'], 'y', { state: 'refused', at: now, startedAt: now, pid: process.pid, line: 'NOT landed: the suite is red' });
   const signed = aGate2(work, at['feat/x'], 'x');
   writeLander(work, { pid: process.pid, startedAt: now, lastMoveAt: now, moveless: 0 });
+  // And a self-right whose agent, by the pid, only the list can place.
+  const right = openRight(work, { kind: 'problem', branch: 'feat/x', base: at['feat/x'], text: 'the total is off by one' }, { addWorktree: () => {} });
+  noteRight(right.id, { type: 'started', role: 'fix', round: 1, pid: process.pid, at: new Date(Date.now() - process.uptime() * 1000).toISOString() });
   const design = withTicket({ artefact: ARTEFACT, sha: at['design/x'], locked: 1, slices: '| S1 |', branch: 'design/x' }, work);
 
   const run = path.join(dir, 'sync-calls.jsonl');
   const port = await freePort();
   const { PILOT_DECK_NO_LAND: _, ...env } = process.env;
   daemon = spawn(process.execPath, ['--import', RECORDER, DAEMON, '--leash', String(process.pid)], {
-    env: { ...env, PILOT_DECK_PORT: String(port), [RECORD_TO]: run },
+    env: { ...env, PILOT_DECK_PORT: String(port), PILOT_SELF_RIGHT: '1', PILOT_SELF_RIGHT_BRANCH: 'feat/x', [RECORD_TO]: run },
     stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
     windowsHide: true,
   });
@@ -187,6 +192,7 @@ test('a driven daemon calls nothing else on main', { timeout: 4 * PATIENCE_MS },
     await settledAt(gate2.id);
   }, recreate);
 
+  noteRight(right.id, { type: 'ended', line: 'Self-right stopped: the test is over' }); // a running one holds the idle check
   const { ran } = await step('timers', async () => {
     const answered = once(daemon, 'message', { signal: AbortSignal.timeout(PATIENCE_MS) });
     daemon.send('run the timers');

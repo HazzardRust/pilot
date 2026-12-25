@@ -33,7 +33,7 @@ const FACADES = {
     'PASS_KINDS', 'POSTABLE_KINDS', 'RECORD_KINDS', 'REOPENED', 'SIGN_OFF', 'SILENT_KINDS', 'STANDING_KINDS', 'STEPS_WAITING', 'TEACH_ME',
     'TICKET_STATES', 'accentOf', 'appearsInYours', 'askFor', 'authorKind', 'buttonsFor', 'chosenOf', 'coPilotStateOf', 'extraFieldsFor',
     'gate2Blockers', 'handsTo', 'holdsGates', 'inHandOf', 'isAnswered', 'isBehind', 'isBlocking', 'isChainHandoff', 'isGate', 'isKnownKind', 'isLanding', 'isOpen', 'isPaused',
-    'isQueued', 'isRecord', 'isShortPath', 'isStanding', 'isUnacknowledged', 'laneOfState', 'lastSaid', 'lastSaidAt', 'livePhaseOf', 'liveTicketOf',
+    'isQueued', 'isRecord', 'isStanding', 'isUnacknowledged', 'laneOfState', 'lastSaid', 'lastSaidAt', 'livePhaseOf', 'liveTicketOf',
     'mergeDecisionOf', 'messagesOf', 'newestSaidFirst', 'nextTicketOf', 'noteFor', 'noticesOf',
     'openQuestionsOf', 'ownerOf', 'pausedOn', 'pilotWrites', 'pressLock', 'replyPrompt', 'repoKey', 'sameRepo', 'specFor', 'standingOf',
     'stateOf', 'stepParts', 'switchOf', 'threadState', 'ticketQueueOf', 'ticketWornBy', 'unansweredBlockers', 'waiterKind', 'waitingOn',

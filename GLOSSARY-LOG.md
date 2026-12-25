@@ -122,3 +122,5 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-24 | deck-in-memory | added | Take-over |
 | 2026-12-24 | deck-in-memory | added | Write-back |
 | 2026-12-24 | deck-in-memory | added | Draft |
+| 2026-12-24 | self-right | changed | Case |
+| 2026-12-24 | self-right | changed | Confirmed cause |

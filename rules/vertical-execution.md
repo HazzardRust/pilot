@@ -32,8 +32,8 @@ verification command has been run **and its output read**; and anything with a
 surface someone uses has been run for real where it is meant to run, and what it
 makes looked at, not inferred.
 
-Gates are never batched: one combined gate over three slices loses *which* slice
-broke something while it is still cheap to unpick.
+Gates are never batched: one gate over three slices loses *which* slice
+broke something while it is cheap to unpick.
 
 ## 4. The reviewer must not be the author
 
@@ -49,13 +49,15 @@ slice DAG together, because approving a ticket list without the reasoning behind
 is approving the wrong artefact.
 **Gate 2** is before the feature PR lands on your pilot branch: the user has worked
 through the QA agent's step-by-step procedure on the whole feature, running where it
-is meant to run, and pressed Sign off, and only then does the feature land — every
-ticket has one. Main gets it by the one main PR, your pilot branch → main, which
-only the user merges. The procedure walks them through whatever the feature is: a
-GUI first, then pictures, video, audio, plots, games, rendered documents, a CLI, a
-config applied to a cluster, a binary, a notebook. A slice is a pushed branch, integrated as one
+is meant to run, and pressed Sign off, and only then does the feature land. Every
+ticket has one. A self-right is not a ticket: it lands on the pilot branch with no
+Sign off, inside its bar, green in CI and read by a second agent; main still changes
+only by the main PR. Only the user merges that one, your pilot branch → main.
+The procedure covers whatever the feature is: a GUI first, then pictures, video,
+audio, plots, games, documents, a CLI, a config applied to a cluster, a
+binary, a notebook. A slice is a pushed branch, integrated as one
 `feat(<slug>): S<n> <title>` commit with `Reviewed-by:` lines, never a PR.
 An agent never passes either gate.
 
-Trivial work collapses to implement, review, commit, with grilling skipped; say so
-in a clause rather than skipping silently.
+Trivial work is implement, review, commit; say in a clause that
+grilling is skipped.
