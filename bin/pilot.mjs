@@ -52,6 +52,7 @@ import { main as sync } from '../scripts/sync.mjs';
 import { searchPathOnly } from '../scripts/pilot-branch.mjs';
 import { main as worktrees } from '../scripts/worktrees.mjs';
 import { main as lander } from '../scripts/lander.mjs';
+import { main as plan } from '../scripts/plan-home.mjs';
 import { main as liveRoot } from '../scripts/live-root.mjs';
 import { parseVerdictMessage, writeVerdicts } from '../scripts/verdicts.mjs';
 import { writeLessonReport } from '../scripts/lesson-report.mjs';
@@ -189,6 +190,13 @@ const usage = () => `pilot — the deck for piloted runs
                  the standing lander's git, run only in the worktree the deck kept for <gate2>'s
                  landing; add takes paths inside it, prune prunes the gate2's own run; exit 0
                  done, 1 refused or failed, 2 deck or id error
+  pilot plan dir <slug>
+                 print the folder run <slug> keeps its plan, slices and notes in, making it on
+                 first use: private and never pushed, one for every clone and worktree of this
+                 repository; a run planned under docs/design/ prints that folder
+  pilot plan save <slug> [-m <message>]
+                 save that folder and print its version, the last one when nothing changed;
+                 exit 1 and nothing saved for a run under docs/design/ or an empty folder
   pilot live-root [--dir <name>]
                  print the trusted live root ~/.claude/pilot/live and whether Claude Code
                  trusts it; --dir makes a plain subdirectory there for a live check
@@ -603,6 +611,11 @@ export async function run(argv, deps) {
 
   if (command === 'lander') {
     process.exitCode = lander(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'plan') {
+    process.exitCode = plan(argv.slice(1));
     return undefined;
   }
 
