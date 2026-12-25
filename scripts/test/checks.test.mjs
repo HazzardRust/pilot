@@ -95,7 +95,7 @@ test('red wins over pending; neutral and skipped pass', () => {
 
 /** A fake `git` whose `ls-tree -z` of the sha lists `files`, NUL-ended as git prints them; any other call fails the test. */
 const treeOf = (files) => (args) => {
-  assert.deepEqual(args, ['ls-tree', '-r', '-z', '--name-only', SHA, '--', '.github/workflows', '.gitlab-ci.yml']);
+  assert.deepEqual(args, ['ls-tree', '--full-tree', '-r', '-z', '--name-only', SHA, '--', '.github/workflows', '.gitlab-ci.yml']);
   return files.map((file) => `${file}\0`).join('');
 };
 const WORKFLOW = treeOf(['.github/workflows/gate.yml']);
@@ -191,7 +191,7 @@ const bySha = (runs) => githubHost((args) => {
 /** A fake `git` for a two-commit first-parent line, PARENT then TIP, whose diff names `changed` and whose `ls-tree` of the record gives `entry`. */
 const lineOf = ({ changed = [RECORD], entry = `100644 blob ${'c'.repeat(40)}\t${RECORD}\0` } = {}) => (args) => {
   const said = args.join(' ');
-  if (said.startsWith('ls-tree -r -z --name-only')) return '.github/workflows/gate.yml\0';
+  if (said.startsWith('ls-tree --full-tree -r -z --name-only')) return '.github/workflows/gate.yml\0';
   if (said.startsWith('rev-list --first-parent')) return `${TIP}\n${PARENT}`;
   if (said === `merge-base --is-ancestor ${PARENT} ${TIP}`) return '';
   if (said === `diff --no-relative --no-renames --ignore-submodules=none --name-status -z ${PARENT} ${TIP} --`) return changed.map((file) => `M\0${file}\0`).join('');

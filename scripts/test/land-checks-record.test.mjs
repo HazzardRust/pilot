@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { githubHost } from '../../deck/host-github.mjs';
-import { checkedTip, runRecordOnly } from '../checks.mjs';
+import { checkedTip, ciConfigured, provenTree, runRecordOnly } from '../checks.mjs';
 
 const RED_RUN = { ...GREEN_RUN, conclusion: 'failure' };
 const PENDING_RUN = { ...GREEN_RUN, status: 'in_progress', conclusion: null };
@@ -134,18 +134,41 @@ test('one more file waits as before', (t) => {
   refusesPending(t, gitOf, marks.map(([name, c, tip]) => [name, at(tip), { [at(c)]: [GREEN_RUN] }]));
 });
 
+/** `gitOf` run from `x/`, with `diff.relative` on: it drops every path outside the directory git runs in and names the rest from there. */
+function inSubdirectory(dir, gitOf) {
+  gitOf(['config', 'diff.relative', 'true']);
+  fs.mkdirSync(path.join(dir, 'x'));
+  return (args) => gitOf(['-C', 'x', ...args]);
+}
+
 test('a landing run from a subdirectory sees every path', (t) => {
   const { commit, build, dir, git: gitOf } = scratch(t);
   const root = rootOf(commit);
   const hidden = commit(root, [['a.txt', '100644', 'b\n'], [`x/${RECORD}`, '100644', '{"x":1}\n']]);
   const recordMark = recordOn(commit)(root);
   const at = build();
-  // `diff.relative` drops every path outside the directory git runs in and names the rest from there.
-  gitOf(['config', 'diff.relative', 'true']);
-  fs.mkdirSync(path.join(dir, 'x'));
-  const fromX = (args) => gitOf(['-C', 'x', ...args]);
+  const fromX = inSubdirectory(dir, gitOf);
   refusesPending(t, fromX, [['a file outside the subdirectory', at(hidden), { [at(root)]: [GREEN_RUN] }]]);
   assert.equal(runRecordOnly(fromX, at(root), at(recordMark), 'kept'), true, 'the record itself is still seen');
+});
+
+test('CI configured is seen from a subdirectory', (t) => {
+  const { commit, build, dir, git: gitOf } = scratch(t);
+  const root = rootOf(commit);
+  const tip = build()(root);
+  const fromX = inSubdirectory(dir, gitOf);
+  assert.equal(ciConfigured(fromX, tip), true);
+  assert.deepEqual(checkedTip({ host: githubHost(checksBySha({})), git: fromX, sha: tip, slug: 'kept' }), { ok: false, sha: tip, line: `checks none at ${tip.slice(0, 7)}` });
+});
+
+test('a changed workflow is no proof from a subdirectory', (t) => {
+  const { commit, build, dir, git: gitOf } = scratch(t);
+  const root = rootOf(commit);
+  const changed = commit(root, [['.github/workflows/gate.yml', '100644', 'on: pull_request\n']]);
+  const at = build();
+  const jobs = ['ubuntu', 'macos', 'windows'].map((name) => ({ name: `gate (${name}-latest)`, conclusion: 'success', tree: 'e'.repeat(40) }));
+  const proof = provenTree({ host: { testedTrees: () => jobs }, git: inSubdirectory(dir, gitOf), sha: at(changed), base: at(root) });
+  assert.deepEqual(proof, { tree: null, line: 'no ci proof: .github/workflows/gate.yml changed' });
 });
 
 test('a parent that is not green waits as before', (t) => {

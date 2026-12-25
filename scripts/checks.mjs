@@ -66,8 +66,8 @@ export function checksAt({ host, sha, leg: asked }) {
 
 /** True when the tree at `sha` holds a workflow file or `.gitlab-ci.yml` (**CI configured**). `git` is argv only. */
 export function ciConfigured(git, sha) {
-  // `-z`: a name git would quote (non-ASCII bytes) is printed raw, so it is never missed.
-  const files = git(['ls-tree', '-r', '-z', '--name-only', fullSha(sha), '--', '.github/workflows', '.gitlab-ci.yml']);
+  // `-z`: a name git would quote (non-ASCII bytes) is printed raw, so it is never missed; `--full-tree`: from any folder.
+  const files = git(['ls-tree', '--full-tree', '-r', '-z', '--name-only', fullSha(sha), '--', '.github/workflows', '.gitlab-ci.yml']);
   return files.split('\0').some((file) => CI_FILE.test(file));
 }
 
@@ -192,8 +192,9 @@ export function provenTree({ host, git, sha, base }) {
   if (host === null) return none('no host');
   let changed;
   try {
-    // `-z`: a name git would quote is printed raw; `--no-renames`: a file moved out of `.github/` still names it.
-    changed = git(['diff', '--name-only', '--no-renames', '-z', `${base}...${sha}`, '--']).split('\0').filter(Boolean);
+    // `-z`: a name git would quote is printed raw; `--no-renames`: a file moved out of `.github/` still names it;
+    // `--no-relative`: `diff.relative` cannot hide a path outside the folder land runs in.
+    changed = git(['diff', '--no-relative', '--name-only', '--no-renames', '-z', `${base}...${sha}`, '--']).split('\0').filter(Boolean);
   } catch (err) {
     return none(`the feature diff is unreadable: ${firstLine(err)}`);
   }
