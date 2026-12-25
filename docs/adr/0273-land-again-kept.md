@@ -21,7 +21,8 @@ run's run record alone, and that this amends ADR 0201 L5.
   `git diff --no-renames --name-only -z C tip` names exactly `docs/design/<slug>/run.json`, the slug from
   `feat/<slug>`, a 100644 blob at the tip (`runRecordOnly` in `scripts/checks.mjs`). `--no-renames`, so a file moved
   into the record still names its old path. *Amended 2026-12-26 (landing-fixes S7):* `--name-status`, not
-  `--name-only`: land's git trims its answer, so a first path of the record behind a space read as the record itself.
+  `--name-only`: land's git trims its answer, so a first path of the record behind a space read as the record itself;
+  and `--no-relative`, with `--full-tree` on the blob's read, so `diff.relative` hides no path from a subdirectory.
 - **L3** C stands in only when the tip reads `none` with CI configured (`checkedTip`); C is the nearest first-parent
   ancestor with any check run, read within 20, and C must pass `checksGate`. The check line names both:
   `checks green at <c7> (run record to <t7>)`. ADR 0201 L11 holds: nothing here passes a red run.

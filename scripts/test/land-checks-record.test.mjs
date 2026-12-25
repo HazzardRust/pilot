@@ -61,7 +61,7 @@ function scratch(t) {
     const shas = new Map(fs.readFileSync(marks, 'utf8').trim().split('\n').map((line) => line.split(' ')));
     return (mark) => shas.get(mark) ?? assert.fail(`no commit at ${mark}`);
   };
-  return { commit, build, git: (args) => run(args) };
+  return { commit, build, dir, git: (args) => run(args) };
 }
 
 /** The first commit of a scratch feature: a file, a workflow (CI configured), this run's record and a file to move. */
@@ -132,6 +132,20 @@ test('one more file waits as before', (t) => {
   const marks = notRecordOnly(commit, rootOf(commit));
   const at = build();
   refusesPending(t, gitOf, marks.map(([name, c, tip]) => [name, at(tip), { [at(c)]: [GREEN_RUN] }]));
+});
+
+test('a landing run from a subdirectory sees every path', (t) => {
+  const { commit, build, dir, git: gitOf } = scratch(t);
+  const root = rootOf(commit);
+  const hidden = commit(root, [['a.txt', '100644', 'b\n'], [`x/${RECORD}`, '100644', '{"x":1}\n']]);
+  const recordMark = recordOn(commit)(root);
+  const at = build();
+  // `diff.relative` drops every path outside the directory git runs in and names the rest from there.
+  gitOf(['config', 'diff.relative', 'true']);
+  fs.mkdirSync(path.join(dir, 'x'));
+  const fromX = (args) => gitOf(['-C', 'x', ...args]);
+  refusesPending(t, fromX, [['a file outside the subdirectory', at(hidden), { [at(root)]: [GREEN_RUN] }]]);
+  assert.equal(runRecordOnly(fromX, at(root), at(recordMark), 'kept'), true, 'the record itself is still seen');
 });
 
 test('a parent that is not green waits as before', (t) => {
