@@ -118,7 +118,7 @@ function landRecord(record, trailers, repo) {
   if (!fs.existsSync(dir)) throw new Refusal(`the recorded worktree ${dir} is gone`);
   const remote = recordRemote(dir);
   try {
-    if (remote !== null) assertPushClean(dir, { known: [`${remote}/*`], trailers: saved ? [] : trailers });
+    if (remote !== null) assertPushClean(dir, { remote, known: [`${remote}/*`], trailers: saved ? [] : trailers });
   } catch (err) {
     throw new Refusal(`${firstLine(err)}; nothing pushed from ${dir}`);
   }

@@ -471,9 +471,8 @@ export function integrate(branch, options = {}) {
       recorded.tip = tip; // merged by SHA, so a push between this check and the merge cannot slip past it
     }
     // Before the merge, so a refusal leaves nothing to undo (private-run-files L8); a slice that is gone is the merge's to name.
-    const from = recorded?.tip ?? (slice && shortRef(runRef(runs, slice)));
-    const tips = from && holdsIn(view, verifyShort(from)) ? ['HEAD', from] : ['HEAD'];
-    if (push) assertPushClean(cwd, { known: [`refs/remotes/origin/${head}`, MAIN, base.ref], tips, trailers: written });
+    const from = recorded?.tip ?? (slice && tipOf(view, runRef(runs, slice)));
+    if (push) assertPushClean(cwd, { git: view, known: [`refs/remotes/origin/${head}`, MAIN, base.ref], tips: from ? ['HEAD', from] : ['HEAD'], subject, trailers: written });
   } catch (err) {
     return { ok: false, line: `${not}: ${firstLine(err)}; nothing merged or pushed`, failing: [] };
   }
@@ -648,7 +647,7 @@ export function trial({ cwd = process.cwd() } = {}) {
     view(['fetch', '-q', '--prune', 'origin']);
     if (runs !== null && runs !== 'origin') view(['fetch', '-q', '--prune', runs]);
     tip = view(['rev-parse', 'HEAD']);
-    assertPushClean(cwd, { known: [`refs/remotes/origin/${head}`, MAIN, runRef(runs, pilot)] });
+    assertPushClean(cwd, { git: view, known: [`refs/remotes/origin/${head}`, MAIN, runRef(runs, pilot)] });
     view(['push', '-q', 'origin', head]);
     tried = trialOnPilot({ cwd, git: view, head });
   } catch (err) {

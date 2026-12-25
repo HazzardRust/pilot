@@ -273,7 +273,7 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step }) {
   }
   // The whole feature, a slice pushed from a shell no guard reads included, before the main step pushes pilot (private-run-files L8).
   try {
-    assertPushClean(cwd, { known: [runRef(runs, name), MAIN] });
+    assertPushClean(cwd, { git, remote: runs ?? 'origin', known: [runRef(runs, name), MAIN] });
   } catch (err) {
     throw fail(`${firstLine(err)}; nothing pushed`);
   }
