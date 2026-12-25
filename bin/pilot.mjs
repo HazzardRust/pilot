@@ -197,7 +197,8 @@ const usage = () => `pilot — the deck for piloted runs
                  repository; a run planned under docs/design/ prints that folder
   pilot plan save <slug> [-m <message>]
                  save that folder and print its version, the last one when nothing changed;
-                 exit 1 and nothing saved for a run under docs/design/ or an empty folder
+                 exit 1 and nothing saved for a run under docs/design/, an empty folder or one
+                 with a git repository inside it
   pilot plan move [--dry-run]
                  move finished runs' folders out of docs/design/: each is copied to its private
                  folder and read back, then one PR to your pilot branch removes them all; prints
