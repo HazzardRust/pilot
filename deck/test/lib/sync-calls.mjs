@@ -39,6 +39,7 @@ export const IMPORTED_ONLY = [
   { file: 'scripts/pilot-branch.mjs', fn: 'git' },
   { file: 'scripts/pilot-branch.mjs', fn: 'gitUnder' },
   { file: 'scripts/pilot-branch.mjs', fn: 'holds' },
+  { file: 'scripts/plan-home.mjs', fn: 'git' },
   { file: 'scripts/test-ledger.mjs', fn: 'gitIn' },
   { file: 'scripts/test-ledger.mjs', fn: 'headOf' },
   { file: 'scripts/worktrees.mjs', fn: 'git' },

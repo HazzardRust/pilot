@@ -22,7 +22,7 @@ import { isReadPast, readDeckLine } from '../hooks/lib/deck-events.js';
 import { pathKey as repoKey } from '../hooks/lib/platform.js';
 import { crewWaitingOf } from './crew-wait.mjs';
 import {
-  DISMISSED_BY_USER, KIND_STEPS, SIGN_OFF, NOT_YET, SHA_FIELD, URL_FIELD, LOGIN_FIELD, SCREENS_FIELD, SLICE_FIELD, REPO_FIELD, NEXT_FIELD, DIR_FIELD, WORKDIR_FIELD, SHELL_FIELD, COMMENT_FIELD, CHECKS_FIELD,
+  DISMISSED_BY_USER, KIND_STEPS, SIGN_OFF, NOT_YET, SHA_FIELD, PLAN_VERSION_FIELD, URL_FIELD, LOGIN_FIELD, SCREENS_FIELD, SLICE_FIELD, REPO_FIELD, NEXT_FIELD, DIR_FIELD, WORKDIR_FIELD, SHELL_FIELD, COMMENT_FIELD, CHECKS_FIELD,
 } from './items-bounds.mjs';
 
 export {
@@ -213,7 +213,7 @@ const WALKTHROUGH_FIELDS = [SLICE_FIELD, REPO_FIELD, WORKDIR_FIELD, URL_FIELD, L
 const TICKET_ID_FIELD = { name: 'ticket', shape: /^itm_[0-9a-f]+$/, means: 'an item id' };
 const GATE1_FIELDS = [
   { name: 'artefact', required: true },
-  SHA_FIELD,
+  SHA_FIELD, PLAN_VERSION_FIELD,
   { name: 'locked', required: true, count: true },
   { name: 'slices', required: true },
   // The plan's design branch and its slice count (L7); `slices` stays the table.

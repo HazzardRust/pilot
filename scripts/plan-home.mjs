@@ -29,6 +29,9 @@ const OLD = 'docs/design/';
 const NEW = 'plans/';
 const NEVER_PUSHED = 'private plans are never pushed';
 
+/** Whether a plan's `artefact` is kept in the run store and read at a `planVersion` (L2); any other is old-style. */
+export const isPrivate = (artefact) => String(artefact ?? '').replaceAll('\\', '/').startsWith(NEW);
+
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const POLL_MS = 50;
 
@@ -131,7 +134,7 @@ export function planHome({ repo, slug, artefact }) {
   assertSlug(slug);
   const named = String(artefact ?? '').replaceAll('\\', '/');
   const top = () => path.normalize(git(repo, ['rev-parse', '--show-toplevel']));
-  const old = named.startsWith(OLD) || (!named.startsWith(NEW) && isOldRun(top(), slug));
+  const old = named.startsWith(OLD) || (!isPrivate(named) && isOldRun(top(), slug));
   const dir = old ? path.join(top(), OLD, slug) : path.join(storeRoot(repo), slug);
   const file = (name) => {
     const at = path.resolve(dir, name);
@@ -148,7 +151,7 @@ export function planHome({ repo, slug, artefact }) {
  */
 export function planRef({ repo, plan }) {
   const artefact = String(plan.artefact).replaceAll('\\', '/');
-  if (!artefact.startsWith(NEW)) return { dir: repo, sha: plan.sha, artefact: plan.artefact, root: path.posix.dirname(artefact) };
+  if (!isPrivate(artefact)) return { dir: repo, sha: plan.sha, artefact: plan.artefact, root: path.posix.dirname(artefact) };
   const inStore = artefact.slice(NEW.length);
   const slug = inStore.split('/')[0];
   assertSlug(slug);

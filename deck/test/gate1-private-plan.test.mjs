@@ -1,7 +1,7 @@
 /**
  * S2 of private-run-files (spec 3, 10; E6; L2, L3): a Gate 1 is posted and signed on a plan kept in the run store.
  * The plan is saved by `savePlan` itself, in a store beside a clone of a local bare origin that holds no plan and whose
- * design and feature branches are pilot's own tip. Nothing reaches GitHub or the user's store.
+ * design and feature branches are pilot's own tip, tested once by `pilot test`. Nothing reaches GitHub or the user's store.
  */
 
 import './no-open.mjs';
@@ -51,18 +51,31 @@ function scratch(t) {
     const open = save(assumed(''));
     const signed = save(SIGNED);
     fs.writeFileSync(file, 'edited since, with no edge case and no verdict\n');
-    return { root, work, store, sha: sha.pilot, open, signed };
+    const home = path.join(root, 'home');
+    const printed = [];
+    assert.equal(testCli(['--since', 'origin/pilot'], { cwd: work, home, print: (line) => printed.push(line) }), 0, printed.join('\n'));
+    return { work, store, home, sha: sha.pilot, open, signed };
   });
   process.env.PILOT_DECK_DIR = made.store;
   return made;
 }
 
-/** Posts a gate1 through `deck_post` on a red ticket that holds the verdict record. */
-function postGate1({ work, sha }, fields, { branch = 'design/demo', ledgerHome } = {}) {
-  const evidence = withTicket({ sha, locked: 1, slices: '| S1 |', ...fields }, work);
-  resolveItem(postItem({ kind: 'question', title: 'Merge?', body: 'None.', repo: work, ticket: evidence.ticket, author: 'pilot:pilot-architect' }).id, 'merged nothing', 'pilot:pilot-architect');
+/** A gate1's fields on a red ticket of `repo` that holds the verdict record, its merge step done. */
+function gate1Of(repo, sha, fields) {
+  const evidence = withTicket({ sha, locked: 1, slices: '| S1 |', branch: 'design/demo', ...fields }, repo);
+  resolveItem(postItem({ kind: 'question', title: 'Merge?', body: 'None.', repo, ticket: evidence.ticket, author: 'pilot:pilot-architect' }).id, 'merged nothing', 'pilot:pilot-architect');
   recordVerdicts(evidence.ticket, VERDICT);
-  return callTool('deck_post', { kind: KIND_GATE1, title: 'Gate 1', body: 'Assumed: A1 stands.\nBase: pilot', repo: work, ...evidence, branch }, { lineageTimeout: GIT_SLOW_MS, ledgerHome });
+  return { kind: KIND_GATE1, title: 'Gate 1', body: 'Assumed: A1 stands.\nBase: pilot', repo, ...evidence };
+}
+
+const postGate1 = ({ work, sha, home }, fields) => callTool('deck_post', gate1Of(work, sha, fields), { lineageTimeout: GIT_SLOW_MS, ledgerHome: home });
+
+/** Signs the one gate1 on the deck as the user does, and answers its ticket. */
+function signGate1() {
+  const [gate] = gate1s();
+  addReply(gate.id, SIGN_OFF);
+  resolveItem(gate.id, 'signed');
+  return listItems().find((item) => item.id === gate.ticket);
 }
 
 const gate1s = () => listItems().filter((item) => item.kind === KIND_GATE1);
@@ -89,7 +102,7 @@ test('a missing version is refused by name', (t) => {
   assert.throws(() => postGate1(made, { artefact: ARTEFACT, planVersion: signed.slice(0, 7) }), refused('pilot plan save'));
   // Where no git check runs, the store refuses the same two by name.
   const outside = path.join(work, '..', 'not-a-repository');
-  const store = (fields) => () => postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'x\nBase: pilot', repo: outside, ...withTicket({ sha, locked: 1, slices: '| S1 |', ...fields }, outside) });
+  const store = (fields) => () => postItem(gate1Of(outside, sha, fields));
   assert.throws(store({ artefact: ARTEFACT }), refused('planVersion', 'pilot plan save demo'));
   assert.throws(store({ artefact: OLD_STYLE, planVersion: signed }), refused('planVersion', OLD_STYLE, 'pilot plan save'));
   assert.equal(gate1s().length, 0, 'no gate1 stored');
@@ -98,10 +111,7 @@ test('a missing version is refused by name', (t) => {
 test('the signed plan keeps both', (t) => {
   const made = scratch(t);
   postGate1(made, { artefact: ARTEFACT, planVersion: made.signed });
-  const [gate] = gate1s();
-  addReply(gate.id, SIGN_OFF);
-  resolveItem(gate.id, 'signed');
-  const { plan: kept } = listItems().find((item) => item.id === gate.ticket);
+  const { plan: kept } = signGate1();
   assert.equal(kept.sha, made.sha);
   assert.equal(kept.planVersion, made.signed);
   assert.equal(kept.slug, 'demo');
@@ -121,15 +131,8 @@ test("QA's gate2 is held to the private plan's edge cases", (t) => {
 
 test('a branch equal to its base is signed', (t) => {
   const made = scratch(t);
-  const fields = { artefact: ARTEFACT, planVersion: made.signed };
-  const options = { branch: 'feat/demo', ledgerHome: path.join(made.root, 'home') };
-  execFileSync('git', ['checkout', '-q', 'feat/demo'], { cwd: made.work, stdio: 'pipe' });
-  assert.throws(() => postGate1(made, fields, options), /no green test run/);
-  const printed = [];
-  assert.equal(testCli(['--since', 'origin/pilot'], { cwd: made.work, home: options.ledgerHome, print: (line) => printed.push(line) }), 0, printed.join('\n'));
-  assert.match(postGate1(made, fields, options).content[0].text, /^Posted itm_/);
-  const [gate] = gate1s();
-  addReply(gate.id, SIGN_OFF);
-  resolveItem(gate.id, 'signed');
-  assert.equal(listItems().find((item) => item.id === gate.ticket).state, 'yellow');
+  const fields = { artefact: ARTEFACT, planVersion: made.signed, branch: 'origin/feat/demo' };
+  assert.throws(() => postGate1({ ...made, home: path.join(made.store, 'no-ledger') }, fields), /no green test run/);
+  assert.match(postGate1(made, fields).content[0].text, /^Posted itm_/);
+  assert.equal(signGate1().state, 'yellow');
 });

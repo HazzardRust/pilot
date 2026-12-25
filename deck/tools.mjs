@@ -193,6 +193,7 @@ export const TOOLS = [
         branch: { type: 'string' },
         pr: { type: 'string' },
         sha: { type: 'string' },
+        planVersion: { type: 'string' },
         checks: { type: 'string' },
         walkthrough: { type: 'string' },
         // QA's checks for the feature PR; its bound is the store's (MAX_QA_COMMENT_CHARS), unspent here (prompt pins).
@@ -373,6 +374,7 @@ export const TOOLS = [
         action: { enum: ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts'] },
         verdicts: { type: 'string' },
         sha: { type: 'string' },
+        planVersion: { type: 'string' },
         author: AUTHOR,
       },
       required: ['id', 'action'],
