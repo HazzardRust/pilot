@@ -27,3 +27,7 @@ All read-only on the repository, at f1eaf935, 2026-12-24, on this machine.
   With no `docs/design` at all, `test-ledger`'s two git calls exit 0 (an empty scratch repository).
 
 Friction: the code names the plan path in three spellings (a string, `path.join` parts, a glob), so one grep misses some.
+
+## Order of work
+
+25 Dec, the user (chat): this ticket is built before Picture first, so S2, S4, S5 and S9 do not wait for it; Picture first's reader takes `planRef`, which is Picture first's work.
