@@ -4,7 +4,7 @@
  * thread id. Pure: one body in, the gaps out, so `postItem` refuses before it reads the store.
  */
 
-const ARTEFACT = /docs\/design\/[^\s/]+\/architecture\.md/;
+const ARTEFACT = /(?:docs\/design|(?<![\w./\\-])plans)\/[^\s/]+\/architecture\.md/;
 const AUDIT_REPORT = /[\\/]audits[\\/][\w-]+[\\/]\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z\.json/;
 const QUOTE = /^ {0,3}>\s*\S/m;
 const SPEC_LINE = /^ {0,3}(\d{1,3})[.)]\s+(.*)$/;
@@ -13,8 +13,8 @@ const THREAD_ID = /\bitm_[0-9a-f]{12}\b/;
 
 /**
  * The gaps in `body`, each named as the refusal says it; `[]` when it is shaped. A body
- * naming an approved `docs/design/<slug>/architecture.md` is a run-split ticket and passes
- * whole (A8): its artefact carries the spec. So does an audit pick naming the saved report its
+ * naming an approved `docs/design/<slug>/architecture.md` or `plans/<slug>/architecture.md` is a
+ * run-split ticket and passes whole (A8): its artefact carries the spec. So does an audit pick naming the saved report its
  * spec came from, which `pilot audit spec` appends.
  */
 export function ticketShapeGaps(body) {

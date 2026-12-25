@@ -175,6 +175,9 @@ export function planHome({ repo, slug, artefact }) {
   return { kind: old ? 'repo' : 'store', dir, file };
 }
 
+/** `planHome`'s folder for a plan's `artefact`, as a string: what `offMain` can carry back, which the `file` function is not. */
+export const planDir = ({ repo, artefact }) => planHome({ repo, slug: String(artefact).split(/[\\/]/).at(-2), artefact }).dir;
+
 /**
  * Writes `files`, each name with its text or null to remove it, into run `slug`'s folder in the run store. A file is
  * written whole or not at all, and beside the run stores until it is, so a save or an export at that moment takes no half
