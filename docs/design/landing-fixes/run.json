@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1 a retried landing takes a free number",
-      "state": "pushed 9129c65",
+      "state": "pushed 1fbec17",
       "branch": "slice/landing-fixes-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-landing-fixes-s1"
     },
     {
       "slice": "S2 a landing raises its own process cap",
-      "state": "implementing",
+      "state": "pushed 69c0694, reviewed; its full suite not run, rebase waits for S1 and S4",
       "after": [
         "S1"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3 a reply wakes the waiting lander",
-      "state": "pushed cb8e5d4",
+      "state": "integrated",
       "branch": "slice/landing-fixes-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-landing-fixes-s3"
     },
@@ -36,10 +36,12 @@
     },
     {
       "slice": "S5 each test run of a landing has its own 30 minutes",
-      "state": "planned",
+      "state": "pushed 4ce179a, reviewed; full suite and rebase wait for S2",
       "after": [
         "S2"
-      ]
+      ],
+      "branch": "slice/landing-fixes-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-landing-fixes-s5"
     },
     {
       "slice": "S6 a landing's thread says which test run it is on",
@@ -50,13 +52,44 @@
     },
     {
       "slice": "S7 a record-only commit waits for no repeat of the checks (added)",
-      "state": "implementing: closing one hole its review found (diff.relative)",
+      "state": "pushed 9e6f1b6, reviewed; integrates after S1 raises the caps",
       "branch": "slice/landing-fixes-s7",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-landing-fixes-s7"
     }
   ],
-  "next": "S3 integrating, then S1, S4, S7. S2's code is at 8b24c467 (wip), a second implementer reviews and gates it, and needs the integrated tip that holds S1 and S4. S5 after S2, S6 after S5.",
-  "updatedAt": "2026-12-25T19:34:44.868Z",
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S5 HIGH — on Windows a run past its limit is reported as stopped while a child that could not be ended is still alive",
+      "fixed": "4ce179a9"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S5 MEDIUM — waiting for the shared Rune build counts against the run's 30 minutes",
+      "fixed": "4ce179a9"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S5 LOW — a waiter in limited-run.test.mjs can hang for good",
+      "fixed": "4ce179a9"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S5 LOW — the slice's size limit does not say how lines are counted",
+      "fixed": "4ce179a9"
+    },
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S5 LOW — a process that starts between the list read and the stop, and also refuses to end, still reads as stopped: needs both at once, costs a second list read"
+    }
+  ],
+  "next": "S1 1fbec17e is integrating; then S4, then S7. S5 4ce179a9 built and reviewed, adds 69 / 45 starts on its own files, needs a rebase after S2 and a full suite; its implementer a1cd5cea38038f901 waits for the tip. S2 after S4: rebase, CAPS_ONLY import in test-cli.mjs, full suite. Then S6 from S5.",
+  "updatedAt": "2026-12-25T21:18:11.479Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -162,21 +195,106 @@
       "agent": "pilot-implementer",
       "what": "scripts/gate.mjs carries about 150 lines of dated cap history; reading it took a large part of S2's context, and each automatic raise adds 3 lines toward the 800 line limit (699 now)",
       "evidence": "S2 handoff"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "each integrate of this feature runs the full suite (selection over 24000 characters of argv), 27 minutes for S3",
+      "evidence": "integrated slice/landing-fixes-s3 at 6bf524ff ... full suite"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot land cannot skip its sweep of orphaned pilot processes, so a scratch landing calls land's main() from a script instead of the command",
+      "evidence": "S2 report"
+    },
+    {
+      "kind": "drain",
+      "what": "the co-pilot read plan, slices, step skills, deck threads with whole gate2 bodies and four slice diffs: paused at its advisory with 1 of 7 slices integrated",
+      "size": 229000
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "LIVE S1: 538 over the spawn cap, so a landing's own raise (100) would not cover it. own-edits.test.mjs alone starts 498. Its implementer trims that test, then sets both caps by hand from a full run, +21 / +18, with a dated line; re-send S1's trailers at the new head",
+      "evidence": "log 20261225T194402466Z-slice-landing-fixes-s1.log"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "LIVE S7: one pilot:typescript-reviewer on 5fc77274..9e6f1b6b, asking by name whether any code change can pass as record-only, then integrate",
+      "evidence": "review a8b85f68014d888ca approved 5fc77274 only"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "LIVE S2 left: rebase onto the tip with S1 and S4, import CAPS_ONLY in scripts/test-cli.mjs from raise-caps.mjs, full suite with its counts. capRaise keeps its own stricter check. Integrated right after on the same tree, the ledger may reuse that run",
+      "evidence": "S2 report"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "LIVE S5 not started (stopped seconds in, no worktree). Its brief: skip gate.mjs's dated cap history; limited-run.mjs joins self-right-bar.mjs; a stopped run never reads as caps-only; never run the pilot land command in scratch, call main() instead",
+      "evidence": "this session"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "the computer was short of memory (0.8 of 31.7 GB free); full suites took 27 to 34 minutes and two timed hook tests failed in one, then passed alone",
+      "evidence": "main's message; inbox.test.js, lane-deadline.test.js"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "caps leave about 20 starts of headroom, so every slice that adds git tests needs a cap edit before it can integrate; S4 adds 100 / 87 and S7 128 / 127",
+      "evidence": "scripts/gate.mjs on their changed test files, against 6bf524ff"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S5's 200 line limit did not fit seven behaviours shown with real processes; the size question cost a rewrite, 372 lines accepted",
+      "evidence": "S5 handoff"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "off Windows a dead child of a blocked process still reads as alive, so a test waiting on it hung for good on Linux; fixed in a41998ed",
+      "evidence": "S5 handoff"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the gate names the files with the most starts but not where in a file they come from; finding it took a scratch tracer and three runs",
+      "evidence": "S1 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove keeps a clean throwaway tree while its commit is unpushed",
+      "evidence": "S1 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Windows rounds a made-up pid such as 7 down to 4, the System process, so a test with an invented pid failed",
+      "evidence": "S5 report"
     }
   ],
   "trailers": {
     "S1": {
-      "at": "9129c65b9ced6bfe603537b7549db6e7812f122f",
+      "at": "1fbec17e9d339d635bceb8e201bdcfb4a96c55ff",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Review: pilot:typescript-reviewer a3543ac02ddf3824a 0/0/0/0/1 0 0 0 0",
-        "Evidence: B1 test: red before (`0168-a.md` and `0168-b.md` both on pilot), green after (`0168-b.md`, `0169-a.md`).",
-        "Evidence: B2 test: A lands as 0168. It was already green before the change.",
-        "Evidence: B3 test: red before (`0168-a.md` in the kept folder during the suite), green after (`NNNN-a.md`).",
-        "Evidence: B4 test: red before on the main-cut path (number 0901), green after (0168, and 0 of the 3 leftovers pushed). The pilot-branch path was already green.",
-        "Evidence: B5 test: the suite ran twice and the retry landed as `0169-b.md`, past the new `0168-other.md`. It was already green before the change.",
-        "Evidence: B6 test: refused with `pilot's own edits broke a check: ADR 0168 is used by 0168-b.md and 0168-twice.md`, and pilot did not move. Written after the code, so never seen red.",
-        "Evidence: B7 test: the edit was not called, and the pushed sha is the tested one. Written after the code, so never seen red."
+        "Review: pilot:typescript-reviewer ac7f6f24324fe04fd 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: red with the number given before the suite, green now; A's retry lands as 0169 after B took 0168",
+        "Evidence: B2 test: red with numbering removed, green now; A lands as 0168",
+        "Evidence: B3 test: red with the number given before the suite, green now; docs/adr held NNNN-a.md during the suite and after the red run",
+        "Evidence: B4 test: both runs red with numbering removed, the pilot-branch run also red with the number given before the suite, green now; none of the suite's 3 leavings pushed, number 0168",
+        "Evidence: B5 test: red with numbering removed, green now; push rejected, suite run twice, b lands as 0169 after 0168-other",
+        "Evidence: B6 test: red with numbering removed, green now; second 0168 refused by name, pilot tip unchanged, no worktree left",
+        "Evidence: B7 test: green, test code unchanged by this work; neither mutant targets it, so its red was not shown here; pushed sha is the tested one"
+      ]
+    },
+    "S2": {
+      "at": "69c0694fd04970f48dde72dfbccd3cb09b503c7b",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a558d3457fc1a3d69 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 test: red, then green; 1050 over 1000 and git 901 over 900 land at 1071 / 919 with one suite run; through main's merge and the feature's, 1081 then 1142, two runs. A throwaway landing with the real gate and caps of 3 landed, exit 0: `cap raised: SPAWN_CEILING 3 to 26, count 5`, `cap raised: GIT_CEILING 3 to 23, count 5`.",
+        "Evidence: B2 test: red, then green; 100 raises, 101 refused; 60 then 41 refused, also through a whole landing.",
+        "Evidence: B3 test: 8 other causes, each over the caps, never print the line; the positive control was red, then green. A real landing with 1 failed test over a cap of 3: `NOT landed: feat/y merged red: 24 pass, 1 fail`, pilot branch unmoved.",
+        "Evidence: B4 test: red (function missing), then green.",
+        "Evidence: B5 test: red (function missing), then green; the real entry reads `Likely cause: test/x.test.mjs, which the merge changed.`",
+        "Evidence: B6 test: red, then green, with a raise from an earlier refused landing included; the closing report built from the real landing's output holds both lines.",
+        "Evidence: B7 test: red (function missing), then green."
       ]
     },
     "S3": {
@@ -205,6 +323,37 @@
         "Evidence: B7 read: `agents/pilot-lander.md`, step 3 and `## Needs attention`.",
         "Evidence: added test `a red run's own caps verdict is repeated, a nested gate's is not`. Red, then green."
       ]
+    },
+    "S5": {
+      "at": "4ce179a95f535c7dbfc4a523c5185114f29c0438",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a63ee2c334d20145a 0/1/1/2/0 0 0 4 0",
+        "Review: pilot:typescript-reviewer a0c424eda4e9ce40b 0/0/0/2/0 0 0 0 2",
+        "Evidence: B1 test: Red: `ENOENT` on the landing's clock file. Green after.",
+        "Evidence: B2 test: Green: a wait past the limit exits 0. Rune wait: red on `fs.existsSync(clock)`, green after. The slot-wait test also passes with no limit at all, so I have no red for it.",
+        "Evidence: B3 test: Red: `[0, undefined, 3]` instead of `[null, 'ETIMEDOUT', 3]`. Green: 0 of 3 alive, on Windows.",
+        "Evidence: B4 test: Red: `Missing expected exception`. Green after.",
+        "Evidence: B5 test: red on the old landing.mjs, on its first assertion; green after, 0 kills and set again for 29 min, then killed with the new line.",
+        "Evidence: B6 test: red on the old landing.mjs, counted from the start; green after, 39 min left after a touch, 0 left with no clock file.",
+        "Evidence: B7 test: Red: exit 1 instead of 7. Green after."
+      ]
+    },
+    "S7": {
+      "at": "9e6f1b6b596c45cf0847aa6ec0ac73e51e9f928d",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a92e462475649edc9 0/0/0/0/1 0 0 1 0",
+        "Review: pilot:typescript-reviewer a9067ea271f0f3487 0/0/1/2/0 0 0 1 2",
+        "Review: pilot:typescript-reviewer ae0536fe357500e6c 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: red before, `NOT landed: checks pending at 40acef9: gate (ubuntu-latest); nothing pushed`; green after, and the landing through `main` ends `landed feat/a on pilot`. The 25 December shape lands. Host faked.",
+        "Evidence: B2 test: another path, symlink, executable, submodule, rename into the record, another slug's record: refused with the tip's pending line, before and after (guards).",
+        "Evidence: B2 test: the record's path behind a space: red before (accepted), refused after. From `x/` with `diff.relative=true`: red before, `checks green at a79230d (run record to b082338)`; refused after.",
+        "Evidence: B3 test: parent red, cancelled, pending with a green grandparent, unread, unchecked: refused, before and after (guards). A check pending on the tip and absent on C, or skipped on C: red before, refused after.",
+        "Evidence: B4 test: a failed plus a pending check at the tip refuses `checks red at <t7>: gate (macos-latest)`; an unread tip refuses `checks unread at <t7>: HTTP 502` (guards).",
+        "Evidence: `ciConfigured` test: red before from a subdirectory, `false !== true`; after, a tip with no checks is refused with `checks none at <t7>`.",
+        "Evidence: `provenTree` test: red before from a subdirectory, `ci proved eeeeeee on 3 jobs`; after, `no ci proof: .github/workflows/gate.yml changed`."
+      ]
     }
   },
   "gate1At": "2026-12-24T08:27:24.326Z",
@@ -231,7 +380,7 @@
       "agent": "pilot-implementer",
       "slice": "S7",
       "start": "2026-12-25T19:01:30.000Z",
-      "end": "2026-12-25T19:30:40.000Z"
+      "end": "2026-12-25T19:55:00.000Z"
     },
     {
       "agent": "pilot-implementer",
@@ -248,7 +397,38 @@
     {
       "agent": "pilot-implementer",
       "slice": "S2",
-      "start": "2026-12-25T19:35:30.000Z"
+      "start": "2026-12-25T19:35:30.000Z",
+      "end": "2026-12-25T19:47:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-25T20:21:30.000Z",
+      "end": "2026-12-25T21:01:10.000Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S7",
+      "start": "2026-12-25T20:21:30.000Z",
+      "end": "2026-12-25T20:23:50.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-25T20:27:20.000Z",
+      "end": "2026-12-25T20:57:00.000Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S5",
+      "start": "2026-12-25T20:57:30.000Z",
+      "end": "2026-12-25T21:01:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-25T21:03:00.000Z",
+      "end": "2026-12-25T21:18:30.000Z"
     }
   ],
   "tests": [
@@ -296,6 +476,51 @@
       "exit": 0,
       "minutes": 5.12,
       "at": "2026-12-25T19:30:40.283Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/landing-fixes",
+      "sha": "14720795eb6f6c02c997b4de88b7741fe590a7e7",
+      "scope": "full suite: selection is 45471 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 27.43,
+      "at": "2026-12-25T19:43:21.187Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/landing-fixes-s7",
+      "sha": "316fed5c39cbe5b3b755d2725291524e79f006d9",
+      "scope": "selected 73 of 901 test files since 1472079; deferred: selection is 48604 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 6.11,
+      "at": "2026-12-25T19:44:05.488Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/landing-fixes-s7",
+      "sha": "9e6f1b6b596c45cf0847aa6ec0ac73e51e9f928d",
+      "scope": "selected 73 of 901 test files since 1472079; deferred: selection is 48604 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 6.21,
+      "at": "2026-12-25T19:54:59.986Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/landing-fixes",
+      "sha": "6bf524ff7af7cc0d851232c5c658e09c63d500a3",
+      "scope": "full suite: selection is 53524 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 34.14,
+      "at": "2026-12-25T20:18:11.139Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/landing-fixes-s1",
+      "sha": "4ac9f4cb8e91b31a1dbcbf75385f5277b3cc990f",
+      "scope": null,
+      "exit": 1,
+      "minutes": 22.05,
+      "at": "2026-12-25T20:54:16.631Z"
     }
   ]
 }
