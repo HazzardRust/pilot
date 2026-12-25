@@ -78,6 +78,8 @@ function notRecordOnly(commit, root) {
     ['a submodule at run.json', root, commit(root, [[RECORD, '160000', 'd'.repeat(40)]])],
     ['a rename into it', noRecord, commit(noRecord, [['notes.json', null], [RECORD, '100644', '{"moved":true}\n']])],
     ["another slug's run.json", root, commit(root, [['docs/design/other/run.json', '100644', '{"x":1}\n']])],
+    // `git` here trims its answer as land's does, so the first path of a bare name list would lose its space.
+    ['a path that is the record behind a space', root, commit(root, [[` ${RECORD}`, '100755', 'code\n']])],
   ];
 }
 
@@ -106,7 +108,7 @@ test('anything else past the checked commit refuses', (t) => {
     assert.deepEqual([got.ok, got.sha], [false, tip], name);
     said.push(`${name}: ${got.line}`);
   }
-  assert.equal(said.length, 10);
+  assert.equal(said.length, 11);
   t.diagnostic(said.join('\n'));
 
   const [checked, lands] = [at(root), at(landsMark)];
