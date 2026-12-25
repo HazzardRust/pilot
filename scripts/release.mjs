@@ -10,7 +10,7 @@
 import path from 'node:path';
 
 import { firstLine, landingSubjects, LEGACY_PILOT, pilotBranch, remoteDefaultBranch } from './pilot-branch.mjs';
-import { git as storeGit, storedRun } from './plan-home.mjs';
+import { git as storeGit, hasStores, storedRun } from './plan-home.mjs';
 import { overviewOf, publicGap, quiet, whatChangesOf } from './pr-overview.mjs';
 import { runRef, runRemote } from './remotes.mjs';
 
@@ -86,6 +86,7 @@ function firstChange(markdown) {
 
 /** `slug`'s artefact as last saved in the run store: a landed run's ticket, and so its signed version, may be gone. Throws when there is none. */
 function savedArtefact(git, slug) {
+  if (!hasStores()) throw new Error('no run store'); // before any git: a landing's are counted
   const repo = String(git(['rev-parse', '--path-format=absolute', '--git-common-dir'])).trim();
   const dir = storedRun(repo, slug);
   if (dir === null) throw new Error(`no private run ${slug}`);

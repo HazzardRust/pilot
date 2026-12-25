@@ -11,7 +11,6 @@
  * a remote never fetched. After a commit the remote is origin.
  */
 
-import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,6 +18,7 @@ import { pathToFileURL } from 'node:url';
 
 import { gitView, tips as branchTips } from './git-view.mjs';
 import { firstLine, git as gitAt, gitRaw } from './pilot-branch.mjs';
+import { git as gitFed } from './plan-home.mjs';
 
 /** @typedef {{ line: number, what: 'user folder' | 'temp folder' | 'email address' }} Hit */
 /** @typedef {{ names: string[], emails: string[] }} Me  the home folder's name and git's `user.email` */
@@ -218,7 +218,7 @@ export function scanRange(cwd, from, to = 'HEAD', { remote, rules = rulesOf((arg
     held ??= [...new Set(gitAt(cwd, 'for-each-ref', '--sort=-committerdate', '--format=%(objectname)', 'refs/remotes/').split('\n').filter(Boolean))];
     // One git over every tip: the hook has seconds, and a repository hundreds of branches.
     const input = held.map((tip) => ['run.json', 'architecture.md'].map((name) => `${tip}:docs/design/${slug}/${name}\n`).join('')).join('');
-    return / blob \d+$/m.test(execFileSync('git', ['cat-file', '--batch-check'], { cwd, input, encoding: 'utf8', stdio: 'pipe', windowsHide: true, maxBuffer: Infinity }));
+    return / blob \d+$/m.test(gitFed(cwd, ['cat-file', '--batch-check'], input));
   };
   const old = new Map();
   return hits.filter(({ file: at, commit: sha }) => {

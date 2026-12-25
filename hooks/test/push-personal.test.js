@@ -98,11 +98,11 @@ test('a commit and its push in one call are refused, since the commit is not the
 });
 
 test('a fetch or a branch listing before a push moves nothing, and one that may write a branch is refused', () => {
-  for (const command of ['git fetch', 'git fetch -q --prune origin', 'git fetch origin main', 'git fetch origin +main:refs/remotes/origin/main', 'git branch', 'git branch --show-current',
-    'git branch -vv', "git branch -a --list 'feat/*'", 'git branch --contains HEAD']) {
-    assert.strictEqual(call(`${command} && git push`, clean), null, command);
-    assert.match(reasonOf(call(`${command} && git push`, personal)), /a\.md:2 user folder/, command);
-  }
+  // In one call, since each push read is a dozen processes.
+  const harmless = ['git fetch', 'git fetch -q --prune origin', 'git fetch origin main', 'git fetch origin +main:refs/remotes/origin/main', 'git branch', 'git branch --show-current',
+    'git branch -vv', "git branch -a --list 'feat/*'", 'git branch --contains HEAD', 'git push'].join(' && ');
+  assert.strictEqual(call(harmless, clean), null);
+  assert.match(reasonOf(call(harmless, personal)), /a\.md:2 user folder/);
   for (const command of ['git fetch origin main:b', 'git fetch . HEAD:refs/heads/b', 'git fetch origin $REF', 'git fetch --refmap=x origin main', 'echo main:b | git fetch --stdin origin', 'git branch b HEAD',
     'git branch --force b', 'git branch -M b', 'git branch -C a b', 'git branch -D b', 'git branch -r -d origin/b', 'git branch -u other/b', 'git branch -v b', 'git branch $ARGS']) {
     assert.match(reasonOf(call(`${command} && git push`, clean)), /a call of its own/, command);

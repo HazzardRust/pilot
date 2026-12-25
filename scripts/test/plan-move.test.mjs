@@ -214,6 +214,13 @@ test('with no host the branch is left', (t) => {
   for (const argv of [['dir', 'done', '--dry-run'], ['save', 'done', '--dry-run'], ['move']]) assert.equal(planMain(argv, { cwd: repo, error: () => {} }), 2, argv.join(' '));
 });
 
+test('a pilot branch the remote does not have is named, with what makes it', (t) => {
+  const repo = repository(t);
+  git(repo, 'push', '-q', 'origin', `:${PILOT}`);
+  git(repo, 'update-ref', '-d', `refs/remotes/origin/${PILOT}`);
+  assert.throws(() => movePlans({ repo, deck, host: null, dryRun: true }), { message: `there is no branch origin/${PILOT}: run \`pilot base\`, which makes it, then this again` });
+});
+
 test('with no run remote a branch pushed to origin still holds its folder', (t) => {
   const repo = repository(t);
   git(repo, 'config', 'pilot.remote', 'none');

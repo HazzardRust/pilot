@@ -228,7 +228,8 @@ export function movePlans({ repo, deck, host, dryRun = false, log = () => {} }) 
   // Origin whatever the run remote is, even none: a `feat/` branch another clone pushed lives there. Every branch, since a
   // single-branch clone's own refspec fetches one.
   for (const remote of git(['remote']).split('\n').filter((known) => known === 'origin' || known === runs)) git(['fetch', '-q', remote, `+refs/heads/*:refs/remotes/${remote}/*`]);
-  const base = git(['rev-parse', '--verify', `${baseOf(git)}^{commit}`]);
+  const base = commitAt(git, baseOf(git));
+  if (!base) throw new Error(`there is no branch ${shortRef(baseOf(git))}: run \`pilot base\`, which makes it, then this again`);
   const { finished, live } = finishedRuns({ repo, deck });
   const nothing = { moved: [], left: live, pr: null, branch: null, text: null };
   const open = reviewer && openMove(git, reviewer, base);
