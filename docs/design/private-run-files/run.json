@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1 A run's files are kept and saved in a private folder",
-      "state": "pushed 164baf3",
+      "state": "integrated",
       "branch": "feat/private-run-files-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s1"
     },
@@ -50,17 +50,21 @@
     },
     {
       "slice": "S7 Plans go to a second computer with the deck",
-      "state": "planned",
+      "state": "pushed 59ee8b3",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "feat/private-run-files-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s7"
     },
     {
       "slice": "S8 One command clears old plans out of a repository",
-      "state": "planned",
+      "state": "pushed b4837d5: second review found three small gaps, to be fixed",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "feat/private-run-files-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-private-run-files-s8"
     },
     {
       "slice": "S9 The crew works from the private folder",
@@ -78,8 +82,8 @@
       ]
     }
   ],
-  "next": "Integrate S1 (feat/private-run-files-s1 at bdf8cf3), then start S7 and S8; S2 waits for Self-right (PR #289) in the base, then merge origin/hazzardrust-pilot first",
-  "updatedAt": "2026-12-25T02:22:06.466Z",
+  "next": "S7 integrating. Then a fresh implementer merges origin/hazzardrust-pilot 88cc819a (Self-right is in), send main that sha for the replan, start S2. S8 on b4837d5 then rebases, fixes its second review (same ticket not same name; slug without a slash; fetch every origin branch), adds savePlan's refusal of a nested git repository, and splits its B6 test out",
+  "updatedAt": "2026-12-25T03:35:46.110Z",
   "friction": [
     {
       "agent": "pilot",
@@ -185,6 +189,31 @@
       "agent": "pilot:pilot-co-pilot",
       "what": "the co-pilot has no Edit or Write, but step 6 has it edit slice files and the guard refuses shell edits",
       "evidence": "PreToolUse refused an append to notes.md; the line went through the S1 implementer"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "savePlan takes a repository, not a run store, so the export writes pilot.plans into the run store's own config to save it",
+      "evidence": "S7 report, decided alone"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "an open deck database cannot be restored in place by gitFixture",
+      "evidence": "5 of 7 tests failed on the tree merged with deck-in-memory until each test made its own deck"
+    },
+    {
+      "agent": "pilot",
+      "what": "the deck released a live co-pilot's lane twice; both times a lander had just started, so a lander's start probably counts as a new pilot session on /api/started (cause not confirmed). The Stop hook then asks for a second co-pilot on the same ticket",
+      "evidence": "lander starts 01:18:40Z and 03:04:36Z; lane read released at 01:19Z and 03:06Z while the co-pilot answered; deck/server-routes.mjs /api/started"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a test that reads the whole tree must be listed in TREE_TESTS, and only a 6-minute gate run says so",
+      "evidence": "S8 gate: 1279 pass, 1 fail, every tree walker is listed"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the first worktree creation failed on a git index.lock and had to be run again",
+      "evidence": "S8 report, friction"
     }
   ],
   "trailers": {
@@ -201,6 +230,23 @@
         "Evidence: B6 test: CRLF, LF, mixed and globally ignored files read back equal under global autocrlf, attributes, ignore and signing",
         "Evidence: B7 run: in a scratch repository's worktree: folder printed, save printed 5027d1d7f3f0783250d9f4e4117572716af268c1, `git status --porcelain` empty, same folder from the main checkout"
       ]
+    },
+    "S7": {
+      "at": "59ee8b326750dbd34755d5c25caa9125aa3d1438",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer aaf4f7862bb102bba 0/2/1/1/0 2 0 4 0",
+        "Review: validator a295a07a8c3c0830c 0/1/0/0/0 1 0 0 0",
+        "Review: validator a27672f7043d691f3 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:typescript-reviewer a27aa7d29d3dc061f 0/1/0/0/0 0 0 1 0",
+        "Review: pilot:typescript-reviewer a16e51fc440194a4b 0/1/0/0/0 0 0 1 0",
+        "Evidence: B1 test: after export and import 0 files differ, and the first signed version reads back byte for byte, CRLF included",
+        "Evidence: B2 test: a `run.json` changed since the last save and a run never saved both arrive, also with `status.showUntrackedFiles = no`; an empty run folder does not fail the export",
+        "Evidence: B3 test: 10 bad entries refused with the folder unchanged, plus a bare repository in another spelling refused wherever git would open it; not run on a Mac",
+        "Evidence: B4 test: `placePlans([])` gives `[]`; a bundle with no plans imports its threads and makes no plans folder",
+        "Evidence: B5 test: after import a real `git push` is refused with \"private plans are never pushed\", and a save commits as pilot",
+        "Evidence: B6 run: docs/design (240 folders, 2223 files) makes a 5.0 MB bundle, 6.6 MB opened, 2.5% of the 256 MB limit; 0 files differ. Export 134 s with all 240 unsaved, 3.6 s once saved; import 4.4 s. Measured before the review fixes"
+      ]
     }
   },
   "gate1At": "2026-12-24T07:21:53.078Z",
@@ -210,6 +256,36 @@
       "slice": "S1",
       "start": "2026-12-25T01:46:00.000Z",
       "end": "2026-12-25T02:03:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-25T02:45:00.000Z",
+      "end": "2026-12-25T03:08:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-25T02:45:00.000Z",
+      "end": "2026-12-25T03:40:00.000Z"
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "slice": "S7",
+      "start": "2026-12-25T03:09:00.000Z",
+      "end": "2026-12-25T03:11:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-25T03:15:00.000Z",
+      "end": "2026-12-25T03:26:00.000Z"
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "slice": "S8",
+      "start": "2026-12-25T03:45:00.000Z",
+      "end": "2026-12-25T03:50:00.000Z"
     }
   ],
   "tests": [
@@ -221,6 +297,15 @@
       "exit": 0,
       "minutes": 16.12,
       "at": "2026-12-25T02:20:55.886Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/private-run-files",
+      "sha": "bcd1569f36dab23e4da260c6f2d83ecfb5883a05",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 20.6,
+      "at": "2026-12-25T02:42:51.826Z"
     }
   ]
 }
