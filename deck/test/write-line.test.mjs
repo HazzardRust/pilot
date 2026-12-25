@@ -1,6 +1,6 @@
 /**
- * deck-never-blocks S15 (spec 4): a request that writes while the start's encoder warm-up runs waits for it, in order,
- * and everything that only reads is answered meanwhile. Each test says what came before what, never how long it took.
+ * deck-never-blocks S15 (spec 4): a request that writes while another write is in line waits for it, in order, and
+ * everything that only reads is answered meanwhile. Each test says what came before what, never how long it took.
  */
 
 import './no-open.mjs';
@@ -15,7 +15,8 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 import { KIND_QUESTION } from '../items.mjs';
 import { addReply, listItems, postItem, repliesSince } from '../store.mjs';
 import { deckOnAPort, postStored } from '../testUtils.mjs';
-import { holdWrites, startTurns, tellPagesOf, writeTurn } from '../write-line.mjs';
+import { startTurns, tellPagesOf, writeTurn } from '../write-line.mjs';
+import { holdLine } from './fixtures/held-line.mjs';
 
 const REPO = path.join('D:', 'work', 'line');
 const ask = () => postItem({ kind: KIND_QUESTION, title: 'Which?', body: 'A or B', repo: REPO, author: '' }).id;
@@ -24,10 +25,9 @@ const reply = (base, id, text) => fetch(`${base}/reply`, { method: 'POST', body:
 const tool = (base, name, args, signal) =>
   fetch(`${base}/api/tool`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, arguments: args }), signal });
 
-/** A warm-up that ends when the test says, writes held until then; ended with the test, so none outlives it. */
-function aWarmUp(t) {
-  let end;
-  holdWrites(new Promise((resolve) => (end = resolve)));
+/** A write in line that ends when the test says, later writes behind it; ended with the test, so none outlives it. */
+async function aHeldLine(t) {
+  const end = await holdLine();
   t.after(async () => {
     end();
     await writeTurn();
@@ -52,19 +52,19 @@ async function bodiesRead(count) {
   await nextTurn();
 }
 
-test('a press during the warm-up waits for it, and the deck answers reads meanwhile', async (t) => {
+test('a press behind a write in line waits for it, and the deck answers reads meanwhile', async (t) => {
   const base = await deckOnAPort(t);
   const id = ask();
   const seen = postStored({ kind: KIND_QUESTION, title: 'Seen', body: 'A or B', repo: REPO, resolution: 'A.', resolvedAt: new Date().toISOString(), notice: true }).id;
   const noticed = () => listItems().find((item) => item.id === seen).notice;
   const read = bodiesRead(1);
-  const end = aWarmUp(t);
+  const end = await aHeldLine(t);
 
   const pressed = reply(base, id, 'pressed');
   const opened = fetch(`${base}/thread/${seen}`);
   await read;
   for (const page of ['/api/health', '/', `/thread/${id}`]) assert.equal((await fetch(`${base}${page}`)).status, 200, page);
-  assert.deepEqual([said(id), noticed()], [[], true], 'nothing is stored before the warm-up ends');
+  assert.deepEqual([said(id), noticed()], [[], true], 'nothing is stored before the write in line ends');
   end();
 
   assert.equal((await pressed).status, 303);
@@ -72,37 +72,8 @@ test('a press during the warm-up waits for it, and the deck answers reads meanwh
   assert.deepEqual([said(id), noticed()], [['pressed'], undefined]);
 });
 
-test('a warm-up that fails lets every waiting write through', async (t) => {
-  const base = await deckOnAPort(t);
-  const id = ask();
-  const logged = [];
-  const read = bodiesRead(2);
-  let fail;
-  holdWrites(new Promise((_, reject) => (fail = reject)), { log: (line) => logged.push(line) });
-  const waiting = [reply(base, id, 'one'), tool(base, 'deck_reply', { id, text: 'two' })];
-  await read;
-  assert.deepEqual(said(id), []);
-  fail(new Error('no warm-up'));
-
-  assert.deepEqual((await Promise.all(waiting)).map((response) => response.status), [303, 200]);
-  assert.deepEqual(said(id).toSorted(), ['one', 'two']);
-  assert.match(logged.at(-1), /warm-up failed \(no warm-up\)/);
-});
-
-test('a warm-up that never ends keeps no press waiting for ever, and the log says so', async (t) => {
-  const base = await deckOnAPort(t);
-  const id = ask();
-  const logged = [];
-  holdWrites(new Promise(() => {}), { limitMs: 50, log: (line) => logged.push(line) });
-
-  assert.equal((await reply(base, id, 'pressed')).status, 303);
-  assert.deepEqual(said(id), ['pressed']);
-  assert.equal(logged.length, 1);
-  assert.match(logged[0], /warm-up had not ended after 50 ms/);
-});
-
-test("a start's own writes run one to a pass of the loop, though the limit lets them go together", async () => {
-  const turn = startTurns(holdWrites(new Promise(() => {}), { limitMs: 20, log: () => {} }));
+test("a start's own writes run one to a pass of the loop", async () => {
+  const turn = startTurns();
   let passes = 0;
   let counting = true;
   const count = () => { passes += 1; if (counting) setImmediate(count); };
@@ -116,11 +87,11 @@ test("a start's own writes run one to a pass of the loop, though the limit lets 
   assert.equal(new Set(ran.map(({ pass }) => pass)).size, 3, JSON.stringify(ran));
 });
 
-test('presses during the warm-up are each stored once, in the order they arrived, a turn apart', async (t) => {
+test('presses behind a write in line are each stored once, in the order they arrived, a turn apart', async (t) => {
   const base = await deckOnAPort(t);
   const id = ask();
   const texts = ['one', 'two', 'three', 'four'];
-  const end = aWarmUp(t);
+  const end = await aHeldLine(t);
   const waiting = [];
   for (const text of texts) {
     const read = bodiesRead(1);
@@ -156,7 +127,7 @@ test('sixteen posts at once tell a page a few times, not once each (S18)', { tim
   const base = await deckOnAPort(t);
   const page = await aPage(t, base);
   const already = listItems().length;
-  const end = aWarmUp(t);
+  const end = await aHeldLine(t);
   const read = bodiesRead(16);
   const posts = Array.from({ length: 16 }, (_, n) => tool(base, 'deck_post', { kind: KIND_QUESTION, title: `Burst ${n}`, body: 'A or B', repo: REPO, author: '' }));
   await read;
@@ -174,14 +145,15 @@ test('a page is told at once with nothing in line, and within the bound while th
   tell();
   assert.equal(told, 2, 'nobody in line: each change is told in its own pass');
 
-  let end;
-  const logged = [];
-  holdWrites(new Promise((resolve) => (end = resolve)), { log: (line) => logged.push(line) });
+  const end = await holdLine();
+  let emptied = false;
+  const behind = writeTurn().then(() => (emptied = true));
   tell();
   tell();
   while (told === 2) await nextTurn();
-  assert.deepEqual(logged, [], 'told while the line still stood, not when its own limit emptied it');
+  assert.equal(emptied, false, 'told while the line still stood');
   end();
+  await behind;
   await writeTurn();
   assert.equal(told, 3, 'the two held back were one notice');
 });
@@ -197,12 +169,12 @@ test('the last notice of a line of writes comes after its last write (S18)', asy
 });
 
 for (const [name, args] of [['deck_wait', { untaken: true, timeout: 1000 }], ['deck_read', {}]]) {
-  test(`a ${name} whose session hung up during the warm-up marks nothing delivered`, async (t) => {
+  test(`a ${name} whose session hung up while waiting in line marks nothing delivered`, async (t) => {
     const base = await deckOnAPort(t);
     const id = ask();
     const delivered = () => repliesSince(0, Infinity).replies.find((each) => each.itemId === id).deliveredAt !== undefined;
     addReply(id, 'for a live session');
-    const end = aWarmUp(t);
+    const end = await aHeldLine(t);
     const read = bodiesRead(1);
     const session = new AbortController();
     const asked = { author: 'pilot', repo: REPO, ...args };

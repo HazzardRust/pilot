@@ -23,6 +23,8 @@ import { refuseGateHomeWrite } from './store-dir.mjs';
 import { readAs } from './store-read-as.mjs';
 
 export const DATABASE = 'deck.db';
+/** What SQLite keeps beside a database while it is open, or after a kill. */
+export const BESIDE = ['-wal', '-shm', '-journal'];
 
 /** The fields kept one row an entry, while they have entries; every other field, or an empty one of these, is one row. */
 const LISTS = ['items', 'records'];
@@ -47,6 +49,15 @@ export function fileAt(file) {
   const stat = fs.statSync(file, { bigint: true, throwIfNoEntry: false });
   return stat && `${stat.dev}:${stat.ino}`;
 }
+
+/** `name` in `dir` as a held tree or text is keyed by: it changes when the file does; an absent file is a key too. */
+export function statKey(dir, name) {
+  const stat = fs.statSync(path.join(dir, name), { bigint: true, throwIfNoEntry: false });
+  return stat ? `${stat.size}:${stat.mtimeNs}:${stat.ino}` : 'absent';
+}
+
+/** How many of the rows hold a body or machine state that is no JSON. */
+export const unreadableRows = (rows) => rows.db.prepare('SELECT count(*) AS bad FROM part WHERE json_valid(body) = 0 OR json_valid(machine) = 0').get().bad;
 
 /**
  * `db`, whose schema is there, as the rows of `dir`, read from the file `at`. Its `mark` is a number drawn when it was

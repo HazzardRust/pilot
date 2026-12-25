@@ -20,7 +20,7 @@ import { defaultRoots, fromStored } from './store-codec.mjs';
 import { refuseGateHomeWrite, storeDir } from './store-dir.mjs';
 import { IN_FLIGHT, markGone, openWorktrees, printable, rebuildLines } from './store-gone.mjs';
 import { localDay, setAside } from './store-recovery.mjs';
-import { DATABASE, closeStore } from './store-rows.mjs';
+import { BESIDE, DATABASE, closeStore } from './store-rows.mjs';
 import { inTurn } from './store-takeover.mjs';
 import { storeText } from './store-text.mjs';
 
@@ -216,6 +216,9 @@ function setStoreAside(dir, names, at) {
   return aside;
 }
 
+/** The database and what SQLite keeps beside it, as far as they are in `dir`. */
+const databaseIn = (dir) => ['', ...BESIDE].map((end) => DATABASE + end).filter((name) => fs.existsSync(path.join(dir, name)));
+
 /** Everything an import decides before it writes (L5): every check run, nothing written. Throws naming the one that failed. */
 function importPlan(argv, { storePid, home, platform, hasDrive, maxBytes }) {
   const P = flavour(platform);
@@ -236,11 +239,13 @@ function importPlan(argv, { storePid, home, platform, hasDrive, maxBytes }) {
   checkDecoded(bundle.entries, roots);
   const dir = storeDir();
   const existing = fs.existsSync(dir) ? storeEntries(dir) : [];
-  if (existing.length > 0 && !parsed.replace) {
-    throw new Error(`${dir} already holds a store (${existing.length} ${existing.length === 1 ? 'file' : 'files'}: ${existing.join(', ')}); import over it with --replace, which sets them aside under replaced-<date>/`);
+  // A database counts without its deck.json too: left in place, the next take-over reads its live tickets into the import.
+  const there = [...existing, ...databaseIn(dir)];
+  if (there.length > 0 && !parsed.replace) {
+    throw new Error(`${dir} already holds a store (${there.length} ${there.length === 1 ? 'file' : 'files'}: ${there.join(', ')}); import over it with --replace, which sets them aside under replaced-<date>/`);
   }
   refuseGateHomeWrite(path.join(dir, 'deck.json'));
-  return { ...parsed, file, dir, bundle, roots, existing };
+  return { ...parsed, file, dir, bundle, roots, existing, there };
 }
 
 /**
@@ -262,14 +267,14 @@ export function importStore(argv, deps = {}) {
     err(`pilot store import: ${printable(error.message)}; nothing written`);
     return 1;
   }
-  const { file, dir, bundle, roots, existing, given } = plan;
+  const { file, dir, bundle, roots, existing, there, given } = plan;
   const rootLines = bundle.roots.map((name) => `root ${name} = ${roots[name]}`);
   const backup = path.join(dir, 'deck.json.bak'); // the last deck's, under the name the next backup writes
   if (plan.dryRun) {
     out(`dry run: pilot store import ${file} would write into ${dir}`);
     for (const [name, bytes] of bundle.entries) out(`entry ${name} ${bytes.length} bytes`);
     for (const line of rootLines) out(line);
-    if (existing.length > 0) out(`would set aside ${existing.length} files under replaced-${localDay(now())}/`);
+    if (there.length > 0) out(`would set aside ${there.length} files under replaced-${localDay(now())}/`);
     if (fs.existsSync(backup)) out(`would set aside deck.json.bak as deck.json.bak.replaced-${localDay()}`);
     out('dry run: 0 files written');
     return 0;
@@ -302,8 +307,8 @@ export function importStore(argv, deps = {}) {
       const hasMachine = fs.existsSync(machineFile);
       closeStore(dir); // Windows moves no open file
       // The database goes with the `deck.json` it is behind, or its live tickets and sessions would be read into the import.
-      const database = [DATABASE, `${DATABASE}-wal`, `${DATABASE}-shm`].filter((name) => fs.existsSync(path.join(dir, name)));
-      if (existing.length > 0) aside = setStoreAside(dir, [...existing, ...(hasMachine ? ['machine.json'] : []), ...database], now());
+      const database = databaseIn(dir); // looked at again: the close removes the log
+      if (existing.length + database.length > 0) aside = setStoreAside(dir, [...existing, ...(hasMachine ? ['machine.json'] : []), ...database], now());
       else if (hasMachine) setAside(machineFile, 'replaced');
       const names = [...bundle.entries.keys()].sort((a, b) => (a === 'deck.json') - (b === 'deck.json'));
       for (const name of names) {

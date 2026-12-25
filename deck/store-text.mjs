@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { readDeckFile } from './store-recovery.mjs';
-import { DATABASE, revisionIn, textOf } from './store-rows.mjs';
+import { BESIDE, DATABASE, revisionIn, statKey, textOf } from './store-rows.mjs';
 import { readDatabase } from './store-takeover.mjs';
 
 const fileIn = (dir) => path.join(dir, 'deck.json');
@@ -31,12 +31,11 @@ export function storeText(dir) {
 
 /** What `storeText(dir)` is held by: it changes whenever the text would, and costs a stat and a revision, never a parse. */
 export function textKey(dir) {
-  const stat = fs.statSync(fileIn(dir), { bigint: true, throwIfNoEntry: false });
-  return `${stat ? `${stat.size}:${stat.mtimeNs}:${stat.ino}` : 'absent'}|${revisionIn(dir)}`;
+  return `${statKey(dir, 'deck.json')}|${revisionIn(dir)}`;
 }
 
-/** The store's size on disk in bytes, its database and the log beside that included, 0 when there is none: what health reports. */
+/** The store's size on disk in bytes, its database and what SQLite keeps beside that included, 0 when there is none: what health reports. */
 export function storeBytes(dir) {
   const size = (name) => fs.statSync(path.join(dir, name), { throwIfNoEntry: false })?.size ?? 0;
-  return size('deck.json') + size(DATABASE) + size(`${DATABASE}-wal`);
+  return ['', ...BESIDE].reduce((sum, end) => sum + size(DATABASE + end), size('deck.json'));
 }

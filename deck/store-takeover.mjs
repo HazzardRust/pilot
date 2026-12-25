@@ -20,14 +20,12 @@ import { toStored } from './store-codec.mjs';
 import { refuseGateHomeWrite } from './store-dir.mjs';
 import { emptyDeck, keepOriginal, readStoreFile, unreadableStore } from './store-file.mjs';
 import { isDeck, localDay, readDeckFile, setAside } from './store-recovery.mjs';
-import { DATABASE, closeStore, fileAt, loadTree, openRows, readRows, saveTree, savedMachine } from './store-rows.mjs';
+import { BESIDE, DATABASE, closeStore, fileAt, loadTree, openRows, readRows, saveTree, savedMachine, unreadableRows } from './store-rows.mjs';
 
 const MARKER_VERSION = 5;
 const BUILDING = `${DATABASE}.new`;
 /** What a process holds while it takes over, recovers or writes back, so two never do at once. */
 const LOCK = 'deck.lock';
-/** What SQLite keeps beside a database while it is open, or after a kill. */
-const BESIDE = ['-wal', '-shm', '-journal'];
 
 const fileIn = (dir) => path.join(dir, 'deck.json');
 
@@ -152,12 +150,13 @@ function moveIn(dir, done = () => {}) {
 
   for (const end of ['', ...BESIDE]) fs.rmSync(path.join(dir, BUILDING + end), { force: true });
   const tree = settle(draftOf(read?.deck ?? emptyDeck()));
+  // Its owner's alone before a row is in it, as deck.json is; SQLite gives its log the same mode.
+  fs.writeFileSync(path.join(dir, BUILDING), '', { flag: 'wx', mode: 0o600 });
   try {
     saveTree(openRows(dir, BUILDING), null, tree);
   } finally {
     closeStore(dir, BUILDING);
   }
-  fs.chmodSync(path.join(dir, BUILDING), 0o600); // the store is its owner's alone, as deck.json is
   done('built');
 
   closeStore(dir);
@@ -198,7 +197,7 @@ export function damageIn(dir) {
     return readRows(dir, (rows) => {
       const [{ quick_check: found }] = rows.db.prepare('PRAGMA quick_check(1)').all();
       if (found !== 'ok') return `damaged (${found})`;
-      const { bad } = rows.db.prepare('SELECT count(*) AS bad FROM part WHERE json_valid(body) = 0 OR json_valid(machine) = 0').get();
+      const bad = unreadableRows(rows);
       if (bad > 0) return `damaged (${bad} unreadable rows)`;
       return rows.last.get().rev ? null : 'empty';
     });

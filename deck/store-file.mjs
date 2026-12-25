@@ -91,7 +91,8 @@ export function keepOriginal(file, raw, version) {
   const tmp = path.join(dir, `deck.v${version}-${day}.${process.pid}.tmp`);
   let backup = path.join(dir, `deck.v${version}-${day}.json`);
   try {
-    fs.writeFileSync(tmp, raw, 'utf8');
+    fs.rmSync(tmp, { force: true }); // one a kill left would keep its own mode
+    fs.writeFileSync(tmp, raw, { encoding: 'utf8', mode: 0o600 });
     for (let n = 2; ; n += 1) {
       try {
         fs.linkSync(tmp, backup);

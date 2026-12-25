@@ -55,9 +55,9 @@ test("health carries the store's size", (t) => {
   const dir = tempDeck(t);
   postItem({ kind: 'question', title: 'one', body: 'b', author: 'test' });
   postItem({ kind: 'question', title: 'two', body: 'b', author: 'test' });
-  const files = fs.readdirSync(dir).filter((name) => /^deck\.(json|db|db-wal)$/.test(name));
+  const files = fs.readdirSync(dir).filter((name) => /^deck\.(json|db|db-wal|db-shm)$/.test(name));
   const { store } = healthOf();
-  assert.equal(files.length, 3, 'the marker, the database and its log');
+  assert.equal(files.length, 4, 'the marker, the database, its log and its shared memory');
   assert.equal(store.bytes, files.reduce((sum, name) => sum + fs.statSync(path.join(dir, name)).size, 0), "the store's size in bytes");
   assert.equal(store.items, JSON.parse(storeText(storeDir())).items.length, "the store's item count");
   assert.ok(store.items >= 2);
