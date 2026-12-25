@@ -80,7 +80,7 @@ test('a jargon token in the answer is refused, quoting it; the same in the check
   assert.deepEqual(gate2AnswerGaps(`Seen at itm_0a1b2c3d4e5f.\n${answer()}`), [], 'text before Straight answer: is not the answer');
 });
 
-test("a short path's Verdict: and Gate: lines end the answer, with no heading between", () => {
+test('Verdict: and Gate: lines end the answer, with no heading between', () => {
   assert.deepEqual(gate2AnswerGaps(`${answer()}\nVerdict: S1 clean\nGate: 6511 pass, 0 fail\nSecurity: approve`), []);
   assert.deepEqual(gate2AnswerGaps(`${answer()}\nGate: 6511 pass at 0305827\nVerdict: S1 clean`), []);
 });

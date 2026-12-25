@@ -67,7 +67,7 @@ Test each with **one experiment that changes one thing** (Agans 5), divided wher
 
 ## Propose
 
-An analyst stops here and fixes nothing on any branch (debugging-workflow L3). Hand back to `pilot:problem-analysis`'s `## Propose` with, for each confirmed cause: the before from `## Measure`, the confirming experiment's diff from `## Cause`, and the after bar the ticket's run must meet (debugging-workflow L3; Agans 9). A symptom with no confirmed cause gets no row: its ranked hypotheses and what was tried go to the addressee (Chamberlin 1890; Agans 3).
+An analyst stops here and fixes nothing on any branch (debugging-workflow L3). Hand back to `pilot:problem-analysis`'s `## Propose` with, for each confirmed cause: the before from `## Measure`, the confirming experiment's diff from `## Cause`, and the after bar the fix must meet (debugging-workflow L3; Agans 9). A symptom with no confirmed cause gets no row: its ranked hypotheses and what was tried go to the addressee (Chamberlin 1890; Agans 3).
 
 ## Fix
 

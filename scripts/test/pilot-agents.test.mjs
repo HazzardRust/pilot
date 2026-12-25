@@ -262,6 +262,22 @@ test('the opportunity analyst preloads opportunity-analysis and spawns only its 
   assert.ok(tools.includes('Skill'), 'agents/pilot-opportunity-analyst.md must grant the Skill tool');
 });
 
+// self-right S1 (L1): the deck starts the self-righter with nobody watching, so it holds no deck tool and spawns nothing.
+test('the self-righter holds seven built-ins and nothing else', () => {
+  const source = agentSource('pilot-self-righter');
+  assert.equal(fieldOf(source, 'name'), 'pilot-self-righter');
+  const tools = fieldOf(source, 'tools').split(',').map((entry) => entry.trim());
+  assert.deepEqual(tools, ['Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash', 'Skill']);
+});
+
+// self-right S2 (spec 10, L1): the second reader judges a fix it can neither change nor hand to another agent.
+test('the self-right reader holds four built-ins and none that writes', () => {
+  const source = agentSource('pilot-self-right-reader');
+  assert.equal(fieldOf(source, 'name'), 'pilot-self-right-reader');
+  const tools = fieldOf(source, 'tools').split(',').map((entry) => entry.trim());
+  assert.deepEqual(tools, ['Read', 'Grep', 'Glob', 'Bash']);
+});
+
 // cloudflare-security-audit S3 (spec 5, A4): a sweep reviewer reads every file of an untrusted
 // repository, so it holds no tool that writes, runs or spawns.
 test('the sweep reviewer cannot write or run', () => {
@@ -801,12 +817,12 @@ test('the procedure says batches', () => {
 
 const WALKTHROUGH_RULE = 'skills/pilot-walkthrough/SKILL.md';
 
-test('QA and the short-path pilot read one walkthrough rule and restate none of it', () => {
-  // fewest-user-steps spec 3, S6: the look rules live in one skill both posters read by path.
-  const posters = { 'agents/pilot-qa.md': qaProcedure(), 'skills/pilot-concluding/SKILL.md': flat(read('skills/pilot-concluding/SKILL.md')) };
-  for (const [file, text] of Object.entries(posters)) {
-    // lint: the poster names the rule's path, and the rule's step form is absent from it
-    assert.ok(text.includes(WALKTHROUGH_RULE), `${file} does not name ${WALKTHROUGH_RULE}`);
+test('QA reads the walkthrough rule by path, and no concluding step restates it', () => {
+  // fewest-user-steps spec 3, S6: the look rules live in one skill its one poster reads by path (self-right S9).
+  // lint: the poster names the rule's path, and the rule's step form is absent from both files
+  assert.ok(qaProcedure().includes(WALKTHROUGH_RULE), `agents/pilot-qa.md does not name ${WALKTHROUGH_RULE}`);
+  const steps = { 'agents/pilot-qa.md': qaProcedure(), 'skills/pilot-concluding/SKILL.md': flat(read('skills/pilot-concluding/SKILL.md')) };
+  for (const [file, text] of Object.entries(steps)) {
     assert.doesNotMatch(text, /`where → what good looks like`/, `${file} restates the step form`);
     assert.doesNotMatch(text, /no command, script or env line|GUI first|never its value/i, `${file} restates a look rule`);
   }
@@ -1019,7 +1035,7 @@ test('no shipped text offers forks or every as a depth', () => {
   );
 });
 
-test('vertical-execution.md defines Gate 1 and Gate 2 in one section, with no exception to either', () => {
+test('vertical-execution.md defines Gate 1 and Gate 2 in one section, and no ticket skips either', () => {
   // S7 (spec 17, 20): the two gates are defined once, in rules/vertical-execution.md's
   // "The two human gates" section. ticket-states S11 (spec 10) retired the small ticket, the
   // one exception to Gate 1 that section used to state, so every ticket has both gates.

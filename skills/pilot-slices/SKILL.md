@@ -1,6 +1,6 @@
 ---
 name: pilot-slices
-description: The pilot's slice steps, 4 and 5 (spawn an implementer per slice, integrate each slice). A step skill the pilot reads by path from pilot.md on the short path, and the co-pilot from its own definition; not for any other agent.
+description: The pilot's slice steps, 4 and 5 (spawn an implementer per slice, integrate each slice). A step skill the co-pilot reads by path from its own definition; not for any other agent.
 disable-model-invocation: true
 metadata:
   origin: hazzard
@@ -20,7 +20,7 @@ Sequential along the DAG is the default; two relaxations need no asking:
 - **Pipeline.** Start the next slice on N's lane the moment N's branch is pushed,
   branched from N's tip, while step 5 integrates N. When N is merged into
   `feat/<slug>`, N+1 rebases onto the new tip before it reports: its
-  implementer while live (`SendMessage` it the tip), else the pilot, with
+  implementer while live (`SendMessage` it the tip), else the co-pilot, with
   `resolving-merge-conflicts` when it stops.
 - **Parallel lanes.** Slices no line joins, top to bottom, on the deck's graph,
   owning disjoint files, run at once, each branched from the current
@@ -29,7 +29,7 @@ Sequential along the DAG is the default; two relaxations need no asking:
 ### 5. Integrate the slice, AFK
 
 When a slice's branch is pushed and its reviewers have cleared it, the
-pilot **integrates**: send `deck_status` with `slug`, the current `next` and the slice's row
+co-pilot **integrates**: send `deck_status` with `slug`, the current `next` and the slice's row
 alone, state `integrated`, and the deck writes `docs/design/<slug>/run.json`
 into your `feat/<slug>` worktree once `worktree` has been named. The report's `pushed <sha7>` call
 sends `trailers: {"S<n>": {at: <head SHA>, lines}}`: `Reviewed-by: <reviewer>: <verdict>` per
@@ -37,10 +37,3 @@ reviewer (first word), each evidence and `Fixes:` row verbatim; who moves the ti
 Then `pilot integrate --dir "<worktree>" <slice-branch>`, no `--trailer`. Set `git config pilot.test` once where there
 is no package.json; it takes the base first. On a pass it pushes and commits the run record as
 `chore(<slug>): run record`. On a failure it pushes nothing: send the row's real state and route its line.
-On the short path, then run `pilot checks <sha7> --wait --leg ubuntu-latest` on the sha it printed, in the background, blocking nothing
-(`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`): a `red` line is the row `failed gate: <its line>` and an added `Fixes:` slice.
-On the short path, after the last slice is integrated and before the gate2, the ticket's one security review:
-when `git diff <base>...feat/<slug>` hits the security trigger (the list in `vertical-slicing`), spawn one
-`pilot:security-reviewer` on that diff in the feat worktree. Its rows kept by rule (`pilot-concluding` step 7) are each
-fixed by one added slice integrated as above, whose review adds one `pilot:security-reviewer` on the fix diff; the gate2
-carries step 7's `Security:` line, and the deck refuses a gate2 without it.

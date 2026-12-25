@@ -116,3 +116,5 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-23 | deck-message-events | changed | Idle |
 | 2026-12-24 | status-line-tabs | changed | Deck number |
 | 2026-12-24 | status-line-tabs | added | Tab name |
+| 2026-12-24 | self-right | changed | Case |
+| 2026-12-24 | self-right | changed | Confirmed cause |

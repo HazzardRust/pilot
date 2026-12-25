@@ -98,6 +98,8 @@ export function tabsOf(runs, items, agents = {}, added = [], lanes = { coPilots:
     tab.switching = lanes.switches[repoKey(tab.repo)] ?? {};
     // Its run records in store order (three-lanes S5 A-f6): what the Status tab finds a held ticket's table in.
     tab.records = (lanes.records ?? []).filter((entry) => entry?.repo === repoKey(tab.repo) && entry.record).map((entry) => entry.record);
+    // Every self-right the caller read (self-right S6), whatever its repository: `ticketMarks` keeps this tab's.
+    tab.rights = lanes.rights ?? [];
     tab.ended = liveRuns(tab.runs).length === 0;
     // A live ticket this deck holds, of either stage (FF; three-lanes spec 6): what makes its ended tab's Start read Resume.
     tab.holding = Boolean(liveTicketOf(items, tab.repo));

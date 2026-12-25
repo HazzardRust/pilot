@@ -41,7 +41,7 @@ const deckMessage = (event, more) => ({
 
 test('a ticket\'s deck message is not a landing', () => {
   const events = Object.keys(EVENTS).filter((name) => EVENTS[name].wakes && name !== EVENT.landingShort);
-  assert.equal(events.length, 13);
+  assert.equal(events.length, 14);
   for (const event of events) {
     // The quoted words may hold "landing" (drift's do); the label and the next step do not.
     const text = event === EVENT.driftAfterLanding ? 'Drift after this landing: itm_a is behind' : 'the line as written';

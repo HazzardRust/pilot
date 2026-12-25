@@ -1,7 +1,7 @@
 /**
  * S3 of walkthrough-surface (spec 3, 4; L11): a full-run gate2 that names no walkthrough carries QA's checks table,
  * `| spec line | result | evidence |` with a row per check and no empty cell, and a plan with a surface that names
- * no walkthrough says why not on a `surface planned, no walkthrough:` line. A legacy plan and a short path are read
+ * no walkthrough says why not on a `surface planned, no walkthrough:` line. A legacy plan is read
  * as before; the deck refuses at post, before anything is written.
  */
 
