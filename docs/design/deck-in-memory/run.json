@@ -8,10 +8,10 @@
   "qa": {
     "branch": "qa/deck-in-memory",
     "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-deck-in-memory",
-    "url": "http://127.0.0.1:57094",
-    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-ffG6t6",
-    "pid": 22840,
-    "command": "pilot deck --scratch --seed-store C:/Users/jrylk/AppData/Local/Temp/claude/bf0d3f8195aecfc7/9dda20d5-e258-4a4d-ae48-469681cae9a1/scratchpad/qa-deck-in-memory/real.pilotstore"
+    "url": "http://127.0.0.1:58547",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-XtiXjE",
+    "pid": 36148,
+    "command": "pilot deck --scratch --seed-store C:/Users/jrylk/AppData/Local/Temp/claude/bf0d3f8195aecfc7/79569810-d9c3-462f-94fa-0556ef79333a/scratchpad/qa2/real.pilotstore"
   },
   "artefact": "docs/design/deck-in-memory/architecture.md",
   "slices": [
@@ -107,7 +107,7 @@
     },
     {
       "slice": "S12 The failing-save tests fail a save on Node 22.13 too",
-      "state": "integrated at 22abac0b, 7088 pass, 0 fail; CI there unread",
+      "state": "integrated at 22abac0b; floor CI green at d7f2177b",
       "after": [
         "S10"
       ],
@@ -116,7 +116,7 @@
     },
     {
       "slice": "Feature QA",
-      "state": "in QA; first QA agent handed off at its context limit, speed bars met: frozen 127 ms, press to view 196 ms, save 27 ms (median of 3)",
+      "state": "walkthrough itm_c45f424f1bf1 waits on the user; d7f2177b: 7105 pass, 0 fail, CI green on every leg",
       "after": [
         "S9 Screens never answer unavailable while loading",
         "S13",
@@ -127,7 +127,7 @@
     },
     {
       "slice": "S13 The backup process no longer upsets two tests",
-      "state": "integrated at 3d2af1be; failed gate: checks red at 3d2af1b: gate (windows-latest), two processes lose nothing, database is locked; S16 repairs it",
+      "state": "integrated at 3d2af1be; its Windows CI red is repaired by S16",
       "after": [
         "S9"
       ],
@@ -154,7 +154,7 @@
     },
     {
       "slice": "S16 A save that finds the database busy is refused in plain words",
-      "state": "pushed 34c32be",
+      "state": "integrated at d241d5d2; Windows CI green at d7f2177b",
       "after": [
         "S14"
       ],
@@ -166,89 +166,30 @@
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "F1 simplify — the write hold has no production caller; removed in S14"
+      "what": "F4 simplify — architecture.md 3 and 8 miss store-tree.mjs and S10 to S16, and S6.md:22 describes the backup wrongly; for QA",
+      "fixed": "d7f2177b"
     },
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "F2 simplify — only its test half: the page test reads the message from stale-save.mjs, so a rewording goes red. The 409 is dropped: Rune's act.rs treats any status but 303, 400 and 403 as an unknown error"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F3 simplify — one list of the database's files and one stat key; built in S14"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F4 simplify — the design record misses S10 to S14 and store-tree.mjs, and S6 describes the backup wrongly"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F5 simplify — store-rows.test.mjs reads prepared statements instead of what a load returns"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "dropped",
-      "what": "F6 simplify — one lock for the deck's whole life: about 130 lines of rework on the data path, the hourly backup takes the same lock, and writers other than the deck were not ruled out"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "dropped",
-      "what": "N1 to N5 simplify — nits with no symptom today; N4's save stays under its bar at ten times the threads"
-    },
-    {
-      "source": "security",
-      "decision": "kept",
-      "what": "LOW — the kept copy of the old deck.json and deck.db.new are readable by others until chmod; built in S14"
-    },
-    {
-      "source": "security",
-      "decision": "kept",
-      "what": "note — an import over a lone deck.db leaves it in place, so its live tickets reach the imported deck; confirmed in store-move.mjs:306, built in S14"
+      "what": "F5 simplify — store-rows.test.mjs:73 and :77 read prepared statements instead of what a load returns; for QA",
+      "fixed": "d7f2177b"
     },
     {
       "source": "reviewer",
       "decision": "kept",
-      "what": "LOW — with deck.json absent and deck.db damaged, a kill inside recovery makes the next start open an empty deck; store-takeover.mjs:221"
-    },
-    {
-      "source": "qa",
-      "decision": "kept",
-      "what": "Q1 — a refused press on a home card, and by reading on a ticket arrow, is posted again by the page and the message never shows; A2 chose the message"
-    },
-    {
-      "source": "qa",
-      "decision": "kept",
-      "what": "Q2 — a database held over 2 s answers 500 'database is locked' instead of a plain refusal"
+      "what": "R1 LOW — with deck.json absent and deck.db damaged, a stop inside recoverDatabase (store-takeover.mjs) makes the next start open an empty deck; for QA",
+      "fixed": "d7f2177b"
     },
     {
       "source": "qa",
       "decision": "dropped",
-      "what": "Q3 — one save of 1984 ms while Rune was compiling, not seen again in 190 timed replies; cause unconfirmed, the median bar holds"
+      "what": "Q4 — thread page, a refused Close: the message shows, but the next change on that thread removes it; nothing is saved wrongly and the fix is not one line; a known limit for the gate2"
     }
   ],
-  "next": "S16 34c32be (busy database, repairs the Windows CI red at 3d2af1be, takes over QA's Q2) is integrating, the last slice. Then one CI wait over every leg, and a fresh QA in worktree pilot-qa-deck-in-memory with `findings:` (F4, F5, recovery LOW, thread-page redraw check), `Security: approve` and the first QA's handoff.",
-  "updatedAt": "2026-12-25T00:49:44.929Z",
+  "next": "walkthrough itm_c45f424f1bf1 waits on the user; main moves the ticket to concluding; QA posts the gate2 after Sign off with Security: approve; run no full suite in the QA worktree while its deck is up",
+  "updatedAt": "2026-12-25T01:38:33.002Z",
   "friction": [
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "pilot test prints nothing until it ends, so an early red cannot be seen",
-      "evidence": "S3: two full runs stopped part way, one after about 12 min, then one of 14.98 min",
-      "size": 15
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "landing-recut and lineage-base fail under plain node --test on the base, pass under pilot test",
-      "evidence": "5 reds without PILOT_BRANCH; S2 met the same"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "two source scans refuse a preload in scripts/, and nothing there says it belongs in test/lib",
-      "evidence": "S1: one extra gate run and a file move",
-      "size": 1.4
-    },
     {
       "agent": "pilot:pilot-implementer",
       "what": "quiet-reporter skips cancelledByParent results without naming them",
@@ -446,6 +387,22 @@
       "what": "the rule that a test standing a deck up imports no-open.mjs shows only in the 2-minute selection",
       "evidence": "S13 and S16 each cost one extra gate run",
       "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "a scratch deck started from the QA worktree seems to end when a full run there ends; inferred from gate.mjs's census, not proven",
+      "evidence": "pid 22456 gone about when the full run finished; no crash line in its log"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the full run is slow",
+      "evidence": "19.81 min at d7f2177b, pilot test's own line",
+      "size": 20
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a CI run cancelled by the next push still reads as red, so the last tip's Windows result was lost again",
+      "evidence": "run 51698884321 at d241d5d2: Windows, macOS and floor cancelled; pilot checks said red"
     }
   ],
   "trailers": {
@@ -841,6 +798,16 @@
       "slice": "S16",
       "start": "2026-12-25T00:34:30.000Z",
       "end": "2026-12-25T00:43:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-25T00:51:30.000Z",
+      "end": "2026-12-25T00:52:20.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-25T01:07:39.000Z",
+      "end": "2026-12-25T01:38:20.000Z"
     }
   ],
   "tests": [
@@ -1158,6 +1125,24 @@
       "exit": 0,
       "minutes": 16.49,
       "at": "2026-12-25T00:49:25.029Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "319c0f3bee18416da9cddff292415d83e2b33772",
+      "scope": "full suite: selection is 53183 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.36,
+      "at": "2026-12-25T01:05:16.731Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/deck-in-memory",
+      "sha": "d7f2177b1834ad1376d751055fc58455fc616e79",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 19.81,
+      "at": "2026-12-25T01:33:10.708Z"
     }
   ]
 }
