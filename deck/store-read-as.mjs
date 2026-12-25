@@ -1,10 +1,10 @@
 /**
  * What a read makes of a thread an older deck stored, without a version bump: `store-core.mjs` applies it to each
  * parse, and to the threads a save changed, so the tree held after a save is the one a read would give.
+ * Every read of the store loads this module, so it imports nothing that loads the store or runs git.
  */
 
 import { KIND_CHAT, KIND_TICKET, KIND_USER } from './items.mjs';
-import { stampLegacyGrants } from './recut.mjs';
 
 /**
  * The main slot is never yellow (ADR 0087): a write that turns a ticket yellow drops its `live`, and a
@@ -46,6 +46,20 @@ function withoutEstimate(item) {
     rest.plan = plan;
   }
   return rest;
+}
+
+/** Whether `ticket` holds a signed plan no co-pilot was ever granted on (L4), the one whose first grant checks drift. */
+export const neverGranted = (ticket) => ticket?.plan !== null && typeof ticket?.plan === 'object' && ticket.plan.grantedAt === undefined;
+
+/**
+ * A deck from before `plan.grantedAt` existed (QA-F1) cannot say which plans a co-pilot was granted on, so on a store
+ * without `grantsStamped` each unstamped ticket plan reads granted, `'legacy'`, and is never re-cut part-built (L4).
+ * In place, at read; the store's next write keeps the stamps and the mark, so a plan signed after reads unstamped.
+ */
+function stampLegacyGrants(deck) {
+  if (deck.grantsStamped === true) return;
+  for (const item of deck.items) if (item?.kind === 'ticket' && neverGranted(item)) item.plan.grantedAt = 'legacy';
+  deck.grantsStamped = true;
 }
 
 /** What a read makes of each entry, in place: the next write keeps it (never-stuck QA-F1). */
