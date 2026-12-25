@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1 a retried landing takes a free number",
-      "state": "pushed 1fbec17",
+      "state": "integrated",
       "branch": "slice/landing-fixes-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-landing-fixes-s1"
     },
     {
       "slice": "S2 a landing raises its own process cap",
-      "state": "pushed 69c0694, reviewed; its full suite not run, rebase waits for S1 and S4",
+      "state": "pushed 4ccc32d, on S1's tip; waits for the tip with S4 and S7, then its full suite",
       "after": [
         "S1"
       ],
@@ -45,10 +45,12 @@
     },
     {
       "slice": "S6 a landing's thread says which test run it is on",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S5"
-      ]
+      ],
+      "branch": "slice/landing-fixes-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-landing-fixes-s6"
     },
     {
       "slice": "S7 a record-only commit waits for no repeat of the checks (added)",
@@ -88,8 +90,8 @@
       "what": "S5 LOW — a process that starts between the list read and the stop, and also refuses to end, still reads as stopped: needs both at once, costs a second list read"
     }
   ],
-  "next": "S1 1fbec17e is integrating; then S4, then S7. S5 4ce179a9 built and reviewed, adds 69 / 45 starts on its own files, needs a rebase after S2 and a full suite; its implementer a1cd5cea38038f901 waits for the tip. S2 after S4: rebase, CAPS_ONLY import in test-cli.mjs, full suite. Then S6 from S5.",
-  "updatedAt": "2026-12-25T21:18:11.479Z",
+  "next": "S1 in at 0d8a519e; S4 is integrating, then S7. Then resume S2 (a8e18034a745a3698) with the tip: rebase, CAPS_ONLY import, caps to 16910 / 14942 before its one full suite, review. Then S5 (a1cd5cea38038f901) and S6 (a6de18fabde15a11a, building from 4ce179a9): rebase, full suite, integrate each.",
+  "updatedAt": "2026-12-25T21:32:23.991Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -429,6 +431,17 @@
       "slice": "S5",
       "start": "2026-12-25T21:03:00.000Z",
       "end": "2026-12-25T21:18:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-25T21:23:55.000Z",
+      "end": "2026-12-25T21:32:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-25T21:23:55.000Z"
     }
   ],
   "tests": [
@@ -521,6 +534,15 @@
       "exit": 1,
       "minutes": 22.05,
       "at": "2026-12-25T20:54:16.631Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/landing-fixes",
+      "sha": "6bf524ff7af7cc0d851232c5c658e09c63d500a3",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 20.86,
+      "at": "2026-12-25T21:23:11.166Z"
     }
   ]
 }
