@@ -116,14 +116,17 @@ function rulesOf(git) {
 /** A file others read as text; anything else is code, where a colleague's address passes (A2). */
 const PROSE = /\.(?:md|mdx|markdown|txt|rst|adoc|org|log|csv)$|(?:^|\/)(?:readme|license|changelog|contributing|authors)$/i;
 
+/** A file named by a version, `react@18.md`: no address, though its ending reads as a domain's. */
+const VERSIONED = /(@\d[\d.]*)\.(?:md|mdx|markdown|txt|rst|adoc|log|csv)$/i;
+
 /** The one shape of a `from` that names a remote, and of a remote that has refs here: a path or a URL has none. */
 const ALL_OF = /^(.*)\/\*$/s;
 const REMOTE = /^\w[\w.-]*$/;
 
 /** A file whose bytes are never text, so its blob is not fetched to find out. */
 const MEDIA = /\.(?:png|jpe?g|gif|webp|ico|pdf|zip|gz|woff2?|ttf|mp[34]|webm|wasm|exe|dll)$/i;
-/** How UTF-16 reads as UTF-8: four plain characters in a row, each beside a NUL, at the start or soon after a byte order mark. */
-const UTF16 = /^(?:\uFFFD\uFFFD[^]{0,4000}?)?(?:(?:[\t\n\r -~]\0){4}|(?:\0[\t\n\r -~]){4})/;
+/** How UTF-16 reads as UTF-8: a byte order mark, then a plain character; or four in a row, each beside a NUL, at the start or soon after the mark. */
+const UTF16 = /^\uFFFD\uFFFD(?:[^\0\uFFFD]\0|\0[^\0\uFFFD])|^(?:\uFFFD\uFFFD[^]{0,4000}?)?(?:(?:[\t\n\r -~]\0){4}|(?:\0[\t\n\r -~]){4})/;
 
 /** The lines of a blob git calls binary, by its bytes or by an attribute, where it is text all the same: UTF-16, or no NUL at all. */
 function textLines(cwd, blob) {
@@ -144,7 +147,7 @@ function textLines(cwd, blob) {
 /**
  * The personal text in the added lines, the new file names and the messages of every commit in `from..to`, a commit
  * undone later in the range included, since it is pushed too. Left out: a real binary's bytes; the files of an
- * old-style run, whose `docs/design/<slug>/` holds an `architecture.md` or a `run.json` in a branch `remote` holds now
+ * old-style run, whose `docs/design/<slug>/` holds an `architecture.md` or a `run.json` in a branch any remote holds now
  * and finishes the old way; and a message `remote` already holds, which only rewriting history could change. An added
  * line is read whoever holds it, so a slice pushed unread is caught. `from` and `to` may be lists; `remote` is where the
  * push goes, by default the one `from` names, else origin. Throws when git cannot read the range.
@@ -197,7 +200,7 @@ export function scanRange(cwd, from, to = 'HEAD', { remote, rules = rulesOf((arg
       if (blob) {
         const name = paths.split('\t').at(-1).replace(/^"(.*)"$/, '$1');
         names.set(blob, name);
-        if (/^[ARC]+$/.test(status)) lookIn(name, name.replace(PROSE, ''), 0); // new to every parent; `react@18.md` is no address
+        if (/^[ARC]+$/.test(status)) lookIn(name, name.replace(VERSIONED, '$1'), 0); // new to every parent
       } else if (named) file = named[1] ?? named[2];
       else if (index) blobs = [...index[1].split(','), index[2]];
       else if (/^Binary files (?:.* )?differ$/.test(said) && !MEDIA.test(names.get(blobs.at(-1)) ?? '')) {
@@ -209,9 +212,9 @@ export function scanRange(cwd, from, to = 'HEAD', { remote, rules = rulesOf((arg
   }
   // Each asked only once there is a hit it could drop, so a clean push costs neither read.
   const unsent = hits.some((hit) => hit.commit) ? new Set(gitAt(cwd, 'rev-list', '--not', ...allOf(destination), '--not', '--end-of-options', ...tips, '--').split('\n')) : null;
-  let held; // the destination's branches, latest first, where a live run's folder is soon found
+  let held; // every remote's branches, latest first, where a live run's folder is soon found
   const isOldRun = (slug) => {
-    held ??= REMOTE.test(destination) ? [...new Set(gitAt(cwd, 'for-each-ref', '--sort=-committerdate', '--format=%(objectname)', `refs/remotes/${destination}/`).split('\n').filter(Boolean))] : [];
+    held ??= [...new Set(gitAt(cwd, 'for-each-ref', '--sort=-committerdate', '--format=%(objectname)', 'refs/remotes/').split('\n').filter(Boolean))];
     return held.some((tip) => gitAt(cwd, 'ls-tree', '--full-tree', '--name-only', tip, '--', `docs/design/${slug}/run.json`, `docs/design/${slug}/architecture.md`) !== '');
   };
   const old = new Map();

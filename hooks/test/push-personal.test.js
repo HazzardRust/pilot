@@ -68,7 +68,7 @@ test('a push that holds a personal path is refused, its line named and its text 
 
 test('a clean push runs, and so does a call that sends nothing', () => {
   for (const command of ['git push', 'git push -u origin feat/x', 'git push origin main']) assert.strictEqual(call(command, clean), null, command);
-  const idle = ['git push origin --delete feat/x', 'git push -d origin feat/x', 'git push origin :feat/x', 'git push --dry-run', 'echo "git push"',
+  const idle = ['git push origin --delete feat/x', 'git push -d origin feat/x', 'git push origin :feat/x', 'git push --dry-run', 'git push --repo origin --dry-run', 'echo "git push"',
     'git stash push -m x', 'git log --grep push', 'git commit -m "push it"'];
   for (const command of idle) assert.strictEqual(call(command, personal), null, command);
   assert.strictEqual(call('git push', personal, { agent_type: 'other', agent_id: undefined }), null, "another plugin's session is not pilot's");

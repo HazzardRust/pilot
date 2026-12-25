@@ -130,17 +130,13 @@ test('old text never blocks', (t) => {
   assert.deepEqual(scanRange(dir, 'origin/*', 'HEAD'), [{ file: 'new.md', line: 1, what: 'user folder' }]);
 });
 
-test("an old-style run's own folder finishes the old way, once the destination holds its marker", (t) => {
+test("an old-style run's own folder finishes the old way, once a remote holds its marker", (t) => {
   const { dir, commit, base } = makeRepo(t);
   const note = `${FOLDER}\n`;
   const design = (name) => ({ file: `docs/design/${name}`, line: 1, what: 'user folder' });
   // New in the push itself, the marker exempts nothing.
   commit({ 'docs/design/ran/run.json': '{}\n', 'docs/design/ran/notes.md': note, 'docs/design/planned/architecture.md': note }, 'two old-style runs');
   assert.deepEqual(scanRange(dir, base, 'HEAD'), [design('planned/architecture.md'), design('ran/notes.md')]);
-  // Another remote's says nothing of origin.
-  git(dir, 'update-ref', 'refs/remotes/fork/feat/ran', 'HEAD');
-  assert.equal(scanRange(dir, base, 'HEAD').length, 2);
-  assert.deepEqual(scanRange(dir, base, 'HEAD', { remote: 'fork' }), []);
   git(dir, 'update-ref', 'refs/remotes/origin/feat/ran', 'HEAD');
   git(dir, 'update-ref', 'refs/remotes/origin/main', base);
   assert.deepEqual(scanRange(dir, base, 'HEAD'), [], 'one of its branches is enough');
@@ -149,7 +145,19 @@ test("an old-style run's own folder finishes the old way, once the destination h
     { file: 'docs/design/loose.md', line: 1, what: 'user folder' }, { file: 'docs/design/other/notes.md', line: 1, what: 'user folder' }]);
 });
 
-test('a marker since removed from the destination exempts nothing', (t) => {
+test("an old-style run's first push to a second remote passes on origin's marker, its message is still read", (t) => {
+  const { dir, commit, base } = makeRepo(t);
+  commit({ 'docs/design/ran/run.json': '{}\n' }, 'the run starts');
+  git(dir, 'update-ref', 'refs/remotes/fork/main', base);
+  const sha = commit({ 'docs/design/ran/notes.md': `${FOLDER}\n` }, `notes, from ${FOLDER}`);
+  const message = { commit: sha, line: 1, what: 'user folder' };
+  const toFork = () => scanRange(dir, base, 'HEAD', { remote: 'fork' });
+  assert.deepEqual(toFork(), [message, { file: 'docs/design/ran/notes.md', line: 1, what: 'user folder' }], 'no remote holds the marker');
+  git(dir, 'update-ref', 'refs/remotes/origin/feat/ran', 'HEAD');
+  assert.deepEqual(toFork(), [message]);
+});
+
+test('a marker since removed from the remote exempts nothing', (t) => {
   const { dir, commit, base } = makeRepo(t);
   commit({ 'docs/design/ran/run.json': '{}\n' }, 'the run starts');
   git(dir, 'rm', '-q', 'docs/design/ran/run.json');
@@ -186,6 +194,10 @@ test("a new file's name is read too, and a refusal never repeats it", (t) => {
   ]);
   assert.ok(refusal(hits).startsWith('<user folder>-notes-2.md:its name user folder\n'), refusal(hits));
   assert.ok(!refusal(hits).includes(NAME), 'the text itself is not repeated');
+  // An address whose own ending is also a document's.
+  const named = git(dir, 'rev-parse', 'HEAD');
+  commit({ [at('t.marwick', 'quillfen.org')]: 'x\n' }, 'an org address');
+  assert.deepEqual(scanRange(dir, named, 'HEAD'), [{ file: '<email address>', line: 0, what: 'email address' }]);
   // An edit of a file that already has the name is old text.
   const before = git(dir, 'rev-parse', 'HEAD');
   commit({ [`${flat}.md`]: 'more\n' }, 'an edit');
@@ -202,10 +214,11 @@ test('text git calls binary is read, a real binary is not', (t) => {
     'big.txt': bigEndian(`${mark}fine\r\n${TEMP}\r\n`),
     'bare.txt': Buffer.from(`fine\r\n${ADDRESS}\r\n`, 'utf16le'),
     'little.txt': Buffer.from(`${mark}\u00c9cole\r\n${ADDRESS}\r\n`, 'utf16le'),
+    'long.txt': Buffer.from(`${mark}# ${'\u6587'.repeat(5000)}\n${ADDRESS}\n`, 'utf16le'),
     'real.dat': Buffer.concat([Buffer.from([0x89, 0x50, 0x00, 0x01, 0xff]), Buffer.from(FOLDER)]),
-  }, 'text of four kinds and a binary');
+  }, 'text of five kinds and a binary');
   const line = (file, what) => ({ file, line: 2, what });
-  assert.deepEqual(scanRange(dir, base, 'HEAD'), [line('a.lock.md', 'user folder'), line('bare.txt', 'email address'), line('big.txt', 'temp folder'), line('little.txt', 'email address')]);
+  assert.deepEqual(scanRange(dir, base, 'HEAD'), [line('a.lock.md', 'user folder'), line('bare.txt', 'email address'), line('big.txt', 'temp folder'), line('little.txt', 'email address'), line('long.txt', 'email address')]);
 
   const before = git(dir, 'rev-parse', 'HEAD');
   commit({ 'little.txt': Buffer.from(`${mark}new\r\n\u00c9cole\r\n${ADDRESS}\r\n${FOLDER}\r\n`, 'utf16le') }, 'an edit round an old line');

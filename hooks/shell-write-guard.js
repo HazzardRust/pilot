@@ -421,14 +421,16 @@ function gitCall(args, base) {
 /** What `git push <operands>` sends: `{ remote, sources }`, a `why` when that cannot be told, or null for nothing. */
 function sentBy(operands) {
   const names = [];
+  let repo = false;
   for (let k = 0; k < operands.length; k++) {
     const w = operands[k].w;
-    if (/^--repo(?:=|$)/.test(w)) return { why: 'name its remote as `git push <remote> <branch>`' };
-    if (/^(?:-o|--push-option|--receive-pack|--exec)$/.test(w)) k++;
+    if (/^--repo(?:=|$)/.test(w)) repo = true;
+    if (/^(?:-o|--push-option|--receive-pack|--exec|--repo)$/.test(w)) k++;
     else if (/^(?:--delete|--dry-run|-[fquv46]*[dn][a-z]*)$/.test(w)) return null;
     else if (/^--(?:all|branches|mirror|tags|follow-tags)$/.test(w)) return { why: `${w} names no branch: push each branch by name` };
     else if (w[0] !== '-') names.push(operands[k]);
   }
+  if (repo) return { why: 'name its remote as `git push <remote> <branch>`' };
   const [remote, ...refspecs] = names;
   const sources = [];
   for (const { w, lit } of refspecs) {

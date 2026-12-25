@@ -120,7 +120,7 @@ Default, accepted: a record that names no `artefact`, and whose ticket has no si
 | Finding | Fix | Red shown at 8164c66a by |
 |---|---|---|
 | 1 a message hides the push after it | `$(…)` in double quotes, and in a bare heredoc's body, is read as commands; an open quote in a call that names a push is refused | `push-personal`: `what a message holds…`, `a push inside a quoted substitution…`, `a quote that does not close…` |
-| 2, 3 a folder exempts itself; "old" is any remote's | Both ask the destination remote. 2 is the co-pilot's change to an assumed rule, not a confirmed bug: its validator refuted it, since rule 1 said "in the pushed tree" | `personal`: `an old-style run's own folder…`, `a message the destination already holds…`. `a marker since removed…` was red there too |
+| 2, 3 a folder exempts itself; "old" is any remote's | 3 asks the destination remote; 2 asks for a marker any remote holds now, so a second remote's first push passes. 2 is the co-pilot's change to an assumed rule, not a confirmed bug: its validator refuted it, since rule 1 said "in the pushed tree" | `personal`: `an old-style run's own folder…`, `a message the destination already holds…`. `a marker since removed…` was red there too |
 | 4 a hand-made resolution | One call in `mergeIntoPilot` before the install and the tests | `personal-push`: `sync refuses what the lander wrote…` |
 | 5 an unattended fix | One call in `settle` | `self-right-land`: `a fix that holds personal text…` |
 | 6 file names | Read where they are new to every parent, and masked | `personal`: `a new file's name…` |
@@ -149,7 +149,9 @@ Default, accepted: a record that names no `artefact`, and whose ticket has no si
 **Known gaps.**
 
 - The bytes of a real binary, an image or an archive included; UTF-16 with no byte order mark that does not start with four plain characters; the text of annotated tags; a branch's name.
+- A push behind `nice`, `stdbuf`, `env` by its full path, `env -S`, `env -iC`, `bash --rcfile`, `cmd //c` or `git --config-env`; `sudo -D` keeps the old folder; a shortened long option (`--rep=x`, `--al`) is not known.
+- An old-style run's folder is exempt for a push to a URL too, and by any remote's branch as last fetched.
 - A push behind `xargs`, `eval`, backticks, `bash <<EOF` or a script; sessions that are not pilot lanes; PowerShell, until integrate.
 - `land-adr.mjs` and `plan-move.mjs` push unchecked, by decision.
 - A message already pushed to the destination is not caught later.
-- With `pilot.remote` naming a second remote, a granted old-style run's marker is on origin's `feat/<slug>` only, so the first slice pushed to that remote is read, and may be refused.
+- With `pilot.remote` naming a second remote: `integrate` and `--trial` count what that remote's pilot branch holds as already sent, though they push to origin; `land` reads messages against that remote, though it also pushes to origin.
