@@ -442,7 +442,7 @@ function movesBranch(verb, operands) {
 const UNKNOWN_DIR = 'its folder is not written out: use `git -C <folder> push`';
 
 /** Whether a simple command's words, or the text it is fed, name a push. */
-const namesPush = ({ words, redirs }) => /\bgit(?:\.exe)?\s[^]*\bpush\b/.test([...words.map(({ w }) => w), ...redirs.map(({ op, to }) => to.body || (op === '<<<' ? to.w : ''))].join(' '));
+const namesPush = ({ words, redirs }) => /\bgit(?:\.exe)?["']?\s[^]*\bpush\b/.test([...words.map(({ w }) => w), ...redirs.map(({ op, to }) => to.body || (op === '<<<' ? to.w : ''))].join(' '));
 
 /** The verb a simple command gives git, its operands, and the folder it runs in, null when that is not written out. */
 function gitCall(args, base) {
