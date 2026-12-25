@@ -56,7 +56,7 @@ import { assertPushable, firstLine, git, isPilotBase, isPilotName, landingSubjec
 import { remoteOf, runRef, runRemote, shortRef } from './remotes.mjs';
 import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
 import { headOf, ledgerHome, RECORDS, recordRun, reusableRun, worktreeTree } from './test-ledger.mjs';
-import { holderFrom, runRecord } from './worktrees.mjs';
+import { holderFrom, recordIn } from './worktrees.mjs';
 
 import { installPackages, localConfig, PNPM_LOCK } from './install-packages.mjs';
 import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, trailerRefusal } from './trailers.mjs';
@@ -69,13 +69,12 @@ export function sliceSubject(slug, row) {
 }
 
 /**
- * The subject of `slice`'s merge onto `feat/<slug>`, from the row of the run record in `cwd`
+ * The subject of `slice`'s merge onto `feat/<slug>`, from the row of the run record `found` (`recordIn`'s)
  * whose `branch` is the slice; never from a PR (pilot-develop-line spec 3). With no record
  * there, or a head that is not `feat/`, the merge reads `Merge <slice>`. A record with no row
  * naming the slice throws: the slice is not this run's.
  */
-function subjectOf(cwd, head, slice) {
-  const found = recordIn(cwd, head);
+function subjectOf(found, slice) {
   if (!found) return `Merge ${slice}`;
   const row = found.record.slices?.find((r) => r.branch === slice);
   if (!row) throw new Error('no run record row names it');
@@ -83,13 +82,12 @@ function subjectOf(cwd, head, slice) {
 }
 
 /**
- * `slice`'s file, `docs/design/<slug>/slices/S<n>.md` from its run record row, as `{ n, text }`;
+ * `slice`'s file, `slices/S<n>.md` in the run's folder from its run record row, as `{ n, text }`;
  * null with no record, row or slice file. Every check that reads the slice file reads it here.
  */
-function sliceFileOf(cwd, head, slice) {
-  const found = recordIn(cwd, head);
+function sliceFileOf(found, slice) {
   const n = sliceKey(found, slice);
-  const file = n && path.join(cwd, 'docs', 'design', found.slug, 'slices', `${n}.md`);
+  const file = n && path.join(found.dir, 'slices', `${n}.md`);
   if (!file || !fs.existsSync(file)) return null;
   return { n, text: fs.readFileSync(file, 'utf8') };
 }
@@ -103,8 +101,7 @@ const sliceKey = (found, slice) => /^S\d+\w*/.exec(found?.record.slices?.find((r
  * edit, so each line is held to the deck's own rule (`trailerRefusal`) and `at` to a SHA; off them
  * throws, naming the field.
  */
-function recordedOf(cwd, head, slice) {
-  const found = recordIn(cwd, head);
+function recordedOf(found, slice) {
   const n = sliceKey(found, slice);
   const entry = n && found.record.trailers?.[n];
   if (!entry) return null;
@@ -116,14 +113,6 @@ function recordedOf(cwd, head, slice) {
     if (why !== null) throw new Error(`${key}.lines[${i}] ${why}`);
   });
   return { key, at: entry.at.toLowerCase(), lines: entry.lines };
-}
-
-/** The run record in `cwd` of `head`, a `feat/<slug>`: `{ slug, record }`, or null with no record there or another head. */
-function recordIn(cwd, head) {
-  const slug = /^feat\/(.+)$/.exec(head ?? '')?.[1];
-  const file = slug && path.join(cwd, runRecord(slug));
-  if (!file || !fs.existsSync(file)) return null;
-  return { slug, record: JSON.parse(fs.readFileSync(file, 'utf8')) };
 }
 
 /**
@@ -452,11 +441,12 @@ export function integrate(branch, options = {}) {
     if (isPilotName(head.toLowerCase())) throw new Error(`refusing to integrate onto ${head.toLowerCase()}: pilot land is the only way onto it`);
     assertPushable(head, { git: view });
     // The merge's subject, from the run record before any merge: a slice it does not name is refused here.
-    if (slice) subject = subjectOf(cwd, head, slice);
     if (slice) {
-      if (!argv.length) recorded = recordedOf(cwd, head, slice);
+      const found = recordIn(cwd, head);
+      subject = subjectOf(found, slice);
+      if (!argv.length) recorded = recordedOf(found, slice);
       if (recorded) trailers = recorded.lines;
-      assertEvidence(sliceFileOf(cwd, head, slice), trailers);
+      assertEvidence(sliceFileOf(found, slice), trailers);
     }
   } catch (err) {
     return { ok: false, line: `${not}: ${firstLine(err)}; nothing merged or pushed`, failing: [] };

@@ -31,6 +31,7 @@ import path from 'node:path';
 import { holderOf, pilotProcesses, processTable } from '../deck/procs.mjs';
 import { gitView, tipOf, tips } from './git-view.mjs';
 import { keptDir } from './merge-generated.mjs';
+import { storedRun } from './plan-home.mjs';
 import { pilotBranch, remoteDefaultBranch } from './pilot-branch.mjs';
 import { runRef, runRemote } from './remotes.mjs';
 import { commitStep, isRecord, keptLine, norm, parseWorktrees, removeTree, status } from './worktree-remove.mjs';
@@ -132,6 +133,21 @@ function movedReader(repo, trees) {
 
 /** The run record the deck mirrors into run `slug`'s feature worktree: generated (clean-landing L3), never a change. */
 export const runRecord = (slug) => `docs/design/${slug}/run.json`;
+
+/**
+ * The run record of `head`, a `feat/<slug>`: `{ slug, kind, dir, record }`, with `dir` the run's folder: `kind` is
+ * `repo` for one in the worktree `cwd`, which is looked at first, or `store` for a private run's in the run store
+ * (private-run-files L10). Null with no record, or another head.
+ */
+export function recordIn(cwd, head) {
+  const slug = /^feat\/(.+)$/.exec(head ?? '')?.[1];
+  if (!slug) return null;
+  const mirrored = path.join(cwd, runRecord(slug));
+  const inRepo = fs.existsSync(mirrored);
+  const dir = inRepo ? path.dirname(mirrored) : storedRun(cwd, slug);
+  if (!dir) return null;
+  return { slug, kind: inRepo ? 'repo' : 'store', dir, record: JSON.parse(fs.readFileSync(path.join(dir, 'run.json'), 'utf8')) };
+}
 
 /**
  * `sha` less its trailing commits that change only run `slug`'s record (lander-tail A1): each

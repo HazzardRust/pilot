@@ -11,6 +11,7 @@ import { test } from 'node:test';
 
 const { registerRun } = await import('../../deck/store.mjs');
 const { callTool } = await import('../../deck/server.mjs');
+const { recordIn } = await import('../worktrees.mjs');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }).trim();
 const read = (...file) => fs.readFileSync(path.join(...file), 'utf8');
@@ -41,6 +42,18 @@ function repositories(t) {
   return { ...made, folder: path.join(deck, 'plans', 'demo-0123456789ab', 'demo') };
 }
 
+/** Slice S1's evidence, as the co-pilot records it. */
+const LINES = ['Evidence: B1 test: red then green', 'Reviewed-by: pilot:typescript-reviewer none', 'Review: pilot:typescript-reviewer a1 0/0/0/0/0 0 0 0 0'];
+
+/** The run's record as the deck writes it: S1 is `slice/demo-s1` at `tip`, with its evidence. */
+async function recorded({ work, tip }, more) {
+  const run = registerRun({ repo: work, pid: process.pid });
+  await callTool('deck_status', {
+    run: run.id, slug: 'demo', artefact: ARTEFACT, worktree: work, base: 'pilot',
+    slices: [{ slice: 'S1 A thing', branch: 'slice/demo-s1', state: 'pushed' }], trailers: { S1: { at: tip, lines: LINES } }, ...more,
+  });
+}
+
 test('the record goes to the run folder', async (t) => {
   const { work, folder } = repositories(t);
   const run = registerRun({ repo: work, pid: process.pid });
@@ -62,4 +75,30 @@ test('the record goes to the run folder', async (t) => {
 
   await status({ principles: { ran: false, why: 'the user stopped it' } });
   assert.deepEqual(fs.readdirSync(folder), ['run.json'], 'a pass that did not run leaves no report');
+});
+
+test('integrate reads it back', async (t) => {
+  const made = repositories(t);
+  const { work, folder, tip } = made;
+  assert.equal(recordIn(work, 'feat/demo'), null, 'no record yet');
+
+  await recorded(made);
+  const found = recordIn(work, 'feat/demo');
+  assert.deepEqual({ ...found, record: undefined }, { slug: 'demo', kind: 'store', dir: folder, record: undefined });
+  assert.equal(found.record.base, 'pilot');
+  assert.deepEqual(found.record.trailers, { S1: { at: tip, lines: LINES } });
+  assert.equal(recordIn(work, 'feat/other'), null, 'another run of the repository');
+  assert.equal(recordIn(work, 'fix/demo'), null, 'not a feature branch');
+
+  const dir = path.join(work, 'docs', 'design', 'old');
+  put(path.join(dir, 'run.json'), '{"slug":"old","base":"main","trailers":{}}\n');
+  assert.deepEqual(recordIn(work, 'feat/old'), { slug: 'old', kind: 'repo', dir, record: { slug: 'old', base: 'main', trailers: {} } });
+});
+
+test('a record is looked for without making a run store', (t) => {
+  const { work } = repositories(t);
+  git(work, 'config', '--local', '--unset', 'pilot.plans');
+  fs.mkdirSync(path.join(process.env.PILOT_DECK_DIR, 'plans'), { recursive: true });
+  assert.equal(recordIn(work, 'feat/demo'), null);
+  assert.throws(() => git(work, 'config', '--local', 'pilot.plans'), 'no key was written');
 });

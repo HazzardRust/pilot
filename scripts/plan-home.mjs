@@ -111,6 +111,21 @@ function storeRoot(repo) {
   return path.resolve(storeDir(), 'plans', key);
 }
 
+/** The run store `repo` already has, or null: never makes a key, and starts no git on a machine with no run store. */
+function madeStore(repo) {
+  const stores = path.resolve(storeDir(), 'plans');
+  if (!fs.existsSync(stores)) return null;
+  const key = storedKey(repo);
+  return key && path.join(stores, key);
+}
+
+/** The run-store folder of run `slug` when it holds the run's record, `run.json`; else null. */
+export function storedRun(repo, slug) {
+  const root = isSlug(slug) ? madeStore(repo) : null;
+  const dir = root && path.join(root, slug);
+  return dir && fs.existsSync(path.join(dir, 'run.json')) ? dir : null;
+}
+
 /** Whether `slug` has a plan under `docs/design/`, in the checkout at `top` or on a branch of its run, local or fetched. */
 function isOldRun(top, slug) {
   const artefact = `${OLD}${slug}/architecture.md`;
