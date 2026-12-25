@@ -49,17 +49,18 @@ import { checksAt } from './checks.mjs';
 import { holdCrew } from './crew-hold.mjs';
 import { fixClaim, proveAtTip, proveOnMerge, refusalLine, suiteStatus } from './fix-proof.mjs';
 import { takeSlot } from './gate-slots.mjs';
-import { gitView, holdsIn, tipOf } from './git-view.mjs';
+import { branchIn, gitView, holdsIn, tipOf } from './git-view.mjs';
 import { mergeIntoPilot } from './sync.mjs';
 import { conflictLine, conflictPaths, keptDir, mainCheckout } from './merge-generated.mjs';
 import { assertPushable, firstLine, git, isPilotBase, isPilotName, landingSubjects, pilotBranch, pilotLineage, remoteDefaultBranch } from './pilot-branch.mjs';
+import { hasStores, saveRecord } from './plan-home.mjs';
 import { remoteOf, runRef, runRemote, shortRef } from './remotes.mjs';
 import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
 import { headOf, ledgerHome, RECORDS, recordRun, reusableRun, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, recordIn } from './worktrees.mjs';
 
 import { installPackages, localConfig, PNPM_LOCK } from './install-packages.mjs';
-import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, trailerRefusal } from './trailers.mjs';
+import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, publicTrailers, trailerRefusal } from './trailers.mjs';
 
 export { git, TRAILER };
 
@@ -283,20 +284,21 @@ function needsInstall(cwd, start, view) {
   return lockMoved || !fs.existsSync(path.join(cwd, 'node_modules'));
 }
 
-/**
- * The trailer `lines` a commit carries, by the run record's `kind` (`recordIn`): a private run's (`store`) keeps
- * its evidence and review rows in its record alone (private-run-files L10); any other's carries every line.
- */
-export const publicTrailers = (kind, lines) => (kind === 'store' ? lines.filter((line) => /^(?:Reviewed-by|Fixes): /.test(line)) : lines);
-
 const commit = (view, message, trailers) => view(['commit', '-q', '-m', message, ...trailers.flatMap((line) => ['--trailer', line])]);
 
 /**
  * Commit whatever run.json and principles.md the deck wrote under docs/design/ as `chore(<slug>): run
  * record`. Answers whether there was one to commit. Shared with `pilot handoff`. `view`, when
- * given, is the command's view, so the commit goes through it (L3).
+ * given, is the command's view, so the commit goes through it (L3). A private run's record is saved as a
+ * version of its run folder instead, and the answer is false (private-run-files L10).
  */
 export function commitRecords(cwd, trailers = [], view = (args) => git(cwd, ...args)) {
+  // The branch is asked only on a machine with a run store; detached, none names a run, so the record is an old-style run's.
+  const found = hasStores() ? recordIn(cwd, branchIn(view)) : null;
+  if (found?.kind === 'store') {
+    saveRecord({ repo: cwd, slug: found.slug });
+    return false;
+  }
   const records = view(['ls-files', '-m', '-o', '--exclude-standard', '--', ...RECORDS]);
   if (records === '') return false;
   const files = records.split('\n');
@@ -346,12 +348,7 @@ function pilotBase(cwd, runs, git = gitView(cwd)) {
  */
 export function baseOf(cwd, runs, git = gitView(cwd), head = undefined) {
   if (runs === undefined) runs = runRemote(git);
-  if (head === undefined) {
-    try {
-      head = git(['symbolic-ref', '-q', '--short', 'HEAD']);
-    } catch {} // detached: no record to read, so pilot
-  }
-  const base = recordIn(cwd, head)?.record.base;
+  const base = recordIn(cwd, head ?? branchIn(git))?.record.base; // detached: no record to read, so pilot
   const pilot = pilotBranch(git);
   // A record written before the move says `pilot`: it reads as the pilot branch (L8).
   if (base === undefined || isPilotBase(base, pilot)) return pilotBase(cwd, runs, git);

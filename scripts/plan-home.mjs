@@ -111,12 +111,13 @@ function storeRoot(repo) {
   return path.resolve(storeDir(), 'plans', key);
 }
 
+/** Whether this machine has any run store. */
+export const hasStores = () => fs.existsSync(path.resolve(storeDir(), 'plans'));
+
 /** The run store `repo` already has, or null: never makes a key, and starts no git on a machine with no run store. */
 function madeStore(repo) {
-  const stores = path.resolve(storeDir(), 'plans');
-  if (!fs.existsSync(stores)) return null;
-  const key = storedKey(repo);
-  return key && path.join(stores, key);
+  const key = hasStores() ? storedKey(repo) : null;
+  return key && path.resolve(storeDir(), 'plans', key);
 }
 
 /** The run-store folder of run `slug` when it holds the run's record, `run.json`; else null. */
@@ -345,6 +346,9 @@ export function savePlan({ repo, slug, message, artefact }, { wait = 30_000 } = 
     return { version: storeGit(root, 'rev-list', '-1', 'HEAD', '--', slug), changed };
   });
 }
+
+/** Saves private run `slug`'s folder with the record the deck wrote there, as the version `run record`. */
+export const saveRecord = ({ repo, slug }) => savePlan({ repo, slug, artefact: `${NEW}${slug}/architecture.md`, message: 'run record' });
 
 /** Unstages `slug` and throws when git took a folder in it as a repository of its own: only a pointer to it would be saved, and its files lost. */
 function refuseNested(root, slug) {

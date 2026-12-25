@@ -6,12 +6,16 @@ import { seed } from './lib/seed.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { test } from 'node:test';
 
 const { registerRun } = await import('../../deck/store.mjs');
 const { callTool } = await import('../../deck/server.mjs');
-const { integrate, publicTrailers } = await import('../integrate.mjs');
+const { ensureSecret } = await import('../../hooks/lib/deck-secret.js');
+const { handoff } = await import('../handoff.mjs');
+const { commitRecords, integrate } = await import('../integrate.mjs');
+const { publicTrailers } = await import('../trailers.mjs');
 const { recordIn } =await import('../worktrees.mjs');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }).trim();
@@ -124,6 +128,62 @@ test('a slice commit holds no evidence line', async (t) => {
   assert.equal(done.ok, true, done.line);
   const messages = git(origin, 'log', '--first-parent', '--format=%B', 'main..feat/demo').split('\n').filter(Boolean);
   assert.deepEqual(messages, ['feat(demo): S1 a thing', LINES[1], 'Merge base pilot', LINES[1]]);
+});
+
+/** The run store's own history of `folder`, newest first. */
+const versions = (folder) => git(path.dirname(folder), 'log', '--format=%s', '--', 'demo').split('\n');
+
+test('nothing is committed as a run record', async (t) => {
+  const made = repositories(t);
+  const { work, folder } = made;
+  await recorded(made);
+  const before = git(work, 'rev-parse', 'HEAD');
+
+  assert.equal(commitRecords(work, LINES), false);
+  assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'no commit');
+  assert.deepEqual(versions(folder), ['run record'], 'the record is a version of the run folder');
+
+  fs.rmSync(folder, { recursive: true });
+  put(path.join(work, 'docs', 'design', 'demo', 'run.json'), '{"slug":"demo"}\n');
+  assert.equal(commitRecords(work, LINES), true);
+  assert.equal(git(work, 'log', '-1', '--format=%s'), 'chore(demo): run record', 'an old-style run on the same machine');
+});
+
+/** A deck that answers `pilot handoff`'s two calls with `record`. */
+async function stubDeck(t, record) {
+  const server = http.createServer((request, response) => {
+    request.resume().on('end', () => response.end(JSON.stringify(request.method === 'GET' ? { record } : { content: [{ type: 'text', text: 'Posted itm_0123456789ab to the deck.' }] })));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const before = process.env.PILOT_DECK_PORT;
+  process.env.PILOT_DECK_PORT = String(server.address().port);
+  t.after(() => {
+    if (before === undefined) delete process.env.PILOT_DECK_PORT;
+    else process.env.PILOT_DECK_PORT = before;
+    server.close();
+  });
+}
+
+test('a hand-off saves a private record and pushes only the branch', async (t) => {
+  ensureSecret();
+  const made = repositories(t);
+  const { work, folder, origin } = made;
+  await recorded(made);
+  git(work, 'checkout', '-q', '-b', 'design/demo');
+  const session = { env: { CLAUDE_PID: '5252' }, version: '2.1.326', cwd: work };
+
+  await stubDeck(t, { slug: 'demo', artefact: ARTEFACT, worktree: work });
+  const { ok, line } = await handoff(session);
+  assert.equal(ok, true, line);
+  assert.match(line, /record saved in the run folder; branch pushed to origin/);
+  assert.doesNotMatch(line, /record pushed|record committed/);
+  assert.deepEqual(versions(folder), ['run record']);
+  assert.equal(git(origin, 'rev-parse', 'design/demo'), git(work, 'rev-parse', 'origin/main'), 'the branch holds no commit of its own');
+
+  fs.rmSync(folder, { recursive: true });
+  const gone = await handoff(session);
+  assert.equal(gone.ok, false, 'a record that is not there is not said to be saved');
+  assert.match(gone.line, /has no files to save/);
 });
 
 test('a record is looked for without making a run store', (t) => {

@@ -34,6 +34,7 @@ import { isOlder, isVersion } from '../deck/version.mjs';
 import { listeningRepo } from '../deck/wait.mjs';
 import { bearer } from '../hooks/lib/deck-secret.js';
 import { commitRecords, git, TRAILER } from './integrate.mjs';
+import { isPrivate, saveRecord } from './plan-home.mjs';
 import { remoteOf, runRemote } from './remotes.mjs';
 
 /** A loopback deck answers in milliseconds or not at all. */
@@ -96,28 +97,41 @@ function recordRemote(dir) {
   }
 }
 
-/** Commit and push the record in its worktree; answers the clause for the one line. */
-function landRecord(record, trailers) {
+/**
+ * Commit and push the record in its worktree; answers the clause for the one line. A private run's record
+ * is saved in its run folder, by its artefact since HEAD may be a `design/` branch, and only the branch is pushed.
+ */
+function landRecord(record, trailers, repo) {
+  const saved = isPrivate(record.artefact);
+  if (saved) {
+    try {
+      saveRecord({ repo, slug: record.slug });
+    } catch (err) {
+      throw new Refusal(`the run record of ${record.slug} was not saved (${firstLine(err)})`);
+    }
+  }
   const dir = record.worktree;
-  if (typeof dir !== 'string' || dir === '') return 'no worktree in the run record, so nothing committed';
+  if (typeof dir !== 'string' || dir === '') return saved ? 'record saved in the run folder' : 'no worktree in the run record, so nothing committed';
   if (!fs.existsSync(dir)) throw new Refusal(`the recorded worktree ${dir} is gone`);
   const remote = recordRemote(dir);
-  let committed;
+  let committed = false;
   try {
-    committed = commitRecords(dir, trailers);
+    if (!saved) committed = commitRecords(dir, trailers);
   } catch (err) {
     throw new Refusal(`the run record commit failed in ${dir} (${firstLine(err)})`);
   }
   if (remote === null) {
+    if (saved) return 'record saved in the run folder; nothing pushed (pilot.remote none)';
     return `record committed locally (pilot.remote none) in ${dir} at ${git(dir, 'rev-parse', '--short', 'HEAD')}`;
   }
   try {
     git(dir, 'push', '-q', remote, 'HEAD');
   } catch (err) {
     const tip = git(dir, 'rev-parse', '--short', 'HEAD');
-    throw new Refusal(`push failed from ${dir} (${firstLine(err)}); the record is committed locally at ${tip}`);
+    throw new Refusal(`push failed from ${dir} (${firstLine(err)}); the record is ${saved ? 'saved in the run folder' : `committed locally at ${tip}`}`);
   }
   const tip = git(dir, 'rev-parse', '--short', 'HEAD');
+  if (saved) return `record saved in the run folder; branch pushed to ${remote} from ${dir} at ${tip}`;
   return `${committed ? 'run record committed; ' : ''}record pushed to ${remote} from ${dir} at ${tip}`;
 }
 
@@ -204,7 +218,7 @@ export async function handoff({ cwd = process.cwd(), env = process.env, trailers
     // is the co-pilot's (yellow-agent S6), and the fresh session's SessionStart lane re-briefs it.
     // An idle hand-off has no live run, so no record to land (idle-listen spec 3).
     if (idleHandoff) landed = 'idle, so no run record committed';
-    else landed = record ? landRecord(record, trailers) : "no run of this session's own, so nothing committed";
+    else landed = record ? landRecord(record, trailers, repo) : "no run of this session's own, so nothing committed";
     // A held reply is the next start's owed block's, read there by id (resume-handed-needs L3): it never rides the item.
     const listed = owed.filter(({ why }) => why !== 'held');
     const item = idleHandoff ? idleHandoff(listed) : (record
