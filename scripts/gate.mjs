@@ -214,10 +214,14 @@ const POLL_MS = 1_000;
  *   S5 feature-pr-private 250, S10 27 for its two files, and 2 that S2's note left out. A sum, not a full-suite measurement.
  * 2026-12-25, private-run-files S4: +203 / +201 over the line above, each test's own count under `node scripts/gate.mjs <file>`:
  *   private-run.test.mjs 193 / 192, and audit-spend-runs.test.mjs's new test 10 / 9. A sum, not a full-suite measurement.
+ * 2026-12-25, private-run-files S4 merged on feat c5391f26, this machine: one full run read `spawns 17968 (node 1449, git 16009, other 510)`, 7308 pass, 0 fail, over 17960.
+ *   Added for the slices that integrate after it, a sum of each test file's own count by `--cost` before and after, not a full run: S6 1564 / 1528 (its three new files 699 / 664,
+ *   and 865 / 864 in 60 files whose pushes its personal-text check now reads), S9 0 / 0, S12 78 / 78 (store-plans 227 to 305).
+ *   The ceilings are 17968+1564+78+12+9 / 16009+1528+78+12+6 (A4, S7).
  */
-export const SPAWN_CEILING = 17960;
+export const SPAWN_CEILING = 19631;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 16010;
+export const GIT_CEILING = 17633;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
