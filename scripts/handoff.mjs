@@ -9,7 +9,8 @@
  *
  *   read the stored record for this directory; refuse while the deck says a user thread is
  *   `unanswered`; in its `feat/<slug>` worktree, commit the run.json the deck wrote and push
- *   (skipped when the record names no worktree); post one `handoff` item titled from the
+ *   (skipped when the record names no worktree), or save a private run's record in its run folder and
+ *   push the branch alone (private-run-files L10); post one `handoff` item titled from the
  *   record's feature and carrying its `next` and any thread the pilot `promised`.
  *
  * Nothing is posted until the record is safely on origin, because the post is what the

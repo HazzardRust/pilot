@@ -6,7 +6,8 @@
  *   --no-commit <run remote>/<branch>; the lockfile's install when the lockfile moved or node_modules is
  *   missing; the test command; on green commit the merge, push, commit whatever run.json
  *   the deck wrote under docs/design/, and push again. With no branch it takes the base
- *   alone.
+ *   alone. A private run's record and slice files are read from its run folder (`recordIn`), its
+ *   commits carry `publicTrailers` alone, and its record is saved there, never committed (private-run-files L10).
  *
  * The base is the pilot branch (pilot-branch spec 3; L5), the default branch for a run cut from it,
  * or a chained run's `feat/<N>` until N's tip is in the default branch (`baseOf`; audit-f14 L5): no PR is read for it,
