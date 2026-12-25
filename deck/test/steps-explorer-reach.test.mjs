@@ -1,6 +1,7 @@
 /**
  * S4 of steps-thread-explorer: the summoned explorer's write reach (spec 4, A1; ADR 0278). It answers on its steps
- * thread and passes that thread only to the pilot.
+ * thread and passes that thread only to the pilot. explorer-any-command S1: it has a shell, so a reply that quotes a
+ * credential is refused.
  */
 
 import './no-open.mjs';
@@ -79,4 +80,16 @@ test('an explorer answer and its pass to the pilot still work', (t) => {
   ]);
   assert.equal(ownerOf(after), 'pilot');
   assert.deepEqual(after.replies.at(-1).carries, [after.replies[2].seq], 'the held question goes to the pilot, the answered one does not');
+});
+
+test('a credential never posts', (t) => {
+  tempDeck(t);
+  const { id } = anOpenSteps();
+  addReply(id, 'What does gh auth token say?');
+  explorerWaits();
+  const before = structuredClone(reread(id));
+  const fakeToken = ['ghp', 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8'].join('_');
+
+  assert.throws(() => addPilotMessage(id, `I ran gh auth token: ${fakeToken}`, EXPLORER), /credential|token|secret/i);
+  assert.deepEqual(reread(id), before, 'the thread is unchanged');
 });
