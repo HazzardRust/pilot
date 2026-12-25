@@ -130,6 +130,38 @@ test('an adopted land past 40 minutes is stopped and reads timed out', async (t)
   assert.equal(itemOf(gate.id).landing.line, `NOT landed: timed out after 40 min; the deck stopped land ${child.pid}`);
 });
 
+test('an adopted land counts its 40 minutes from the last touch of its clock, or from its start with none', async (t) => {
+  tempDeck(t);
+  const { gate, worktree } = aGate2(t);
+  aLiveLand(t, gate, worktree);
+  const MIN = 60_000;
+  const file = path.join(landDir(gate.id), 'clock');
+  const start = Date.parse(itemOf(gate.id).landing.startedAt);
+  const timers = [];
+  const clock = { setInterval: () => undefined, clearInterval: () => undefined, setTimeout: (fire, ms) => timers.push({ fire, ms }), clearTimeout: () => undefined };
+  let at = start + 41 * MIN;
+  const stopped = [];
+  const rows = processTable().map((row) => ({ ...row, ageS: row.ageS + 41 * 60 }));
+  const adopt = () => adoptLandings({ clock, now: () => at, table: () => rows, stop: (pid) => stopped.push(pid) });
+
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, '');
+  fs.utimesSync(file, new Date(at - MIN), new Date(at - MIN));
+  void adopt();
+  assert.ok(Math.abs(timers[0].ms - 39 * MIN) < 2, 'the touch, not the start');
+  fs.utimesSync(file, new Date(at), new Date(at));
+  timers[0].fire();
+  assert.ok(Math.abs(timers[1].ms - 40 * MIN) < 2, 'touched since: set again');
+  assert.deepEqual(stopped, []);
+
+  fs.rmSync(file);
+  const adopted = adopt();
+  assert.equal(timers[2].ms, 0, 'no clock: 40 from the start, as before');
+  timers[2].fire();
+  await adopted;
+  assert.equal(stopped.length, 1);
+});
+
 test('a pid reused when 40 minutes are up stops nothing and settles from the land dir', async (t) => {
   tempDeck(t);
   const { gate, worktree } = aGate2(t);

@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { isRunning } from '../deck/runs.mjs';
+import { touchClock } from './limited-run.mjs';
 
 export const GATE_SLOTS = 2;
 
@@ -82,7 +83,8 @@ const nameOf = (holder) => (holder === 'unreadable' ? 'an unreadable holder' : `
  * Takes a gate slot, waiting for one if every slot is held. Synchronous. With
  * `env.PILOT_GATE_SLOT` set it takes nothing and returns at once (re-entry). The wait is said
  * once as `gate: <label>: <holders>`; past `wait` ms of sleep it throws naming the holders and
- * the slot files a user may delete, and leaves them alone.
+ * the slot files a user may delete, and leaves them alone. Each round of the wait touches the clock `env.PILOT_CLOCK`
+ * names, so no limit counts it (landing-fixes L9).
  */
 export function takeSlot({
   dir = path.join(os.tmpdir(), 'pilot-gate-slots'),
@@ -126,6 +128,7 @@ export function takeSlot({
       waited = true;
     }
     slept += POLL_MS;
+    touchClock(env.PILOT_CLOCK);
     sleep(POLL_MS);
   }
 }

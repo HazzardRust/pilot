@@ -115,6 +115,15 @@ test('holdBuild waits a live hold for at most `wait`, then throws naming the hol
   assert.ok(RUNE_HOLD_WAIT_MS >= 10 * 60_000, 'long enough for a cold cargo test build');
 });
 
+test("a wait for the build touches the run's clock, so no limit counts it (landing-fixes L9)", (t) => {
+  const { dir } = held(t, true);
+  const clock = path.join(path.dirname(dir), 'clock');
+  process.env.PILOT_CLOCK = clock;
+  t.after(() => delete process.env.PILOT_CLOCK); // the gate gives its tests none
+  assert.throws(() => holdBuild(dir, { cwd: 'C:\\mine', alive: () => true, wait: 1, say: () => {}, sleep: () => {} }), /^Error: still held/);
+  assert.ok(fs.existsSync(clock));
+});
+
 test('staleRoot throws on a crate with no build.rs, for the gate to name', (t) => {
   const crate = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-rune-crate-'));
   t.after(() => fs.rmSync(crate, { recursive: true, force: true }));

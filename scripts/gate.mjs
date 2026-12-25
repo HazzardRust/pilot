@@ -283,7 +283,8 @@ export function gateArgv(args, cores, root) {
  */
 export function gateEnv(given, slot, spawns, guard) {
   // The scope is this gate's own; a gate the suite starts under test runs wide (tested-once S1).
-  const { PILOT_TEST_SCOPE: _scope, ...env } = given;
+  // The clock is the landing's (landing-fixes A13): a test that waits for a slot of its own never touches it.
+  const { PILOT_TEST_SCOPE: _scope, PILOT_CLOCK: _clock, ...env } = given;
   const cap = `--max-old-space-size=${CHILD_HEAP_MB}`;
   const options = [];
   const inherited = (env.NODE_OPTIONS ?? '').split(/\s+/).filter(Boolean);
