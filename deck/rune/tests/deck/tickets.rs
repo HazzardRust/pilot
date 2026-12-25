@@ -300,7 +300,7 @@ fn a_row_carries_the_pages_lines() {
         find(&rt, &format!("ticket-{other}-next")).is_none(),
         "and on no other row"
     );
-    for words in ["Head", "planning", "▸ spec"] {
+    for words in ["Head", "planning", "spec"] {
         assert!(shows(&rt, &head, words), "the row shows {words}");
     }
     // edge-cases-in-plans A5, S6: a ticket posts unsized, so its row reads "sized at Gate 1", never a count.
@@ -317,7 +317,7 @@ fn a_row_carries_the_pages_lines() {
     press(&deck, &mut rt, &format!("ticket-{head}-spec"));
     rt.frame(1.0 / 60.0);
     assert!(
-        shows(&rt, &head, "▾ spec") && shows(&rt, &head, "fix the thing"),
+        shows(&rt, &head, "spec") && shows(&rt, &head, "fix the thing"),
         "opened"
     );
 }
@@ -497,4 +497,39 @@ fn a_rows_badges_share_one_line() {
     }
     assert!(y_of("next") < y_of("Head"), "next above the title");
     assert!(y_of("Head") < line, "the line under the title");
+}
+
+/// self-right spec 9: a ticket built with no signed plan says so in the size's place, and a running
+/// self-right is one line above the queues that nothing presses. An older deck sends no such line.
+#[test]
+fn a_running_fix_and_a_ticket_with_no_plan_are_said() {
+    let deck = Scratch::start();
+    let [head, other] = ["Head", "Other"].map(|title| ticket(&deck, title));
+    let words = "Self-right: fixing gate on ann-pilot";
+    let older = drawn_with(&deck, red_open(), |tickets| {
+        let tickets = tickets.as_object_mut().expect("the region");
+        assert!(tickets.remove("running").is_some(), "the deck sends it");
+    });
+    let rt = drawn_with(&deck, red_open(), |tickets| {
+        tickets["groups"][0]["rows"][0]["size"] = json!("no signed plan");
+        tickets["running"] = json!([{ "id": "a1b2c3d4e5f6", "line": words }]);
+    });
+
+    let label = |id: &str| {
+        find(&rt, &format!("ticket-{id}-size"))
+            .expect("the size")
+            .text
+    };
+    assert_eq!(label(&head).as_deref(), Some("no signed plan"));
+    assert_eq!(label(&other).as_deref(), Some("sized at Gate 1"));
+    let line = find(&rt, "tickets-right-a1b2c3d4e5f6").expect("the line");
+    assert_eq!(line.text.as_deref(), Some(words));
+    assert_eq!(line.role, "text", "nothing to press");
+    let red = find(&rt, "tickets-fold-red").expect("the red queue").rect;
+    assert!(line.rect[1] < red[1], "above the queues");
+
+    assert!(
+        find(&older, &format!("ticket-{head}")).is_some(),
+        "an older deck's row"
+    );
 }

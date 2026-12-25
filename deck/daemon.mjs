@@ -38,6 +38,8 @@ import { held, mark } from './hold-log.mjs';
 import { holdIdle } from './idle.mjs';
 import { reconcileLanders } from './lander.mjs';
 import { adoptLandings, closeLandedAtStart, landingsRunning } from './landing.mjs';
+import { dropOldRights, rightsRunning } from './rights.mjs';
+import { tickRights } from './self-righter.mjs';
 import { announceChange } from './server-wait.mjs';
 import { judgeOffMain } from './liveness.mjs';
 import { offMain, readTable } from './off-main.mjs';
@@ -59,6 +61,7 @@ import { readUsageSwitch } from './usage-switch.mjs';
 import { holdWrites, startTurns } from './write-line.mjs';
 import { storePid } from './store-restore.mjs';
 import { searchPathOnly } from '../scripts/pilot-branch.mjs';
+import { SCAN_EVERY_MS, tickScan } from '../scripts/self-right-scan.mjs';
 
 /** How often the archive pass runs after the start's (store-durability A3). */
 const ARCHIVE_EVERY_MS = 24 * 60 * 60 * 1000;
@@ -163,11 +166,14 @@ export function startDaemon({ port = deckPort(), host = DECK_HOST, exit } = {}) 
   });
 }
 
+/** What keeps the deck up though no request comes: the landings, and the running self-rights, which wait on CI with no agent. */
+const workRunning = () => landingsRunning() + rightsRunning();
+
 /**
  * The user's deck's idle rule (L2): every request stamps the clock, and `onIdle` runs once 10
  * minutes pass with no request, no landing and no `claude` process. Returns stop().
  */
-export function holdUsersDeckIdle(server, onIdle, { now = Date.now, table = readTable, landings = landingsRunning, intervalMs } = {}) {
+export function holdUsersDeckIdle(server, onIdle, { now = Date.now, table = readTable, landings = workRunning, intervalMs } = {}) {
   let lastRequestAt = now();
   server.on('request', () => {
     lastRequestAt = now();
@@ -176,7 +182,7 @@ export function holdUsersDeckIdle(server, onIdle, { now = Date.now, table = read
 }
 
 /** What the keep-awake rule reads (stay-awake L3): the roster's last heartbeat, the landings, the armed defaults. */
-export const awakeFacts = () => ({ lastHeardAt: lastHeardAt(), landings: landingsRunning(), armedDefaults: defaultsDue(listItems(), Infinity).length });
+export const awakeFacts = () => ({ lastHeardAt: lastHeardAt(), landings: workRunning(), armedDefaults: defaultsDue(listItems(), Infinity).length });
 
 /**
  * The held-port message (A1, spec 7): the holder by pid and version when it is a deck, and named as
@@ -301,6 +307,14 @@ export async function main() {
   // hears an exit this daemon has no listener for (standing-lander spec 10, A4).
   void turn('landers').then(() => reconcileLanders());
   timed('landers', setInterval)(reconcileLanders, LANDER_RECONCILE_MS).unref();
+  // A reported break gets its agent on the same clock; every deck but the user's is leashed, and off by default (self-right L4, L9).
+  const rights = { scratch: Boolean(leash), announce: announceChange };
+  void turn('self-rights').then(() => tickRights(rights));
+  timed('self-rights', setInterval)(() => tickRights(rights), LANDER_RECONCILE_MS).unref();
+  // Red CI that nobody holds opens a right (self-right spec 2): at the start too, since no deck was up to see it (E11).
+  const scan = () => tickScan({ scratch: rights.scratch });
+  void turn('red-scan').then(scan);
+  timed('red-scan', setInterval)(scan, SCAN_EVERY_MS).unref();
   // Old closed items move to the month archive here and daily, never from writeDeck or startDaemon (store-durability L4).
   const archive = () => {
     try {
@@ -308,6 +322,11 @@ export async function main() {
       if (moved.length) console.error(`[deck] archived ${moved.length} closed item${moved.length === 1 ? '' : 's'} over a day old`);
     } catch (err) {
       console.error('[deck] the old closed items could not be archived:', err.message);
+    }
+    try {
+      dropOldRights(Date.now());
+    } catch (err) {
+      console.error('[deck] the old self-rights could not be dropped:', err.message);
     }
   };
   timed('archive', setInterval)(archive, ARCHIVE_EVERY_MS).unref();

@@ -103,11 +103,11 @@ A deviation from expected behaviour whose cause is unknown and that the user wan
 _Avoid_: Issue, incident, bug report
 
 **Confirmed cause**:
-The one difference whose change, in the analyst's experiment, makes the failing loop pass or moves the timing past its bar, and whose revert brings the deviation back; only a confirmed cause, or an opportunity rooted in one, becomes a proposal row.
+The one difference whose change, in the analyst's experiment, makes the failing loop pass or moves the timing past its bar, and whose revert brings the deviation back; only a confirmed cause starts a self-right or becomes a case, and an opportunity is rooted in one.
 _Avoid_: Root cause, likely cause, suspect
 
 **Case**:
-A finished problem analysis handed to the opportunity analyst: its state thread, logbook and confirmed causes, with the small-fix bar's numbers.
+What the opportunity analyst is handed: a finished problem analysis whose fix is past the self-right's bar, or the report of a self-right that ended without landing.
 _Avoid_: Ticket, incident, handoff
 
 **Opportunity**:

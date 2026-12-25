@@ -122,3 +122,5 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-24 | private-run-files | added | Code sha |
 | 2026-12-24 | private-run-files | added | Old-style run |
 | 2026-12-24 | private-run-files | added | Personal text |
+| 2026-12-24 | self-right | changed | Case |
+| 2026-12-24 | self-right | changed | Confirmed cause |

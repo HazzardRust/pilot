@@ -158,7 +158,7 @@ test('a walkthrough on a ticket of another repository moves nothing', (t) => {
 });
 
 test('the incident replays green', (t) => {
-  // itm_50652e3e4f6f as it stood at 2026-11-17 17:16Z: short path, 1 slice, yellow, its co-pilot held.
+  // itm_50652e3e4f6f as it stood at 2026-11-17 17:16Z: 1 slice, yellow, its co-pilot held.
   const { repo, ticket } = heldYellow(t, { title: 'Audit F6: syntax check in scripts/gate.mjs', sliceCount: 1 });
 
   // itm_ab39b4603222's post shape: author pilot, no blocking, a worktree dir, two screens.

@@ -157,7 +157,6 @@ flowchart TD
   auditor["pilot:pilot-auditor"]
   audit(["the audit: what slows agents in your repository, ranked"])
   analyst["pilot:pilot-problem-analyst"]
-  proposal(["the proposal: one row per confirmed cause, as tickets for your yes"])
   opportunist["pilot:pilot-opportunity-analyst"]
   opportunities(["the opportunities: the fix, a bit further, the same weakness elsewhere, extensions"])
   coPilot["pilot:pilot-co-pilot"]
@@ -187,6 +186,8 @@ flowchart TD
   walkthrough(["the walkthrough: QA's steps for you to run and look at"])
   gate2(["Gate 2: you sign off the finished feature"])
   lander["pilot:pilot-lander"]
+  righter["pilot:pilot-self-righter"]
+  rightreader["pilot:pilot-self-right-reader"]
   pr["the feature, landed on your pilot branch"]
   report(["the closing report: what was built, and any step left to you"])
 
@@ -200,9 +201,8 @@ flowchart TD
   auditor -->|"posts what it measured, each row with its evidence"| audit
   audit -->|"the fixes you pick, which it posts as tickets"| auditor
   pilot -->|"a bug or a slowness whose cause is unknown, in your words"| analyst
-  analyst -->|"posts each cause it confirmed by experiment, with its fix"| proposal
-  proposal -->|"your yes, which it posts as tickets"| analyst
-  pilot -->|"a confirmed cause too big for a small fix, handed over as a case"| opportunist
+  analyst -->|"a cause it confirmed by experiment, with its small fix, started with no question to you"| righter
+  pilot -->|"a confirmed cause too big for a small fix, or a small fix that did not land, handed over as a case"| opportunist
   opportunist -->|"posts one table: the fix and what it opens, ranked by value over cost"| opportunities
   opportunities -->|"your yes, which it posts as tickets"| opportunist
   pilot -->|"the problem in your words, and a first list of what the feature must do"| depth
@@ -226,6 +226,8 @@ flowchart TD
   qa -->|"fixes for what its own pass and yours find"| feat
   qa -->|"posts a step-by-step walkthrough for you to run and look at"| walkthrough
   walkthrough -->|"what you found, fixed; then your press"| gate2
+  pilot -->|"a small break, described; the deck starts it, and it leaves one tested commit"| righter
+  righter -->|"the commit, if it is small enough; the deck starts the reader, which passes or refuses it"| rightreader
   gate2 -->|"your sign-off; the deck lands the feature"| pr
   gate2 -->|"a merge that conflicts: the pilot spawns it, and it resolves, tests and says Land again"| lander
   lander -->|"the resolved merge, landed by the deck"| pr

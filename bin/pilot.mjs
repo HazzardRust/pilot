@@ -53,6 +53,7 @@ import { searchPathOnly } from '../scripts/pilot-branch.mjs';
 import { main as worktrees } from '../scripts/worktrees.mjs';
 import { main as lander } from '../scripts/lander.mjs';
 import { main as plan } from '../scripts/plan-home.mjs';
+import { main as selfRight } from '../scripts/self-right.mjs';
 import { main as liveRoot } from '../scripts/live-root.mjs';
 import { parseVerdictMessage, writeVerdicts } from '../scripts/verdicts.mjs';
 import { writeLessonReport } from '../scripts/lesson-report.mjs';
@@ -197,6 +198,13 @@ const usage = () => `pilot — the deck for piloted runs
   pilot plan save <slug> [-m <message>]
                  save that folder and print its version, the last one when nothing changed;
                  exit 1 and nothing saved for a run under docs/design/ or an empty folder
+  pilot self-right start --problem <file> [--branch <name>]
+                 have an agent fix a small break on the pilot branch, or on --branch, from the
+                 problem's text; it works in a worktree of its own; exit 0 opened, 1 refused, 2 usage
+  pilot self-right work diff | log [path] | test [file] | save "<message>" | done | stop "<why>"
+                 that agent's only commands, run only in its own worktree; done ends a fix that is too large
+  pilot self-right review diff | show <path> | pass | refuse "<why>"
+                 the same for the agent that reads the fix before it lands
   pilot live-root [--dir <name>]
                  print the trusted live root ~/.claude/pilot/live and whether Claude Code
                  trusts it; --dir makes a plain subdirectory there for a live check
@@ -342,7 +350,7 @@ const usage = () => `pilot — the deck for piloted runs
 Any command can be given as \`pilot --dir <path> <command> …\` to run it in <path>.
 
 The deck is normally started by the first Claude session that needs it; run it by
-hand when you want to watch it. Seven environment variables change how it behaves:
+hand when you want to watch it. Nine environment variables change how it behaves:
 
   PILOT_BRANCH         overrides pilot.branch, the pilot branch (default <login>-pilot; never the default branch)
   PILOT_DECK_DIR       where the deck keeps its store (default ~/.claude/pilot)
@@ -350,6 +358,8 @@ hand when you want to watch it. Seven environment variables change how it behave
   PILOT_DECK_NO_OPEN   set it to stop the deck opening a browser when a session starts
   PILOT_DECK_NO_RUN    the deck sets it on an explorer it summons: no run registered, no reply taken; never set it yourself
   PILOT_LANDER         the deck sets it on the lander it starts: the lander's hand-off texts, no Stop hold; never set it yourself
+  PILOT_SELF_RIGHT     set it to 1 on a scratch deck to let self-right start agents there; the user's deck needs nothing
+  PILOT_SELF_RIGHT_AGENT  the deck sets it on a self-right's agent: its own context texts, no Stop hold; never set it yourself
   PILOT_STOP_HOLD_MS   how long the Stop hook holds for a reply (default 570000 ms; raise it with the hook timeout in hooks/hooks.json)
 `;
 
@@ -616,6 +626,11 @@ export async function run(argv, deps) {
 
   if (command === 'plan') {
     process.exitCode = plan(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'self-right') {
+    process.exitCode = selfRight(argv.slice(1));
     return undefined;
   }
 

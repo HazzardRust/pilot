@@ -1,6 +1,6 @@
 ---
 name: pilot-ci
-description: When CI runs on a piloted run's branches, which crew step waits on it, which wait blocks, and how a `pilot checks` line reads. Read by path by the co-pilot, the pilot's short path, QA and the lander at their CI step; not for any other agent.
+description: When CI runs on a piloted run's branches, which crew step waits on it, which wait blocks, and how a `pilot checks` line reads. Read by path by the co-pilot, QA and the lander at their CI step; not for any other agent.
 disable-model-invocation: true
 metadata:
   origin: hazzard
@@ -33,7 +33,6 @@ repository is public. A new push to a PR cancels that PR's run in progress.
 | --- | --- | --- | --- | --- |
 | after each `integrated … at <sha7>` | co-pilot | `pilot checks <sha7> --wait --leg ubuntu-latest` | no | `agents/pilot-co-pilot.md:46` |
 | once, at the last integrate, before the fundamentalist | co-pilot | `pilot checks <tip> --wait 45` | no | `agents/pilot-co-pilot.md:53` |
-| the short path, after `pilot integrate` | pilot | `pilot checks <sha7> --wait --leg ubuntu-latest` | no | `skills/pilot-slices/SKILL.md:42` |
 | before posting the gate2 | QA | `pilot checks <sha> --wait` | yes | `agents/pilot-qa.md:233` |
 
 The lander waits on nothing: it reads the gate2's `checks` field, and `pilot land` reads the checks again.
