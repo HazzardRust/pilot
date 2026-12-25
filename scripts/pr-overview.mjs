@@ -160,11 +160,12 @@ export function overviewBlock(markdown, record) {
 
 /**
  * Why `text` from a private plan is not for other people (private-run-files spec 11): an internal id, a path or a
- * sha, a text past `PLAIN_MAX_CHARS`, or a `## ` heading, which an unclosed fence leaves in when it runs an overview
+ * sha, a text past `PLAIN_MAX_CHARS`, or a heading, which an unclosed fence leaves in when it runs an overview
  * on into the rest of the plan. Null when it may be published. Refused whole, never cut down.
  */
 export function publicGap(text) {
-  if (/^## /m.test(text)) return 'it runs on into the next section: close its code fence';
+  if (/^#{1,6} /m.test(text)) return 'a heading, or a code fence left open that runs on into the next section';
+  if (text.includes('\\')) return 'a backslash, as in a Windows path';
   return plainProblems(text, []).find(({ rule }) => rule !== 'plain-sentences')?.message ?? null;
 }
 

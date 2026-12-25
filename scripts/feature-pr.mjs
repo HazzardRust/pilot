@@ -97,10 +97,10 @@ function specOf(markdown) {
   return lines.slice(start, end).join('\n');
 }
 
-/** The fenced block under the brief's `## PR footer`, or '' when there is none. */
+/** The fenced block under the brief's `## PR footer`, or '' when there is none; an empty or unclosed one never runs on into the brief. */
 function footerOf(brief) {
-  const match = /^## PR footer\s*\n+```[^\n]*\n([\s\S]*?)\n```/m.exec(brief.replace(/\r\n/g, '\n'));
-  return match ? match[1] : '';
+  const match = /^## PR footer\s*\n+```[^\n]*\n((?:(?!```|## )[^\n]*\n)*)```/m.exec(brief.replace(/\r\n/g, '\n'));
+  return match ? match[1].replace(/\n$/, '') : '';
 }
 
 /** Line ends and trailing space aside, the same text: GitHub hands a body back with CRLF. */
@@ -230,10 +230,11 @@ export function syncFeaturePr({ host, git, record }) {
   // A branch already in its base gets no new PR; an open one is still kept level (no-main-cut spec 4). A base that
   // will not fetch is not a landing.
   if (open.length === 0 && landedOn(git, tip, prOn)) return { line: `no PR: ${head} already on ${prOn}`, wrote: 'none' };
-  const done = writePr(host, open, { base: prOn, head, body, title: quiet(`feat(${slug}): ${feature}`) });
+  const named = hidden && publicGap(feature) !== null ? slug : feature;
+  const done = writePr(host, open, { base: prOn, head, body, title: quiet(`feat(${slug}): ${named}`) });
   const said = typeof record.qaComment === 'string' && record.qaComment.trim() !== '' ? record.qaComment : null;
   const qa = hidden ? publicNote(said) : said;
-  if (qa === null) return done;
+  if (qa === null) return said === null ? done : { ...done, line: `${done.line}; QA comment not published: it opens with no plain note` };
   // QA's one comment (spec 3; L3, A2): the host finds this account's comment carrying the marker every time.
   const comment = step(host, 'upsertComment', () => host.upsertComment(done.number, QA_MARKER, `${quiet(qa.trimEnd())}\n`));
   return comment === 'none' ? done : { ...done, line: `${done.line}; QA comment ${comment}` };
