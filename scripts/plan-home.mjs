@@ -19,6 +19,7 @@ import { parseArgs } from 'node:util';
 import { pidAlive } from '../deck/land-child.mjs';
 import { isSlug } from '../deck/runs.mjs';
 import { storeDir } from '../deck/store-dir.mjs';
+import { renameRetrying } from '../hooks/lib/atomic-write.js';
 import { pathKey } from '../hooks/lib/platform.js';
 import { firstLine } from './pilot-branch.mjs';
 import { moveCommand } from './plan-move.mjs';
@@ -142,6 +143,29 @@ export function planHome({ repo, slug, artefact }) {
     return at;
   };
   return { kind: old ? 'repo' : 'store', dir, file };
+}
+
+/**
+ * Writes `files`, each name with its text or null to remove it, into run `slug`'s folder in the run store. A file is
+ * written whole or not at all, and beside the run stores until it is, so a save or an export at that moment takes no half
+ * of one. The deck runs it by `offMain`.
+ */
+export function writeRunFiles({ repo, slug, files }) {
+  const { dir, file } = planHome({ repo, slug, artefact: `${NEW}${slug}/architecture.md` });
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [name, text] of Object.entries(files)) {
+    if (text === null) {
+      fs.rmSync(file(name), { force: true });
+      continue;
+    }
+    const half = path.resolve(dir, '..', '..', `${randomBytes(8).toString('hex')}.tmp`);
+    try {
+      fs.writeFileSync(half, text, { mode: 0o600 });
+      renameRetrying(half, file(name));
+    } finally {
+      fs.rmSync(half, { force: true });
+    }
+  }
 }
 
 /**
