@@ -106,6 +106,9 @@ test('a deleted plan is seen', async (t) => {
 
   fs.rmSync(dir, { recursive: true, force: true });
   assert.deepEqual(await planEdits(work, plan), gone, "the run's folder");
+  fs.mkdirSync(dir);
+  write('run.json', '{}\n');
+  assert.deepEqual(await planEdits(work, plan), gone, 'and made again by a status update, with only the record in it');
   fs.rmSync(path.join(store, 'plans'), { recursive: true, force: true });
   assert.deepEqual(await planEdits(work, plan), gone, 'the whole run store');
 });
