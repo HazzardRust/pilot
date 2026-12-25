@@ -176,6 +176,9 @@ const POLL_MS = 1_000;
  * 2026-12-24, deck-never-blocks landing merge with hazzardrust-pilot d373484b: sums of the two sides' readings, not a measurement.
  *   The feature's 15088 / 13456 plus main's growth over 14878 / 13279 (44 / 37).
  *   The ceilings are 15088+44+12+9 / 13456+37+12+6.
+ * 2026-12-25, explorer-any-command S3 at e8b715be merged on feat cf0126b4, this machine: one full run read `spawns 15155 (node 1164, git 13494, other 497)`, 6966 pass, 0 fail, over 15153; git stays under 13511.
+ *   Cause: not split by file; since the line above came status-line-tabs and this feature, whose platform-kill.test.js starts real Git Bash programs.
+ *   SPAWN_CEILING is 15155+12+9 (A4, S7); GIT_CEILING is unchanged.
  * 2026-12-24, self-right S4 on 5e759db3, this machine: one full run read `spawns 15320 (node 1164, git 13676, other 480)`, 7051 pass, 0 fail; git over 13639. The ceilings are 15320+94+12+9 / 13676+94+12+6 (A4, S7), the 94 S14's own git processes.
  * 2026-12-24, self-right QA, S14 (7afbd370) merged on ea2f50f4, this machine: one full run read `spawns 15449 (node 1169, git 13798, other 482)`, 7067 pass, 0 fail, over 15435 / 13788.
  *   Cause of the 129 / 122 over S4, by `--cost` on the 54 test files changed since or on this path: S14 115 / 115 (self-right-land 94, self-right-bar 20, self-right-start 1); the fix round's
@@ -184,10 +187,12 @@ const POLL_MS = 1_000;
  *   The ceilings are 15449+217+12+9 / 13798+217+12+6 (A4, S7): one full run plus a measured part, not a full run of the final tree.
  * 2026-12-25, self-right landing merge with hazzardrust-pilot b1bbfd0, this machine: one full run read `spawns 15699 (node 1169, git 14046, other 484)`, 7073 pass, 0 fail, over 15687 / 14033.
  *   The first full run of the final tree. The ceilings are 15699+12+9 / 14046+12+6 (A4, S7).
+ * 2026-12-25, self-right merged with hazzardrust-pilot 3d8aa011: sums, not a measurement: the 15699 / 14046 above plus explorer-any-command's growth over the sums before it, at most 23 / 1.
+ *   The ceilings are 15699+23+12+9 / 14046+1+12+6 (A4, S7).
  */
-export const SPAWN_CEILING = 15720;
+export const SPAWN_CEILING = 15743;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 14064;
+export const GIT_CEILING = 14065;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
