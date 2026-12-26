@@ -9,6 +9,7 @@
 import { gitFixture } from './lib/git-fixture.mjs';
 import { repos, land, fakeGh, git, commitFile, mainSays } from './lib/land-repos.mjs';
 import { seed as seedHistory } from './lib/seed.mjs';
+import { MERGE_DEFERRED, scopeLine } from '../select-tests.mjs';
 import { recordRun } from '../test-ledger.mjs';
 
 import { test } from 'node:test';
@@ -165,14 +166,16 @@ test('a landing of the code GitHub proved starts no run', (t) => {
 
 // B1 to B3 at the landing: a run in this computer's ledger, made before the run record's last commit.
 test('a landing of code proved here starts no run; anything less than that proof does', async (t) => {
-  const FULL = { scope: 'full suite: scripts/gate.mjs changed' };
+  const since = 'c'.repeat(40);
+  const FULL = { scope: scopeLine({ files: null, reason: 'scripts/gate.mjs changed' }) };
+  const some = { files: ['a', 'b'], total: 9, since };
   const red = { where: 'implementer', exit: 1 };
   for (const [name, rows, { moved = false, code = false } = {}, trace] of [
     ['a full run', [FULL], {}, null],
     ['a full run, and pilot moved', [FULL], { moved: true }, ['full']],
     ['a full run, and the code moved', [FULL], { code: true }, ['full']],
-    ["a slice's or QA's selection", [{ scope: 'selected 2 of 9 test files since ccccccc' }], {}, ['full']],
-    ["a merge's selection", [{ where: 'integrate', scope: 'selected 2 of 9 test files since ccccccc; deferred: tests past a hub' }], {}, ['full']],
+    ["a slice's or QA's selection", [{ scope: scopeLine(some) }], {}, ['full']],
+    ["a merge's selection", [{ where: 'integrate', scope: scopeLine({ ...some, deferred: [MERGE_DEFERRED] }) }], {}, ['full']],
     ['a red run', [{ ...FULL, exit: 1 }], {}, ['full']],
     ['a full run, then a red one', [FULL, red], {}, ['full']],
   ]) {
@@ -181,7 +184,6 @@ test('a landing of code proved here starts no run; anything less than that proof
       const home = fs.mkdtempSync(path.join(os.tmpdir(), 'land-suite-home-'));
       t.after(() => fs.rmSync(home, { recursive: true, force: true }));
       const [sha, tree] = git(work, 'rev-parse', 'HEAD', 'HEAD^{tree}').split('\n');
-      const since = 'c'.repeat(40);
       for (const over of rows) recordRun({ where: 'qa', branch: 'feat/a', sha, tree, since, command: `npm run test:changed -- --since=${since}`, cargo: null, exit: 0, minutes: 1, ...over }, { home });
       if (code) commitFile(work, 'a.txt', 'again\n', 'the code moved');
       fs.mkdirSync(path.join(work, 'docs', 'design', 'a'), { recursive: true });

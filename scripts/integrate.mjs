@@ -56,7 +56,7 @@ import { assertPushable, firstLine, git, isPilotBase, isPilotName, landingsOf, p
 import { assertPushClean, MAIN } from './personal.mjs';
 import { hasStores, saveRecord } from './plan-home.mjs';
 import { remoteOf, runRef, runRemote, shortRef } from './remotes.mjs';
-import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
+import { CARGO_DEFERRED, CARGO_MISSING, scopeOf } from './select-tests.mjs';
 import { headOf, ledgerHome, RECORDS, recordRun, slugOf, testsFor, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, recordIn } from './worktrees.mjs';
 
@@ -142,7 +142,7 @@ function countsOf(output) {
  *
  * Once the process has exited, one ledger row (`recordRun`; tested-once L3) holds its own status,
  * `where`, `branch` (default the checked-out one), `since`, the `command` that ran, `cargo` `skipped` when
- * the gate printed `CARGO_DEFERRED` (else null), and the tree taken before it started; a
+ * the gate printed `CARGO_DEFERRED` or `CARGO_MISSING` (else null), and the tree taken before it started; a
  * throw before the exit writes none. `testScope` is the command's `PILOT_TEST_SCOPE`, default the caller's own. Inside the suite (`PILOT_GATE_HOME_STORE` set) no row is
  * written unless `home` is passed (L8). `minutes` is the run's wall time. The slot and the run hold the crew seen (`hold`, idle-nag-wait A1).
  * Given `limitMs`, a run past it is stopped (`limitedRun`) and `late` says so, else undefined; the wait for the slot is outside it.
@@ -184,7 +184,7 @@ export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, 
   if (start !== null) {
     recordRun({
       where, branch: branch ?? start.branch, sha: start.sha, tree: start.tree, since, scope,
-      command: test, cargo: output.split(/\r?\n/).some((line) => line.endsWith(CARGO_DEFERRED)) ? 'skipped' : null, exit: status, minutes,
+      command: test, cargo: output.split(/\r?\n/).some((line) => line.endsWith(CARGO_DEFERRED) || line === CARGO_MISSING) ? 'skipped' : null, exit: status, minutes,
     }, { home: ledger });
   }
   if (status === 0) fs.rmSync(log, { force: true });

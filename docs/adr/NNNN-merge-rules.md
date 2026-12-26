@@ -32,7 +32,7 @@ one command line. The median selection was 494 test files, and most of those cam
 - **L4** ADR 0201's landing gate stands: `checkedTip` in `scripts/land.mjs`, held by `scripts/test/land-checks.test.mjs`.
 - **L5** `pilot integrate` selects at a scope of its own, `merge` (`PILOT_TEST_SCOPE`). Imports are followed from every changed
   file, but not past an unchanged file that more than `HUB_TESTS` (100) tests reach, a **hub**; names are matched for changed
-  files and reached files that are not hubs. A changed script whose tests all lie past a hub is followed past it. A changed `.md` file adds the tests that quote its top folder. The whole-tree
+  files and reached files that are not hubs. A changed script or TypeScript module, a deleted one included, whose tests all lie past a hub is followed past it. A changed `.md` file adds the tests that quote its top folder. The whole-tree
   tests always run. A trigger file, a changed script no test reaches and an overlong selection still run the full suite.
 - **L6** At that scope the test paths are passed relative, so about 700 fit where about 300 did. The first stays absolute:
   the leftover census and `pilot gc` know a checkout's test run by a path on its command line.
@@ -47,7 +47,8 @@ one command line. The median selection was 494 test files, and most of those cam
   repository's own `scripts/vocabulary.mjs`, where it has one, reads that file; a refusal runs the tests. The gate1 check takes the exact tree only.
 - **L11** The newest run of the same code decides. A red one of any size runs the tests, whatever was green before it. A green one
   counts when it was a full run with nothing left out, a selection that fell back to the full suite included, or when it was the
-  asked selection since the same code. A slice's or a merge's selection never stands for a full run.
+  asked selection since the same code. A slice's or a merge's selection never stands for a full run. Nor does a run on Windows with no
+  `cargo`, whose Rust tests did not run.
 - **L12** `pilot land` asks before it installs or tests. The merged result has to be the proved code, from the ledger or from
   green CI, so a pilot branch that moved to other code runs the tests. After a red run here, CI's proof is not taken and the full suite runs.
 

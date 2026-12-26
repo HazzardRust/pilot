@@ -27,7 +27,7 @@ import { takeSlot } from './gate-slots.mjs';
 import { LEGACY_PILOT } from './pilot-branch.mjs';
 import { rebuildLedgers } from './ledgers.mjs';
 import { RUNE_TARGET_MAX, boundTarget, holdBuild, runeTargetDir, staleRoot } from './rune-target.mjs';
-import { CARGO_DEFERRED, FULL_TRIGGERS, TEST_GLOB, scopeLine, selectTests } from './select-tests.mjs';
+import { CARGO_DEFERRED, CARGO_MISSING, FULL_TRIGGERS, TEST_GLOB, scopeLine, selectTests } from './select-tests.mjs';
 import { costTable } from './test-cost.mjs';
 
 export const MAX_CONCURRENCY = 4;
@@ -498,7 +498,7 @@ export function cargoStep(env, which = (cmd) => onSearchPath(`${cmd}.exe`, env, 
   }
   if (env.PILOT_TEST_SCOPE === 'slice') return { skip: CARGO_DEFERRED };
   const cargo = which('cargo');
-  if (cargo === null) return { skip: 'rune deck: cargo not on PATH, skipped' };
+  if (cargo === null) return { skip: CARGO_MISSING };
   const manifest = ['--manifest-path', 'deck/rune/Cargo.toml'];
   return {
     steps: [{ command: cargo, args: ['fmt', '--check', ...manifest] }, { command: cargo, args: ['test', ...manifest] }],

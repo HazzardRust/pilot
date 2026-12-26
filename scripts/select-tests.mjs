@@ -227,7 +227,8 @@ export function selectTests({ cwd, since, git = gitIn(cwd), scope = 'wide' }) {
   // A changed script no test imports or names is a change nothing would check, so everything runs.
   const lonely = scripts.find((rel) => !tested(rel));
   // One whose tests all lie past a hub is followed past it, or the merge would check it with none of them.
-  const past = merge ? reaching(scripts.filter((rel) => !tested(rel, isHub))) : new Set();
+  // A deleted one and a TypeScript one count too: their importers are known all the same.
+  const past = merge ? reaching([...changed].filter((rel) => SOURCE.test(rel) && !tested(rel, isHub))) : new Set();
   const reached = new Set([...reaching(changed, isHub), ...past]);
   const names = namesOf([...reached].filter((rel) => past.has(rel) || !isHub(rel)));
   // A test that lists a folder of prose names the folder, not the file.
@@ -334,6 +335,9 @@ export function scopeLine(selection) {
 
 /** The line a slice-scope gate prints for the cargo step it deferred to CI and land (tested-once spec 3; L4). */
 export const CARGO_DEFERRED = 'rune deck: deferred to CI and land';
+
+/** The line a gate prints on Windows with no cargo: its Rust tests did not run, so its row is no complete one either. */
+export const CARGO_MISSING = 'rune deck: cargo not on PATH, skipped';
 
 /** The last scope line in a gate's `output`, or null when it printed none. */
 export function scopeOf(output) {

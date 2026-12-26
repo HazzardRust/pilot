@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { runTests } from '../integrate.mjs';
-import { MERGE_DEFERRED, scopeLine } from '../select-tests.mjs';
+import { CARGO_MISSING, MERGE_DEFERRED, scopeLine } from '../select-tests.mjs';
 import { recordRun, testRunsFor, testsFor, worktreeTree } from '../test-ledger.mjs';
 import { testCli } from '../test-cli.mjs';
 
@@ -200,12 +200,13 @@ test('a complete full run stands for any request, a partial one never', (t) => {
   const { cwd, sha } = repo(t);
   const tree = worktreeTree(cwd);
   const since = 'c'.repeat(40);
+  const FULL = scopeLine({ files: null, reason: 'scripts/gate.mjs changed' });
   const ran = { since, command: `npm run test:changed -- --since=${since}` };
   for (const [name, over, stands] of [
-    ['the selection fell back to the full suite', { ...ran, scope: 'full suite: scripts/gate.mjs changed' }, true],
-    ['it left something out', { ...ran, scope: 'full suite: scripts/gate.mjs changed; deferred: x' }, false],
-    ['it skipped cargo', { ...ran, scope: 'full suite: scripts/gate.mjs changed', cargo: 'skipped' }, false],
-    ['a selection', { ...ran, scope: 'selected 2 of 9 test files since ccccccc' }, false],
+    ['the selection fell back to the full suite', { ...ran, scope: FULL }, true],
+    ['it left something out', { ...ran, scope: scopeLine({ files: null, reason: 'scripts/gate.mjs changed', deferred: ['x'] }) }, false],
+    ['it skipped cargo', { ...ran, scope: FULL, cargo: 'skipped' }, false],
+    ['a selection', { ...ran, scope: scopeLine({ files: ['a', 'b'], total: 9, since }) }, false],
     ['a selection that printed no scope', { ...ran, scope: null }, false],
     ["another repository command run in full", { command: 'make check' }, false],
   ]) {
@@ -215,4 +216,30 @@ test('a complete full run stands for any request, a partial one never', (t) => {
       assert.equal(testsFor({ cwd, tree, home, slug: 'demo', ...asked }).reused, stands, `${name}, asked ${asked.command}`);
     }
   }
+});
+
+test('a later red run past a new record cancels the green one, whatever branch it ran on', (t) => {
+  const { cwd, sha } = repo(t);
+  const home = tmp(t, 'home');
+  const tree = worktreeTree(cwd);
+  recordRun(row({ sha, tree }), { home });
+  fs.mkdirSync(path.join(cwd, 'docs', 'design', 'demo'), { recursive: true });
+  fs.writeFileSync(path.join(cwd, 'docs', 'design', 'demo', 'run.json'), '{}\n');
+  git(cwd, 'add', '.');
+  git(cwd, 'commit', '-q', '-m', 'run record');
+  const asked = () => testsFor({ cwd, tree, home, command: CMD, slug: 'demo' });
+  fs.writeFileSync(path.join(cwd, 'a.txt'), 'other code\n');
+  recordRun(row({ sha, tree: worktreeTree(cwd) }, { exit: 1, branch: null }), { home });
+  assert.equal(asked().reused, true, 'red on other code says nothing');
+  git(cwd, 'checkout', '-q', '--', 'a.txt');
+  // Asked for the record's tree, so the red one before it differs by the record alone.
+  recordRun(row({ sha, tree }, { exit: 1, branch: null }), { home });
+  assert.equal(testsFor({ cwd, tree: worktreeTree(cwd), home, command: CMD, slug: 'demo' }).line, `tests run: the last run of this code was red (implementer ${sha.slice(0, 7)})`);
+});
+
+test('a run on a computer with no cargo is not a complete one', (t) => {
+  const { cwd } = repo(t);
+  const home = tmp(t, 'home');
+  runTests(cwd, `node -e "console.log('${CARGO_MISSING}')"`, { label: 'green', where: 'qa', home, slot: false });
+  assert.equal(rowsOf(home)[0].cargo, 'skipped');
 });
