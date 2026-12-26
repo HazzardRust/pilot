@@ -34,6 +34,6 @@ Evidence lines for the trailers, as the builder reported them (B5 waits for step
 - Evidence: B6 read: no cap-raising code or test is left
 - Review: pilot:typescript-reviewer a5312897f82253f16 0/1/3/1/0 0 0 5 0
 
-For QA to judge: after a local red run of the same code, CI's green is not taken; a red run on another branch that differs only by the record is not weighed against CI's green.
+For QA to judge: after a local red run of the same code, CI's green is not taken. QA agrees. A red run on another branch that differs only by the record cancels CI's green too, since `258334c8`.
 
 Wrong once this lands, in the two files the user is rewriting: `agents/pilot-co-pilot.md` 53 and 58 and `agents/pilot-implementer.md` 244-251 (the `Fixes:` proofs), and `agents/pilot-implementer.md` 117 ("tests reused means this tree already passed").

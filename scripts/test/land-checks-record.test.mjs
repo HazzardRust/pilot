@@ -241,3 +241,22 @@ function landsRecordOnly(t, atTip) {
 test('a record-only tip lands', (t) => landsRecordOnly(t, []));
 
 test('a record-only tip still being checked lands on its green parent', (t) => landsRecordOnly(t, [PENDING_RUN]));
+
+test('a small job lands the commit that was signed, or nothing', (t) => {
+  const { origin, gitIn, a: work } = repos(t, 'a');
+  const signed = git(work, 'rev-parse', 'HEAD');
+  const { gh } = fakeGh();
+  const land = (...argv) => mainSays(argv, { cwd: work, git: gitIn(work), host: githubHost(gh), test: passing, wait: 0 });
+  const pilot = git(origin, 'rev-parse', 'pilot');
+  commitFile(work, 'later.txt', 'unseen\n', 'after the Sign off');
+  const refused = land('--signed', signed);
+  assert.equal(refused.code, 1);
+  assert.match(refused.err + refused.out, new RegExp(`feat/a has moved past ${signed.slice(0, 7)}, the commit that was signed`));
+  assert.equal(git(origin, 'rev-parse', 'pilot'), pilot, 'nothing landed');
+  git(work, 'reset', '-q', '--hard', signed);
+  fs.mkdirSync(path.join(work, 'docs', 'design', 'a'), { recursive: true });
+  commitFile(work, 'docs/design/a/run.json', '{"slug":"a"}\n', 'chore(a): run record');
+  const landed = land('--signed', signed);
+  assert.equal(landed.code, 0, `${landed.out}${landed.err}`);
+  assert.equal(land('--signed').code, 1, 'a sha is named');
+});

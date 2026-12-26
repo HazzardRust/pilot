@@ -138,6 +138,9 @@ test('a land started minutes after the press, its worktree recreated first, is s
   const row = { pid: process.pid, name: 'node.exe', command: 'node C:/pilot/bin/pilot.mjs land' };
   const ours = (ageS) => landChildOf(itemOf(gate.id).landing, { table: () => [{ ...row, ageS }] });
   assert.deepEqual([ours(0), ours(300)], [true, false]);
+  const run = (command) => landChildOf(itemOf(gate.id).landing, { table: () => [{ ...row, command, ageS: 0 }] });
+  assert.equal(run(`${row.command} --signed ${'a'.repeat(40)}`), true, "a small job's landing names the signed commit");
+  assert.equal(run(`${row.command} --signed x`), false);
 });
 
 test('an unreadable process table adopts nothing and stops nothing', async (t) => {

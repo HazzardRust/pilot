@@ -43,7 +43,7 @@ test('a posted ticket is red', (t) => {
   const ticket = aTicket();
   assert.equal(ticket.state, 'red');
   assert.equal(reread(ticket.id).state, 'red', 'stored, not only returned');
-  assert.deepEqual(TICKET_STATES, ['red', 'yellow', 'green', 'closed']);
+  assert.deepEqual(TICKET_STATES, ['red', 'yellow', 'green', 'small', 'closed']);
 });
 
 test('a legacy ticket with no state reads red open and closed resolved', () => {

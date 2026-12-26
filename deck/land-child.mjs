@@ -57,8 +57,8 @@ export function pidAlive(pid) {
 const START_SLACK_MS = 60_000;
 
 /**
- * Whether a landing's pid is still the deck's land child: live, node running an absolute `bin/pilot.mjs` with `land` as its
- * one argument, started when the landing did, so a reused pid is never taken for it. A table that cannot be read throws.
+ * Whether a landing's pid is still the deck's land child: live, node running an absolute `bin/pilot.mjs` with `land`, a small
+ * job's `--signed <sha>` after it, as its arguments, started when the landing did, so a reused pid is never taken for it. A table that cannot be read throws.
  */
 export function landChildOf(landing, { table = processTable, now = Date.now(), alive = pidAlive } = {}) {
   if (!alive(landing?.pid)) return false;
@@ -67,7 +67,8 @@ export function landChildOf(landing, { table = processTable, now = Date.now(), a
   const argv = [...String(row.command).matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]);
   const at = argv.findIndex((word, i) => i > 0 && !word.startsWith('-'));
   const script = String(argv[at] ?? '').replaceAll('\\', '/');
-  if (!/^([A-Za-z]:)?\//.test(script) || !script.endsWith('/bin/pilot.mjs') || argv[at + 1] !== 'land' || argv.length !== at + 2) return false;
+  if (!/^([A-Za-z]:)?\//.test(script) || !script.endsWith('/bin/pilot.mjs')) return false;
+  if (!/^land(?: --signed [0-9a-f]{40,64})?$/.test(argv.slice(at + 1).join(' '))) return false;
   return Math.abs(now - row.ageS * 1000 - Date.parse(landing.startedAt)) <= START_SLACK_MS;
 }
 

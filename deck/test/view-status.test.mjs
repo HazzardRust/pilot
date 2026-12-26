@@ -58,7 +58,7 @@ const pageRows = (ticket) => {
   const tab = tabFor(tabsOf(r.runs, r.items, r.agents, r.added, r.lanes), MINE);
   const html = renderStrips(tab, [tab], r.items, { ticket }).split('<tbody>')[1].split('</tbody>')[0];
   return [...html.matchAll(/<tr>(.*?)<\/tr>/g)].map(([, row]) => {
-    const [slice, state, yours] = [...row.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(([, cell]) => cell);
+    const [slice, state, yours] = [...row.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(([, cell]) => cell.replace(/<div class="detail">.*?<\/div>/, ''));
     return { slice, state, href: yours.match(/href="([^"]*)"/)?.[1], yours: yours.match(/>([^<]*)<\/a>/)?.[1] };
   });
 };
@@ -180,7 +180,7 @@ const overviewTables = (r) => {
     .map((section) => ({
       tab: section.match(/data-section="([^"]*)"/)[1],
       rows: [...(section.split('<tbody>')[1]?.split('</tbody>')[0] ?? '').matchAll(/<tr>(.*?)<\/tr>/g)].map(([, row]) => {
-        const [slice, state, yours] = [...row.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(([, cell]) => cell);
+        const [slice, state, yours] = [...row.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(([, cell]) => cell.replace(/<div class="detail">.*?<\/div>/, ''));
         return { slice, state, href: yours.match(/href="([^"]*)"/)?.[1] };
       }),
     }));
@@ -243,4 +243,71 @@ test('with no held lane the newest run that posted a table is drawn', () => {
     { slice: 'S1 posted', state: 'doing', after: ['S0'] },
     { slice: 'S2 next', state: '', after: [] },
   ]);
+});
+
+// --- run-facts S2: what the tools recorded, with its age (spec 3, 6) ---
+
+const NOW = Date.parse('2026-10-15T12:00:00.000Z');
+const ago = (minutes) => new Date(NOW - minutes * 60_000).toISOString();
+/** The yellow ticket's record as the tools leave it: all five kinds of fact. */
+const recorded = {
+  slug: 'build',
+  ticket: yellow.id,
+  note: { text: 'the <lid> first', at: ago(3) },
+  slices: [
+    { slice: 'S1 the yellow slice', state: 'implementing', at: ago(12), branch: 'slice/s1' },
+    { slice: 'S2 the second', state: 'planned', at: ago(30), after: ['S1 the yellow slice'] },
+    { slice: 'S3 from before', state: 'planned' },
+  ],
+  agents: [
+    { id: 'a1', agent: 'implementer', slice: 'S1', start: ago(20) },
+    { id: 'a2', agent: 'typescript-reviewer', slice: 'S1', start: ago(9), end: ago(5) },
+    { agent: 'implementer', slice: 'S9', start: ago(90) },
+  ],
+  tests: [{ where: 'ci', branch: 'slice/s1', exit: 1, at: ago(6) }],
+};
+const withFacts = () => {
+  const r = reads();
+  const heard = { a1: ago(14), a2: ago(6) };
+  return { ...r, lanes: { ...r.lanes, heardAt: (id) => heard[id], records: [{ repo: repoKey(MINE), record: recorded }] } };
+};
+
+test('a waiting part shows its age and reason', () => {
+  const { rows } = statusView(withFacts(), { run: MINE, ticket: yellow.id }, NOW);
+  assert.deepEqual(rows.map((row) => row.detail), ['12 mins ago', '30 mins ago · waits for S1 (implementing)', undefined]);
+  const old = statusView(reads(), { run: MINE, ticket: green.id }, NOW);
+  assert.equal(old.rows[0].detail, undefined, 'a record from before has no ages');
+  assert.equal(old.facts, undefined);
+});
+
+test('a quiet agent is never called ended', () => {
+  const facts = [
+    'Note: the <lid> first (3 mins ago)',
+    'implementer S1: started 20 mins ago, last heard 14 mins ago, no stop recorded',
+    'Last red check: ci on slice/s1, 6 mins ago',
+  ];
+  assert.deepEqual(statusView(withFacts(), { run: MINE, ticket: yellow.id }, NOW).facts, facts, 'the stopped agent is history, and one nobody saw is not listed');
+  assert.deepEqual(statusView(withFacts(), { run: '' }, NOW).groups[0].facts, facts, 'under its table on the overview too');
+});
+
+test('a long list of agents with no stop is cut and counted', () => {
+  const r = withFacts();
+  const agents = Array.from({ length: 11 }, (_, n) => ({ id: `b${n}`, agent: 'implementer', start: ago(50 - n) }));
+  r.lanes.records = [{ repo: repoKey(MINE), record: { ...recorded, agents } }];
+  const { facts } = statusView(r, { run: MINE, ticket: yellow.id }, NOW);
+  assert.equal(facts.filter((line) => line.startsWith('implementer')).length, 8);
+  assert.ok(facts.includes('3 more agents with no stop recorded'));
+});
+
+test('the page says the same as the window, escaped', () => {
+  const r = withFacts();
+  const tab = tabFor(tabsOf(r.runs, r.items, r.agents, r.added, r.lanes), MINE);
+  const html = renderStrips(tab, [tab], r.items, { ticket: yellow.id });
+  const status = html.slice(html.indexOf('<table class="slices">'), html.indexOf('</section>'));
+  const words = status.replace(/<time[^>]*>[^<]*<\/time>/g, 'AGE').replace(/<[^>]*>/g, '|');
+  assert.match(words, /AGE · waits for S1 \(implementing\)/);
+  assert.match(words, /Note: the &lt;lid&gt; first \(AGE\)/);
+  assert.match(words, /implementer S1: started AGE, last heard AGE, no stop recorded/);
+  assert.match(words, /Last red check: ci on slice\/s1, AGE/);
+  assert.doesNotMatch(html, /<lid>/);
 });

@@ -83,7 +83,7 @@ const reason = (err) =>
  * `gc`'s (process-gc L14): `() => string[]`, none by default, so only the CLI stops processes.
  * `holder` is `prune`'s (landing-keeps-worktrees L2): none by default, so nothing is held.
  */
-export function land({ cwd = process.cwd(), git: run = (args) => gitAt(cwd, ...args), host, test, gc = () => [], holder, remove = removeWorktree, wait, sleep, home } = {}) {
+export function land({ cwd = process.cwd(), git: run = (args) => gitAt(cwd, ...args), host, test, gc = () => [], holder, remove = removeWorktree, wait, sleep, home, signed } = {}) {
   // One view for the whole landing (land-batching L2): every callee below reads git through it.
   const git = gitView(cwd, { run });
   let head;
@@ -121,7 +121,7 @@ export function land({ cwd = process.cwd(), git: run = (args) => gitAt(cwd, ...a
   // The main step's line, set once main is merged and pushed: a later failure still says it (land-pulls-main spec 5).
   const step = { synced: '' };
   try {
-    const landed = landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step, home });
+    const landed = landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step, home, signed });
     const branches = deleteRunBranches({ git, host, head });
     const cleared = clear({ cwd, git, head, name, holder, remove });
     return { ...landed, ...branches, host, name, caughtUp, cleared: [...cleared, ...collect(gc)] };
@@ -250,7 +250,7 @@ function collect(gc) {
 }
 
 /** The landing once the worktree is caught up: push the feature, merge it into pilot. `step.synced` takes the main step's line once main is pushed. */
-function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step, home }) {
+function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step, home, signed }) {
   let runs;
   try {
     runs = runRemote(git);
@@ -262,6 +262,10 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step, hom
   // with none, or still pending, stands on its checked commit's green when only this run's record moved past it (land-again-kept L3).
   const tip = tipOf(git, 'HEAD');
   const slug = head.slice('feat/'.length);
+  // A small job's size and review are of the commit that was signed, so nothing later lands on that press (ADR small-jobs).
+  if (signed !== undefined && tip !== signed && !runRecordOnly(git, signed, tip, slug)) {
+    throw fail(`${head} has moved past ${signed.slice(0, 7)}, the commit that was signed; post a new gate2 for ${tip.slice(0, 7)}; nothing pushed`);
+  }
   const checks = checkedTip({ host, git, sha: tip, slug });
   if (!checks.ok) throw fail(`${checks.line}; nothing pushed`);
   // The tree green CI proved on the checked commit (cheap-suite spec 5, A2; land-again-kept L7): the merge starts no test when it is that code, and else tests only what differs from it; no proof, the full suite.
@@ -550,21 +554,22 @@ function once(read) {
 }
 
 /**
- * `pilot land`: exit 0 landed, 1 refused, red or still moving, 3 a conflict; any argument is a
- * usage error. No `--test` (clean-landing L12, ADR 0110): the repository's own test command
+ * `pilot land`: exit 0 landed, 1 refused, red or still moving, 3 a conflict. `--signed <sha>`, which the deck passes for a
+ * small job, lands that commit or nothing; any other argument is a usage error. No `--test` (clean-landing L12, ADR 0110): the repository's own test command
  * runs. With `read`, the process table is read once, at the first worktree clear asks about,
  * and that table is `gc`'s argument (L4).
  */
 export function main(argv, inject = {}) {
-  if (argv.length) {
-    process.stderr.write('usage: pilot land\n');
+  const [flag, signed, ...rest] = argv;
+  if (argv.length && (flag !== '--signed' || !/^[0-9a-f]{40,64}$/.test(signed ?? '') || rest.length)) {
+    process.stderr.write('usage: pilot land [--signed <sha>]\n');
     return 1;
   }
   // `read`, the process table, is read once and shared by clear's holder and `gc` (L4).
   const table = inject.read && once(inject.read);
   const shared = table ? { holder: holderFrom(table), gc: inject.gc && (() => inject.gc(table)) } : {};
   try {
-    const { head, sha, retried, already, adr, featMoved, host, name, main: mainPr, pushSkipped, commentFailed, stillOpen = [], retargeted = [], deleted, kept, deleteFailed, caughtUp, synced, cleared, proof, tests } = land({ ...inject, ...shared });
+    const { head, sha, retried, already, adr, featMoved, host, name, main: mainPr, pushSkipped, commentFailed, stillOpen = [], retargeted = [], deleted, kept, deleteFailed, caughtUp, synced, cleared, proof, tests } = land({ ...inject, ...shared, signed });
     const said = already ? `${head} already on ${name}` : `landed ${head} on ${name}`;
     // Above the main line: what the test run trusted (cheap-suite spec 5) when no test line below says it, the comment that failed, then the number the landing allocated (S8).
     const above = `${tests ? '' : `${proof}\n`}${commentFailed === undefined ? '' : `pr comment failed: ${commentFailed}\n`}${stillOpen.map((number) => `feature PR #${number} still reads open\n`).join('')}${adr ? `ADR ${adr.from} is ${adr.to}\n` : ''}${featMoved ? `${head} moved on origin: git pull --ff-only before a fix\n` : ''}`;

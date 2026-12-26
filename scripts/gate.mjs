@@ -226,10 +226,14 @@ const POLL_MS = 1_000;
  * 2026-12-26, build-in-layers S3 merged on feat db9448e1, this machine: one full run read `spawns 20065 (node 1513, git 18041, other 511)`, 7394 pass, 0 fail, over 19984 / 17957.
  *   Windows CI without S3, at db9448e1, read 20005 / 17977. The ceilings are 20065+12+9 / 18041+12+6 (A4, S7).
  * 2026-12-26, build-in-layers' review fix: +13 / +13 over the line above, run-compare.test.mjs's new test, all git, by `node scripts/gate.mjs <file>` before and after. A sum.
+ * 2026-12-26, run-facts at b6a6d093, this machine: one full run read `spawns 20542 (node 1513, git 18521, other 508)`, 7432 pass, 0 fail, over 19984 / 17957.
+ *   small.test.mjs was 381 of it, all git, and is 294 with its repositories seeded; facts.test.mjs is 26 and send-fact.test.mjs 4. The rest is land-checks-record's
+ *   signed landing, build-in-layers' own tests (merged here before its re-pin) and drift, not told apart. The ceilings are 20542-87+12+9 / 18521-87+12+6 (A4, S7).
+ * 2026-12-26, run-facts merged with build-in-layers' review fix: +13 / +13 over the line above, the fix's own count. A sum, not a full-suite measurement.
  */
-export const SPAWN_CEILING = 20099;
+export const SPAWN_CEILING = 20489;
 /** The most git processes a full suite starts before the gate warns (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 18072;
+export const GIT_CEILING = 18465;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

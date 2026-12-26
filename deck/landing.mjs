@@ -369,6 +369,12 @@ async function landRecreated(gate, { worktree, slug }, startedAt, deps) {
   }
 }
 
+/** What holds a small job's landing to the commit its gate2 measured (small.mjs); any other feature lands its tip. */
+function signedArgs(gate, deck) {
+  const ticket = deck.items.find((item) => item.id === gate.ticket);
+  return ticket && stateOf(ticket) === 'small' ? ['--signed', gate.sha] : [];
+}
+
 /** Spawn `pilot land` in `cwd` for a landing stored running, and watch it to its settle through `write`. `held` is the deck that stored it, in the same turn. */
 function spawnLand(gate, cwd, write, deps, held) {
   const { spawn = spawnChild, env = process.env, announce = () => {}, clock = { setTimeout, clearTimeout, setInterval, clearInterval }, kill = (child) => stopTree(child.pid) } = deps;
@@ -384,7 +390,7 @@ function spawnLand(gate, cwd, write, deps, held) {
     // One an earlier landing left holds its steps, which are not this one's, and is no older than this start.
     logged(() => fs.writeFileSync(clockOf(gate.id), '', { mode: 0o600 }));
     touchClock(clockOf(gate.id));
-    child = spawn(process.execPath, [PILOT_BIN, 'land'], { ...landingSpawnOptions(cwd, { ...env, PILOT_CLOCK: clockOf(gate.id) }), detached: true, stdio: ['ignore', ...fds], windowsHide: true });
+    child = spawn(process.execPath, [PILOT_BIN, 'land', ...signedArgs(gate, held ?? deckSnapshot())], { ...landingSpawnOptions(cwd, { ...env, PILOT_CLOCK: clockOf(gate.id) }), detached: true, stdio: ['ignore', ...fds], windowsHide: true });
   } catch (err) {
     write(couldNotStart(err));
     return logged(() => announce('landing-settled')); // after a recreate, no request is left to repaint

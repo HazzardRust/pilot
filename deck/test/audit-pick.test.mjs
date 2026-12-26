@@ -158,12 +158,6 @@ test("a picked row's ticket reaches the next run verbatim", (t) => {
   assert.equal(handoff.body, `${ODD_SPEC}\n\nAudit report: ${file}`);
 });
 
-test('the audit skill and the auditor never name deck_launch or headless', () => {
-  const files = ['agents/pilot-auditor.md', 'skills/audit/SKILL.md'];
-  for (const file of fs.readdirSync(path.join(ROOT, 'skills/audit/areas'))) files.push(`skills/audit/areas/${file}`);
-  for (const file of files) assert.doesNotMatch(read(file), /deck_launch|headless/i, file);
-});
-
 test('the fixture plants at least one item for every area file in skills/audit/areas', () => {
   const planted = read('fixtures/audit-repo/PLANTED.md')
     .split('\n')

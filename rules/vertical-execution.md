@@ -1,8 +1,8 @@
 # Vertical execution: the slice loop and its gates
 
 How an agreed design becomes merged code, under the pilot
-(`${CLAUDE_PLUGIN_ROOT}/agents/pilot.md`) or any change of more than one
-slice. A pipeline command from some other plugin is superseded by this.
+(`${CLAUDE_PLUGIN_ROOT}/agents/pilot.md`) or in any change that spans more than one
+slice. Another plugin's pipeline is superseded by this.
 
 ## 1. Grill before designing
 
@@ -20,14 +20,15 @@ for each slice in the DAG (blockers first):
     build  ->  show each behaviour  ->  PHASE GATE  ->  fresh-context review
 ```
 
-A slice waits for its blockers' gates. Its first behaviour runs on real data and is
-committed before the rest; deterministic logic goes red then green (`tdd-workflow`).
+A slice waits for its blockers' gates. Its riskiest connection is
+proved early on real data. `test-design` says when to write a
+test, over a coverage target in a language's rules.
 One that outgrows its agent is **finished by a fresh one on the same branch**.
 
 ## 3. The phase gate
 
-A slice is finished when each behaviour has the evidence its slice names, and
-deterministic logic a test that **failed before the change and passes after**; the
+A slice is finished when each behaviour has the evidence its slice names, and a bug
+fix a test that **failed before the fix and passes after**; the
 project's own type check, lint, full suite and build are green; the slice's own
 verification command has been run **and its output read**; and anything with a
 surface someone uses has been run for real where it is meant to run, and what it
@@ -45,8 +46,9 @@ the whole feature once, after the last slice is integrated.
 ## The two human gates
 
 **Gate 1** is before implementation: the user signs off the design agreement and the
-slice DAG together, because approving a ticket list without the reasoning behind it
-is approving the wrong artefact.
+slice DAG together, because a ticket list without its reasoning is the wrong
+artefact. A small job (`pilot-small`)
+skips to Gate 2.
 **Gate 2** is before the feature PR lands on your pilot branch: the user has worked
 through the QA agent's step-by-step procedure on the whole feature, running where it
 is meant to run, and pressed Sign off, and only then does the feature land. Every
@@ -59,5 +61,5 @@ binary, a notebook. A slice is a pushed branch, integrated as one
 `feat(<slug>): S<n> <title>` commit with `Reviewed-by:` lines, never a PR.
 An agent never passes either gate.
 
-Trivial work is implement, review, commit; say in a clause that
+Trivial work is implement, review, commit; say that
 grilling is skipped.

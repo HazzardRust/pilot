@@ -30,6 +30,7 @@ import { main as update } from '../scripts/update.mjs';
 import { main as reach } from '../scripts/apply-reach.mjs';
 import { budget } from '../deck/budget.mjs';
 import { ready } from '../deck/schedule.mjs';
+import { state } from '../deck/state-command.mjs';
 import { trace } from '../deck/trace.mjs';
 import { ensureDaemon, isDeckUp } from '../deck/client.mjs';
 import { fromLeash, startScratch, stopScratch } from '../deck/scratch.mjs';
@@ -44,6 +45,7 @@ import { main as handoff } from '../scripts/handoff.mjs';
 import { main as deckStatus } from '../deck/status-command.mjs';
 import { main as integrate } from '../scripts/integrate.mjs';
 import { main as testCli } from '../scripts/test-cli.mjs';
+import { main as small } from '../scripts/small-size.mjs';
 import { main as featurePr } from '../scripts/feature-pr.mjs';
 import { main as land } from '../scripts/land.mjs';
 import { main as landing } from '../deck/landing-wait.mjs';
@@ -159,7 +161,7 @@ const usage = () => `pilot — the deck for piloted runs
                  branch into your pilot branch in a temporary worktree, test the selection, push
                  it; prints <pilot branch> already has main@<sha7> and pushes nothing when the merge
                  would change no file; exit 1 red or failed, 3 a conflict
-  pilot land
+  pilot land [--signed <sha>]
                  in the feat/<slug> worktree: merge origin's default branch into your pilot branch first,
                  as pilot sync does (a conflict there pushes nothing and is kept in <checkout>-sync;
                  land again once it is resolved), then push the feature, move its own PR onto your pilot branch
@@ -279,6 +281,13 @@ const usage = () => `pilot — the deck for piloted runs
   pilot ready --ticket <id> --slots <n>
                  print the slices the ticket's record lets start now, one per line as
                  S<n> from <feat|branch>, at most n, or none; reads the deck, writes nothing
+  pilot small --ticket <id>
+                 measure the small job on this branch from its diff: exit 0 it is small, 3 it
+                 outgrew small or touches protected files, 1 it could not be measured
+  pilot state --ticket <id>
+                 print the job as the deck knows it: each part, its age and what it waits
+                 for, each agent and when it stopped or was last heard, the last red check
+                 and the co-pilot's note (exit 1 if no deck or no record); writes nothing
   pilot look snap <surface.json> <screen> [--mode light|dark] [--out <png>]
                  capture a surface's screen, opened by its start-up route, to a PNG
                  (default <screen>-<mode>.png); starts one process, sends no input
@@ -764,6 +773,16 @@ export async function run(argv, deps) {
 
   if (command === 'ready') {
     process.exitCode = await ready(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'small') {
+    process.exitCode = await small(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'state') {
+    process.exitCode = await state(argv.slice(1));
     return undefined;
   }
 

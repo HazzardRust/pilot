@@ -8,7 +8,7 @@ metadata:
 
 ### 4. Implement per slice, AFK
 
-For each slice in DAG order, spawn one `pilot-implementer` agent with a brief
+For each slice, spawn one `pilot-implementer` agent with a brief
 that carries only the slice: the paths of `brief.md` and of its slice file,
 `slices/S<n>.md`, in the run folder `pilot plan dir <slug>` prints in the feat worktree
 (another checkout may lack an old-style run's files), the worktree and
@@ -25,17 +25,17 @@ and it ends as one branch and one integrated commit. Send each hand-over, a seco
 
 A signed `surface: true` gate1 gets **Shape the look**, a `question`: `pilot look shape <surface.json>`, reply with the export's path; a Sonnet fix applies it.
 
-Sequential along the DAG is the default; two relaxations need no asking:
+**Order and width are the co-pilot's.** It picks what starts when and how many run at once, inside its
+`budget`, from the current `feat/<slug>` tip or a blocker's pushed branch. Three things hold whatever it picks:
 
-- **Pipeline.** Start the next slice on N's lane the moment N's
-  implementer reports, its gate and review done (a first push holds one behaviour),
-  branched from N's tip, while step 5 integrates N. When N is merged into
-  `feat/<slug>`, N+1 merges the new tip in before it reports, never a rebase: its
-  implementer while live (`SendMessage` it the tip), else the co-pilot, with
-  `resolving-merge-conflicts` when it stops.
-- **Parallel lanes.** Slices no line joins, top to bottom, on the deck's graph,
-  owning disjoint files, run at once, each branched from the current
-  `feat/<slug>` tip, only while both and their children fit your `budget`.
+- A part may start before its blockers finish once the seam between them is settled: its signature stands in
+  the slice file of the part that creates it. The brief gives that file and says the code is not there yet.
+  When the seam changes, every live part that uses it is told at once.
+- A part is integrated after its blockers. Before it reports, it merges the tip that holds them, never a rebase,
+  and its gate and review run on that merged state: its implementer while live (`SendMessage` it the tip), else the
+  co-pilot, with `resolving-merge-conflicts` when it stops.
+- Parts that touch the same file may run at once when the co-pilot judges the merge cheap; it names the shared
+  file in both briefs and owns the conflict.
 
 ### 5. Integrate the slice, AFK
 
