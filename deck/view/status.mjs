@@ -6,8 +6,8 @@
  */
 import { yoursFor, yoursIndex } from '../status.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
+import { URL_IN_TEXT } from '../ui/markdown.mjs';
 import { heldTicketsOf } from '../ui/render-rail.mjs';
-import { URL_IN_TEXT } from '../ui/render-strip.mjs';
 
 const hasTable = (record) => Array.isArray(record?.slices) && record.slices.length > 0;
 
@@ -41,7 +41,8 @@ function clock(stamp) {
 
 /**
  * The URLs the page's `renderState` links in a State cell, as `{ start, end }` UTF-8 byte offsets into it, the
- * window's string indices (rune-panes L7): the page's own `URL_IN_TEXT`, so the window has no copy of the rule.
+ * window's string indices (rune-panes L7): the page's own `URL_IN_TEXT`
+ * (`deck/ui/markdown.mjs`), so the window has no copy of the rule.
  */
 function linksIn(state) {
   return [...state.matchAll(URL_IN_TEXT)].map(({ index, 0: url }) => {

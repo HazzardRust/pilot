@@ -30,6 +30,8 @@
  *    writes and nothing else, and what goes into the `href` is `safeHref`'s
  *    answer escaped again. A scheme spelled `&#x6a;avascript:` is not a scheme
  *    this module ever produced, so it is never decoded and `new URL` refuses it.
+ *    A plain address is found the same way (links-open L2): its run is unescaped,
+ *    matched as typed by `URL_IN_TEXT`, and the match is escaped again.
  * 3. The inline rules are read left to right, one position at a time, so the
  *    first rule that matches where the walk has got to wins and its own content
  *    is handed back to the rules that may nest inside it. A `*` inside a code
@@ -68,6 +70,21 @@ function safeHref(url) {
     return null;
   }
 }
+
+/** A thread's own path, the one address with no scheme a written link may have (links-open L3). */
+const THREAD_PATH = /^\/thread\/itm_[0-9a-f]{12}$/;
+
+/**
+ * The shape of a web address, the deck's one rule for it (links-open L1), over `char`, a pattern for one
+ * character that is no space, `<`, `>` or bracket. It stops at those and at a `)` that nothing in it opened.
+ */
+const addressOver = (char) => `https?:\\/\\/(?:${char}|\\(${char}*\\)|\\()+`;
+
+/**
+ * An address in raw text, less the punctuation of the sentence around it: what the inline walk below, the
+ * State cell and the ranges Rune is sent all read. The one group is what `split` keeps.
+ */
+export const URL_IN_TEXT = new RegExp(`(${addressOver('[^\\s<>()]')}(?<![.,;:!?\\]}'"]))`, 'gi');
 
 /** The one shape of `<a>` this module writes, from an href it has already checked. */
 const anchor = (href, inner) =>
@@ -118,17 +135,17 @@ const INLINE_RULES = [
   { pattern: /`([^`\n]+)`/y, render: (match) => `<code>${match[1]}</code>` },
   {
     pattern: new RegExp(
-      `\\[([^\\]\\n]{0,${MAX_INLINE_CHARS}})\\]\\(([^()\\s]*)\\)`,
+      `\\[([^\\]\\n]{0,${MAX_INLINE_CHARS}})\\]\\(((?:[^()\\s]|\\([^()\\s]*\\))*)\\)`,
       'y',
     ),
     render: renderLink,
   },
   {
     pattern: new RegExp(`(\\*\\*|__)(?=\\S)([^\\n]{1,${MAX_INLINE_CHARS}}?)(?<=\\S)\\1`, 'y'),
-    render: (match) => `<strong>${renderInline(match[2])}</strong>`,
+    render: (match, inLink) => `<strong>${renderInline(match[2], inLink)}</strong>`,
   },
-  { pattern: /\*(?=\S)([^*\n]+?)(?<=\S)\*/y, render: (match) => `<em>${renderInline(match[1])}</em>` },
-  { pattern: /(?<!\w)_(?=\S)([^_\n]+?)(?<=\S)_(?!\w)/y, render: (match) => `<em>${renderInline(match[1])}</em>` },
+  { pattern: /\*(?=\S)([^*\n]+?)(?<=\S)\*/y, render: (match, inLink) => `<em>${renderInline(match[1], inLink)}</em>` },
+  { pattern: /(?<!\w)_(?=\S)([^_\n]+?)(?<=\S)_(?!\w)/y, render: (match, inLink) => `<em>${renderInline(match[1], inLink)}</em>` },
 ];
 
 /**
@@ -136,20 +153,48 @@ const INLINE_RULES = [
  * its escaped form, and it goes straight into `safeHref` and back out escaped
  * again. A URL `safeHref` refuses renders as the whole `[text](url)` the pilot
  * wrote — already escaped, so safe, and honest: they see what they typed rather
- * than a link that silently went missing.
+ * than a link that silently went missing. A thread's path is let through beside
+ * `safeHref` and by its exact shape: a base for `new URL` would let every other
+ * relative path through with it (links-open L3). The words are read with no
+ * address rule, so a link never holds a link (L6).
  */
 function renderLink(match) {
-  const href = safeHref(unescapeHtml(match[2]));
-  return href === null ? match[0] : anchor(href, renderInline(match[1]));
+  const to = unescapeHtml(match[2]);
+  const href = THREAD_PATH.test(to) ? to : safeHref(to);
+  return href === null ? match[0] : anchor(href, renderInline(match[1], true));
+}
+
+/**
+ * The same shape over escaped text, not inside a word: all that is unescaped to find one address. A run to
+ * the next space would be read once per address where a `)` ends each, 8 s for 64 KiB of `http://a)&`.
+ */
+const ADDRESS_RUN = new RegExp(`(?<!\\w)${addressOver('(?:(?!&[lg]t;)[^\\s()])')}`, 'iy');
+/** `URL_IN_TEXT` at the start of a run and nowhere further along it. */
+const URL_AT_START = new RegExp(URL_IN_TEXT.source, 'iy');
+
+/**
+ * The plain address at `index` of the escaped text, as its HTML and where the walk goes on, or null. The
+ * end is the escaped match's own length, so what is stepped over is exactly what was matched (links-open
+ * L2). An address no browser takes is stepped over whole too, as text: read again from its next character,
+ * a long line of them would be read once per address (L7).
+ */
+function readAddress(escaped, index) {
+  ADDRESS_RUN.lastIndex = index;
+  const run = ADDRESS_RUN.exec(escaped);
+  if (!run) return null;
+  URL_AT_START.lastIndex = 0;
+  const url = URL_AT_START.exec(unescapeHtml(run[0]))?.[0];
+  return url === undefined ? null : { html: renderUrl(url), end: index + escapeHtml(url).length };
 }
 
 /**
  * Escaped text, with the inline rules applied. One position at a time, so a
  * character no rule claims is copied across as itself — which is how a lone
  * `*`, an unclosed `[`, or a backtick with no partner survives as the character
- * the pilot typed instead of becoming markup or disappearing.
+ * the pilot typed instead of becoming markup or disappearing. `inLink` is set
+ * for a link's words, at any depth, where an address stays text.
  */
-function renderInline(escaped) {
+function renderInline(escaped, inLink = false) {
   let html = '';
   let index = 0;
   while (index < escaped.length) {
@@ -161,15 +206,15 @@ function renderInline(escaped) {
       // Read before rendering: `render` recurses into this walk and moves the
       // very `lastIndex` the end of this match would otherwise be read from.
       const end = rule.pattern.lastIndex;
-      html += rule.render(match);
+      html += rule.render(match, inLink);
       index = end;
       matched = true;
       break;
     }
-    if (!matched) {
-      html += escaped[index];
-      index += 1;
-    }
+    if (matched) continue;
+    const address = inLink ? null : readAddress(escaped, index);
+    html += address ? address.html : escaped[index];
+    index = address ? address.end : index + 1;
   }
   return html;
 }

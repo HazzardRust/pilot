@@ -6,7 +6,7 @@
 import { isWindows } from '../../hooks/lib/platform.js';
 import { graphOf, yoursFor } from '../status.mjs';
 import { deckChoices } from '../tabs.mjs';
-import { escapeHtml, renderUrl } from './markdown.mjs';
+import { URL_IN_TEXT, escapeHtml, renderUrl } from './markdown.mjs';
 import { renderTime, nothing } from './render-parts.mjs';
 import { hrefFor } from './render-cards.mjs';
 
@@ -18,12 +18,10 @@ import { hrefFor } from './render-cards.mjs';
  * on http://localhost:3260/jobs" is a place the user has to get to, and making
  * them select and paste it is the deck putting a step in their way.
  *
- * The token is matched rather than the whole cell parsed, and it still goes
+ * The token is matched (`URL_IN_TEXT`) rather than the whole cell parsed, and it still goes
  * through `safeHref`, so the only schemes that ever become an `href` are the
  * two `safeHref` allows and everything else is the text the pilot posted.
  */
-const URL_IN_TEXT = /(https?:\/\/[^\s<]*[^\s<.,;:!?)\]}'"])/gi;
-
 function renderState(state) {
   return String(state ?? '')
     .split(URL_IN_TEXT)
@@ -398,4 +396,4 @@ function renderSessionForm(tab, verb, what, reason) {
   ].join('');
 }
 
-export { renderRunStatus, renderLink, renderRunGraph, renderStrip, renderEverything, renderToggle, URL_IN_TEXT };
+export { renderRunStatus, renderLink, renderRunGraph, renderStrip, renderEverything, renderToggle };
