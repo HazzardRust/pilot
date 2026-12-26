@@ -535,6 +535,25 @@ fn is_item_id(id: &str) -> bool {
     })
 }
 
+/// `url` with the characters `Tx::open_url` refuses in a path or query percent-encoded, as a browser does
+/// with an address typed into it: rune-kit draws `/api/{id}` as a link, and a press on it must open.
+fn escaped(url: &str) -> String {
+    let host = url.find("://").map_or(url.len(), |at| at + 3);
+    let tail = url[host..]
+        .find(['/', '?', '#'])
+        .map_or(url.len(), |at| host + at);
+    let mut out = url[..tail].to_string();
+    for c in url[tail..].chars() {
+        match c {
+            '[' | ']' | '{' | '}' | '|' | '^' | '"' | '`' | '\\' => {
+                out.push_str(&format!("%{:02X}", u32::from(c)));
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
 /// A press on a markdown link: a thread's path, alone or after exactly the address this window talks to
 /// (links-open L4), opens it here; anything else leaves the window. A window with no address of its own
 /// has no own link.
@@ -547,7 +566,7 @@ fn open_link(s: &mut crate::app::State, url: &str, tx: &mut rune::Tx) {
         Some(id) => crate::regions::notifications::open_thread(s, id),
         // A link the runtime refuses (no host, a relative path) opens nothing.
         None => {
-            let _ = tx.open_url(url);
+            let _ = tx.open_url(&escaped(url));
         }
     }
 }

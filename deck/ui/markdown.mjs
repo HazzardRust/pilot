@@ -76,15 +76,16 @@ const THREAD_PATH = /^\/thread\/itm_[0-9a-f]{12}$/;
 
 /**
  * The shape of a web address, the deck's one rule for it (links-open L1), over `char`, a pattern for one
- * character that is no space, `<`, `>` or bracket. It stops at those and at a `)` that nothing in it opened.
+ * character that is no space, `<`, `>`, backtick or bracket. It stops at those, at a `)` that nothing in it
+ * opened, and at the `](` of a written link it is part of the words of.
  */
-const addressOver = (char) => `https?:\\/\\/(?:${char}|\\(${char}*\\)|\\()+`;
+const addressOver = (char) => `https?:\\/\\/(?:(?!\\]\\()${char}|\\(${char}*\\)|\\()+`;
 
 /**
- * An address in raw text, less the punctuation of the sentence around it: what the inline walk below, the
+ * An address in raw text, less the punctuation and emphasis marks around it: what the inline walk below, the
  * State cell and the ranges Rune is sent all read. The one group is what `split` keeps.
  */
-export const URL_IN_TEXT = new RegExp(`(${addressOver('[^\\s<>()]')}(?<![.,;:!?\\]}'"]))`, 'gi');
+export const URL_IN_TEXT = new RegExp(`(${addressOver('[^\\s<>()`]')}(?<![.,;:!?\\]}'"*_~]))`, 'gi');
 
 /** The one shape of `<a>` this module writes, from an href it has already checked. */
 const anchor = (href, inner) =>
@@ -128,6 +129,8 @@ export function renderUrl(url) {
  * emphasis, for the same reason.
  */
 const MAX_INLINE_CHARS = 512;
+/** A written link's destination, bounded for the same reason: up to 512 `[` before one `](` each read it. */
+const MAX_DESTINATION_CHARS = 4096;
 
 const INLINE_RULES = [
   // Code first, and its content is not looked at again: that is what makes a
@@ -135,7 +138,7 @@ const INLINE_RULES = [
   { pattern: /`([^`\n]+)`/y, render: (match) => `<code>${match[1]}</code>` },
   {
     pattern: new RegExp(
-      `\\[([^\\]\\n]{0,${MAX_INLINE_CHARS}})\\]\\(((?:[^()\\s]|\\([^()\\s]*\\))*)\\)`,
+      `\\[([^\\]\\n]{0,${MAX_INLINE_CHARS}})\\]\\(((?:[^()\\s]|\\([^()\\s]{0,${MAX_INLINE_CHARS}}\\)){0,${MAX_DESTINATION_CHARS}})\\)`,
       'y',
     ),
     render: renderLink,
@@ -168,7 +171,7 @@ function renderLink(match) {
  * The same shape over escaped text, not inside a word: all that is unescaped to find one address. A run to
  * the next space would be read once per address where a `)` ends each, 8 s for 64 KiB of `http://a)&`.
  */
-const ADDRESS_RUN = new RegExp(`(?<!\\w)${addressOver('(?:(?!&[lg]t;)[^\\s()])')}`, 'iy');
+const ADDRESS_RUN = new RegExp(`(?<!\\w)${addressOver('(?:(?!&[lg]t;)[^\\s()`])')}`, 'iy');
 /** `URL_IN_TEXT` at the start of a run and nowhere further along it. */
 const URL_AT_START = new RegExp(URL_IN_TEXT.source, 'iy');
 

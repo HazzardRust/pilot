@@ -97,6 +97,18 @@ test('an address in code is text, and a refused one is stepped over whole', () =
   assert.equal(renderMarkdownLine('http://%[**b**'), 'http://%[**b**');
 });
 
+test('an address ends at the code, the emphasis marks and the written link that touch it', () => {
+  assert.equal(renderMarkdown('see http://a.test/`id` now'), '<p>see <a href="http://a.test/" rel="noreferrer noopener">http://a.test/</a><code>id</code> now</p>');
+  for (const [text, address] of [
+    ['~~http://a.test/b~~', 'http://a.test/b'],
+    ['http://a.test/b** x', 'http://a.test/b'],
+    ['http://a.test/a_b*c x', 'http://a.test/a_b*c'],
+  ]) {
+    assert.deepEqual(linksOf(renderMarkdown(text)), [[address, address]], text);
+  }
+  assert.deepEqual(linksOf(renderMarkdown('[[1] http://a.test/p](http://b.test/q)')).map(([href]) => href), ['http://a.test/p', 'http://b.test/q']);
+});
+
 test('64 KiB of refused addresses on one line comes back as posted', () => {
   const text = 'http://%['.repeat(Math.ceil(65536 / 9));
   assert.equal(renderMarkdownLine(text), text);
@@ -143,6 +155,13 @@ test('a cut away from an address is six lines or 400 characters', () => {
   assert.equal(cutBody('😀'.repeat(401)), '😀'.repeat(400));
   assert.equal(cutBody('1\n2\n3\n4\n5\nhttp://a.test\n7'), '1\n2\n3\n4\n5\nhttp://a.test');
   assert.equal(cutBody(null), '');
+  assert.equal(cutBody('a \t\u00a0\n \ufeff'), 'a');
+});
+
+test('a cut keeps a written link that closed before it', () => {
+  const closed = '[a](http://a.test/b),';
+  const body = `${pad(380 - closed.length)}${closed}[b](http://c.test/a/long/path/past/the/cut) x`;
+  assert.equal(cutBody(body), `${pad(380 - closed.length)}${closed}[b](`);
 });
 
 test('neither card links to a half address', () => {

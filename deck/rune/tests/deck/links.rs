@@ -102,8 +102,6 @@ fn any_other_decks_address_goes_to_the_browser() {
     let deck = Scratch::start();
     let port = deck.port;
     let other = if port == 65535 { port - 1 } else { port + 1 };
-    // A port one digit longer than this deck's, which opens with it: read as text, never dialled.
-    let longer = format!("{port}0");
 
     for address in [
         format!("http://127.0.0.1:{other}/thread/{ID}"),
@@ -116,10 +114,42 @@ fn any_other_decks_address_goes_to_the_browser() {
         assert_eq!(requests, vec![address.clone()], "{address}");
         assert_eq!(shown, None, "{address}");
     }
-    let (_, shown) = with_deck(&deck, || {
-        pressed(&format!("Open http://127.0.0.1:{longer}/thread/{ID} now"))
-    });
-    assert_eq!(shown, None, "a longer port is not this deck's");
+}
+
+/// E6: a port that opens with this deck's digits is another deck. The environment names a port and no
+/// deck runs there: a press reads the address and dials nothing.
+#[test]
+fn a_port_that_starts_with_this_decks_goes_to_the_browser() {
+    let address = format!("http://127.0.0.1:43220/thread/{ID}");
+    let _held = support::ENV
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    // SAFETY: every test in this binary that touches the environment holds `ENV`.
+    unsafe { std::env::set_var("PILOT_DECK_PORT", "4322") };
+    let (requests, shown) = pressed(&format!("Open {address} now"));
+    support::reset_deck_env();
+    assert_eq!(requests, vec![address]);
+    assert_eq!(shown, None);
+}
+
+/// An address rune-kit draws as a link but rune's opener refuses as typed is asked for escaped, so no
+/// link drawn does nothing.
+#[test]
+fn an_address_with_characters_the_opener_refuses_still_opens() {
+    for (source, asked) in [
+        (
+            "Call http://localhost:3000/api/{id} now",
+            "http://localhost:3000/api/%7Bid%7D",
+        ),
+        (
+            "Call http://a.test/?ids[]=1 now",
+            "http://a.test/?ids%5B%5D=1",
+        ),
+        ("Call http://a.test/a%20b now", "http://a.test/a%20b"),
+    ] {
+        let (requests, _) = pressed(source);
+        assert_eq!(requests, vec![asked], "{source}");
+    }
 }
 
 #[test]

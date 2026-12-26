@@ -203,16 +203,18 @@ const PREVIEW_CHARS = 400;
  * A body with its trailing blank space off: not content, and most posted bodies
  * end in a newline. Without this, six lines and a newline are seven to `split`
  * and the card would mark a body it is showing whole as having more to read.
+ * `trimEnd`, not a pattern: `/\s+$/` took 6 s over 64 KiB of spaces before an `x`.
  */
-const trimmedBody = (body) => String(body ?? '').replace(/\s+$/, '');
+const trimmedBody = (body) => String(body ?? '').trimEnd();
 
 /**
  * The body as a card shows it, in the web deck and in the excerpt Rune is sent:
  * six lines or 400 characters, ending before an address the cut falls inside,
  * which would else be drawn as a link to half of it (links-open A1). Inside is
  * judged by the whole run up to a space, `<` or `>`, which neither deck's
- * address rule reads past, so the cut needs no copy of either; a run that goes
- * on with nothing but a sentence's punctuation holds the address whole.
+ * address rule reads past, so the cut needs no copy of either. A written link
+ * that closed before the cut is whole, and so is an address whose run goes on
+ * with nothing but a sentence's punctuation.
  */
 export function cutBody(body) {
   const text = trimmedBody(body);
@@ -223,7 +225,9 @@ export function cutBody(body) {
   const cut = [...lines].slice(0, PREVIEW_CHARS).join('');
   const after = /^[^\s<>]*/.exec(text.slice(cut.length))[0];
   if (/^[.,;:!?'"]*$/.test(after)) return cut;
-  const start = cut.length - /[^\s<>]*$/.exec(cut)[0].length;
+  const run = /[^\s<>]*$/.exec(cut)[0];
+  const closed = /^.*\]\([^()\s]*\)/.exec(run)?.[0].length ?? 0;
+  const start = cut.length - run.length + closed;
   const address = (cut.slice(start) + after).search(/https?:\/\/|www\./i);
   return address === -1 ? cut : cut.slice(0, start + address);
 }
