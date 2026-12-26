@@ -7,7 +7,7 @@
  * another gate takes no second slot. Around the suite it takes a census (spec 3; L9, L16): a
  * pilot-owned process from this checkout that the suite started and left running makes it red.
  * It counts every process the suite starts, grandchildren included (spec 6; L10, L16), prints
- * `spawns <total> (node <n>, git <g>, other <o>)`, and is red above `SPAWN_CEILING`. Before
+ * `spawns <total> (node <n>, git <g>, other <o>)`, and warns above `SPAWN_CEILING` or `GIT_CEILING`, never red for it (merge-rules). Before
  * all of that it rebuilds the ledgers (main-never-red spec 1) and is red, the suite unrun, on a stale one.
  * Given `homeStore` (home-store-guard; the CLI entry passes it), it stats that file before the suite
  * and after the census, and is red naming it when it changed with no live deck up.
@@ -36,8 +36,8 @@ export const CHILD_HEAP_MB = 512;
 const GRACE_MS = 10_000;
 const POLL_MS = 1_000;
 /**
- * The most processes a full suite may start: the measured total plus 10% (L16). A PR that
- * legitimately adds spawns raises it with a dated comment.
+ * The most processes a full suite starts before the gate warns (L16; a warning since merge-rules, so no change has to
+ * raise it). The dated lines are its measurements.
  * 2026-10-13, S9: 12315 spawns (node 228, git 11406, other 681) on Windows, Node 26.1.
  * 2026-10-13, fix round: 12317 (node 665, git 11477, other 175), async spawns now named; ceiling kept.
  * 2026-10-16, git-light-tests S6: 8959 (node 674, git 8113, other 172), the larger of two runs; builders run once per key.
@@ -228,7 +228,7 @@ const POLL_MS = 1_000;
  * 2026-12-26, build-in-layers' review fix: +13 / +13 over the line above, run-compare.test.mjs's new test, all git, by `node scripts/gate.mjs <file>` before and after. A sum.
  */
 export const SPAWN_CEILING = 20099;
-/** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
+/** The most git processes a full suite starts before the gate warns (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
 export const GIT_CEILING = 18072;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
@@ -388,7 +388,7 @@ export function census(before, { cwd, read = processTable, kill = stopper, deckP
 }
 
 /**
- * The spawn line, and `spawns over <ceiling>; most: <owner> <n>, …` when the count is above it,
+ * The spawn line, and `warning: spawns over <ceiling>; most: <owner> <n>, …` when the count is above it,
  * naming the three test files that spent most (S12); the unowned `-` is the runner's, never named.
  */
 function spawnLines(count, ceiling, gitCeiling) {
@@ -399,9 +399,9 @@ function spawnLines(count, ceiling, gitCeiling) {
       .sort(([a, n], [b, m]) => m.total - n.total || (a < b ? -1 : 1))
       .slice(0, 3)
       .map(([owner, n]) => `${owner} ${n.total}`);
-    lines.push(`spawns over ${ceiling}${most.length ? `; most: ${most.join(', ')}` : ''}`);
+    lines.push(`warning: spawns over ${ceiling}${most.length ? `; most: ${most.join(', ')}` : ''}`);
   }
-  if (count.git > gitCeiling) lines.push(`git over ${gitCeiling}`);
+  if (count.git > gitCeiling) lines.push(`warning: git over ${gitCeiling}`);
   return lines;
 }
 
@@ -585,7 +585,7 @@ function writerLines(log) {
  * Checks every file's syntax first (audit-f6 L1), red without the ledgers or the suite on a fault.
  * Rebuilds the ledgers next, red without the suite when one was stale or could not build; then
  * runs the suite, a full run in a gate slot, between two censuses and returns its exit status: 1 when it was
- * killed, could not start, left a process running, or started more than `ceiling` processes; a
+ * killed, could not start, or left a process running; one over `ceiling` or `gitCeiling` only warns; a
  * process table that cannot be read is red. The count goes to `spawns`, or a temporary file.
  * With `--since=<ref>` (suite-at-landing S1; L7) it prints the scope line first and runs only the
  * selection, the flag kept from `node`; an empty selection runs no node, only the cargo step, a null one runs full.
@@ -665,12 +665,11 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
       after = { red: true, lines: [`left running: cannot tell, the process table did not read (${firstLine(err)})`] };
     }
     const count = spawnCount(file);
-    const counted = spawnLines(count, ceiling, gitCeiling);
     const home = homeStore === undefined ? undefined : homeStoreLine(homeStore, storeBefore, deckPid);
     const written = guard ? writerLines(guard.log) : [];
-    process.stdout.write(`${[...after.lines, ...counted, ...(home ? [home.line] : []), ...written].join('\n')}\n`);
+    process.stdout.write(`${[...after.lines, ...spawnLines(count, ceiling, gitCeiling), ...(home ? [home.line] : []), ...written].join('\n')}\n`);
     if (costFile) process.stdout.write(costLines(costFile, count.owners));
-    return after.red || counted.length > 1 || home?.red || written.length > 0 || rune !== 0 ? 1 : (run.status ?? 1);
+    return after.red || home?.red || written.length > 0 || rune !== 0 ? 1 : (run.status ?? 1);
   } finally {
     held.release();
     if (scratch) fs.rmSync(scratch, { recursive: true, force: true });
