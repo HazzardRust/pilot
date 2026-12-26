@@ -6,7 +6,7 @@ description: When a test is worth writing, what makes it worth keeping, where it
 upstream: mattpocock-skills 1.2.3 - skills/engineering/tdd/SKILL.md
 copyright: Copyright (c) 2026 Matt Pocock
 licence: MIT - see THIRD-PARTY-NOTICES.md
-adapted: renamed tdd to test-design for its job (ADR 0180); words are looked up in the repository's GLOSSARY.md with glossary.mjs term; under a piloted slice the slice file's Interface and Tests are the agreed seams, off it the seams are agreed on the deck, naming per seam what its test catches and misses; the red-green loop and its rules are dropped, and when to write a test is stated (ADR NNNN, tests where a break costs); anti-patterns gain prose pin, hand-written fixture, dependent tests and happy path only; siblings are named under pilot:
+adapted: renamed tdd to test-design for its job (ADR 0180); words are looked up in the repository's GLOSSARY.md with glossary.mjs term; under a piloted slice the slice file's Interface and Tests are the agreed seams, off it the seams are agreed on the deck, naming per seam what its test catches and misses; the red-green loop and its rules are dropped, and when to write a test is stated (ADR 0305, tests where a break costs); anti-patterns gain prose pin, hand-written fixture, dependent tests and happy path only; siblings are named under pilot:
 ledger: vendor/methodology.md
 -->
 
