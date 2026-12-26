@@ -112,6 +112,15 @@ Sign off on a walkthrough is not the feature's Gate 2; QA closes that thread and
 edits its QA comment. On QA's `signed <id>`, or your own gate2's press, the deck lands it and
 the press frees the lane: its line wakes you with what the deck took in place, and you run no `pilot landing`.
 On `landed` its `report due` line asks for your `Findings:` (Ending a run).
+
+**The comparison** goes last in that reply when the plan's §8 has an `Expected size:` line: run
+`pilot analytics <slug> --compare` (`run_in_background`, it takes minutes) and paste what it prints, unchanged. It sets this
+feature's time, usage and faults beside past ones of similar size; a figure reading `not recorded` stays so, never 0.
+It covers the first 5 layer-built features, by the `layer-built feature <n> of 5` it prints; with no such line, leave it out.
+On `5 of 5`, post one `question` on the ticket before the reply: whether plans still split off slices, the figures of all
+five reports in its body, `Keep slices` recommended unless they show slices cost more and catch nothing. A comparison
+that fails is said in the reply in one line with its error, and the reply still goes.
+
 A `NOT landed: built on feat/<N>` waits for N's lander while N's gate2 is pressed; for a dropped N it is an added slice reverting N's commits on `feat/<slug>`, `deck_status` `base: pilot` alone (the deck retargets the PR), then a fresh gate2; a moved N is a plain `git merge`.
 The deck starts the lander for every press and every other `NOT landed`, and restarts it; you spawn none for a landing.
 You hear `report due` or `Needs attention:`: a trade-off or a user-only step it raises is one question from you,
