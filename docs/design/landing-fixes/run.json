@@ -69,7 +69,7 @@
     },
     {
       "slice": "S9 a landing's record commit is read before its push (added)",
-      "state": "pushed e148cd6",
+      "state": "integrated",
       "after": [
         "S8"
       ],
@@ -84,68 +84,55 @@
       ],
       "branch": "slice/landing-fixes-s10",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-landing-fixes-s10"
+    },
+    {
+      "slice": "S11 Tests run only when what they check has changed",
+      "state": "pushed 4a24c21",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7",
+        "S8",
+        "S9",
+        "S10"
+      ],
+      "branch": "slice/landing-fixes-s11",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-landing-fixes-s11"
     }
   ],
   "findings": [
     {
       "source": "reviewer",
-      "decision": "dropped",
-      "what": "S10 LOW — confirm spec 17 is the intended line: it is, the co-pilot ordered it as an added slice"
+      "decision": "kept",
+      "what": "S11 HIGH: a deleted script behind a hub got none of its tests at a merge",
+      "fixed": "322e0877"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S11 MEDIUM: the same for a changed TypeScript module",
+      "fixed": "322e0877"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S11 MEDIUM: a newer red run from another branch, differing only by the record, was passed over",
+      "fixed": "322e0877"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S11 MEDIUM: a Windows run with no cargo counted as complete",
+      "fixed": "322e0877"
     }
   ],
-  "next": "integrate slice/landing-fixes-s9 e148cd62; pilot checks <tip> --wait 45 on every leg; then fundamentalist, bug finder, QA and security reviewer in one message. Gate 2: S7-S10 added, S8's risk.",
-  "updatedAt": "2026-12-26T03:52:04.253Z",
+  "next": "S11 pushed 4a24c212, full suite green, last 2 commits read by the pilot. Integrating it; then bug finder and security on the feature diff, ONE QA on PR #299 (no fundamentalist); gate2 (S7-S11 added, lines 3-6 overtaken). Then analyst S1 4939f80. itm_8c929098dec5 is the user's: no architect.",
+  "updatedAt": "2026-12-26T11:37:06.279Z",
   "friction": [
-    {
-      "agent": "pilot-co-pilot",
-      "what": "TaskOutput is named in the co-pilot's definition but is not available, so waits are foreground sleeps",
-      "evidence": "ToolSearch select:TaskOutput found nothing"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "pilot worktrees add exited 1 with 'found 2 new trees, not one' when slices added worktrees at once; the S3 worktree is untagged",
-      "evidence": "S3 report"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "pilot gh-stub gives no usable check-run answer, so a real pilot land in a throwaway repository needs git config pilot.host none",
-      "evidence": "S1 report"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "scripts/check-syntax.mjs fails when run alone, it needs --experimental-vm-modules and no brief says so",
-      "evidence": "S4 report"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "the slice's selection took 13.68 min for 215 files with other runs on the computer",
-      "evidence": "S4 report"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "scripts/gate.mjs carries about 150 lines of dated cap history; reading it took a large part of S2's context, and each automatic raise adds 3 lines toward the 800 line limit (699 now)",
-      "evidence": "S2 handoff"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "each integrate of this feature runs the full suite (selection over 24000 characters of argv), 27 minutes for S3",
-      "evidence": "integrated slice/landing-fixes-s3 at 6bf524ff ... full suite"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "pilot land cannot skip its sweep of orphaned pilot processes, so a scratch landing calls land's main() from a script instead of the command",
-      "evidence": "S2 report"
-    },
-    {
-      "kind": "drain",
-      "what": "the co-pilot read plan, slices, step skills, deck threads with whole gate2 bodies and four slice diffs: paused at its advisory with 1 of 7 slices integrated",
-      "size": 229000
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "LIVE S1: 538 over the spawn cap, so a landing's own raise (100) would not cover it. own-edits.test.mjs alone starts 498. Its implementer trims that test, then sets both caps by hand from a full run, +21 / +18, with a dated line; re-send S1's trailers at the new head",
-      "evidence": "log 20261225T194402466Z-slice-landing-fixes-s1.log"
-    },
     {
       "agent": "pilot-co-pilot",
       "what": "LIVE S7: one pilot:typescript-reviewer on 5fc77274..9e6f1b6b, asking by name whether any code change can pass as record-only, then integrate",
@@ -295,6 +282,56 @@
       "agent": "pilot-implementer",
       "what": "S9 and S10 both add rows at the same places in architecture.md, so four conflict blocks came from tables alone",
       "evidence": "S9 rebase report, e148cd62"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "integrate kept the remote branch slice/landing-fixes-s9 after S9 went in: its GitHub call overflowed",
+      "evidence": "kept slice/landing-fixes-s9: host failed: spawnSync gh ENOBUFS"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "stopping the fundamentalist left its evidence runner running, and a co-pilot may not stop a grandchild: only main can",
+      "evidence": "TaskStop aa391df00240e0b7b refused; its pilot evidence run started 04:04:45, after the parent's stop"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "merges run the full suite because the list of test files is too long for one command line",
+      "evidence": "217 of 344 full merge runs in the ledger; fixed on feat/merge-rules by relative paths"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S11 outgrew its agent before the rule itself was written; a fresh one carries on, same branch",
+      "evidence": "252631 tokens, 44 tool calls, 14 min; reading callers and tests took most of it, several files came back cut off and were read twice"
+    },
+    {
+      "kind": "drain",
+      "what": "whole gate2 and walkthrough bodies re-read to check one field",
+      "size": 12000
+    },
+    {
+      "kind": "drain",
+      "what": "agent reports arriving twice, as a message and as the completion notice",
+      "size": 9000
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S11 took two builders and still lacks its last review and full suite",
+      "evidence": "252631 and 240112 tokens; the related test files take over 7 minutes, and exact-output land tests needed edits for one new line"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a landing refuses two placeholder decision records, so joining two branches blocks it",
+      "evidence": "docs/adr/NNNN-landing-fixes.md and NNNN-merge-rules.md; placeholders in scripts/adr-allocate.mjs"
+    },
+    {
+      "agent": "pilot-implementer S11",
+      "what": "two stale tests showed only at the first full run and cost a second 24-minute run",
+      "evidence": "land-catchup.test.mjs, 2 fail at 258334c8"
+    },
+    {
+      "agent": "pilot-implementer S11",
+      "what": "pilot test deletes its log when green, so the skip count is lost",
+      "evidence": "the builder hard-linked the log while it ran"
     }
   ],
   "trailers": {
@@ -434,6 +471,20 @@
         "Review: pilot:typescript-reviewer a7b96b8816e4f3451 0/0/0/1/0 0 0 0 1",
         "Evidence: B1 test: An exit request, and a signal, each sent while the start waits. Both timed out at 30 s before the fix. Both now exit 0 in about 0.4 s, with nothing answering the port, no `deck.pid` naming the deck and the store closed. With `closeStore` removed, both fail on `deck.db-wal`.",
         "Evidence: B2 test: Existing tests pass: exit after the start, 409 for a caller not newer, 409 under a running landing (daemon-replace); a crash exits 1 (daemon-lifecycle)"
+      ]
+    },
+    "S11": {
+      "at": "4a24c2125449777d780781d69367f2fca53cd36d",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer a5312897f82253f16 0/1/3/1/0 0 0 5 0",
+        "Review: pilot:typescript-reviewer a2fa74f0872e32864 0/0/1/1/1 0 0 1 2",
+        "Evidence: B1 test: a commit of the run's own record alone starts 0 runs at QA, integrate and land; one more file, or another feature's record, runs the tests",
+        "Evidence: B2 test: through `main` in land-suite, 0 local runs when CI or a full local run proved the merged code; a pilot branch moved to other code runs",
+        "Evidence: B3 test: a slice's or merge's selection, a deferred, cargo-skipped or red run never stands for the landing's full run",
+        "Evidence: B4 test: pilot test, integrate, sync, land and Gate 1 each say `tests reused:` or `tests run:` with the reason",
+        "Evidence: B5 test: full suite on 4a24c212, 7464 pass, 0 fail, 36 skipped; spawn and git counts over their limits printed warnings and the run stayed green",
+        "Evidence: B6 read: no cap-raising code or test is left"
       ]
     }
   },
@@ -593,6 +644,26 @@
       "slice": "S9",
       "start": "2026-12-26T03:49:25.000Z",
       "end": "2026-12-26T03:52:00.000Z"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "start": "2026-12-26T04:04:04.000Z",
+      "end": "2026-12-26T04:04:28.000Z"
+    },
+    {
+      "agent": "bug-finder",
+      "start": "2026-12-26T04:04:09.000Z",
+      "end": "2026-12-26T04:04:28.000Z"
+    },
+    {
+      "agent": "security-reviewer",
+      "start": "2026-12-26T04:04:12.000Z",
+      "end": "2026-12-26T04:04:28.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-26T04:04:21.000Z",
+      "end": "2026-12-26T04:04:28.000Z"
     }
   ],
   "tests": [
@@ -820,6 +891,33 @@
       "exit": 0,
       "minutes": 19.73,
       "at": "2026-12-26T03:47:51.279Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/landing-fixes",
+      "sha": "b8be531d4c9091996fff9c8f665888dd9130f756",
+      "scope": "selected 270 of 924 test files since b8be531",
+      "exit": 0,
+      "minutes": 11.26,
+      "at": "2026-12-26T04:03:25.725Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/landing-fixes-s11",
+      "sha": "258334c8c7a4a189669ee2d8dfedb1026cae866a",
+      "scope": null,
+      "exit": 1,
+      "minutes": 23.74,
+      "at": "2026-12-26T11:09:55.250Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/landing-fixes-s11",
+      "sha": "4a24c2125449777d780781d69367f2fca53cd36d",
+      "scope": null,
+      "exit": 0,
+      "minutes": 24.17,
+      "at": "2026-12-26T11:36:00.619Z"
     }
   ]
 }
