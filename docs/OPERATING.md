@@ -68,7 +68,7 @@ Every ticket with a signed plan takes the full run, whatever its slice count. QA
 Tests run only when what they check has changed. Each step above, and the gate1 check, first asks for the newest run of the same code on this computer, and says in one line what it did:
 
 - `tests reused: qa 533df25 (same code)`: a green run already covers what the step needs, so none starts. A run that tested everything covers any step; a slice's or a merge's selection never covers a landing. Green CI covers QA and a landing.
-- `tests reused: qa 533df25 (only the run record changed)`: the one file that differs is the run's own `docs/design/<slug>/run.json`, and the vocabulary check passed on it. Any other change, another feature's record included, runs the tests.
+- `tests reused: qa 533df25 (only the run record changed)`: the one file that differs is the run's own `docs/design/<slug>/run.json`. Any other change, another feature's record included, runs the tests.
 - `tests run: <why>`: no green run of this code, or the last one was red.
 
 A repository with no `test:changed` script, or one tested by `git config pilot.test`, runs its own full test command at every step. The Linux referee and CI run `node scripts/gate.mjs`, full, unchanged (ADR 0166).

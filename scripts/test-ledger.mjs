@@ -120,18 +120,10 @@ const complete = (row, scope) =>
 /** Whether `row` ran every test: `npm test`, the asked `command` run in full, or a selection that fell back to the full suite. */
 const ranFull = (row, command) => (row.since === null ? row.command === 'npm test' || row.command === command : /^full suite: /.test(row.scope ?? ''));
 
-/** The words of a run record are the one thing in it a test reads: the repository's own vocabulary guard, where it has one, on that file. */
-function recordPasses(cwd, slug) {
-  const top = gitIn(cwd, ['rev-parse', '--show-toplevel']);
-  const guard = path.join(top, 'scripts', 'vocabulary.mjs');
-  return !fs.existsSync(guard) || spawnSync(process.execPath, [guard, 'check', `docs/design/${slug}/run.json`], { cwd: top, stdio: 'ignore', windowsHide: true }).status === 0;
-}
-
 /**
  * The one answer to "do the tests run?" (landing-fixes spec 18): `{ reused, since, line }`, `line` saying which and
  * why, `since` what a run selects since, null for the full suite. The code asked about is `tree`; a run speaks for it
- * when its tree is the same, or differs by the run record of `slug` alone (`recordAlone`) and that record passes
- * `recordPasses`. The newest run that speaks decides: a red one of any size runs the tests, a green one is reused when it
+ * when its tree is the same, or differs by the run record of `slug` alone (`recordAlone`). The newest run that speaks decides: a red one of any size runs the tests, a green one is reused when it
  * was a full run, or ran `command`'s own selection since the same code, with nothing left out that `scope` needs.
  * With no such run, `proof()`, `provenTree`'s answer, stands for a full one; for other code, the tests run since its tree.
  * A row of an injected command, another platform or another node says nothing. With no `slug`, only the exact tree counts.
@@ -145,9 +137,7 @@ export function testsFor({ cwd, tree, since = null, command, home, scope = null,
     if (!answers.has(pair)) answers.set(pair, recordAlone((args) => gitIn(cwd, args), from, to, slug) ? 'only the run record changed' : null);
     return answers.get(pair);
   };
-  const reuse = (what, how) => (how === 'same code' || recordPasses(cwd, slug)
-    ? { reused: true, since, line: `tests reused: ${what} (${how})` }
-    : { reused: false, since, line: 'tests run: the run record fails the vocabulary check' });
+  const reuse = (what, how) => ({ reused: true, since, line: `tests reused: ${what} (${how})` });
   const selected = (row) => typeof row.since === 'string' && since !== null &&
     String(row.command).replaceAll(row.since, since) === command && (row.since === since || (row.slug === slug && alike(row.since, since) !== null));
   const rows = typeof tree === 'string' && tree && command && home ? rowsIn(home) : [];

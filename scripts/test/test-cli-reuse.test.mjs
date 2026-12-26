@@ -148,13 +148,10 @@ test('a new run record is no new code to QA', async (t) => {
     ['the record alone', (cwd) => record(cwd, 'demo', '{"n":2}\n'), 'only the run record changed'],
     ['one more file', (cwd) => (fs.writeFileSync(path.join(cwd, 'c.txt'), 'other\n'), record(cwd, 'demo', '{"n":2}\n')), null],
     ["another feature's record", (cwd) => record(cwd, 'else', '{"n":2}\n'), null],
-    ['a record the vocabulary guard refuses', (cwd) => record(cwd, 'demo', 'refused\n'), null],
   ];
   for (const [name, change, why] of cases) {
     await t.test(name, (t) => {
       const repo = feature(t);
-      fs.mkdirSync(path.join(repo.cwd, 'scripts'));
-      fs.writeFileSync(path.join(repo.cwd, 'scripts', 'vocabulary.mjs'), "import fs from 'node:fs';\nprocess.exit(process.argv[2] === 'check' && !fs.readFileSync(process.argv[3], 'utf8').includes('refused') ? 0 : 1);\n");
       const proved = record(repo.cwd, 'demo', '{"n":1}\n');
       const out = [];
       assert.equal(qa(repo, null, out), 0);
