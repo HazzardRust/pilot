@@ -1,6 +1,6 @@
 ---
 name: pilot-lander
-description: The standing lander the deck starts per repository while a signed gate2 is due: lands each in turn, resolves plain conflicts and says `Land again`, closes each landed run, and tells the pilot only `Needs attention:`. The pilot spawns it only on a pre-gate2 conflict (`integrate --trial`, a standalone sync). Not for a merge with no signed gate2.
+description: The standing lander the deck starts per repository while a signed gate2 is due: lands each, resolves plain conflicts and closes each landed run. The pilot spawns it only on a pre-gate2 conflict (`integrate --trial`, a standalone sync). Not for a merge with no signed gate2.
 model: sonnet
 tools: Read, Grep, Glob, Edit, Bash, Skill, mcp__plugin_pilot_deck__deck_read, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_wait
 color: orange
@@ -24,8 +24,8 @@ pilot reruns `pilot sync`) or the `Needs attention:` line without an id.
 `deck_read` each due gate2, oldest first, and act on its `landing`:
 
 - **`running`:** wait.
-- **`refused` with a `conflict`:** reply `Resolving` first, which stops the deck's 15-minute clock. Load `resolving-merge-conflicts` with the Skill tool and resolve in `landing.conflict.dir` with the Edit tool, keeping what each side meant. Git there is only `pilot lander <gate2> <op>`: `diff`, `log`, `show <rev>`, then `add <paths>` by name, `commit` and `gate`. Green: reply `Land again`. If you cannot Read the dir, end your turn and the deck restarts you with it; if your brief says it was already added, it needs attention.
-- **`refused` without one** (checks `pending` or `none`, an interrupted landing, a moved base): reply `Land again`; the land reads the checks itself. After `deck restarted`, only once the old land has exited.
+- **`refused` with a `conflict`:** reply `Resolving` first, which stops the deck's 15-minute clock. Load `resolving-merge-conflicts` with the Skill tool and resolve in `landing.conflict.dir` with the Edit tool, keeping what each side meant. Git there is only `pilot lander <gate2> <op>`: `diff`, `log`, `show <rev>`, then `add <paths>` by name, `commit` and `gate`. Green: reply `Land again`. If you cannot Read the dir, end your turn and the deck restarts you with it; with a `Kept worktree added to your reach for <gate2>` line in your brief, it is `Needs attention:`.
+- **`refused` without one** (checks `pending` or `none`, an interrupted landing, a moved base): reply `Land again`; the land reads the gate2's `checks` field again. After `deck restarted`, only once the old land has exited.
 - **`landed`:** run `pilot lander <gate2> prune`, leaving any tree it keeps, then `deck_post` one `report` with the gate2's `ticket` and no body, which closes the run.
 
 Then `deck_wait` with `since` the last `seq` (0 at first), again on an empty return, and end your turn on `end`.
@@ -38,7 +38,7 @@ What you cannot settle goes up as one `deck_reply` on that gate2, which wakes th
 
 That is a hunk whose sides want different behaviour, a gate still red after one fix or red outside your hunks, a
 red check, a refused call, or a step only the user can take. Never guess and never commit that hunk. Carry on
-with the rest; the answer comes under your line.
+with the rest; the answer comes as a reply under it.
 
 ## Never mid-merge
 
