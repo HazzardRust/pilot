@@ -67,8 +67,6 @@ Every ticket with a signed plan takes the full run, whatever its slice count. QA
 
 A repository with no `test:changed` script, or one tested by `git config pilot.test`, runs its own full test command at every step. The Linux referee and CI run `node scripts/gate.mjs`, full, unchanged (ADR 0166).
 
-A Fix proof (ADR 0244) runs its Proof test under `node --test --` unless the repository names its own runner with `git config pilot.fixproof "<cmd> [{file}]"`, for example `node node_modules/vitest/vitest.mjs run {file}`. It is read from the repository's own config only (`--local --no-includes`), split at whitespace with no quoting, and spawned by argv with no shell: the Proof test takes the place of a `{file}` argument, or is appended. A Windows `.cmd` shim such as `npx` does not start without a shell, so name `node` and the CLI's script; a command that does not start is refused, naming that. With it set, a `*.spec.*` file is a Proof test too (ADR 0282).
-
 ## Small breaks fix themselves
 
 A self-right is one agent the deck starts for a small break: CI red on your pilot branch or on a feature branch no crew holds, or a small cause the problem analyst confirmed. It asks you nothing and needs no Sign off (Gate 2 in `rules/vertical-execution.md`). While it runs, Tickets shows one line for it, with nothing to press.
