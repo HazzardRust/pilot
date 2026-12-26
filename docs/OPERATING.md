@@ -260,8 +260,9 @@ rewrites them.
 ## Releasing the Rune deck
 
 A plugin install fetches the Rune deck CI built for its version, checked against the pin it ships in
-`deck/rune/release.json`. To release: run `npm run bump <x.y.z>` and land it on your pilot branch
-(`<owner>-pilot`). The push runs Rune release, which builds the three binaries, publishes release
+`deck/rune/release.json`. To release: run `npm run release`, which commits the next
+patch version on your pilot branch (`<owner>-pilot`) and pushes it; `npm run release -- minor`, `major` or
+`<x.y.z>` picks another. The push runs Rune release, which builds the three binaries, publishes release
 `v<x.y.z>` holding them, and commits the pin to the pilot branch before it publishes; main gets the pin
 with the release PR. A version already published builds nothing, a push to any other branch releases
 nothing, and a `plugin.json` and `package.json` that disagree fail the run. If the pilot branch moved
