@@ -54,7 +54,7 @@ test('a plan signed the old way goes from its grant to its landing with no refus
   // Signed before the update: a gate1 on a committed plan, naming no planVersion.
   const { id } = postItem({ kind: KIND_TICKET, title: 'demo', body: shapedTicketBody('demo'), repo: work });
   takeLive(id);
-  const gate1 = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: work, artefact: `${FOLDER}/architecture.md`, branch: 'feat/demo', sha: planned, locked: 1, slices: '| S1 |', sliceCount: 1, surface: false, ticket: id });
+  const gate1 = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer', repo: work, artefact: `${FOLDER}/architecture.md`, branch: 'feat/demo', sha: planned, locked: 1, slices: '| S1 |', sliceCount: 1, surface: false, ticket: id });
   addReply(gate1.id, SIGN_OFF);
   resolveItem(gate1.id, 'Signed off.');
   assert.equal(found(id).plan.planVersion, undefined);

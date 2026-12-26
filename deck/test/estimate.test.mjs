@@ -27,7 +27,7 @@ const GATE1 = {
 };
 const reread = (id) => listItems().find((item) => item.id === id);
 const aTicket = () => takeLive(postItem({ kind: KIND_TICKET, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
-const aGate1 = (ticket, fields = GATE1) => postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...fields, ticket });
+const aGate1 = (ticket, fields = GATE1) => postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 10 slices', repo: REPO, ...fields, ticket });
 
 test('signing a gate1 writes the plan with slug and slice count and no estimate', (t) => {
   tempDeck(t);
@@ -41,6 +41,8 @@ test('signing a gate1 writes the plan with slug and slice count and no estimate'
     sha: '0305827',
     slug: 'ticket-states',
     sliceCount: 11,
+    size: 100,
+    layers: 1,
     gate1: gate.id,
     surface: false,
   });

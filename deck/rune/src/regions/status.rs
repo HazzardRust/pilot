@@ -61,7 +61,7 @@ struct Group {
 }
 
 /// What the page says for a held ticket with no record yet (`renderStrips`, `p.empty`).
-const NO_TABLE: &str = "no slice table yet";
+const NO_TABLE: &str = "no parts table yet";
 
 #[derive(Debug, Default, Deserialize)]
 struct Status {
@@ -181,7 +181,7 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
         },
     );
 
-    // A table as the page's `.slices`: a quiet SLICE / STATE / YOURS head, then a row per slice, the
+    // A table as the page's `.slices`: a quiet PART / STATE / YOURS head, then a row per slice, the
     // slice bold and the state in the text's ink, each cell wrapping in its column (deck.css).
     let tk = theme::tokens(dark);
     let cell = |el: El, share: f32| {
@@ -193,7 +193,7 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
         }
     };
     let head = |key: String, shares: [f32; 3]| {
-        ["Slice", "State", "Yours"].iter().zip(shares).fold(
+        ["Part", "State", "Yours"].iter().zip(shares).fold(
             theme::list_row(row()).key(key).gap(cols.gap),
             |head, (name, share)| {
                 let name = text(name.to_uppercase())

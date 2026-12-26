@@ -126,7 +126,7 @@ test('a held ticket with no record has no rows', () => {
   assert.deepEqual(statusView(reads(), { run: MINE, ticket: red.id }).rows, []);
 });
 
-// rune-panes S2 (spec 1c): a held ticket with no record is flagged, so the window says "no slice table yet".
+// rune-panes S2 (spec 1c): a held ticket with no record is flagged, so the window says "no parts table yet".
 test('a held ticket with no record is flagged, on its deck and under its overview group', () => {
   const heldOnly = { ...reads([red]), lanes: { coPilots: {}, switches: {}, records: [] } };
   const kettle = { ...aRun(), id: 'run_000000000002', repo: THEIRS, name: 'kettle', slices: [{ slice: 'S1 brew', state: 'merged' }] };
