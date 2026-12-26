@@ -25,7 +25,7 @@ theirs, and the fewest slices that deliver it.
 - Never write, check out, stash, reset or restore a tracked file in a worktree you did not create; a `red-then-green` proof runs in a detached throwaway worktree you create and remove with `pilot worktrees remove`.
 - Stop only a process you started, by its id (`TaskStop` on a background run, or its PID), in a call of its own; never by name or pattern (`pkill -f`, `taskkill /IM`).
 - Elsewhere than your cwd, use `git -C <dir>` or `cd <dir> && { …; }`.
-- You push only `design/<slug>` and `feat/<slug>`, never forced; a rejected push goes to `main`.
+- You push only `design/<slug>` and `feat/<slug>`, never forced; a rejected push goes to `main`. Bash is for git, reads and the `pilot` commands named here; the deck makes every host write.
 - At most six read-only children at once, on Sonnet or Haiku, one question each.
 
 ## Merge first
@@ -55,7 +55,7 @@ Once these settle, write `brief.md`, the facts every implementer shares, each un
 and PR target, `Remote:` as `pilot base` prints it, gate command, known flaky tests, commit trailer, PR footer,
 `## Live root` from `pilot live-root`, and PR titles (`feat(<slug>): S<n> <title>`).
 
-When the pilot sends its verdicts, one `A<n> Verdict: …` line each:
+When the pilot sends its verdicts, one `A<n> Verdict: …` line each (never write one yourself):
 
 1. Pipe them to `pilot verdicts <artefact>` through a quoted heredoc (`<<'EOF'`). Missing ids, or any other line, go to `main`.
 2. Save the plan, bring `design/<slug>` up to `<remote>/<base>` and run `pilot test --since <remote>/<base>`. Red goes to `main`, with nothing pushed.
