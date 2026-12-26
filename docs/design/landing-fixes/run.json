@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2 a landing raises its own process cap",
-      "state": "pushed e84a84e, reviewed; waits for the base merge's full suite",
+      "state": "pushed cd06d63, with S8's fix for an unrelated test's race; third integration running",
       "after": [
         "S1"
       ],
@@ -54,7 +54,7 @@
     },
     {
       "slice": "S7 a record-only commit waits for no repeat of the checks (added)",
-      "state": "pushed 9e6f1b6, reviewed; integration running",
+      "state": "integrated",
       "branch": "slice/landing-fixes-s7",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-landing-fixes-s7"
     },
@@ -89,14 +89,9 @@
       "what": "S9 PRE-EXISTING — with a run remote other than origin, land.mjs compares with the run remote but pushes the feature to origin: read, not reproduced, older than this ticket; named in the hand-back"
     }
   ],
-  "next": "feat/landing-fixes is at e9f12c9b with the base merged (0e962890, full suite green), main told for the replan. Integrating S7 9e6f1b6b, then S2 e84a84ee, S5 2c6a814e, S6 304e2428, S8 e0ccb079, S9 (being built), one at a time, each rebased --onto the new tip if the merge conflicts. Then step 7. Gate 2 names S8's risk.",
-  "updatedAt": "2026-12-26T00:01:23.366Z",
+  "next": "Integrating S2 cd06d630 on 38d03d2b. Then one at a time, each rebased --onto the new tip from its old parent by implementer a8babda1d69114a3d: S5 2c6a814e (from e84a84ee), S6 304e2428 (from 2c6a814e), S8 e0ccb079 (from 304e2428), S9 67ecaacd (from e0ccb079; its own cap edit dropped). Then step 7. Gate 2: S7, S8, S9 added, S8's risk.",
+  "updatedAt": "2026-12-26T00:51:41.318Z",
   "friction": [
-    {
-      "agent": "pilot",
-      "what": "OPEN QUESTION itm_8a447e78254b on itm_8514c4dbaa75, one Claude account or more, default shared. Forward the answer to that ticket's co-pilot. If it closes on its default, Gate 2 says the two-account case is unproven; QA's walkthrough starts with the /usage comparison",
-      "evidence": "deck"
-    },
     {
       "agent": "pilot",
       "what": "QUEUE after status-line-tabs, all signed: Self-right itm_820462de450e first (the user was told), then deck-in-memory, analyst-redesign, picture-first, explorer itm_7fbf0370e31f (sync it, then its record's next), private-run-files (S1 can start; S7 and S8 after it), landing-fixes (S3 and S4 can start, the rest after self-right lands)",
@@ -291,6 +286,11 @@
       "agent": "pilot-implementer",
       "what": "gate.mjs --cost has no comparison with a base, so 14 files ran twice, 603 s and 642 s of test time, to get +45 / +43",
       "evidence": "S9 report"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S2's 20 minute integration went red on 10 git processes over a summed cap, with no failed test: a cap summed from each file's own count misses what a shared code path adds in other tests",
+      "evidence": "20261226T000720037Z-slice-landing-fixes-s2.log: git 19078 over 19068"
     }
   ],
   "trailers": {
@@ -310,7 +310,7 @@
       ]
     },
     "S2": {
-      "at": "e84a84ee1de380d3e77e18e47c6a8315d865ccb3",
+      "at": "cd06d630262eeaa47cf42d6b81367fc2690267d4",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Review: pilot:typescript-reviewer a558d3457fc1a3d69 0/0/0/1/0 0 0 1 0",
@@ -562,6 +562,11 @@
       "slice": "S9",
       "start": "2026-12-25T23:43:40.000Z",
       "end": "2026-12-26T00:09:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-26T00:28:00.000Z"
     }
   ],
   "tests": [
@@ -690,6 +695,33 @@
       "exit": 1,
       "minutes": 25.24,
       "at": "2026-12-25T22:30:27.409Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/landing-fixes",
+      "sha": "e9f12c9ba0d1925e0cade22caff1483e9cd83b54",
+      "scope": "full suite: selection is 51587 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 22.77,
+      "at": "2026-12-26T00:06:38.473Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/landing-fixes",
+      "sha": "38d03d2b23eb3e0459e017defa4e74d397c4a608",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 20.15,
+      "at": "2026-12-26T00:27:29.262Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/landing-fixes",
+      "sha": "38d03d2b23eb3e0459e017defa4e74d397c4a608",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 20.67,
+      "at": "2026-12-26T00:50:26.159Z"
     }
   ]
 }
