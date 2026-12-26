@@ -172,7 +172,7 @@ test('a driven daemon calls nothing else on main', { timeout: 4 * PATIENCE_MS },
     }
   });
 
-  await step('gate1',() => postGate({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: work, ...design }), 'scripts/pilot-branch.mjs gitUnder');
+  await step('gate1',() => postGate({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: work, ...design }), 'scripts/pilot-branch.mjs gitUnder');
 
   takeLive(signed.ticket);
   const gate2 = await step('gate2', () => postGate({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo: work, pr: '#5', sha: at['feat/x'], ticket: signed.ticket }), 'scripts/pilot-branch.mjs gitUnder');
