@@ -26,6 +26,7 @@ import {
 } from './items.mjs';
 import { answeredBy } from './items-answer.mjs';
 import { passedAt } from './items-pass.mjs';
+import { smallJobsOf } from './small.mjs';
 import { itemNamed } from './item-index.mjs';
 import {
   MAX_RUNS,
@@ -616,9 +617,11 @@ export function noteLanding(repo, ticketId, { ok, line }, unwritten) {
   const note = tailOf(said);
   // `ok` unset is the begin (gate2-frees-lane spec 2): the row reads the line as it is, `landing started in <worktree>`.
   const row = { slice: record.slug, state: ok == null ? note : `${ok ? 'landed' : 'refused'}: ${note}` };
+  // A small job is built on its feature branch itself, so nothing integrates its part: the landing does.
+  const built = ok ? (record.slices ?? []).filter((each) => each.branch !== undefined && each.branch === record.branch).map(({ slice }) => ({ slice, state: 'merged' })) : [];
   const noted = (table) => {
     try {
-      return mergeSliceTable(table, [row]);
+      return mergeSliceTable(table, [...built, row]);
     } catch (err) {
       if (!(err instanceof SliceRefusal)) throw err;
       console.error(`[deck] the landing note could not reach a table: ${err.message}`);
@@ -679,13 +682,15 @@ function upsertRecord(deck, run, table, fields, name) {
  */
 export function recordFor(repo, deck = readDeck()) {
   const { key } = recordHomeOf(deck, repo);
-  const mine = (entry) => entry?.repo === key;
+  // An open small job's is beside the run, never the run the session is on (small.mjs).
+  const beside = new Set(smallJobsOf(deck.items, repo).map((job) => job.id));
+  const mine = (entry) => entry?.repo === key && !beside.has(entry.record?.ticket);
   return recordsOf(deck).findLast(mine)?.record ?? null;
 }
 
 /**
  * `recordFor`, as a main session starting is handed it (yellow-agent L11, ADR 0087): null when the
- * newest record's `ticket` is an open yellow ticket or a small job, because the main slot is never either; never the
+ * newest record's `ticket` is an open yellow ticket, because the main slot is never yellow; never the
  * record before it, which could resurrect an older abandoned run. Read by `GET /api/record` without
  * `ticket` and by `chainNext` at a main start.
  */
@@ -693,7 +698,7 @@ export function resumableRecordFor(repo, deck = readDeck()) {
   const record = recordFor(repo, deck);
   if (record === null) return null;
   const ticket = deck.items.find((item) => item?.id === record.ticket && item.kind === KIND_TICKET);
-  return ticket && isOpen(ticket) && ['yellow', 'small'].includes(stateOf(ticket)) ? null : record;
+  return ticket && isOpen(ticket) && stateOf(ticket) === 'yellow' ? null : record;
 }
 
 /** The key a record asked for in `repo` is filed under (L6), refused when no directory is named. */

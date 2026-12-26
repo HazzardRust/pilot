@@ -1,5 +1,5 @@
 /** The two writes of a small job (`small.mjs`): a red ticket starts as one, and one that outgrew it is planned like any other. */
-import { isOpen, stateOf, unansweredBlockers, KIND_TICKET } from './items.mjs';
+import { KIND_GATE1, KIND_TICKET, isOpen, stateOf, unansweredBlockers } from './items.mjs';
 import { NEVER, SMALL, busySmallOf } from './small.mjs';
 import { DeckRefusal, readDeck, touchRuns, writeDeck } from './store-core.mjs';
 import { enterStage } from './store-stage.mjs';
@@ -19,10 +19,13 @@ export function startSmall(id, sensitive) {
   if (stateOf(ticket) !== 'red') throw new DeckRefusal(`item ${id} is ${stateOf(ticket)}; only a red ticket starts as a small job`);
   const [question] = unansweredBlockers(deck.items, id);
   if (question) throw new DeckRefusal(`item ${id} has an open blocking question, ${question}; it starts once the user answers`);
+  const gate1 = deck.items.find((item) => item.kind === KIND_GATE1 && item.ticket === id && isOpen(item));
+  if (gate1) throw new DeckRefusal(`gate1 ${gate1.id} is open on ${id}; the user signs it, and the plan is built, or dismisses it`);
   const busy = busySmallOf(deck.items, ticket.repo);
   if (busy.length >= SMALL.jobs) throw new DeckRefusal(`${busy.length} small jobs are under way here (${busy.map((job) => job.id).join(', ')}), and ${SMALL.jobs} is the most at once`);
   enterStage(deck, ticket, 'small');
   delete ticket.live;
+  ticket.smallAt = new Date().toISOString(); // what an earlier round signed or reviewed says nothing of this one
   touchRuns(deck, ticket.repo);
   writeDeck(deck);
   return ticket;
@@ -36,6 +39,7 @@ export function makeFull(id) {
   const gate2 = deck.items.find((item) => item.kind === 'gate2' && item.ticket === id && isOpen(item));
   if (gate2) throw new DeckRefusal(`gate2 ${gate2.id} is open on ${id}; the user dismisses it first`);
   enterStage(deck, ticket, 'red', 'head');
+  delete ticket.smallAt;
   touchRuns(deck, ticket.repo);
   writeDeck(deck);
   return ticket;

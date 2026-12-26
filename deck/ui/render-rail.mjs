@@ -37,6 +37,7 @@ import { escapeHtml, renderMarkdown } from './markdown.mjs';
 import { renderTemplate, renderTime, renderMessages, setOff, withTitles, titleOf } from './render-parts.mjs';
 import { BLOCKING_BADGE, hrefFor } from './render-cards.mjs';
 import { runState } from '../run-state.mjs';
+import { activeSmallOf } from '../small.mjs';
 import { renderRunStatus, renderRunGraph } from './render-strip.mjs';
 
 /** A run draws a panel when it has posted a table, and otherwise nothing (D7 of run-tabs). */
@@ -471,7 +472,7 @@ export function heldTicketsOf(tab, items) {
     { stage: 'implementing', ticket: implementing },
     { stage: 'concluding', ticket: held('concluding') },
     { stage: 'planning', ticket: held('planning') },
-    ...ticketQueueOf(items, tab.repo, 'small').map((ticket) => ({ stage: 'small job', ticket })),
+    ...activeSmallOf(items, tab.repo).map((ticket) => ({ stage: 'small job', ticket })),
   ].filter((lane) => lane.ticket);
 }
 

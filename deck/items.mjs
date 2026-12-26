@@ -559,7 +559,7 @@ export function liveTicketOf(items, dir, state) {
 export function isLanding(ticket, items) {
   if (ticket?.kind !== KIND_TICKET || !isOpen(ticket) || !['green', 'small'].includes(stateOf(ticket))) return false;
   const gate2 = namingIn(items, ticket.id).findLast((item) => item?.kind === KIND_GATE2 && item.ticket === ticket.id);
-  if (!gate2 || gate2.resolution === DISMISSED_BY_USER) return false;
+  if (!gate2 || gate2.resolution === DISMISSED_BY_USER || gate2.postedAt < ticket.smallAt) return false;
   return messagesOf(gate2).some((message) => message?.from === 'user' && chosenOf({ options: gate2.options, replies: [message] }) === SIGN_OFF);
 }
 
@@ -658,7 +658,7 @@ export function coPilotStateOf(items, repo, coPilotTicket, switching) {
 export function isBehind(item, items) {
   if (!item?.ticket) return false;
   const ticket = ticketNamed(items, item.ticket);
-  if (!ticket || !isOpen(ticket) || stateOf(ticket) === 'yellow' || isPaused(ticket)) return false;
+  if (!ticket || !isOpen(ticket) || ['yellow', 'small'].includes(stateOf(ticket)) || isPaused(ticket)) return false;
   // Behind only its own stage's hand (three-lanes spec 4): a planning ticket never hides a concluding one's threads.
   return inHandOf(items, ticket.repo, stateOf(ticket))?.id !== ticket.id;
 }

@@ -32,17 +32,21 @@ A self-right (ADR 0301) is unchanged. It repairs a break with no Sign off; a sma
 
 - `small` is a ticket state. Every lane reads the states it holds by name, so none picks a small job up or waits for it.
   Its gate2 does not turn it green, so it takes no concluding lane.
-- The deck measures the gate2's own commit from its diff. Past the bar it refuses, and says to ask. Only the user's press
+- The deck measures the whole branch, from the pilot branch to the pushed tip the gate2 names, never from a base the job's
+  own agent wrote down. `pilot land --signed <sha>` then lands that commit or nothing. Past the bar it refuses, and says to ask. Only the user's press
   of `Keep it small`, on a question naming the size, raises it, up to that size.
 - Protected work is never small, whoever asks: the pilot answers for it when the job starts, and the deck refuses file
   names that say so.
-- A job waiting for its Sign off holds no agent, so it does not count against the two.
+- A job waiting for its Sign off holds no agent, so it does not count against the two; a `Not yet` makes it count again.
+- The reviewer counts only when the tools saw it start and stop, after the last commit the user sent back. A row typed
+  into the record does not.
 
 ## Consequences
 
 - No fresh pass over the whole feature and no QA. The reviewer, the checks at landing and the user's own look stand in.
 - The name check is a floor. Sign-in code in a file called `util.js` passes it, and is the pilot's and the reviewer's to
   catch.
+- A builder or reviewer the session spawns without naming a ticket is on no record while a small job is being built.
 - Two small jobs and a build can change the same file. The landing merges them one at a time, and a conflict goes to
   the lander as today.
 - Two small jobs add up to 4 agents to the main session's 5, itself included. With an architect live, that is one over

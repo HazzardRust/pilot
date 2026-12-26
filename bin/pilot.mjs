@@ -160,7 +160,7 @@ const usage = () => `pilot — the deck for piloted runs
                  branch into your pilot branch in a temporary worktree, test the selection, push
                  it; prints <pilot branch> already has main@<sha7> and pushes nothing when the merge
                  would change no file; exit 1 red or failed, 3 a conflict
-  pilot land
+  pilot land [--signed <sha>]
                  in the feat/<slug> worktree: merge origin's default branch into your pilot branch first,
                  as pilot sync does (a conflict there pushes nothing and is kept in <checkout>-sync;
                  land again once it is resolved), then push the feature, move its own PR onto your pilot branch

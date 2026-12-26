@@ -10,18 +10,22 @@ import { gitFixture } from '../../scripts/test/lib/git-fixture.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { main as smallCli } from '../../scripts/small-size.mjs';
 import { noteFact } from '../facts.mjs';
+import { isBehind } from '../items.mjs';
+import { startLanding } from '../landing.mjs';
 import { lanesOf } from '../lanes.mjs';
 import { recordAnswer } from '../record-answer.mjs';
 import { callTool } from '../server.mjs';
 import { KEEP_SMALL, SMALL, isNeverSmall } from '../small.mjs';
-import { addPilotMessage, addReply, listItems, postItem, recordForTicket, registerRun, setCoPilot, setSlices } from '../store.mjs';
+import { addPilotMessage, addReply, beginLanding, listItems, noteLanding, postItem, recordForTicket, registerRun, reopenItem, resolveItem, resumableRecordFor, setCoPilot, setSlices, settleLanding } from '../store.mjs';
+import { queueView } from '../tickets.mjs';
 import { tabFor, tabsOf } from '../tabs.mjs';
-import { aTicket, deckOnAPort, tempDeck } from '../testUtils.mjs';
+import { aTicket, deckOnAPort, postStored, tempDeck } from '../testUtils.mjs';
 import { deckSnapshot } from '../store-snapshot.mjs';
 import { renderStrips } from '../ui/render-rail.mjs';
 import { readDeck as readsOf } from '../view/reads.mjs';
@@ -86,7 +90,7 @@ test('protected work, a planned ticket and a waiting one are never small', (t) =
 
   for (const name of [
     'src/auth/session.ts', 'app/LoginForm.tsx', 'lib/useAuth.js', 'db/migrations/004.sql', '.env.local', 'hooks/guard.js', '.claude/settings.json',
-    'src/permissions.py', 'deck/deck-secret.js', 'web/sign-in.html', 'api/oauth2.go', 'certs/server.pem', '.github/workflows/gate.yml', 'src/api_token.rs', 'ops/backup.sh',
+    'src/permissions.py', 'deck/deck-secret.js', 'web/sign-in.html', 'api/oauth2.go', 'certs/server.pem', '.github/workflows/gate.yml', 'src/api_token.rs', 'ops/backup.sh', 'lib/authenticate.ts', 'lib/authorize.js', 'src/apiKey.ts', 'src/session.ts', 'src/crypto.ts', 'db/schema.prisma',
   ]) assert.ok(isNeverSmall(name), name);
   for (const name of ['src/author.ts', 'docs/blogging.md', 'deck/ui/deck.css', 'src/design/tokens.css', 'src/hooks/useList.ts', 'README.md', 'src/catalogue.ts']) {
     assert.ok(!isNeverSmall(name), name);
@@ -251,4 +255,147 @@ test('both decks show which jobs are small and what each is doing', async (t) =>
   assert.match(html, /Small jobs/);
   callTool('deck_ticket', { id: job.id, action: 'full' });
   assert.equal(ticketsView(readsOf(), { run: REPO }).groups.length, 3, 'no small job, no empty heading');
+});
+
+test('the size is the whole branch, whatever base or commit the agent names', async (t) => {
+  tempDeck(t);
+  const { main, at } = repository(t, { whole: { 'app.js': lines(400) }, hidden: { 'src/login.js': lines(3) }, blob: { 'data.txt': 'a\0b' } });
+  const base = git(main, 'rev-parse', 'pilot');
+  const job = await aJob(main, 'whole');
+  assert.throws(() => gate2(main, job, 'whole', base), /is not the tip of feat\/whole/);
+  callTool('deck_ticket', { id: job.id, action: 'full' });
+
+  const hidden = await aJob(main, 'hidden');
+  setSlices(registerRun({ repo: main, pid: process.pid }).id, [], 'hidden', { slug: 'hidden', ticket: hidden.id, base: 'feat/hidden' });
+  assert.throws(() => gate2(main, hidden, 'hidden', at.hidden), /src\/login\.js.*never small/);
+  callTool('deck_ticket', { id: hidden.id, action: 'full' });
+
+  const blob = await aJob(main, 'blob');
+  assert.throws(() => gate2(main, blob, 'blob', at.blob), /data\.txt.*git reads as binary/, 'lines nobody can count are not none');
+});
+
+test('a reviewer is one the tools saw, not a row somebody typed', async (t) => {
+  tempDeck(t);
+  const { main, at } = repository(t, { typed: { 'app.js': lines(5) } });
+  const job = await aJob(main, 'typed', { reviewer: false });
+  const now = new Date().toISOString();
+  setSlices(registerRun({ repo: main, pid: process.pid }).id, [], 'typed', { slug: 'typed', ticket: job.id, agents: [{ agent: 'typescript-reviewer', start: now, end: now }] });
+  assert.throws(() => gate2(main, job, 'typed', at.typed), /no separate reviewer has finished/);
+});
+
+const openGate2 = (job) => listItems().find((item) => item.kind === 'gate2' && item.ticket === job.id && item.resolvedAt === undefined);
+
+/** One more commit on `feat/<slug>`, pushed. */
+function rework(main, slug, text) {
+  git(main, 'switch', '-q', `feat/${slug}`);
+  fs.writeFileSync(path.join(main, 'app.js'), text);
+  git(main, 'commit', '-q', '-am', 'rework');
+  git(main, 'push', '-q', 'origin', `feat/${slug}`);
+  const sha = git(main, 'rev-parse', 'HEAD');
+  git(main, 'switch', '-q', 'pilot');
+  return sha;
+}
+
+test('after a Not yet the job is under way again, and its new gate2 replaces the old one', async (t) => {
+  tempDeck(t);
+  const { main, at } = repository(t, { again: { 'app.js': lines(5) } });
+  const job = await aJob(main, 'again');
+  gate2(main, job, 'again', at.again);
+  const first = openGate2(job);
+  addReply(first.id, 'Not yet');
+  small(aTicket('two', 'red', main).id);
+  assert.throws(() => small(aTicket('three', 'red', main).id), /2 small jobs/, 'the reworked one counts');
+
+  const sha = rework(main, 'again', lines(9));
+  assert.throws(() => gate2(main, job, 'again', sha), /no separate reviewer has finished/, 'the first review read another commit');
+  await noteFact({ cwd: main, kind: 'spawned', agentId: 'r2', agentType: 'pilot:typescript-reviewer', by: 'b-again' });
+  await noteFact({ cwd: main, kind: 'stopped', agentId: 'r2', agentType: 'pilot:typescript-reviewer' });
+  gate2(main, job, 'again', sha);
+  const second = openGate2(job);
+  assert.equal(second.sha, sha);
+  assert.equal(listItems().find((item) => item.id === first.id).resolution, `superseded by ${second.id}`);
+  assert.throws(() => reopenItem(first.id), /superseded/, 'the old one is never pressed again');
+  addReply(second.id, 'Sign off');
+  assert.throws(() => gate2(main, job, 'again', sha), /already has an open gate2/, 'a signed one stands');
+});
+
+test('a landing takes only the commit that was signed', async (t) => {
+  tempDeck(t);
+  const { main, at } = repository(t, { signed: { 'app.js': lines(5) } });
+  const job = await aJob(main, 'signed');
+  setSlices(registerRun({ repo: main, pid: process.pid }).id, [], 'signed', { slug: 'signed', ticket: job.id, worktree: main });
+  gate2(main, job, 'signed', at.signed);
+  const gate = openGate2(job);
+  addReply(gate.id, 'Sign off');
+  const calls = [];
+  const spawn = (command, args) => {
+    calls.push(args);
+    return Object.assign(new EventEmitter(), { pid: 9001, kill: () => true });
+  };
+  startLanding(gate.id, { spawn, env: {}, clock: { setTimeout: () => 0, clearTimeout: () => {} } });
+  assert.deepEqual(calls[0]?.slice(1), ['land', '--signed', at.signed]);
+});
+
+test('a landed job is over: it holds no place, no session takes it up, and reopened it is planned', async (t) => {
+  tempDeck(t);
+  const { main, at } = repository(t, { done: { 'app.js': lines(5) } });
+  const job = await aJob(main, 'done');
+  gate2(main, job, 'done', at.done);
+  const gate = openGate2(job);
+  addReply(gate.id, 'Sign off');
+  assert.equal(lanesOf(main).small, undefined, 'signed, it is the lander’s');
+  beginLanding(gate.id, { worktree: main });
+  settleLanding(gate.id, { ok: true, line: 'landed feat/done on pilot at abcdef1', sha: 'abcdef1' });
+  noteLanding(main, job.id, { ok: true, line: 'landed feat/done on pilot at abcdef1' });
+  assert.equal(recordForTicket(main, job.id).record.slices[0].state, 'merged', 'no part of it still reads as under way');
+  resolveItem(gate.id, 'landed');
+  small(aTicket('two', 'red', main).id);
+  small(aTicket('three', 'red', main).id);
+  assert.doesNotMatch(lanesOf(main).small, new RegExp(job.id));
+  assert.throws(() => small(aTicket('four', 'red', main).id), /2 small jobs/);
+
+  callTool('deck_post', { kind: 'report', title: 'Closed', body: 'It landed.', repo: main, ticket: job.id, author: 'lander' });
+  assert.equal(stateNow(job.id), 'closed');
+  reopenItem(job.id);
+  assert.equal(stateNow(job.id), 'red');
+  const [other] = listItems().filter((item) => item.kind === 'ticket' && item.state === 'small');
+  callTool('deck_ticket', { id: other.id, action: 'full' });
+  small(job.id);
+  assert.match(lanesOf(main).small, new RegExp(job.id), 'its old Sign off says nothing of the new work');
+  assert.throws(() => small(aTicket('five', 'red', main).id), /2 small jobs/);
+});
+
+test("the main run keeps its agents and its record beside a small job", async (t) => {
+  tempDeck(t);
+  const run = registerRun({ repo: REPO, pid: process.pid });
+  const building = aTicket('the big one', 'yellow', REPO);
+  setCoPilot(building.id, true);
+  setSlices(run.id, [{ slice: 'S1 big', state: 'implementing' }], 'big', { slug: 'big', ticket: building.id });
+  const planning = aTicket('a plan', 'red', REPO);
+  callTool('deck_ticket', { id: planning.id, action: 'take' });
+  setSlices(run.id, [], 'plan', { slug: 'plan', ticket: planning.id });
+  const job = aTicket('the label', 'red', REPO);
+  small(job.id);
+  setSlices(run.id, [{ slice: 'S1 label', state: 'implementing' }], 'label', { slug: 'label', ticket: job.id });
+
+  await noteFact({ cwd: REPO, kind: 'spawned', agentId: 'co', agentType: 'pilot:pilot-co-pilot' });
+  assert.deepEqual((recordForTicket(REPO, building.id).record.agents ?? []).map((row) => row.id), ['co'], 'a small job has no co-pilot, so this one is the build’s');
+  assert.equal(resumableRecordFor(REPO)?.slug, 'plan', 'a restarted session is handed the plan it was making');
+});
+
+test('a ticket whose Gate 1 is open is signed or dismissed before it is small', (t) => {
+  tempDeck(t);
+  const job = aTicket('half planned', 'red', REPO);
+  const gate1 = postStored({ kind: 'gate1', title: 'Gate 1', body: 'x', repo: REPO, ticket: job.id });
+  assert.throws(() => small(job.id), new RegExp(`gate1 ${gate1.id} is open`));
+});
+
+test('every open ticket is listed, a small one too, and its threads are not folded away', (t) => {
+  tempDeck(t);
+  const [one, two] = [aTicket('one', 'red', REPO), aTicket('two', 'red', REPO)];
+  small(one.id);
+  small(two.id);
+  const { open } = queueView(listItems(), REPO, [], { open: true });
+  assert.deepEqual(open.map(({ id, state }) => [id, state]), [[one.id, 'small'], [two.id, 'small']]);
+  assert.equal(isBehind({ kind: 'question', ticket: two.id }, listItems()), false);
 });

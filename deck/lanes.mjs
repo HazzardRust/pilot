@@ -13,6 +13,7 @@ import { crewSeenAt } from './agents.mjs';
 import { successorDue } from './crew-handoff.mjs';
 import { pauseOf } from './deck-pause.mjs';
 import { isLiveCoPilot, readDeck, storedCoPilot, switchesOf } from './store-core.mjs';
+import { activeSmallOf } from './small.mjs';
 import { defaultable } from './store-defaults.mjs';
 
 /** How long the co-pilot's held ticket waits on an unanswered blocking question before the deck pauses it (blocked-yellow-yields spec 5, L4). */
@@ -157,7 +158,7 @@ export function lanesFrom(items, repo, { switching, coPilot, crewSeenAt, now = D
   const line = (name, lane) => (lane.next ? `${name}: empty → next ${lane.next.id}${name === 'planning' ? recut(lane) : ''}` : hand(lane) ? `${name}: ${hand(lane)}` : `${name}: empty`);
   const clause = (name, lane) =>
     lane.next ? `${name}: empty, next ${lane.next.id}` : lane.ticket ? `${name}: ${lane.ticket.id} live` : lane.pending ? `${name}: ${lane.pending}` : `${name}: empty`;
-  const small = ticketQueueOf(items, repo, 'small');
+  const small = activeSmallOf(items, repo);
   const idle = [['concluding', concluding], ['planning', planning]].find(([, lane]) => lane.next);
   const refusal = idle
     ? `${idle[0]} lane empty; ${idle[1].next.id} is queued — deck_ticket take it first`

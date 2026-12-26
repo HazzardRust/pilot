@@ -4,7 +4,7 @@
  * writes, and `scripts/small-size.mjs` measures.
  */
 import { featureChangedNames, gate2EvidenceGaps, namesOf, recordNaming } from './gate2-evidence.mjs';
-import { KIND_GATE2, KIND_QUESTION, isOpen, messagesOf, sameRepo, stateOf, ticketQueueOf } from './items.mjs';
+import { KIND_GATE1, KIND_GATE2, KIND_QUESTION, chosenOf, isLanding, isOpen, messagesOf, sameRepo, stateOf, ticketQueueOf } from './items.mjs';
 
 /** The one place the numbers live, both the user's (26 December 2026): changed lines outside tests, and jobs at once in a repository. */
 export const SMALL = Object.freeze({ lines: 300, jobs: 2 });
@@ -15,10 +15,10 @@ export const KEEP_SMALL = 'Keep it small';
 export const NEVER = 'sign-in, permissions, secrets or data that cannot be recovered';
 
 /** Words of a path that say it is sign-in, permission, secret or stored-data work; a pair is two words in a row. */
-const WORDS = new Set(['auth', 'authn', 'authz', 'authentication', 'authorization', 'authorisation', 'login', 'logon', 'signin', 'signup', 'oauth', 'oauth2', 'oidc', 'saml',
-  'sso', 'jwt', 'password', 'passwords', 'passwd', 'permission', 'permissions', 'acl', 'rbac', 'allowlist', 'consent', 'secret', 'secrets', 'credential', 'credentials',
-  'token', 'tokens', 'migration', 'migrations', 'backup', 'backups', 'restore', 'sql']);
-const PAIRS = /\b(?:sign|log) (?:in|on|up)\b/;
+const WORDS = new Set(['auth', 'authn', 'authz', 'authentication', 'authenticate', 'authorization', 'authorisation', 'authorize', 'authorise', 'login', 'logon', 'signin', 'signup', 'oauth', 'oauth2', 'oidc', 'saml',
+  'sso', 'jwt', 'session', 'sessions', 'cookie', 'cookies', 'crypto', 'encrypt', 'decrypt', 'encryption', 'apikey', 'apikeys', 'password', 'passwords', 'passwd', 'permission', 'permissions', 'acl', 'rbac', 'allowlist', 'consent', 'secret', 'secrets', 'credential', 'credentials',
+  'token', 'tokens', 'migration', 'migrations', 'backup', 'backups', 'restore', 'sql', 'prisma']);
+const PAIRS = /\b(?:(?:sign|log) (?:in|on|up)|api keys?)\b/;
 /** Files that hold secrets, or that say what an agent or a build may do; `hooks/` is the root's, since an app's `src/hooks/` is its own code. */
 const FILES = [/(^|\/)\.env[^/]*$/, /\.(pem|key|p12|pfx)$/, /^hooks\//, /(^|\/)\.claude(-plugin)?\//, /(^|\/)settings[^/]*\.json$/, /(^|\/)\.mcp\.json$/, /^\.github\//, /^\.gitlab-ci\.yml$/, /(^|\/)codeowners$/];
 /** A design token is a colour or a size, not a secret. */
@@ -38,9 +38,15 @@ export function isNeverSmall(path) {
 /** `repo`'s open small jobs. */
 export const smallJobsOf = (items, repo) => ticketQueueOf(items, repo, 'small');
 
-/** Those of them an agent is at: one whose gate2 is up waits for the user and holds no agent. */
+/** Those not signed yet: a signed one is the lander's, and a landed one waits only for the user's own steps. */
+export const activeSmallOf = (items, repo) => smallJobsOf(items, repo).filter((job) => !isLanding(job, items));
+
+/** Those an agent is at: one whose gate2 is up waits for the user and holds no agent, until a `Not yet` sends it back. */
 export const busySmallOf = (items, repo) =>
-  smallJobsOf(items, repo).filter((job) => !items.some((item) => item.kind === KIND_GATE2 && item.ticket === job.id && isOpen(item)));
+  activeSmallOf(items, repo).filter((job) => !items.some((item) => item.kind === KIND_GATE2 && item.ticket === job.id && isOpen(item) && chosenOf(item) === null));
+
+/** Whether a new gate of `kind` on `ticket` replaces its open unsigned one: a gate1 always, a gate2 on a small job, which nothing pivots. */
+export const replacesGate = (kind, ticket) => kind === KIND_GATE1 || (kind === KIND_GATE2 && ticket !== undefined && stateOf(ticket) === 'small');
 
 /** The lines `ticket` may change: the bar, or the size the user pressed `KEEP_SMALL` on; never an agent's or the deck's answer. */
 export function linesAllowed(items, ticket) {
@@ -53,8 +59,9 @@ export function linesAllowed(items, ticket) {
 }
 
 /** A measured change in words, `{ ok, line }`: `size` is `sizeOf`'s, `allowed` the lines it may change. */
-export function judge({ lines, testLines, binaries, protectedPath }, allowed) {
+export function judge({ lines, testLines, binaries, protectedPath, unread }, allowed) {
   if (protectedPath !== undefined) return { ok: false, line: `${protectedPath} is never small: it may touch ${NEVER}; deck_ticket full plans the job in full` };
+  if (unread !== undefined) return { ok: false, line: `${unread} changes lines nobody can count, in a file git reads as binary; deck_ticket full plans the job in full` };
   const uncounted = binaries > 0 ? `, ${binaries} binary file${binaries === 1 ? '' : 's'} not counted` : '';
   return { ok: lines <= allowed, line: `${lines} of ${allowed} changed lines outside tests, ${testLines} in tests${uncounted}` };
 }
@@ -68,13 +75,16 @@ const REVIEWER = /(?:-reviewer|^silent-failure-hunter)$/;
  */
 function smallGate2Gaps(items, ticket, item, record, size, changedNames) {
   const gaps = gate2EvidenceGaps({ ...ticket, plan: { surface: false } }, item, changedNames);
+  // Seen by the tools, never typed, and after the commit the user last sent back.
+  const last = items.findLast((each) => each.kind === KIND_GATE2 && each.ticket === ticket.id && each.sha !== item.sha);
+  const since = [ticket.smallAt, last?.postedAt].filter(Boolean).sort().at(-1) ?? '';
   if (!/^Review: \S/m.test(item.body)) gaps.push("a small job's gate2 carries a Review: line, its reviewer's verdict and name");
-  const reviewed = (Array.isArray(record?.agents) ? record.agents : []).some((row) => REVIEWER.test(row.agent) && row.end !== undefined);
+  const reviewed = (Array.isArray(record?.agents) ? record.agents : []).some((row) => row.id !== undefined && REVIEWER.test(row.agent) && row.end !== undefined && row.end >= since);
   if (!reviewed) gaps.push(`no separate reviewer has finished on ${ticket.id}: a small job has one builder and one reviewer`);
   if (!size || size.error !== undefined) return [...gaps, `the size of ${ticket.id} could not be measured (${size?.error ?? 'its branch was not read'})`];
   const { ok, line } = judge(size, linesAllowed(items, ticket));
   if (ok) return gaps;
-  return [...gaps, size.protectedPath !== undefined ? line : `${line}: it outgrew small, so ask the user, a question on ${ticket.id} with \`Size: ${size.lines} lines\` and the options ${KEEP_SMALL} or Make it a full job`];
+  return [...gaps, (size.protectedPath ?? size.unread) !== undefined ? line : `${line}: it outgrew small, so ask the user, a question on ${ticket.id} with \`Size: ${size.lines} lines\` and the options ${KEEP_SMALL} or Make it a full job`];
 }
 
 /** A gate2's evidence gaps: a small job's own, else a planned ticket's. `reads` is what git answered for this post. */

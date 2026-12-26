@@ -611,16 +611,17 @@ export function integrate(branch, options = {}) {
     if (commitRecords(cwd, trailers, view)) pushHead();
   } catch (err) {
     // The merge is committed locally by now; say so, in one line, rather than a stack.
-    const tip = view(['rev-parse', '--short', 'HEAD']);
-    return { ok: false, line: `${what(`locally at ${tip}`)}: ${counts}; push or record failed (${firstLine(err)})`, failing: [], sha: tip };
+    const sha = view(['rev-parse', 'HEAD']);
+    return { ok: false, line: `${what(`locally at ${sha.slice(0, 7)}`)}: ${counts}; push or record failed (${firstLine(err)})`, failing: [], sha };
   }
-  const tip = view(['rev-parse', '--short', 'HEAD']);
+  const sha = view(['rev-parse', 'HEAD']); // whole, as the deck records it
+  const tip = sha.slice(0, 7);
   let said = 'not pushed (--no-push)';
   if (push) said = pushed ? 'pushed' : 'nothing to push';
   // A feature branch merged in is not a slice: only a run branch's is ever deleted here.
   const pruned = slice && pushed && runs !== null && !/^feat\//i.test(slice) ? pruneSlice(cwd, host, slice, head, view, holder) : '';
   const fixes = claim ? `; fixes ${claim.check} (${proved})` : '';
-  return { ok: true, line: `${what(`at ${tip}`)}: ${counts}; ${said}${pruned}${fixes}`, failing: [], sha: tip };
+  return { ok: true, line: `${what(`at ${tip}`)}: ${counts}; ${said}${pruned}${fixes}`, failing: [], sha };
 }
 
 /**

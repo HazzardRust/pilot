@@ -76,7 +76,7 @@ import {
 import { archivedItem } from './store-archive.mjs';
 import { answeredBy } from './items-answer.mjs';
 import { claimForExplorer, doneOn, reportCloses } from './store-steps.mjs';
-import { gate2Gaps } from './small.mjs';
+import { gate2Gaps, replacesGate } from './small.mjs';
 
 /** Who may post a gate, by stamped kind (three-lanes spec 14, L14): the pilot or the architect posts planning's (architect-runs-red L4), and the pilot or QA concluding's. A kind absent here is anyone's; an unstamped call is the pilot's. */
 const POSTERS = Object.freeze({ [KIND_GATE1]: Object.freeze(['pilot', 'architect']), [KIND_GATE2]: Object.freeze(['pilot', 'qa']) });
@@ -184,7 +184,7 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
   // A hand-off supersedes its directory's older open one, closed in this same write so only one offers Handoff failed; a chain one stays, its failed press hands its tickets back.
   // A revised gate1 supersedes its ticket's older open one, so only the revised Gate 1 is open (gate1-over-plain-questions spec 5, A1).
   const superseded = kind === KIND_HANDOFF ? deck.items.filter((each) => each.kind === KIND_HANDOFF && isOpen(each) && sameRepo(each.repo, item.repo) && !isChainHandoff(each, item.repo))
-    : kind === KIND_GATE1 && ticket ? deck.items.filter((each) => each.kind === KIND_GATE1 && isOpen(each) && each.ticket === ticket.id && sameRepo(each.repo, item.repo))
+    : ticket && replacesGate(kind, ticket) ? deck.items.filter((each) => each.kind === kind && isOpen(each) && each.ticket === ticket.id && sameRepo(each.repo, item.repo))
     : [];
   for (const older of superseded) Object.assign(older, { resolution: `superseded by ${item.id}`, resolvedAt: item.postedAt });
   deck.items.push(item);
@@ -248,7 +248,7 @@ function ticketNamedBy(deck, item) {
     return ticket;
   }
   // One open gate of a kind per ticket: a second is the same card twice. A revised gate1 supersedes its older one instead (spec 5, A1), unless the older one is signed.
-  const twin = deck.items.find((other) => other.kind === item.kind && other.ticket === ticket.id && isOpen(other) && (item.kind !== KIND_GATE1 || chosenOf(other) === SIGN_OFF));
+  const twin = deck.items.find((other) => other.kind === item.kind && other.ticket === ticket.id && isOpen(other) && (!replacesGate(item.kind, ticket) || chosenOf(other) === SIGN_OFF));
   if (twin) throw new DeckRefusal(`${item.ticket} already has an open ${item.kind}, ${twin.id}; resolve it before posting another`);
   for (const stray of item.kind === KIND_GATE2 ? ownBranchGaps(deck.records, ticket, item.pr) : []) throw new DeckRefusal(stray);
   return ticket;
@@ -700,7 +700,7 @@ export function reopenItem(id) {
   // Its words and slice count already live in the ticket it merged into; reopened, they would count twice (QA F2).
   if (item.mergedInto !== undefined) throw new DeckRefusal(`item ${id} is merged into ${item.mergedInto}; reopen that ticket instead`);
   if (item.kind === KIND_STEPS) throw new DeckRefusal(`item ${id} is a ticket's human steps: its Done closed the ticket too, so it is not reopened`);
-  if (item.kind === KIND_GATE1 && /^superseded by itm_\w+$/.test(item.resolution ?? '')) throw new DeckRefusal(`gate1 ${id} is ${item.resolution}; the revised Gate 1 carries the plan`); // spec 5, QA B1
+  if (isGate(item.kind) && /^superseded by itm_\w+$/.test(item.resolution ?? '')) throw new DeckRefusal(`${item.kind} ${id} is ${item.resolution}; ${item.kind === KIND_GATE1 ? 'the revised Gate 1 carries the plan' : 'press on the newer one'}`); // spec 5, QA B1
 
   // Pushed again, a Close's words would read as the pilot's (spec 1).
   if (item.resolution !== CLOSED_BY_USER) {
@@ -715,7 +715,7 @@ export function reopenItem(id) {
   delete item.resolvedAt;
   delete item.resolvedBy;
   // A ticket reopened after its report closed it is green again, the state it closed from (ticket-states spec 1).
-  if (item.kind === KIND_TICKET && item.state === 'closed') enterStage(deck, item, 'green');
+  if (item.kind === KIND_TICKET && item.state === 'closed') enterStage(deck, item, item.smallAt === undefined ? 'green' : 'red'); // a small job had no plan, so it is planned, or small again
 
   writeDeck(deck);
   return item;

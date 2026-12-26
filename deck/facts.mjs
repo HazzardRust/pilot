@@ -15,7 +15,7 @@ import { agentFact } from './run-times.mjs';
 import { repoKey, repoOf, storedRecord, withTestRuns } from './runs.mjs';
 import { mirrorRecord } from './server-tools.mjs';
 import { announceChange, readJsonBody, sendJson } from './server-wait.mjs';
-import { smallJobsOf } from './small.mjs';
+import { busySmallOf } from './small.mjs';
 import { SliceRefusal, identifierOf, mergeSliceTable, phaseOf } from './status.mjs';
 import { DeckRefusal, readDeck, writeDeck } from './store-core.mjs';
 import { coPilotFor } from './store-runs.mjs';
@@ -72,8 +72,8 @@ function entryOf(deck, fact) {
   const known = holding(fact.agentId) || holding(fact.by);
   if (known) return known;
   if (fact.ticket) return mine.findLast(({ record }) => record.ticket === fact.ticket);
-  // Spawned by the session itself while small jobs are open, it may be any of theirs or the build's: not guessed at.
-  if (fact.kind === 'spawned' && !fact.by && homes.some((home) => smallJobsOf(deck.items, home).length > 0)) return undefined;
+  // A builder or a reviewer the session itself spawned while small jobs are built may be any of theirs or the build's: not guessed at.
+  if (fact.kind === 'spawned' && !fact.by && /(implementer|-reviewer|hunter)$/.test(fact.agentType) && homes.some((home) => busySmallOf(deck.items, home).length > 0)) return undefined;
   for (const home of homes) {
     const ticket = laneTicketOf(deck.items, home, fact.agentType, coPilotFor(home, deck));
     const entry = ticket && mine.findLast(({ record }) => record.ticket === ticket.id);

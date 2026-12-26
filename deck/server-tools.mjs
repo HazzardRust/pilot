@@ -18,7 +18,7 @@ import { offMain } from './off-main.mjs';
 import { notePlanEdits } from './plan-check.mjs';
 import { postedStep } from './posted-step.mjs';
 import { startPrWrite } from './pr-writes.mjs';
-import { SMALL } from './small.mjs';
+import { SMALL, activeSmallOf } from './small.mjs';
 import { pruneStageOf, startRunPrune } from './run-prune.mjs';
 import {
   KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_HANDOFF, KIND_TICKET, KIND_WALKTHROUGH, OWNER_KINDS, SIGN_OFF, authorKind, isChainHandoff, isGate, isOpen, isRecord, liveTicketOf, messagesOf, ownerOf, stateOf, waiterKind,
@@ -667,7 +667,7 @@ function holdsALane(repo, startedAt) {
   const switching = deckLanes().switches[repoKey(repo)];
   const stages = ['planning', 'concluding'].map((name) => laneOf(items, repo, name, { switching })).map((lane) => lane.ticket?.id ?? lane.pending);
   const coPilot = coPilotFor(repo);
-  return [...stages, coPilot?.live === true ? coPilot.ticket : undefined].some((hand) => hand !== undefined && !handedOn.has(hand));
+  return [...stages, coPilot?.live === true ? coPilot.ticket : undefined, ...activeSmallOf(items, repo).map((job) => job.id)].some((hand) => hand !== undefined && !handedOn.has(hand));
 }
 
 /**

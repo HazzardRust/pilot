@@ -25,10 +25,10 @@ export async function main(argv, { cwd = process.cwd(), url, say = (text) => pro
   try {
     const git = (...args) => gitAt(cwd, ...args);
     const head = git('rev-parse', 'HEAD').trim();
-    const size = sizeOf(git, answer.record.base, head);
+    const size = sizeOf(git, head);
     const { ok, line } = judge(size, answer.small ?? SMALL.lines);
-    const ask = ok || size.protectedPath !== undefined ? '' : `; ask the user: ${KEEP_SMALL}, or a full job`;
-    say(`${ok ? 'small' : 'NOT small'}: ${line}${size.protectedPath === undefined ? `, at ${head.slice(0, 7)}` : ''}${ask}\n`);
+    const ask = ok || (size.protectedPath ?? size.unread) !== undefined ? '' : `; ask the user: ${KEEP_SMALL}, or a full job`;
+    say(`${ok ? 'small' : 'NOT small'}: ${line}${(size.protectedPath ?? size.unread) === undefined ? `, at ${head.slice(0, 7)}` : ''}${ask}\n`);
     return ok ? 0 : 3;
   } catch (err) {
     complain(`pilot small: the change could not be measured: ${String(err.stderr || err.message).trim().split('\n')[0]}\n`);
