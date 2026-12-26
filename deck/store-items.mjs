@@ -665,9 +665,8 @@ function refuseSignOffBlocked(items, gate) {
 }
 
 /** A signed gate1's plan: its references, the slug its artefact sits under (`docs/design/<slug>/`, or `plans/<slug>/` read at `planVersion`), the slice count, its expected `size` in changed lines and its `layers`, and `surface` as a boolean, each absent on a gate1 posted before it was required (L2). */
-function planOf({ artefact, branch, sha, planVersion, sliceCount, surface, id, body }) {
-  const { lines: size, layers } = expectedSize(body) ?? {};
-  return { artefact, branch, sha, ...(planVersion && { planVersion }), slug: artefact.split(/[\\/]/).at(-2), sliceCount, ...(size && { size, layers }), gate1: id, ...(typeof surface === 'boolean' ? { surface } : {}) };
+function planOf({ artefact, branch, sha, planVersion, sliceCount, surface, id, body }, size = expectedSize(body)) {
+  return { artefact, branch, sha, ...(planVersion && { planVersion }), slug: artefact.split(/[\\/]/).at(-2), sliceCount, ...(size && { size: size.lines, layers: size.layers }), gate1: id, ...(typeof surface === 'boolean' ? { surface } : {}) };
 }
 
 /**
