@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { isRunning } from '../deck/runs.mjs';
-import { touchClock } from './limited-run.mjs';
+import { landingStep, touchClock } from './limited-run.mjs';
 
 export const GATE_SLOTS = 2;
 
@@ -84,7 +84,7 @@ const nameOf = (holder) => (holder === 'unreadable' ? 'an unreadable holder' : `
  * `env.PILOT_GATE_SLOT` set it takes nothing and returns at once (re-entry). The wait is said
  * once as `gate: <label>: <holders>`; past `wait` ms of sleep it throws naming the holders and
  * the slot files a user may delete, and leaves them alone. Each round of the wait touches the clock `env.PILOT_CLOCK`
- * names, so no limit counts it (landing-fixes L9).
+ * names, so no limit counts it (landing-fixes L9), and the wait's start and end are steps there (A15).
  */
 export function takeSlot({
   dir = path.join(os.tmpdir(), 'pilot-gate-slots'),
@@ -112,6 +112,7 @@ export function takeSlot({
       const file = path.join(dir, `slot-${slot}.json`);
       try {
         fs.writeFileSync(file, JSON.stringify(mine), { flag: 'wx' });
+        if (waited) landingStep('turn', env);
         return { release: () => release(file, mine), slot, waited };
       } catch (err) {
         if (err.code !== 'EEXIST') throw err;
@@ -125,6 +126,7 @@ export function takeSlot({
     if (slept >= wait) throw new Error(`still held after ${Math.round(wait / 1000)} s by ${named}; if no gate holds it, delete ${files.join(', ')}`);
     if (!waited) {
       say(`gate: ${label}: ${named}`);
+      landingStep('waiting', env);
       waited = true;
     }
     slept += POLL_MS;

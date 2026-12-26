@@ -28,7 +28,7 @@ import { runRef, runRemote, shortRef } from './remotes.mjs';
 import { gitView, holdsIn, tipOf } from './git-view.mjs';
 import { installPackages } from './install-packages.mjs';
 import { git as gitAt, NO_TEST, redLine, runTests, testCommand } from './integrate.mjs';
-import { RUN_LIMIT_MS } from './limited-run.mjs';
+import { landingStep, RUN_LIMIT_MS } from './limited-run.mjs';
 import { conflictLine, conflictPaths, mergeResolved } from './merge-generated.mjs';
 import { allocateAdr, placeholders } from './adr-allocate.mjs';
 import { ownEdits, removeWorktree } from './own-edits.mjs';
@@ -141,6 +141,7 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
         throw fail(`the install failed (${firstLine(err)})`);
       }
     }
+    landingStep(side === 'ours' ? 'testing main' : 'testing feature');
     let run;
     try {
       run = runTests(dir, chosen.command, {

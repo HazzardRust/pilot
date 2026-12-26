@@ -127,6 +127,7 @@ test("two runs that together pass the limit land, the landing's clock touched th
     assert.ok(Date.now() - fs.statSync(clock).mtimeMs < 4000, 'touched until the run ended');
   }
   assert.equal(pilot(), 'Merge feat/x');
+  assert.equal(fs.readFileSync(clock, 'utf8'), 'testing main\ntesting feature\n', 'each run said what it tests (S6)');
 });
 
 test('the thread names the run that was stopped; nothing is pushed and no cap raised', (t) => {

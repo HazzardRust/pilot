@@ -1,16 +1,46 @@
 /**
  * The deck's land child as the store records it (never-stuck spec 21, 22): its land dir, its pid on the running landing,
- * and the read-only probe of whether a recorded pid is still that child. Beside `deck/store-items.mjs`, at its size bar.
+ * the steps its clock file tells the thread, and the read-only probe of whether a recorded pid is still that child. Beside `deck/store-items.mjs`, at its size bar.
  */
 
 import path from 'node:path';
 
+import { EVENT } from '../hooks/lib/deck-events.js';
+import { STEPS, clockLines } from '../scripts/limited-run.mjs';
 import { processTable } from './procs.mjs';
 import { readDeck, writeDeck } from './store-core.mjs';
 import { storeDir } from './store-dir.mjs';
+import { deckLine } from './store-stage.mjs';
 
 /** The directory a landing's child writes its output to: the deck's own, never the worktree land runs in. */
 export const landDir = (gate2Id) => path.join(storeDir(), 'landings', gate2Id);
+
+/** The clock of `gate2Id`'s landing, which land's test runs and slot waits touch (landing-fixes A13), and write its steps to (A15). */
+export const clockOf = (gate2Id) => path.join(landDir(gate2Id), 'clock');
+
+/**
+ * Each step land wrote to its clock file since the last look, as a quiet line on the thread of a running landing; any
+ * other text there is dropped (landing-fixes L10, A15). How far the file was read is stored in the lines' own write, so
+ * a restarted deck repeats none. Answers whether a line was posted. Never throws: the next look tries again.
+ */
+export function postSteps(gate2Id) {
+  try {
+    const lines = clockLines(clockOf(gate2Id));
+    if (lines.length === 0) return false;
+    const deck = readDeck();
+    const item = deck.items.find(({ id }) => id === gate2Id);
+    const read = item?.landing?.steps ?? 0;
+    if (item?.landing?.state !== 'running' || lines.length <= read) return false;
+    const steps = lines.slice(read).filter((line) => Object.hasOwn(STEPS, line));
+    item.landing.steps = lines.length;
+    for (const step of steps) item.replies.push(deckLine(deck, EVENT.landingProgress, STEPS[step], new Date().toISOString()));
+    writeDeck(deck);
+    return steps.length > 0;
+  } catch (err) {
+    console.error(`[deck] the steps of the landing ${gate2Id} could not be posted:`, err?.message ?? err);
+    return false;
+  }
+}
 
 /** Whether `pid` is a live process: signal 0 sends nothing, and EPERM is a live process this one may not signal. */
 export function pidAlive(pid) {
