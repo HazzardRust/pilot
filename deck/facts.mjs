@@ -15,6 +15,7 @@ import { agentFact } from './run-times.mjs';
 import { repoKey, repoOf, storedRecord, withTestRuns } from './runs.mjs';
 import { mirrorRecord } from './server-tools.mjs';
 import { announceChange, readJsonBody, sendJson } from './server-wait.mjs';
+import { smallJobsOf } from './small.mjs';
 import { SliceRefusal, identifierOf, mergeSliceTable, phaseOf } from './status.mjs';
 import { DeckRefusal, readDeck, writeDeck } from './store-core.mjs';
 import { coPilotFor } from './store-runs.mjs';
@@ -23,12 +24,13 @@ import { writeTurn } from './write-line.mjs';
 
 const AGENT_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 const PART = /^S[1-9]\d{0,2}$/;
+const TICKET = /^itm_[0-9a-f]{1,40}$/;
 const SHA = /^[0-9a-f]{40,64}$/;
 const line = (most) => (value) => typeof value === 'string' && value.trim() !== '' && value.length <= most;
 
 /** What each kind carries beside `cwd`; a field marked `?` may be left out. */
 const FIELDS = {
-  spawned: { agentId: AGENT_ID, agentType: line(60), 'part?': PART, 'by?': AGENT_ID },
+  spawned: { agentId: AGENT_ID, agentType: line(60), 'part?': PART, 'ticket?': TICKET, 'by?': AGENT_ID },
   stopped: { agentId: AGENT_ID, agentType: line(60) },
   pushed: { agentType: line(60), 'agentId?': AGENT_ID },
   merged: { branch: line(200), sha: SHA },
@@ -54,7 +56,7 @@ const homesOf = (cwd) => [...new Set([cwd, repoOf(cwd) ?? cwd])];
 
 /**
  * The stored record entry a fact belongs to, or undefined. A branch's is the newest run that names it, else whose slug it
- * carries. An agent's is the one already holding it, else its parent's, else the one of the ticket its lane works on;
+ * carries. An agent's is the one already holding it, else its parent's, else the ticket's its spawn names, else the one of the ticket its lane works on;
  * only the crew's agents have one.
  */
 function entryOf(deck, fact) {
@@ -69,6 +71,9 @@ function entryOf(deck, fact) {
   if (!isYellowCrew(fact.agentType)) return undefined;
   const known = holding(fact.agentId) || holding(fact.by);
   if (known) return known;
+  if (fact.ticket) return mine.findLast(({ record }) => record.ticket === fact.ticket);
+  // Spawned by the session itself while small jobs are open, it may be any of theirs or the build's: not guessed at.
+  if (fact.kind === 'spawned' && !fact.by && homes.some((home) => smallJobsOf(deck.items, home).length > 0)) return undefined;
   for (const home of homes) {
     const ticket = laneTicketOf(deck.items, home, fact.agentType, coPilotFor(home, deck));
     const entry = ticket && mine.findLast(({ record }) => record.ticket === ticket.id);

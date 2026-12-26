@@ -19,10 +19,10 @@ its signed plan and its first commit.
 5. A job that outgrows "small" says so and asks, instead of growing quietly.
 6. Work touching sign-in, permissions, secrets or data that cannot be recovered is never small.
 
-## For the user to decide in the session
+## Decided by the user, 26 December 2026
 
-- What counts as small. Suggested start: up to 300 changed lines.
-- How many small jobs may run at once, inside the limit on live agents.
+- Small is up to 300 changed lines outside test files. Test lines are shown and do not count.
+- 2 small jobs run at once in a repository.
 
 ## Known traps
 

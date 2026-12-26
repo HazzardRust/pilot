@@ -136,6 +136,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `session.mjs` | starts a session in a terminal window when the Start route asks |
 | `slow-read.mjs` | the slow-read rule: a `deck_read` over 1 s to handle, or met with an event-loop delay over 1 s, says one line in `deck.log` |
 | `slug-clash.mjs` | whether origin, the run remote or an open review already holds a slug's `feat/` or `design/` branch, read live |
+| `small.mjs` | what a small job is: its numbers (`SMALL`), the file names that are never small, and what its gate2 owes |
 | `spawn-root.mjs` | which root a client spawns the daemon from and its version: the installed plugin for a checkout on 4321, else its own root (ADR 0165) |
 | `speed-summary.mjs` | `pilot speed`: reads Rune's speed log (`rune-speed.1.jsonl` then `rune-speed.jsonl`) and prints nearest-rank p50, p95 and max per timing, numbers only |
 | `step-route.mjs` | `POST /step`: the user's tick on one human step, behind the trusted-origin check; a 303 back to `back` or the thread (fewest-user-steps L5) |
@@ -173,6 +174,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `store-snapshot.mjs` | the store's tree the view and the parked waits share, deep-frozen, and the key that changes with every save |
 | `store-file.mjs` | a real `deck.json` of any version: read, recovered from its backup, upgraded in memory |
 | `store-rows.mjs` | the deck as rows of `deck.db`: a save writes the changed rows in one transaction, a load gives the tree back (deck-in-memory L1, L4) |
+| `store-small.mjs` | `startSmall` and `makeFull`: a red ticket into the `small` state, outside every lane, and back to planning |
 | `store-takeover.mjs` | moves a real `deck.json` into the database and leaves the marker in its place; recovers a missing or damaged database from the backup (deck-in-memory L5-L7) |
 | `store-text.mjs` | the store's one door for everything outside it: its text, its change key and its size, never a write |
 | `store-tree.mjs` | the one frozen tree this process holds of the store: replaced by each save, brought up to date from the rows newer than it, read whole again only when a hand puts a file there (deck-in-memory L1, L3) |

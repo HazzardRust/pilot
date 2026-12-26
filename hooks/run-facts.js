@@ -31,10 +31,13 @@ async function run(input) {
     const answer = input.tool_response || {};
     // Only a launch in the background is seen as it starts; one that has already ended is no start.
     if (answer.status !== 'async_launched' || !named(answer.agentId) || !named(call.subagent_type)) return null;
-    const part = /\bS[1-9]\d{0,2}\b/.exec(named(call.description) || '');
+    const words = named(call.description) || '';
+    // A small job's builder names its ticket: a session may have two of them, and a build, under way at once.
+    const ticket = /\bitm_[0-9a-f]{1,40}\b/.exec(words);
+    const part = /\bS[1-9]\d{0,2}\b/.exec(words);
     return post(input, {
       kind: 'spawned', agentId: answer.agentId, agentType: call.subagent_type,
-      part: part ? part[0] : undefined, by: named(input.agent_id),
+      part: part ? part[0] : undefined, ticket: ticket ? ticket[0] : undefined, by: named(input.agent_id),
     });
   }
   if (input && (input.tool_name === 'Bash' || input.tool_name === 'PowerShell')) {

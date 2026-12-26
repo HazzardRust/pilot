@@ -436,11 +436,12 @@ const CO_PILOT_LINE = new RegExp(
  * unless all three are strings of a lane line's shape: a line that could carry a newline or an instruction is
  * never echoed, and no lane text is respelled here (L2).
  */
+const SMALL_LINE = /^small jobs: itm_\w{1,40}(, itm_\w{1,40}){0,19}$/;
 function lanesNotice(lanes) {
-  const { planning, concluding, coPilot } = lanes || {};
+  const { planning, concluding, coPilot, small } = lanes || {};
   const fits = (line, shape) => typeof line === 'string' && shape.test(line);
   return fits(planning, PLANNING_LINE) && fits(concluding, CONCLUDING_LINE) && fits(coPilot, CO_PILOT_LINE)
-    ? 'Lanes now:\n' + planning + '\n' + concluding + '\n' + coPilot
+    ? 'Lanes now:\n' + planning + '\n' + concluding + '\n' + coPilot + (fits(small, SMALL_LINE) ? '\n' + small : '')
     : null;
 }
 

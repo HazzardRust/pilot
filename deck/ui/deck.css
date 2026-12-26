@@ -331,6 +331,7 @@ body[data-item] [data-live='reply'] {
 
 /* A ticket's state in the usage readout's own three colours (ticket-states L8). */
 .ticket-state[data-state="green"], .ticket-queue[data-queue="green"] > summary { color: light-dark(#15803d, #86efac); }
+.ticket-state[data-state="small"], .ticket-queue[data-queue="small"] > summary { color: light-dark(#1d4ed8, #93c5fd); }
 .ticket-state[data-state="yellow"], .ticket-queue[data-queue="yellow"] > summary { color: light-dark(#a16207, #fde047); }
 .ticket-state[data-state="red"], .ticket-queue[data-queue="red"] > summary { color: light-dark(#b91c1c, #fca5a5); }
 /* A ticket's state badge (ticket-states L8): its state's colour beside its title. */

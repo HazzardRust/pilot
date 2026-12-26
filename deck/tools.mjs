@@ -372,7 +372,8 @@ export const TOOLS = [
       type: 'object',
       properties: {
         id: { type: 'string' },
-        action: { enum: ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts'] },
+        action: { enum: ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts', 'small', 'full'] },
+        sensitive: { type: 'boolean' },
         verdicts: { type: 'string' },
         sha: { type: 'string' },
         planVersion: { type: 'string' },

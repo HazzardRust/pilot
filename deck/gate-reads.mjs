@@ -7,11 +7,13 @@
 
 import path from 'node:path';
 
+import { firstLine, git as gitAt } from '../scripts/pilot-branch.mjs';
+import { sizeOf } from '../scripts/small-diff.mjs';
 import { fillOf, worktreesLeft } from './closing-report.mjs';
 import { cleanOnPilot, cleanRefusal } from './gate2-base.mjs';
 import { checksRefusal } from './gate2-checks.mjs';
 import { featureChangedNames, planAt, recordNaming } from './gate2-evidence.mjs';
-import { KIND_GATE1, KIND_GATE2, KIND_REPORT, KIND_TICKET, authorKind, sameRepo } from './items.mjs';
+import { KIND_GATE1, KIND_GATE2, KIND_REPORT, KIND_TICKET, authorKind, sameRepo, stateOf } from './items.mjs';
 import { pidAlive } from './land-child.mjs';
 import { LANDING_KINDS, LAND_AGAIN, uncheckedLanding } from './landing-replies.mjs';
 import { assertOnPilotTip, assertTested, assertVerdicts } from './lineage.mjs';
@@ -52,7 +54,8 @@ function gate2Ask({ ticket: given, repo, sha, checks, author }) {
   // Only QA's gate2 is held to its plan's edge cases (`qaRowGaps`).
   const signed = authorKind(author) === 'qa' ? ticket?.plan : undefined;
   const plan = signed && { repo: ticket.repo ?? repo, sha: signed.sha, planVersion: signed.planVersion, artefact: signed.artefact };
-  return { kind: KIND_GATE2, repo, sha, checks, base, plan };
+  // A small job's size is measured here, from the diff the user signs (small.mjs).
+  return { kind: KIND_GATE2, repo, sha, checks, base, plan, ...(ticket && stateOf(ticket) === 'small' && { small: true }) };
 }
 
 /** A `Land again` the store would check a living pid for; a dead one needs no list. */
@@ -76,10 +79,19 @@ export function readGate(ask) {
     assertCleanOnPilot(repo, sha);
     const unchecked = checksRefusal(repo, sha, checks);
     if (unchecked !== null) throw new DeckRefusal(unchecked);
-    return { ...changedNames(ask), ...(plan && { plan: planAt(plan.repo, plan) }) };
+    return { ...changedNames(ask), ...(ask.small && { size: measured(ask) }), ...(plan && { plan: planAt(plan.repo, plan) }) };
   }
   if (ask.kind === KIND_REPORT) return { left: worktreesLeft(ask.repo, ask.slug) };
   return {};
+}
+
+/** A small job's size, or why it could not be measured, which refuses its gate2. */
+function measured({ repo, base, sha }) {
+  try {
+    return sizeOf((...args) => gitAt(repo, ...args), base, typeof sha === 'string' ? sha.trim() : sha);
+  } catch (err) {
+    return { error: firstLine(err) };
+  }
 }
 
 /** The feature's changed names, or why they could not be read, which refuses only a gate2 that needs them. */

@@ -125,7 +125,7 @@ Width 2; longest stem 2. About 620 changed lines: S1 about 380, S2 about 130, S3
 
 | Slice | State | Branch | PR | Worktree | After | Spec |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | planned | – | – | – | – | 1, 2, 4, 5, 6 |
-| S2 | planned | – | – | – | S1 | 3, 6 |
-| S3 | planned | – | – | – | S1 | 2 |
-| Progress recorded by the tools | planned | `feat/run-facts` | – | – | S2, S3 | 1-6 |
+| S1 | built | `feat/run-facts` | – | – | – | 1, 2, 4, 5, 6 |
+| S2 | built | `feat/run-facts` | – | – | S1 | 3, 6 |
+| S3 | built | `feat/run-facts` | – | – | S1 | 2 |
+| Progress recorded by the tools | built, unsigned | `feat/run-facts` | – | – | S2, S3 | 1-6 |

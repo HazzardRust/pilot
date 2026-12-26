@@ -6,8 +6,7 @@
 
 import {
   CLOSABLE_KINDS,
-  CLOSED,
-  CLOSED_BY_USER,
+  CLOSED, CLOSED_BY_USER,
   ASSUME_DEFAULT,
   CLOSED_WITH,
   DISMISSED_BY_USER,
@@ -23,8 +22,7 @@ import {
   KIND_TICKET,
   KIND_USER,
   KIND_WALKTHROUGH,
-  SIGN_OFF,
-  SILENT_KINDS,
+  SIGN_OFF, SILENT_KINDS,
   authorKind,
   chosenOf,
   isKnownKind,
@@ -56,7 +54,7 @@ import { isReviewWalkthrough, unfencedGaps, walkthroughShapeGaps } from './walkt
 import { placeSteps } from './step-shell.mjs';
 import { concludeOn, deckLine, enterStage } from './store-stage.mjs';
 import { resumeIn } from './stash.mjs';
-import { baseGate1Gaps, featureChangedNames, gate2EvidenceGaps, namedWalkthroughGaps, namesOf, ownBranchGaps, planAt, planVersionGaps, qaRowGaps, recordNaming, recutGate1Gaps, sizeGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
+import { baseGate1Gaps, namedWalkthroughGaps, ownBranchGaps, planAt, planVersionGaps, qaRowGaps, recutGate1Gaps, sizeGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
 import { MAX_QUESTION_CHARS, POSTABLE_KINDS, andList } from './tools.mjs';
 import {
   DeckRefusal,
@@ -78,6 +76,7 @@ import {
 import { archivedItem } from './store-archive.mjs';
 import { answeredBy } from './items-answer.mjs';
 import { claimForExplorer, doneOn, reportCloses } from './store-steps.mjs';
+import { gate2Gaps } from './small.mjs';
 
 /** Who may post a gate, by stamped kind (three-lanes spec 14, L14): the pilot or the architect posts planning's (architect-runs-red L4), and the pilot or QA concluding's. A kind absent here is anyone's; an unstamped call is the pilot's. */
 const POSTERS = Object.freeze({ [KIND_GATE1]: Object.freeze(['pilot', 'architect']), [KIND_GATE2]: Object.freeze(['pilot', 'qa']) });
@@ -176,7 +175,7 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
   if (kind === KIND_GATE1 && ticket) refuseUnmerged(deck.items, ticket);
   // QA's walkthrough on a plan marked with no surface is refused naming it (L3), on one with a surface without its Differences: line (ui-design-workflow L3); a walkthrough's ticket is optional. A re-cut's gate1 says what changed (never-stuck L5), a surface gate1 its look lines.
   const walked = kind === KIND_WALKTHROUGH ? deck.items.find((each) => each.id === item.ticket) : undefined;
-  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...qaRowGaps(ticket, item, reads?.plan === undefined ? planAt : () => reads.plan), ...gate2EvidenceGaps(ticket, item, () => namesOf(reads, () => featureChangedNames(item.repo, recordNaming(deck.records, item.repo, ticket?.id)?.base, item.sha)))] : kind === KIND_GATE1 ? [...planVersionGaps(item), ...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body), ...baseGate1Gaps(deck.records, ticket, body), ...sizeGate1Gaps(ticket, item)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
+  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...qaRowGaps(ticket, item, reads?.plan === undefined ? planAt : () => reads.plan), ...gate2Gaps(deck, ticket, item, reads)] : kind === KIND_GATE1 ? [...planVersionGaps(item), ...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body), ...baseGate1Gaps(deck.records, ticket, body), ...sizeGate1Gaps(ticket, item)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
   if (unproven.length > 0) throw new DeckRefusal(unproven.join('; ')); // every gap at once, so one retry can fix them all
   // Posting a gate2, or a concluding walkthrough on its open yellow ticket here (yellow-never-idle L2, L3; never refused for a lane, L8), turns its ticket green, and posting the closing report closes and resolves it, in this same write (ticket-states spec 1, L3, A1); signing the gate2 moves nothing.
   if (kind === KIND_GATE2) concludeOn(deck, ticket);
@@ -210,10 +209,10 @@ const concludes = (walk, author) => walk.kind === KIND_WALKTHROUGH && walk.block
 /** The states a ticket may be in for each kind that names one (ticket-states spec 2, L6). */
 const TICKET_STATES_FOR = {
   [KIND_GATE1]: ['red'],
-  [KIND_GATE2]: ['yellow', 'green'],
-  [KIND_REPORT]: ['green'],
+  [KIND_GATE2]: ['yellow', 'green', 'small'],
+  [KIND_REPORT]: ['green', 'small'],
   // A question names any open ticket, live or parked (spec 17, B4).
-  [KIND_QUESTION]: ['red', 'yellow', 'green'],
+  [KIND_QUESTION]: ['red', 'yellow', 'green', 'small'],
 };
 
 /** The ticket an item names, when its kind names one; an item naming a ticket in another state is refused naming it. */
@@ -234,7 +233,7 @@ function ticketNamedBy(deck, item) {
   // A gate is posted on the ticket in hand (ticket-states L9): the live one, never a parked one. A gate2 on a
   // yellow ticket is the exception: that ticket is the co-pilot's, never in the main slot (ADR 0087), and the post turns it green.
   // So is a green one its own walkthrough concluded (yellow-never-idle L2), in this gate2's repository: one post later.
-  const coPilots = item.kind === KIND_GATE2 && (state === 'yellow' || (state === 'green' && ticket.concludedBy !== undefined && sameRepo(ticket.repo, item.repo)));
+  const coPilots = item.kind === KIND_GATE2 && (state === 'yellow' || state === 'small' || (state === 'green' && ticket.concludedBy !== undefined && sameRepo(ticket.repo, item.repo)));
   if (item.kind !== KIND_REPORT && !coPilots && ticket.live !== true) {
     throw new DeckRefusal(`a ${item.kind}'s ticket is the live ticket, and ${item.ticket} is not live; deck_ticket take it first`);
   }

@@ -18,6 +18,7 @@ import { offMain } from './off-main.mjs';
 import { notePlanEdits } from './plan-check.mjs';
 import { postedStep } from './posted-step.mjs';
 import { startPrWrite } from './pr-writes.mjs';
+import { SMALL } from './small.mjs';
 import { pruneStageOf, startRunPrune } from './run-prune.mjs';
 import {
   KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_HANDOFF, KIND_TICKET, KIND_WALKTHROUGH, OWNER_KINDS, SIGN_OFF, authorKind, isChainHandoff, isGate, isOpen, isRecord, liveTicketOf, messagesOf, ownerOf, stateOf, waiterKind,
@@ -37,7 +38,7 @@ const onWaiterChange = (fn) => (changes.on(CHANGED_FOR_WAITER, fn), () => change
 import {
   DeckRefusal, addPilotMessage, coPilotFor, currentSeq, deckLanes, deckSnapshot, listItems, listStoredRuns, markDelivered, mergeTicket, moveTicket, needTicket,
   ownerFilter, parkedTicketOf, parkTicket, pivotTicket, recordFor, recordVerdicts, refusePoster, repliesSince, resolveItem,
-  setCoPilot, setQaComment, setSlices, takeTicket,
+  makeFull, setCoPilot, setQaComment, setSlices, startSmall, takeTicket,
 } from './store.mjs';
 import { driftLine, neverGranted, planDrift } from './recut.mjs';
 import { replanned } from './replan.mjs';
@@ -580,6 +581,9 @@ function storeTool(name, args, deps) {
       }
       return asText(`Co-pilot ${id}: ${entry?.live ? `not the live one; ${entry.ticket} is live` : 'no co-pilot is live here'}.`);
     }
+    // A small job, started beside whatever is building, and one that outgrew it (ADR small-jobs).
+    if (args?.action === 'small') return asText(`Small ${startSmall(id, args.sensitive).id}: small, up to ${SMALL.lines} changed lines outside tests. ${both()}`);
+    if (args?.action === 'full') return asText(`Full ${id}: ${stateOf(makeFull(id))}, planning next. ${both()}`);
     if (args?.action === 'pivot') {
       const { ticket, gate2 } = pivotTicket(id);
       return asText(`Pivoted ${id}: ${stateOf(ticket)}${gate2 ? `, gate2 ${gate2.id} superseded` : ''}.`);

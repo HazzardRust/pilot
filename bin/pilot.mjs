@@ -45,6 +45,7 @@ import { main as handoff } from '../scripts/handoff.mjs';
 import { main as deckStatus } from '../deck/status-command.mjs';
 import { main as integrate } from '../scripts/integrate.mjs';
 import { main as testCli } from '../scripts/test-cli.mjs';
+import { main as small } from '../scripts/small-size.mjs';
 import { main as featurePr } from '../scripts/feature-pr.mjs';
 import { main as land } from '../scripts/land.mjs';
 import { main as landing } from '../deck/landing-wait.mjs';
@@ -279,6 +280,9 @@ const usage = () => `pilot — the deck for piloted runs
   pilot ready --ticket <id> --slots <n>
                  print the slices the ticket's record lets start now, one per line as
                  S<n> from <feat|branch>, at most n, or none; reads the deck, writes nothing
+  pilot small --ticket <id>
+                 measure the small job on this branch from its diff: exit 0 it is small, 3 it
+                 outgrew small or touches protected files, 1 it could not be measured
   pilot state --ticket <id>
                  print the job as the deck knows it: each part, its age and what it waits
                  for, each agent and when it stopped or was last heard, the last red check
@@ -768,6 +772,11 @@ export async function run(argv, deps) {
 
   if (command === 'ready') {
     process.exitCode = await ready(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'small') {
+    process.exitCode = await small(argv.slice(1));
     return undefined;
   }
 

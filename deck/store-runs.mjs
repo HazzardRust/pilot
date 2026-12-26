@@ -685,7 +685,7 @@ export function recordFor(repo, deck = readDeck()) {
 
 /**
  * `recordFor`, as a main session starting is handed it (yellow-agent L11, ADR 0087): null when the
- * newest record's `ticket` is an open yellow ticket, because the main slot is never yellow; never the
+ * newest record's `ticket` is an open yellow ticket or a small job, because the main slot is never either; never the
  * record before it, which could resurrect an older abandoned run. Read by `GET /api/record` without
  * `ticket` and by `chainNext` at a main start.
  */
@@ -693,7 +693,7 @@ export function resumableRecordFor(repo, deck = readDeck()) {
   const record = recordFor(repo, deck);
   if (record === null) return null;
   const ticket = deck.items.find((item) => item?.id === record.ticket && item.kind === KIND_TICKET);
-  return ticket && isOpen(ticket) && stateOf(ticket) === 'yellow' ? null : record;
+  return ticket && isOpen(ticket) && ['yellow', 'small'].includes(stateOf(ticket)) ? null : record;
 }
 
 /** The key a record asked for in `repo` is filed under (L6), refused when no directory is named. */

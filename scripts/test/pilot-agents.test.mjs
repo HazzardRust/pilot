@@ -1035,15 +1035,17 @@ test('no shipped text offers forks or every as a depth', () => {
   );
 });
 
-test('vertical-execution.md defines Gate 1 and Gate 2 in one section, and no ticket skips either', () => {
+test('vertical-execution.md defines Gate 1 and Gate 2 in one section, and only a small job skips Gate 1', () => {
   // S7 (spec 17, 20): the two gates are defined once, in rules/vertical-execution.md's
   // "The two human gates" section. ticket-states S11 (spec 10) retired the small ticket, the
-  // one exception to Gate 1 that section used to state, so every ticket has both gates.
+  // one exception to Gate 1 that section used to state. The small job (ADR small-jobs, the user's) is the one it states now:
+  // no plan, and still the user's Gate 2.
   const execution = read('rules/vertical-execution.md');
   const gates = /## The two human gates\n([\s\S]*?)(?=\n## |$)/.exec(execution);
   assert.ok(gates, '"The two human gates" section must exist');
+  assert.match(gates[1].replace(/\s+/g, ' '), /A small job \(`pilot-small`\) goes straight to Gate 2\./);
   // lint: the section exists, and a forbidden pattern is absent
-  assert.doesNotMatch(execution, /small ticket|has no Gate 1|stands in for it/i, 'no ticket skips Gate 1 (spec 10)');
+  assert.doesNotMatch(execution, /small ticket|has no Gate 1|stands in for it/i, 'no other ticket skips Gate 1 (spec 10)');
 });
 
 test('orchestration.md and agents/pilot.md name no exception to Gate 1', () => {
