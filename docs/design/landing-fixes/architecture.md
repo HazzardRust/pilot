@@ -33,6 +33,7 @@ Lines 1 to 9 are the ticket's, accepted by the pilot with the sharpenings shown.
 | 12 | (ticket 11) A test run that passes its own limit is stopped with everything it started, and the landing's thread says which run it was. | Test on Windows and Linux: a hung run of 3 nested processes, 0 left; 1 line naming `main` or the feature's branch. |
 | 13 | A landing's thread says when each test run starts and what it tests, and when it waits for a turn. | Test: 1 line per run within 5 s of its start, 2 more only for a run that waits; 0 sessions woken; each line once across a deck restart. |
 | 14 | Added after Gate 1 by the user (itm_0c176f93cbaa). A landing whose only new commit changes nothing but the run's own record (`docs/design/<slug>/run.json`) uses the checks GitHub already finished on the commit before it, and waits for no repeat. Any other changed file, or a check that was not green, is waited on as today. | Test: a record-only commit on a green parent lands with no wait; the same commit with one more file, or on a red or unfinished parent, waits or is refused as before. Red before. |
+| 15 | Added while building. On Windows a landing goes on when its deck ends, as it does elsewhere (E13), and the next deck gives it its own result. | Test with a real deck process that ends: the landing still runs, is adopted and settles with land's own line. Red before. By a run on Windows: 0 new windows; 0 processes left after a stop. |
 | 17 | Added while building. A deck asked to exit while it is still starting exits, by the same shutdown as later; so does one sent a signal then. | Test: an exit request and a signal, each while the start waits: exit code 0, nothing answers the port, the store closed. Red before. |
 
 ### 2.1 Edge cases
@@ -155,7 +156,7 @@ None found: 2, 6; categories tried: empty, repeated, interrupted mid-action.
 
 ## 8. Slices
 
-Width 4; longest stem 4. S7 was added after Gate 1, S10 while building.
+Width 4; longest stem 5. S7 was added after Gate 1, S8 and S10 while building.
 
 | Slice | Delivers | Files owned | After | Reviewers |
 | --- | --- | --- | --- | --- |
@@ -166,6 +167,7 @@ Width 4; longest stem 4. S7 was added after Gate 1, S10 while building.
 | [S5](slices/S5.md) each test run has its own 30 minutes | 11, 12 | `scripts/limited-run.mjs`, `scripts/integrate.mjs`, `scripts/sync.mjs`, `scripts/gate-slots.mjs`, `scripts/gate.mjs`, `deck/landing.mjs`, the ADR, 4 tests | S2 (`scripts/sync.mjs`, `scripts/gate.mjs`) | typescript |
 | [S6](slices/S6.md) the thread says which test run it is on | 13 | `scripts/limited-run.mjs`, `scripts/gate-slots.mjs`, `scripts/sync.mjs`, `deck/land-child.mjs`, `deck/landing.mjs`, 2 tests | S5 (`PILOT_CLOCK`, `scripts/limited-run.mjs`, `deck/landing.mjs`) | typescript |
 | [S7](slices/S7.md) a record-only commit waits for no repeat of the checks (added) | 14 | `scripts/checks.mjs`, `docs/adr/0273-land-again-kept.md`, 2 tests | – | typescript |
+| [S8](slices/S8.md) a landing on Windows outlives a restarted deck (added) | 15 | `deck/landing.mjs`, the ADR, 3 tests | S6 (`deck/landing.mjs`) | typescript |
 | [S10](slices/S10.md) a deck asked to exit while it starts still exits (added) | 17 | `deck/daemon.mjs`, 1 test | – | typescript |
 
 S1 is the walking skeleton: a whole landing through the new edit step.
@@ -192,5 +194,6 @@ On a scratch deck and a throwaway repository, in this order:
 | S5 | planned | – | – | – | S2 | 11, 12 |
 | S6 | planned | – | – | – | S5 | 13 |
 | S7 (added) | planned | – | – | – | – | 14 |
+| S8 (added) | planned | – | – | – | S6 | 15 |
 | S10 (added) | planned | – | – | – | – | 17 |
-| landing-fixes | planned | feat/landing-fixes | – | – | S1-S7, S10 | 1-14, 17 |
+| landing-fixes | planned | feat/landing-fixes | – | – | S1-S8, S10 | 1-15, 17 |
