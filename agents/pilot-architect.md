@@ -249,7 +249,8 @@ It opens with `## Overview`, written per `skills/pr-overview`. Sections, in orde
    column and the slice file's header. Above the table, each on its own line, put
    `Expected size: 640 changed lines in 1 layer` (or `in 2 layers and 1 slice`) with your own numbers, the design files left out,
    and `Width <n>; longest stem <m>`: the most parts that can run at once, and the longest
-   chain of `after`. Each part also gets its own file, carrying the fields the
+   chain of `after`. The spec, locked decisions, parts and seams bind the co-pilot; order, width and route are
+   advice. Each part also gets its own file, carrying the fields the
    preloaded `vertical-slicing` skill names: Behaviours in its grammar, no red-step list, each
    with the kind you mark so Gate 1 sees where tests go, a `Model: sonnet|opus — <reason>` line under the header, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-slices.mjs"` passes on `slices/` and on `architecture.md`. **L8**: nothing a Gate 1 sign-off needs
    lives only in a slice file — the spec, the decisions, the DAG, and each
