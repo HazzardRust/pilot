@@ -45,7 +45,7 @@
     },
     {
       "slice": "S6 a landing's thread says which test run it is on",
-      "state": "pushed 421ac1f, reviewed; integration running",
+      "state": "integrated",
       "after": [
         "S5"
       ],
@@ -60,7 +60,7 @@
     },
     {
       "slice": "S8 a landing on Windows outlives a restarted deck (added)",
-      "state": "pushed e0ccb07, reviewed; integrates after S6",
+      "state": "pushed bc570c7, reviewed; integration running",
       "after": [
         "S6"
       ],
@@ -93,8 +93,8 @@
       "what": "S10 LOW — confirm spec 17 is the intended line: it is, the co-pilot ordered it as an added slice"
     }
   ],
-  "next": "S7, S2, S10, S5 integrated, tip 39919faf. Integrating S6 421ac1f4. Then, each rebased --onto the new tip from its old parent by implementer a8babda1d69114a3d: S8 e0ccb079 (from 304e2428), S9 67ecaacd (from e0ccb079; cap edit dropped). Then step 7. Gate 2: S7-S10 added, S8's risk.",
-  "updatedAt": "2026-12-26T03:05:43.070Z",
+  "next": "S7, S2, S10, S5, S6 integrated, tip 88637eea. Each rebased --onto the new tip from its old parent by implementer a8babda1d69114a3d: S8 e0ccb079 (from 304e2428), then S9 67ecaacd (from e0ccb079; cap edit dropped). Then step 7: fundamentalist, bug finder, QA, security review in one message. Gate 2: S7-S10 added, S8's risk.",
+  "updatedAt": "2026-12-26T03:27:57.404Z",
   "friction": [
     {
       "agent": "pilot",
@@ -405,7 +405,7 @@
       ]
     },
     "S8": {
-      "at": "e0ccb079475f0436582d43d0987feea2e038337a",
+      "at": "bc570c7de62335dd7ee88b4eba7b2e49c123e54d",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Review: pilot:typescript-reviewer ad91c3161b1a060ef 0/0/1/2/1 0 0 2 1",
@@ -795,6 +795,15 @@
       "exit": 0,
       "minutes": 19.62,
       "at": "2026-12-26T03:03:51.143Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/landing-fixes",
+      "sha": "39919faf4d1b1c07000060ed5659df404008328d",
+      "scope": "full suite: scripts/gate-slots.mjs changed",
+      "exit": 0,
+      "minutes": 20.13,
+      "at": "2026-12-26T03:25:59.315Z"
     }
   ]
 }
