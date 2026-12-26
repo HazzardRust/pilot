@@ -68,7 +68,7 @@ export function worktreeTree(cwd) {
 }
 
 /** The feature slug a branch belongs to: `feat/<slug>`, `slice/<slug>-s<n>`, `fix/<slug>-s<n>`, `qa/<slug>`; else null. */
-function slugOf(branch) {
+export function slugOf(branch) {
   const match = /^(feat|slice|fix|qa)\/(.+)$/.exec(String(branch ?? ''));
   if (!match) return null;
   return match[1] === 'slice' || match[1] === 'fix' ? match[2].replace(/-s\d+\w*$/, '') : match[2];

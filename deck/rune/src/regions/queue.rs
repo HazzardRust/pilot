@@ -125,7 +125,8 @@ pub(super) fn accent(t: &Tokens, name: &str) -> Color {
         "green" => t.accent.green,
         "yellow" => t.accent.yellow,
         "red" => t.accent.red,
-        "blue" => t.accent.blue,
+        // The small jobs' queue is drawn in the page's blue (deck.css `[data-queue="small"]`).
+        "blue" | "small" => t.accent.blue,
         _ => t.accent.plain,
     }
 }
@@ -570,4 +571,18 @@ pub fn draw(v: &serde_json::Value, local: &Local, drafts: &Drafts, cx: &mut Cx<S
         ));
     }
     region.child(cards).child(lines)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn small_jobs_wear_the_pages_blue() {
+        for dark in [false, true] {
+            let t = crate::theme::tokens(dark);
+            assert_eq!(accent(&t, "small"), t.accent.blue);
+            assert_ne!(accent(&t, "small"), t.accent.plain);
+        }
+    }
 }

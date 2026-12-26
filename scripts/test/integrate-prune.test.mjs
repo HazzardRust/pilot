@@ -82,6 +82,8 @@ test('a merged slice is deleted after the push', (t) => {
 
   assert.equal(result.ok, true, result.line);
   assert.match(result.line, /; pushed; deleted slice\/x-s1$/);
+  // The deck takes a whole sha, so an abbreviated one is a merge nobody records (run-facts S3).
+  assert.equal(result.sha, git(origin, 'rev-parse', 'feat/x'));
   assert.equal(git(origin, 'rev-parse', 'feat/x'), git(work, 'rev-parse', 'HEAD'), 'feat/x pushed first');
   assert.ok(!listed(origin).includes('slice/x-s1'), 'origin no longer lists the slice');
 });

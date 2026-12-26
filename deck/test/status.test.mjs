@@ -108,6 +108,9 @@ const yoursOn = (run, slice, items) => yoursFor(run, { slice }, yoursIndex(items
  * with the same `split`/`join` `renderTemplate` uses for CSS and JS, and nothing
  * stops it from being scanned a second time unless the fill order itself does.
  */
+/** A table's rows as they were sent, without when the deck saw each state change (run-facts S1). */
+const asSent = (rows) => rows.map(({ at, ...row }) => row);
+
 test("a caller's slot value is never re-scanned for the CSS or JS slot it happens to spell (render.mjs:58-64)", () => {
   const page = renderTemplate('thread.html', {
     TITLE: 'plain',
@@ -680,7 +683,7 @@ test("a second deck_status updates the rows it names and keeps the others (indep
 
   assert.doesNotMatch(page, /the old row/, 'a row leaves only when dropped');
   assert.match(page, /the new row/);
-  assert.deepEqual(listRuns()[0].slices, [{ slice: 'the new row', state: '' }]);
+  assert.deepEqual(asSent(listRuns()[0].slices), [{ slice: 'the new row', state: '' }]);
 });
 
 test('a status for a run the deck has never heard of is refused, and nothing is written', async (t) => {
@@ -877,7 +880,7 @@ test('the stdio client tells the deck which run the table belongs to', async (t)
 
   await callDeckTool('deck_status', { slug: 'a-run', slices: [{ slice: '4 status table', state: 'draft' }] });
 
-  assert.deepEqual(listRuns()[0].slices, [{ slice: '4 status table', state: 'draft' }]);
+  assert.deepEqual(asSent(listRuns()[0].slices), [{ slice: '4 status table', state: 'draft' }]);
 });
 
 test('the stdio client tells the deck which repository an item came from, and the agent cannot', async (t) => {
@@ -942,7 +945,7 @@ test("setSlices is the one door slice state goes through, and it is the store's"
 
   setSlices(run.id, [{ slice: '4 status table', state: 'draft' }]);
 
-  assert.deepEqual(listRuns()[0].slices, [{ slice: '4 status table', state: 'draft' }]);
+  assert.deepEqual(asSent(listRuns()[0].slices), [{ slice: '4 status table', state: 'draft' }]);
   assert.throws(() => setSlices('run_000000000000', []), DeckRefusal);
 });
 

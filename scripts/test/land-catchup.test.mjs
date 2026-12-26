@@ -208,7 +208,7 @@ test('pilot land --test is a usage error', (t) => {
 
   for (const argv of [['--test', command], ['--test'], ['now']]) {
     const said = mainSays(argv, { cwd: work, git: gitIn(work), host });
-    assert.deepEqual(said, { code: 1, out: '', err: 'usage: pilot land\n' }, argv.join(' '));
+    assert.deepEqual(said, { code: 1, out: '', err: 'usage: pilot land [--signed <sha>]\n' }, argv.join(' '));
   }
   assert.ok(!fs.existsSync(ran), 'the command never runs');
   assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'nothing caught up');

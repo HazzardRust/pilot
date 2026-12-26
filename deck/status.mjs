@@ -59,6 +59,12 @@ export const MAX_STATE_CHARS = 400;
  */
 const ROW_FIELDS = ['slice', 'state', 'after', 'branch', 'worktree', 'pr'];
 
+/**
+ * What the deck writes on a row itself (run-facts S1): `at`, when its state last changed, and `sha`, the pushed commit
+ * `facts.mjs` last saw. A caller's are ignored, since a run.json sent back carries them.
+ */
+const DECK_FIELDS = ['at', 'sha'];
+
 /** Refusal of a table that is not one. Its own class so the store can rewrap it. */
 export class SliceRefusal extends Error {
   constructor(message) {
@@ -150,7 +156,7 @@ function requireRow(row) {
           'Post the item with deck_post and give it this slice.',
       );
     }
-    if (name === 'delivers') continue; // accepted from an older pilot and discarded (A2)
+    if (name === 'delivers' || DECK_FIELDS.includes(name)) continue; // accepted and discarded (A2)
     if (!ROW_FIELDS.includes(name)) {
       const takes = `${ROW_FIELDS.slice(0, -1).join(', ')} and ${ROW_FIELDS.at(-1)}`;
       throw new SliceRefusal(`a slice row takes no ${name}. It takes ${takes}.`);
@@ -289,9 +295,10 @@ export function newSliceTable(slices) {
  * clearing one is a drop and a later re-add); an unmatched row is appended; `{ slice, drop: true }` is how a row leaves.
  * A full table therefore still lands as sent. The result is validated as a whole, so
  * a drop that strands another row's `after` is refused, and a stored string `after` or
- * `delivers` comes back as a list or not at all (L5, A2).
+ * `delivers` comes back as a list or not at all (L5, A2). A row whose state is new says so in `at`, `now`; one
+ * whose state stands keeps the time and commit it had, or none when it is older than those.
  */
-export function mergeSliceTable(stored, rows) {
+export function mergeSliceTable(stored, rows, now = new Date().toISOString()) {
   if (!Array.isArray(rows)) throw new SliceRefusal('slices must be a list of rows');
   const table = Array.isArray(stored) ? [...stored] : [];
   const named = new Set();
@@ -319,7 +326,12 @@ export function mergeSliceTable(stored, rows) {
     }
     table[at] = merged;
   }
-  return newSliceTable(table);
+  const before = new Map((Array.isArray(stored) ? stored : []).map((row) => [sliceKey(row?.slice), row]));
+  return newSliceTable(table).map((row) => {
+    const old = before.get(sliceKey(row.slice));
+    const at = old !== undefined && String(old.state ?? '').trim() === row.state ? old.at : now;
+    return { ...row, ...(at && { at }), ...(old?.sha && { sha: old.sha }) };
+  });
 }
 
 /**

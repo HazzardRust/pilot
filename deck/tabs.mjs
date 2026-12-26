@@ -100,6 +100,8 @@ export function tabsOf(runs, items, agents = {}, added = [], lanes = { coPilots:
     tab.records = (lanes.records ?? []).filter((entry) => entry?.repo === repoKey(tab.repo) && entry.record).map((entry) => entry.record);
     // Every self-right the caller read (self-right S6), whatever its repository: `ticketMarks` keeps this tab's.
     tab.rights = lanes.rights ?? [];
+    // When an agent last called a tool (run-facts S2), as the caller reads it; one that reads nothing has heard nobody.
+    tab.heardAt = lanes.heardAt ?? (() => undefined);
     tab.ended = liveRuns(tab.runs).length === 0;
     // A live ticket this deck holds, of either stage (FF; three-lanes spec 6): what makes its ended tab's Start read Resume.
     tab.holding = Boolean(liveTicketOf(items, tab.repo));

@@ -399,6 +399,7 @@ test('the PostToolUse process names its modules up front, in order', function ()
       './agent-roster.js',
       'plain-pickup', // audit-fixes S5: inline in post-tool.js
       './spawn-trace.js', // crew-handoff-trace S3
+      './run-facts.js', // run-facts S1
       './release-wait.js', // idle-listen S6
       './reply-recall.js', // lost-reply-recovered S3
     ]

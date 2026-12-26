@@ -101,7 +101,7 @@ export function queueView(items, repo, records = [], { open = false, agent, coPi
     records: records.map(({ slug, branch, finished, updatedAt }) => ({ slug, branch, finished, updatedAt })),
     concluding: run ? { ticket: green.id, slug: run.slug, branch: run.branch } : null,
     ...(open && {
-      open: ['red', 'yellow', 'green'].flatMap((state) =>
+      open: ['red', 'yellow', 'green', 'small'].flatMap((state) =>
         ticketQueueOf(items, repo, state).map(({ id, title, body }) => ({ id, title, state, body })),
       ),
     }),

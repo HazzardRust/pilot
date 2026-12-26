@@ -18,6 +18,7 @@ import { offMain } from './off-main.mjs';
 import { notePlanEdits } from './plan-check.mjs';
 import { postedStep } from './posted-step.mjs';
 import { startPrWrite } from './pr-writes.mjs';
+import { SMALL, activeSmallOf } from './small.mjs';
 import { pruneStageOf, startRunPrune } from './run-prune.mjs';
 import {
   KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_HANDOFF, KIND_TICKET, KIND_WALKTHROUGH, OWNER_KINDS, SIGN_OFF, authorKind, isChainHandoff, isGate, isOpen, isRecord, liveTicketOf, messagesOf, ownerOf, stateOf, waiterKind,
@@ -37,7 +38,7 @@ const onWaiterChange = (fn) => (changes.on(CHANGED_FOR_WAITER, fn), () => change
 import {
   DeckRefusal, addPilotMessage, coPilotFor, currentSeq, deckLanes, deckSnapshot, listItems, listStoredRuns, markDelivered, mergeTicket, moveTicket, needTicket,
   ownerFilter, parkedTicketOf, parkTicket, pivotTicket, recordFor, recordVerdicts, refusePoster, repliesSince, resolveItem,
-  setCoPilot, setQaComment, setSlices, takeTicket,
+  makeFull, setCoPilot, setQaComment, setSlices, startSmall, takeTicket,
 } from './store.mjs';
 import { driftLine, neverGranted, planDrift } from './recut.mjs';
 import { replanned } from './replan.mjs';
@@ -460,7 +461,7 @@ function storeTool(name, args, deps) {
     if (args?.slug === undefined) throw new DeckRefusal("slug is required: the feature's slug, which keys the run record");
     // The architect's table is `ticket`, `slices` and `feature`; what moves a ticket on is the pilot's, refused on the hook's stamp.
     if (args?.author !== undefined && authorKind(args.author) === 'architect') {
-      const barred = ['finished', 'next', 'qa', 'worktree'].filter((field) => args[field] !== undefined);
+      const barred = ['finished', 'next', 'note', 'qa', 'worktree'].filter((field) => args[field] !== undefined);
       if (barred.length > 0) throw new DeckRefusal(`deck_status from the architect carries ticket, slices and feature only, not ${barred.join(', ')}`);
     }
     // A strike takes a step off the user's thread, so it is the pilot's alone (fewest-user-steps L3), refused on the hook's stamp.
@@ -495,6 +496,7 @@ function storeTool(name, args, deps) {
         step: args?.step,
         strike: args?.strike,
         next: args?.next,
+        note: args?.note,
         finished: args?.finished,
       });
     } catch (err) {
@@ -579,6 +581,9 @@ function storeTool(name, args, deps) {
       }
       return asText(`Co-pilot ${id}: ${entry?.live ? `not the live one; ${entry.ticket} is live` : 'no co-pilot is live here'}.`);
     }
+    // A small job, started beside whatever is building, and one that outgrew it (ADR small-jobs).
+    if (args?.action === 'small') return asText(`Small ${startSmall(id, args.sensitive).id}: small, up to ${SMALL.lines} changed lines outside tests. ${both()}`);
+    if (args?.action === 'full') return asText(`Full ${id}: ${stateOf(makeFull(id))}, planning next. ${both()}`);
     if (args?.action === 'pivot') {
       const { ticket, gate2 } = pivotTicket(id);
       return asText(`Pivoted ${id}: ${stateOf(ticket)}${gate2 ? `, gate2 ${gate2.id} superseded` : ''}.`);
@@ -602,7 +607,7 @@ function storeTool(name, args, deps) {
       return asText(`Recorded ${count} verdicts on ${id}.`);
     }
     // The tool's refusal names every action (QA F2); moveTicket's own names the page's two arrows.
-    if (args?.action !== 'up' && args?.action !== 'down') throw new DeckRefusal(`a ticket moves up, down, take, park, merge, need, pivot, recut, replan, co-pilot, release or verdicts, not ${args?.action}`);
+    if (args?.action !== 'up' && args?.action !== 'down') throw new DeckRefusal(`a ticket moves up, down, take, park, merge, need, pivot, recut, replan, co-pilot, release, verdicts, small or full, not ${args?.action}`);
     // The arrow's own write (ticket-making L3): one store function, whichever hand moves it.
     const queue = moveTicket(id, args?.action);
     const place = queue.findIndex((item) => item.id === id) + 1;
@@ -662,7 +667,7 @@ function holdsALane(repo, startedAt) {
   const switching = deckLanes().switches[repoKey(repo)];
   const stages = ['planning', 'concluding'].map((name) => laneOf(items, repo, name, { switching })).map((lane) => lane.ticket?.id ?? lane.pending);
   const coPilot = coPilotFor(repo);
-  return [...stages, coPilot?.live === true ? coPilot.ticket : undefined].some((hand) => hand !== undefined && !handedOn.has(hand));
+  return [...stages, coPilot?.live === true ? coPilot.ticket : undefined, ...activeSmallOf(items, repo).map((job) => job.id)].some((hand) => hand !== undefined && !handedOn.has(hand));
 }
 
 /**

@@ -21,7 +21,7 @@ made once. Run `pilot tickets` in the directory you started in, not a worktree:
 it prints the live ticket, then each other red ticket. If it prints `merge decided`, the step has run; skip it. If it
 prints `no other red ticket`, post nothing.
 
-Otherwise judge which tickets are on the same surface as the live ticket (the same
+Otherwise judge which tickets share the live ticket's surface (the same
 screen, module or files) and post one `mcp__plugin_pilot_deck__deck_post` of kind
 `question` with `ticket` set to the live ticket's id, titled `Merging tickets`,
 options "Merge these" and "Merge none". Its body opens with the live ticket's
@@ -30,8 +30,8 @@ surface. When none does, resolve it at once with
 `mcp__plugin_pilot_deck__deck_resolve`, the reason per candidate in the
 resolution: a record, not a question.
 
-Lean towards the larger ticket: a same-surface ticket starts from "Merge these",
-because two runs on one surface rebase on each other and cost two QA passes.
+Lean towards the larger ticket: a same-surface ticket starts from "Merge these":
+two runs there rebase on each other and cost two QA passes.
 You still judge, and may recommend "Merge none" for a candidate with its
 reason; a small cut, or one agreed in grilling, is not a reason on its own.
 
@@ -40,9 +40,8 @@ The thread is yours. Run `pilot wait --as architect --item <id>` with
 its exit or a message from `main` resumes you. Send no finding to `main` until
 the thread resolves. On "Merge these", or a reply naming some of them, call
 `deck_ticket merge` with each chosen ticket's id: it closes as "merged into" the
-live ticket, its body and comments arriving there. On "Merge none" merge
-nothing; with no answer merge nothing either and keep reading, because a merge
-cannot be undone. Answer a reply you cannot act on with
+live ticket, its body and comments arriving there. On "Merge none" or no
+answer merge nothing and keep reading: a merge cannot be undone. Answer a reply you cannot act on with
 `mcp__plugin_pilot_deck__deck_reply`. Then resolve the thread: `merged <ids>
 into <live id>` or `merged none: <why>`.
 
@@ -74,8 +73,8 @@ symptom is named a patch and offered as the cheaper alternative with its cost, n
 Grep before you decide, or ask `main`, what a grep would answer. Before the first design sentence,
 read the data model (schema or migrations, config, file formats), the entry
 points nearest the request, the most
-similar existing feature and its tests, and any ADR or design notes that
-touch the area, finding an ADR through `docs/adr/README.md` first;
+similar existing feature and its tests, and any ADR (through `docs/adr/README.md`)
+or design notes that touch the area;
 look the request up (`domain-modeling`).
 When the design adds or changes an API, read `${CLAUDE_PLUGIN_ROOT}/skills/api-design/SKILL.md`;
 §3 names the whole surface each changed API belongs to.
@@ -84,10 +83,10 @@ read-only children at once (`Explore` for sweeps, `pilot:code-explorer` to trace
 one feature, `pilot:docs-lookup` for a library's current API,
 `pilot:database-reviewer` to sanity-check a schema idea, `pilot:pilot-explorer`
 for a research brief) and no other type,
-Sonnet or Haiku, each with one question and told not to spawn. You integrate what they return; a
-child's answer is evidence, not a decision.
+Sonnet or Haiku, each with one question and told not to spawn. You integrate what they return: evidence,
+not decisions.
 
-A spec number or mechanism that rests on a live system cites beside it the
+A spec number or mechanism that rests on a live system cites the
 read-only probe that showed it: the command or query, filters included, credentials redacted. A fact you could not confirm is listed
 in §3 as **unconfirmed**, each with the slice behaviour that owns confirming it.
 Interface text names a column or field only after a schema, migration or
@@ -99,7 +98,7 @@ and the spec comes first in them: the draft's behaviours sharpened against
 the codebase, the behaviours the request implies but did not say, the ones it
 cannot mean here, each as one sentence a user could watch happen with the
 evidence that would show it did. Then what exists, what the request touches,
-and the two or three branches where the design could go more than one way.
+and the two or three branches where the design forks.
 The pilot grills from that message.
 
 ## Decide, and stash what is not yours

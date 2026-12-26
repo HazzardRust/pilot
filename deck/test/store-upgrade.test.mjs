@@ -91,7 +91,7 @@ test('a store of another version is still refused', (t) => {
 });
 
 test('the lanes read the new names', () => {
-  assert.deepEqual(TICKET_STATES, ['red', 'yellow', 'green', 'closed']);
+  assert.deepEqual(TICKET_STATES, ['red', 'yellow', 'green', 'small', 'closed']);
   const items = [ticket('t1', 'yellow'), ticket('t2', 'red'), ticket('t3', 'red')];
   assert.equal(nextTicketOf(items, REPO, 'red')?.id, 't2', 'the red planning head is next, as the green one was');
 });

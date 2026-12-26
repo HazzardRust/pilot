@@ -49,6 +49,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `doctor-bypass.mjs` | the doctor's `bypass opt-ins` row: names every repository `pilot bypass on` opted in, or `none`; always a pass, never a write (bypass-opt-in spec 7) |
 | `doctor.mjs` | `pilot doctor`: one row per local check, `pass`, `fail` or `cannot tell` (Defender over the projects root and its admin step, Power from `power.mjs`, Node against engines, the deck dependency, the store directory writable, `gh`, `git`, `claude` on PATH); exit 1 on a fail; reads only, bar one temp file it removes (process-gc L12, daemon-lifecycle spec 10) |
 | `exit-route.mjs` | `POST /api/exit { version }`: 202 and the daemon's shutdown only for a newer caller, 409 for one not newer or while a landing runs (daemon-lifecycle L3, ADR 0156) |
+| `facts.mjs` | `noteFact`, `POST /api/fact`: what a hook or a command saw (an agent started or stopped, a branch pushed, merged or refused, a check logged) written on the run record of the ticket it belongs to; git is asked off the main thread, then one read, change and write |
 | `explorer-summons.mjs` | the summons: a page reply on a steps thread starts one headless `pilot-explorer` in its repo, the reply on stdin as its ask; it may run any command, common slips denied (ADR 0278, ADR 0300) |
 | `exported.mjs` | reads `exported.json`, never writes it: the deck start's one notice per export (remembered in `exported-noticed.json`) and `pilot doctor`'s `exported` row (portable-store spec 10) |
 | `gc.mjs` | `pilot gc`: stops each orphan `procs.mjs` names and nothing else, a test root as a tree; one line per stop, and `pilot land` runs it once landed (process-gc L11, L14) |
@@ -98,6 +99,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `one-line.mjs` | `oneLine`: text from a peer or caller made one printable line, for logs and stderr |
 | `open.mjs` | opens the deck page in a browser when a run registers |
 | `owed.mjs` | the threads the pilot still owes a directory: unanswered, or promised with `deck_reply`'s `promise`; served on `/api/record` |
+| `part-tips.mjs` | `remoteTips`: the commit git holds for each of a run's pushed branches, read off the main thread by `facts.mjs` |
 | `pause-route.mjs` | `POST /pause` from the deck's own page and `POST /api/pause` behind the bearer: the two ways to pause or resume the deck (deck-message-events spec 7) |
 | `pilot-state.mjs` | `pilotStateOf`: the pilot's state for a repository, read at render time from items, runs and held waits and stored nowhere, in the precedence ADR 0149 records |
 | `plan-check.mjs` | `notePlanEdits`: one line on a ticket whose signed private plan changed or cannot be read, looked for at a grant, a status update and the gate2 (private-run-files L7) |
@@ -118,12 +120,13 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `run-compare.mjs` | `pilot analytics --compare`: a run's time, usage and faults beside past features of similar size; a command only, never the deck |
 | `run-look.mjs` | the hand-off mod's look: one `Outcome` per op (`turn`, `cleared`) as a CLI the mod runs |
 | `run-prune.mjs` | `startRunPrune`: `pilot worktrees prune --run <slug> --stage planned\|abandoned` spawned on `deck_status` `finished` `planned` or `abandoned…`, its lines one note on the ticket (prune-worktrees spec 2, 4) |
-| `run-times.mjs` | the run record's times: `gateTimesOf` (the first Sign off and gate2 post, read off the deck's items), `agentTimes` (agent rows by agent and slice), `medianGate` (Gate 1 press to gate2 post) |
+| `run-state.mjs` | `runState`: a run record as readable state (ages, what a part waits for, agents with no stop, the last red check, the note), the one reading behind both decks and `pilot state` |
+| `run-times.mjs` | the run record's times: `gateTimesOf` (the first Sign off and gate2 post, read off the deck's items), `agentFact` (one row per agent a tool saw), `agentTimes` (typed agent rows laid beside them), `medianGate` (Gate 1 press to gate2 post) |
 | `right-agents.mjs` | `ensureRightAgent`: starts one restricted agent for a self-right in its own worktree: the fixer, or the second reader, which has nothing that writes (self-right L1); a dead one gets a successor on the saved commit, a live one is adopted, one past 3 hours is stopped, 3 starts that moved nothing on stop the right; the second reader waits for the fixer to be gone and for a fresh worktree |
 | `rights.mjs` | the rights: each self-right's append-only event log under `<store>/rights/<id>/`, and its fold into one state (self-right L4); `dropOldRights` removes a reported one, and a re-run's file, after 30 days, in the daily archive pass |
 | `rune-bin.mjs` | which Rune deck runs: the local build, else the pinned binary `pilot deck` downloads and verifies by sha256. On Windows it has no console window: its errors and panics go to `rune.log` in the store dir (`rune/src/log.rs`), begun afresh by a start that finds it over 1 MB; a caller's pipe or file is left alone |
 | `runs.mjs` | what a run is |
-| `schedule.mjs` | the co-pilot's scheduler: which slices of a run's record may start now, and from which tip |
+| `schedule.mjs` | `pilot ready`: `startable` printed; `askRecord`, a ticket's record asked of the deck |
 | `scratch.mjs` | `pilot deck --scratch`: an agent's own deck on a free port, its store under the temp directory |
 | `self-righter.mjs` | `tickRights`: the deck's 60 s tick that finds each self-right's next move: an agent, or a pass that makes the reader's fresh worktree, lands the fix or clears an ended right (`scripts/self-right-land.mjs`, a child), unless the deck is paused, or the closing line or case of one that ended; off on a scratch deck without `PILOT_SELF_RIGHT=1` (self-right L9) |
 | `server-routes.mjs` | the HTTP routes and JSON API, and the server the daemon starts |
@@ -133,6 +136,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `session.mjs` | starts a session in a terminal window when the Start route asks |
 | `slow-read.mjs` | the slow-read rule: a `deck_read` over 1 s to handle, or met with an event-loop delay over 1 s, says one line in `deck.log` |
 | `slug-clash.mjs` | whether origin, the run remote or an open review already holds a slug's `feat/` or `design/` branch, read live |
+| `small.mjs` | what a small job is: its numbers (`SMALL`), the file names that are never small, and what its gate2 owes |
 | `spawn-root.mjs` | which root a client spawns the daemon from and its version: the installed plugin for a checkout on 4321, else its own root (ADR 0165) |
 | `speed-summary.mjs` | `pilot speed`: reads Rune's speed log (`rune-speed.1.jsonl` then `rune-speed.jsonl`) and prints nearest-rank p50, p95 and max per timing, numbers only |
 | `step-route.mjs` | `POST /step`: the user's tick on one human step, behind the trusted-origin check; a 303 back to `back` or the thread (fewest-user-steps L5) |
@@ -143,6 +147,8 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `stoppers-blocking.mjs` | `blockingReplay`: `--blocking`'s replay of answered blocking questions as if posted plain, under `store-defaults`' own `defaultable` and `DEFAULT_MS`, split `Blocked` and `decision` |
 | `sqlite.mjs` | the one import of `node:sqlite`: `openDatabase(file, { readOnly })`, and `exclusively(file, use)`, a lock between processes that a killed one does not keep, with SQLite's own ExperimentalWarning on Node 22 held back (deck-in-memory S8) |
 | `stale-save.mjs` | `StaleSave`: the refusal of a save made from a deck that has been saved since (deck-in-memory L9) |
+| `startable.mjs` | `startable`: which slices of a run's record may start now, and from which tip; also why a part waits |
+| `state-command.mjs` | `pilot state --ticket <id>`: `runState` printed |
 | `stalled-waits.mjs` | the daemon's 5-minute scan: an unbounded wait shell past 50 minutes under a live run's `claude` is stopped through `gc`, and the run's repository told (wait-deadlines S3) |
 | `stash.mjs` | the stash seam: which held tickets the yield timers stash (`stashesDue`), the stash itself (`fireStash`), and the answer that resumes one and tells the pilot `Resumed <id>` (`resumeIn`) (stuck-stash S2) |
 | `status-command.mjs` | `pilot status`: the deck's url, pid, version against the plugin's, uptime, live agents, and deck.log's last 20 lines; reads only (daemon-lifecycle spec 8, 9) |
@@ -168,6 +174,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `store-snapshot.mjs` | the store's tree the view and the parked waits share, deep-frozen, and the key that changes with every save |
 | `store-file.mjs` | a real `deck.json` of any version: read, recovered from its backup, upgraded in memory |
 | `store-rows.mjs` | the deck as rows of `deck.db`: a save writes the changed rows in one transaction, a load gives the tree back (deck-in-memory L1, L4) |
+| `store-small.mjs` | `startSmall` and `makeFull`: a red ticket into the `small` state, outside every lane, and back to planning |
 | `store-takeover.mjs` | moves a real `deck.json` into the database and leaves the marker in its place; recovers a missing or damaged database from the backup (deck-in-memory L5-L7) |
 | `store-text.mjs` | the store's one door for everything outside it: its text, its change key and its size, never a write |
 | `store-tree.mjs` | the one frozen tree this process holds of the store: replaced by each save, brought up to date from the rows newer than it, read whole again only when a hand puts a file there (deck-in-memory L1, L3) |

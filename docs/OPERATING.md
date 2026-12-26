@@ -23,6 +23,8 @@ A run needs only `pilot start`; the rest is what the agents call under it. Who r
 | `pilot wait` | every agent that owns a thread | in the background, to hear your reply |
 | `pilot tickets` | the architect | at a run's start, to read the red queue |
 | `pilot ready` | the co-pilot | to name the slices that can start |
+| `pilot small --ticket <itm_id>` | a small job's builder | to measure its branch: whether it is still small, or has to ask you |
+| `pilot state --ticket <itm_id>` | any agent, or you | to read a job: each part and its age, what waits and why, each agent's stop or last sign of life, the last red check, the note. The tools record all but the note |
 | `pilot integrate` | the co-pilot (and QA, or the pilot) | to merge each slice into `feat/<slug>` |
 | `pilot integrate --trial` | QA | before its gate2, to try the feature's tip on your pilot branch; merges nothing into it |
 | `pilot pr --ticket <itm_id>` | the deck | after a gate1, each `deck_status` of its ticket, and QA's walkthrough or gate2 comment, to open or update the feature PR and QA's one comment on it |
@@ -55,7 +57,11 @@ To turn the block off, start with `PILOT_CLASSIFIER_ENV`=off set in the environm
 
 The full suite (`npm test`, every test file) runs once per feature, at `pilot land`. Every step before it tests only the selection: the test files the diff touches, the tests that import a changed module (directly or through others), the tests that name a changed file, and the whole-tree tests. `npm run test:changed -- --since=<ref>` runs that selection and prints `selected <n> of <m> test files since <sha7>`; where the diff touches `package.json`, the lockfile, the gate, the selector, or a script no test reaches, it runs the full suite and prints `full suite: <reason>`. Only a full run takes a gate slot.
 
-Every ticket with a signed plan takes the full run, whatever its slice count. QA posts a walkthrough unless the signed plan has `surface: false`; on `surface: false` its checks table rides in the gate2, and the gate2 is your one press. A walkthrough or report step that is a command shows its shell and directory above it: commands run in PowerShell on Windows, your login shell elsewhere, unless a step names another.
+Every ticket with a signed plan takes the full run, whatever its slice count.
+
+A **small job** has no plan and holds no lane: up to 300 changed lines outside tests, two at once in a repository, one builder and one separate reviewer. It starts beside whatever is building and lands only on your Sign off. If it outgrows 300 lines, it asks you. Work on sign-in, permissions, secrets or data that cannot be recovered is never small. The Tickets page lists small jobs under their own heading, and the Status page shows what each is doing.
+
+For a ticket with a signed plan, QA posts a walkthrough unless the signed plan has `surface: false`; on `surface: false` its checks table rides in the gate2, and the gate2 is your one press. A walkthrough or report step that is a command shows its shell and directory above it: commands run in PowerShell on Windows, your login shell elsewhere, unless a step names another.
 
 | Step | Runs |
 | --- | --- |
