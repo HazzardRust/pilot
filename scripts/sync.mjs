@@ -28,6 +28,7 @@ import { runRef, runRemote, shortRef } from './remotes.mjs';
 import { gitView, holdsIn, tipOf } from './git-view.mjs';
 import { installPackages } from './install-packages.mjs';
 import { git as gitAt, NO_TEST, redLine, runTests, testCommand } from './integrate.mjs';
+import { RUN_LIMIT_MS } from './limited-run.mjs';
 import { conflictLine, conflictPaths, mergeResolved } from './merge-generated.mjs';
 import { allocateAdr, placeholders } from './adr-allocate.mjs';
 import { ownEdits, removeWorktree } from './own-edits.mjs';
@@ -66,9 +67,10 @@ const short = (sha) => sha.slice(0, 7);
  * replaces that allocation there: its `{ from, to }` is `adr`, and the HEAD it leaves is what is pushed.
  * `spent`, how far over each process cap the landing's earlier merges were, lets a run red on the caps alone go on, its
  * cap raised by `ownEdits` too (landing-fixes spec 3; `capRaise`); absent, that run is red as any other. The answer adds
- * `raised`, the caps this merge raised, and `spent` with them counted.
+ * `raised`, the caps this merge raised, and `spent` with them counted. A run past `limitMs` is stopped and named, and is
+ * never read for its caps (landing-fixes L9).
  */
-export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args), source, message, test, label: taken, keep, reuse = false, side = 'theirs', push = true, since, afterGreen, spent }) {
+export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args), source, message, test, label: taken, keep, reuse = false, side = 'theirs', push = true, since, afterGreen, spent, limitMs = RUN_LIMIT_MS }) {
   if (!/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(String(source))) throw fail(`${JSON.stringify(source)} is not a full commit SHA`);
   let runs;
   let pilotTip;
@@ -143,10 +145,14 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
     try {
       run = runTests(dir, chosen.command, {
         label: taken, where: side === 'ours' ? 'sync' : 'land', branch: side === 'ours' ? pilot : taken,
-        since: test ? 'injected' : chosen.selected ? since : null, slot: !chosen.selected,
+        since: test ? 'injected' : chosen.selected ? since : null, slot: !chosen.selected, limitMs,
       });
     } catch (err) {
       throw fail(`the tests could not run (${firstLine(err)})`);
+    }
+    if (run.late) {
+      const reason = `the test run of ${side === 'ours' ? taken.replace(/@\w+$/, '') : taken} ${run.late}; log ${run.log}`;
+      throw Object.assign(fail(reason), { message: `NOT synced: ${reason}; ${pilot} not pushed`, log: run.log });
     }
     const raise = run.status === 1 && spent !== undefined ? raiseOf(dir, sha, run.log, spent) : null;
     if (run.status !== 0 && raise === null) throw Object.assign(fail(redLine(taken, run)), { log: run.log });

@@ -62,6 +62,7 @@ import { headOf, ledgerHome, RECORDS, recordRun, reusableRun, worktreeTree } fro
 import { holderFrom, recordIn } from './worktrees.mjs';
 
 import { installPackages, localConfig, PNPM_LOCK } from './install-packages.mjs';
+import { limitedRun } from './limited-run.mjs';
 import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, publicTrailers, trailerRefusal } from './trailers.mjs';
 
 export { git, TRAILER };
@@ -145,8 +146,9 @@ function countsOf(output) {
  * the gate printed `CARGO_DEFERRED` (else null), and the tree taken before it started; a
  * throw before the exit writes none. Inside the suite (`PILOT_GATE_HOME_STORE` set) no row is
  * written unless `home` is passed (L8). `minutes` is the run's wall time. The slot and the run hold the crew seen (`hold`, idle-nag-wait A1).
+ * Given `limitMs`, a run past it is stopped (`limitedRun`) and `late` says so, else undefined; the wait for the slot is outside it.
  */
-export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, since = null, home, tree, slots = {}, slot: inSlot = true, hold = holdCrew } = {}) {
+export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, since = null, home, tree, slots = {}, slot: inSlot = true, hold = holdCrew, limitMs } = {}) {
   const ledger = ledgerHome(home);
   home ??= os.homedir();
   // The tree, sha and branch the run starts on, read before it can move them; `tree` is a caller's that just read it.
@@ -170,7 +172,7 @@ export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, 
   try {
     if (inSlot) slot = takeSlot({ cwd, env: process.env, ...slots });
     const env = slot ? { ...process.env, PILOT_GATE_SLOT: String(slot.slot) } : process.env;
-    run = spawnSync(test, { cwd, shell: true, env, stdio: ['pipe', fd, fd], windowsHide: true });
+    run = limitedRun(test, { cwd, env, fd, limitMs });
   } finally {
     release();
     slot?.release();
@@ -187,7 +189,8 @@ export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, 
     }, { home: ledger });
   }
   if (status === 0) fs.rmSync(log, { force: true });
-  return { status, counts: countsOf(output), failing: failingNames(output), log, scope, minutes };
+  const late = limitMs !== undefined && run.error?.code === 'ETIMEDOUT' ? run.error.message : undefined;
+  return { status, counts: countsOf(output), failing: failingNames(output), log, scope, minutes, late };
 }
 
 /** How many failing tests a red line names before it counts the rest. */

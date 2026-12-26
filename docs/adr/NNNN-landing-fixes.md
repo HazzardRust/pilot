@@ -4,7 +4,7 @@ date: 2026-12-26
 tags: [git, landing, adr]
 supersedes: []
 superseded_by: []
-paths: [scripts/own-edits.mjs, scripts/sync.mjs, scripts/adr-allocate.mjs, scripts/land-adr.mjs, docs/design/landing-fixes/architecture.md]
+paths: [scripts/own-edits.mjs, scripts/sync.mjs, scripts/adr-allocate.mjs, scripts/land-adr.mjs, scripts/limited-run.mjs, deck/landing.mjs, docs/design/landing-fixes/architecture.md]
 ---
 # Pilot's own edits to a landing come after its tests
 
@@ -20,6 +20,13 @@ highest on the tested merge's first parent; when the pilot branch has moved, git
 merges, tests and numbers again. We rejected renumbering a taken number, because a citation of it in a merged file may
 be the other feature's, and `git reset --hard` in the tested folder, which leaves the untracked files that the
 numbering and the index read.
+
+Each test run of a landing has its own 30 minutes, and waiting for a turn is free. This amends ADR 0111, whose 30
+minutes covered the whole landing and stopped one that needed two full runs. A runner process keeps the clock and stops
+the run's whole process tree, and the landing names the run. The clock is one file's last touch, which survives a deck
+restart; the deck stops a landing only after 30 minutes with no test running and no wait. We rejected `spawnSync`'s own
+timeout, which left every process under the shell running, and one longer limit for the whole landing. We accept that the
+stop on Windows follows parent pids alone, so a process whose dead parent's pid was given to one of the run's is stopped too.
 
 **Consequences**: the commit that lands differs from the tested one by pilot's own edits, and a landing that numbers an
 ADR checks out a second worktree.
