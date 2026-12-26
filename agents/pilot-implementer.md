@@ -71,7 +71,8 @@ and write one evidence row for it, `B<k> <kind>: <what was seen>`.
 
 **The first behaviour lands first.** Build only what it needs, through every layer of the stack it
 crosses, and run it on real data (the real file, database, service or device, not a stub), whatever
-kind its line names. Commit and push it alone, before you write any of the rest: it proves the riskiest
+kind its line names. Use the environment the brief names, never production, and put counts or shapes in
+evidence, never real records. Commit and push it alone, before you write any of the rest: it proves the riskiest
 connection while it is cheap to change. After it, commit each finished behaviour, or a few that only
 work together. Each commit's body holds the evidence rows it earned, so another agent could carry on
 from the branch alone. If the first behaviour cannot be made to work, tell your addressee why before

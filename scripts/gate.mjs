@@ -225,10 +225,11 @@ const POLL_MS = 1_000;
  * 2026-12-26, private-run-files QA, spec 9's test: +93 / +91 over the line above, old-run.test.mjs's own count under `node scripts/gate.mjs <file>`. A sum, not a full-suite measurement.
  * 2026-12-26, build-in-layers S3 merged on feat db9448e1, this machine: one full run read `spawns 20065 (node 1513, git 18041, other 511)`, 7394 pass, 0 fail, over 19984 / 17957.
  *   Windows CI without S3, at db9448e1, read 20005 / 17977. The ceilings are 20065+12+9 / 18041+12+6 (A4, S7).
+ * 2026-12-26, build-in-layers' review fix: +13 / +13 over the line above, run-compare.test.mjs's new test, all git, by `node scripts/gate.mjs <file>` before and after. A sum.
  */
-export const SPAWN_CEILING = 20086;
+export const SPAWN_CEILING = 20099;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 18059;
+export const GIT_CEILING = 18072;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
