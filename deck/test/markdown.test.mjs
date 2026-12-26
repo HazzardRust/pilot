@@ -538,8 +538,8 @@ test('a link label and a bold span are bounded, so the largest legal body cannot
     '512 characters of label is still a label',
   );
   assert.ok(
-    !renderMarkdownLine(`[${'x'.repeat(513)}](https://a.test/)`).includes('<a '),
-    'and 513 is text — which is what stops the scan',
+    renderMarkdownLine(`[${'x'.repeat(513)}](https://a.test/)`).startsWith(`[${'x'.repeat(513)}](`),
+    'and 513 is text — which is what stops the scan — before a plain address (links-open)',
   );
   assert.match(renderMarkdownLine(`**${'y'.repeat(512)}**`), /^<strong>y{512}<\/strong>$/);
   assert.ok(

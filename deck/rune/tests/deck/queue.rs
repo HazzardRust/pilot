@@ -21,7 +21,7 @@ const BUDGET: Duration = Duration::from_millis(1000);
 use crate::support::ENV;
 
 /// Runs `make` with the deck's address in the environment, as the window's own start reads it.
-fn with_deck<T>(deck: &Scratch, make: impl FnOnce() -> T) -> T {
+pub fn with_deck<T>(deck: &Scratch, make: impl FnOnce() -> T) -> T {
     let _held = ENV.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let port = deck.port.to_string();
     let vars = [

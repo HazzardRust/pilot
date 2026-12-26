@@ -324,6 +324,7 @@ export const TOOLS = [
         step: { type: 'string', maxLength: MAX_HUMAN_STEP_CHARS, description: 'a human step, one line, never a secret' },
         strike: { type: 'object', description: "pilot only: {step: the record's 1-based number, why: one line}" }, // why's 300 cap is withHumanStep's refusal, at no prompt cost
         next: { type: 'string', maxLength: MAX_STATE_CHARS, description: 'the next move, one line' },
+        note: { type: 'string', maxLength: MAX_STATE_CHARS, description: 'what runs, what waits and why' },
         finished: {
           type: 'string',
           maxLength: MAX_STATE_CHARS,
@@ -371,7 +372,8 @@ export const TOOLS = [
       type: 'object',
       properties: {
         id: { type: 'string' },
-        action: { enum: ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts'] },
+        action: { enum: ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts', 'small', 'full'] },
+        sensitive: { type: 'boolean' },
         verdicts: { type: 'string' },
         sha: { type: 'string' },
         planVersion: { type: 'string' },

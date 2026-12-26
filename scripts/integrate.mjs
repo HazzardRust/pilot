@@ -58,6 +58,7 @@ import { assertPushClean, MAIN } from './personal.mjs';
 import { hasStores, saveRecord } from './plan-home.mjs';
 import { remoteOf, runRef, runRemote, shortRef } from './remotes.mjs';
 import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
+import { integrationFact, sendFact } from './send-fact.mjs';
 import { headOf, ledgerHome, RECORDS, recordRun, reusableRun, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, recordIn } from './worktrees.mjs';
 
@@ -610,16 +611,17 @@ export function integrate(branch, options = {}) {
     if (commitRecords(cwd, trailers, view)) pushHead();
   } catch (err) {
     // The merge is committed locally by now; say so, in one line, rather than a stack.
-    const tip = view(['rev-parse', '--short', 'HEAD']);
-    return { ok: false, line: `${what(`locally at ${tip}`)}: ${counts}; push or record failed (${firstLine(err)})`, failing: [] };
+    const sha = view(['rev-parse', 'HEAD']);
+    return { ok: false, line: `${what(`locally at ${sha.slice(0, 7)}`)}: ${counts}; push or record failed (${firstLine(err)})`, failing: [], sha };
   }
-  const tip = view(['rev-parse', '--short', 'HEAD']);
+  const sha = view(['rev-parse', 'HEAD']); // whole, as the deck records it
+  const tip = sha.slice(0, 7);
   let said = 'not pushed (--no-push)';
   if (push) said = pushed ? 'pushed' : 'nothing to push';
   // A feature branch merged in is not a slice: only a run branch's is ever deleted here.
   const pruned = slice && pushed && runs !== null && !/^feat\//i.test(slice) ? pruneSlice(cwd, host, slice, head, view, holder) : '';
   const fixes = claim ? `; fixes ${claim.check} (${proved})` : '';
-  return { ok: true, line: `${what(`at ${tip}`)}: ${counts}; ${said}${pruned}${fixes}`, failing: [] };
+  return { ok: true, line: `${what(`at ${tip}`)}: ${counts}; ${said}${pruned}${fixes}`, failing: [], sha };
 }
 
 /**
@@ -776,5 +778,7 @@ export function main(argv, inject = {}) {
   const result = options.trial ? trial(inject) : integrate(branch, { ...inject, ...options });
   // The red line names the first NAMED; each one past them once, below it.
   process.stdout.write(`${[result.line, ...result.failing.slice(NAMED).map((name) => `  failing: ${name}`)].join('\n')}\n`);
+  // After the line, and never waited for: a deck that is down costs the merge nothing (run-facts S3).
+  void sendFact(integrationFact(inject.cwd ?? process.cwd(), options.trial ? undefined : branch, result));
   return result.ok ? 0 : (result.code ?? 1);
 }
