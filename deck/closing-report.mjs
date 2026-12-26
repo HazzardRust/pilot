@@ -146,9 +146,11 @@ const noneRecorded = (cause) => {
 /**
  * The record's test runs in one line (tested-once spec 4): `test runs: <n> local, <m> min (<where> <k>, ...)`,
  * the places most runs first, after a blank line so it never reads as a slice; none when the record holds no rows.
+ * A CI answer `pilot checks` logged (run-facts S3) is no local run.
  */
-function testRunsLine(tests) {
-  if (!Array.isArray(tests) || tests.length === 0) return [];
+function testRunsLine(logged) {
+  const tests = Array.isArray(logged) ? logged.filter((row) => row?.where !== 'ci') : [];
+  if (tests.length === 0) return [];
   const counts = new Map();
   for (const where of tests.map((row) => String(row?.where ?? 'unknown'))) counts.set(where, (counts.get(where) ?? 0) + 1);
   const minutes = tests.reduce((sum, row) => sum + (Number.isFinite(row?.minutes) ? row.minutes : 0), 0);

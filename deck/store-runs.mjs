@@ -5,6 +5,7 @@
  */
 
 import path from 'node:path';
+import { tailOf } from './credential.mjs';
 import { DEFAULT_BUDGET, checkBudget } from './budget.mjs';
 import {
   KIND_TICKET,
@@ -49,7 +50,6 @@ import {
   MAX_WAIT_REPLIES,
   addChat,
   decksOf,
-  findCredential,
   isLiveCoPilot,
   isMap,
   mintDeckNumber,
@@ -601,9 +601,6 @@ export function setSlices(runId, slices, feature, given = {}) {
   return { slices: table, record };
 }
 
-/** The most of land's line a feature row keeps: its last this many characters (clean-landing S8). */
-const MAX_LANDING_NOTE = 300;
-
 /**
  * A landing's outcome on the ticket's feature row, the row named by its record's slug (clean-landing
  * spec 12): `landed: <line>` or `refused: <line>` (land's `NOT landed:` dropped), the line's tail, a credential withheld as the
@@ -616,8 +613,7 @@ export function noteLanding(repo, ticketId, { ok, line }, unwritten) {
   const record = recordsOf(deck).findLast((entry) => entry?.repo === repoKey(repo) && entry?.record?.ticket === ticketId)?.record;
   if (typeof record?.slug !== 'string') return;
   const said = String(line ?? '').replace(/\s+/g, ' ').trim().replace(/(^|\s)NOT landed: /, (_, space) => (space ? '; ' : ''));
-  const credential = findCredential(said);
-  const note = credential ? `its output was withheld: it looks like ${credential}` : said.slice(-MAX_LANDING_NOTE);
+  const note = tailOf(said);
   // `ok` unset is the begin (gate2-frees-lane spec 2): the row reads the line as it is, `landing started in <worktree>`.
   const row = { slice: record.slug, state: ok == null ? note : `${ok ? 'landed' : 'refused'}: ${note}` };
   const noted = (table) => {

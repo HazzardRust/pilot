@@ -1,15 +1,18 @@
 /**
- * What the tools saw happen, written on the run record (run-facts S1; ADR run-facts): an agent started or stopped, or a
- * branch was pushed. One fact, one record, one write. Nobody types these, and nothing here is guessed: an agent that
- * dies keeps its row with no stop. The hooks post them (`hooks/run-facts.js`).
+ * What the tools saw happen, written on the run record (run-facts S1, S3; ADR run-facts): an agent started or stopped, a
+ * branch was pushed, merged or refused, or a check was logged. One fact, one record, one write. Nobody types these, and
+ * nothing here is guessed: an agent that dies keeps its row with no stop. The hooks post the first three
+ * (`hooks/run-facts.js`), `pilot integrate`, `pilot test` and `pilot checks` the rest (`scripts/send-fact.mjs`).
  *
  * Git is asked first, off the main thread; the store is then read, changed and written with no pause between, so two
  * facts at once both land.
  */
+import { slugOf } from '../scripts/test-ledger.mjs';
+import { tailOf } from './credential.mjs';
 import { isYellowCrew, laneTicketOf } from './lane-ticket.mjs';
 import { offMain } from './off-main.mjs';
 import { agentFact } from './run-times.mjs';
-import { repoKey, repoOf, storedRecord } from './runs.mjs';
+import { repoKey, repoOf, storedRecord, withTestRuns } from './runs.mjs';
 import { mirrorRecord } from './server-tools.mjs';
 import { announceChange, readJsonBody, sendJson } from './server-wait.mjs';
 import { SliceRefusal, identifierOf, mergeSliceTable, phaseOf } from './status.mjs';
@@ -20,6 +23,7 @@ import { writeTurn } from './write-line.mjs';
 
 const AGENT_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 const PART = /^S[1-9]\d{0,2}$/;
+const SHA = /^[0-9a-f]{40,64}$/;
 const line = (most) => (value) => typeof value === 'string' && value.trim() !== '' && value.length <= most;
 
 /** What each kind carries beside `cwd`; a field marked `?` may be left out. */
@@ -27,6 +31,9 @@ const FIELDS = {
   spawned: { agentId: AGENT_ID, agentType: line(60), 'part?': PART, 'by?': AGENT_ID },
   stopped: { agentId: AGENT_ID, agentType: line(60) },
   pushed: { agentType: line(60), 'agentId?': AGENT_ID },
+  merged: { branch: line(200), sha: SHA },
+  refused: { branch: line(200), line: line(100_000), 'sha?': SHA },
+  tested: { branch: line(200) },
 };
 
 /** `fact`, or a refusal naming what is wrong with it. */
@@ -46,13 +53,18 @@ function checked(fact) {
 const homesOf = (cwd) => [...new Set([cwd, repoOf(cwd) ?? cwd])];
 
 /**
- * The stored record entry a fact belongs to, or undefined: the one already holding its agent, else its parent's, else,
- * for the crew alone, the one of the ticket its lane works on.
+ * The stored record entry a fact belongs to, or undefined. A branch's is the newest run that names it, else whose slug it
+ * carries. An agent's is the one already holding it, else its parent's, else the one of the ticket its lane works on;
+ * only the crew's agents have one.
  */
 function entryOf(deck, fact) {
   const homes = homesOf(fact.cwd);
   const keys = homes.map(repoKey);
   const mine = (Array.isArray(deck.records) ? deck.records : []).filter((entry) => keys.includes(entry?.repo) && entry.record);
+  if (fact.branch) {
+    const on = (named) => mine.filter(({ record }) => named(record)).sort((a, b) => String(a.record.updatedAt).localeCompare(String(b.record.updatedAt))).at(-1);
+    return on((record) => partOn(record, fact.branch)) ?? on((record) => record.slug !== undefined && record.slug === slugOf(fact.branch));
+  }
   const holding = (id) => id && mine.findLast(({ record }) => Array.isArray(record.agents) && record.agents.some((row) => row.id === id));
   if (!isYellowCrew(fact.agentType)) return undefined;
   const known = holding(fact.agentId) || holding(fact.by);
@@ -65,11 +77,19 @@ function entryOf(deck, fact) {
   return undefined;
 }
 
-/** The branches a part's work may be on: the one its row names, else the names its slice and its fix round get. */
-function branchesOf(record, row) {
-  if (row.branch) return [row.branch];
+/** The names a part's slice and its fix round get. */
+function usualBranches(record, row) {
   const number = identifierOf(row.slice)?.slice(1);
   return number === undefined || !record.slug ? [] : [`slice/${record.slug}-s${number}`, `fix/${record.slug}-s${number}`];
+}
+
+/** The branches a part's open work may be on: the one its row names, else the usual ones. */
+const branchesOf = (record, row) => (row.branch ? [row.branch] : usualBranches(record, row));
+
+/** The part whose work is on `branch`: the row that names it, else the one it would be named after. */
+function partOn(record, branch) {
+  const rows = Array.isArray(record.slices) ? record.slices : [];
+  return rows.find((row) => row.branch === branch) ?? rows.find((row) => usualBranches(record, row).includes(branch));
 }
 
 /** Whether a part may still move: one that is built never goes back. */
@@ -113,6 +133,18 @@ async function look(cwd, record) {
 /** `record` as `fact` leaves it: the same object when it changes nothing. */
 function after(record, fact, tips, now) {
   const { kind, agentId: id } = fact;
+  if (fact.branch) {
+    const row = partOn(record, fact.branch);
+    // A red run is the ledger's, and integrate writes one of its own, so every branch fact reads it again.
+    const tested = withTestRuns(record, record.tests);
+    if (kind === 'tested' || !row) return JSON.stringify(tested.tests) === JSON.stringify(record.tests) ? record : tested;
+    if (kind === 'merged') return withRows(tested, [{ slice: row.slice, state: `integrated ${fact.sha.slice(0, 7)}` }], now);
+    if (!isOpenPart(row)) return record;
+    const said = tailOf(fact.line.replace(/\s+/g, ' ').trim().replace(/^NOT integrated /, ''));
+    const state = `pushed, ${fact.sha ? 'merged but not finished' : 'not integrated'}: ${said}`;
+    // The commit it was refused at is seen, so the next look at git does not write `pushed` over the reason.
+    return withRows(tested, [{ slice: row.slice, state, sha: tips[fact.branch] }], now);
+  }
   if (kind === 'spawned') {
     const slice = fact.part ?? record.agents?.find((row) => row.id === fact.by)?.slice;
     return agentFact(record, { id, agent: fact.agentType, slice, start: now });
@@ -127,7 +159,7 @@ export async function noteFact(given) {
   const early = entryOf(deckSnapshot(), fact);
   if (!early) return false;
   let tips = {};
-  if (fact.kind !== 'spawned') {
+  if (!['spawned', 'merged', 'tested'].includes(fact.kind)) {
     tips = await look(fact.cwd, early.record);
     await writeTurn();
   }
