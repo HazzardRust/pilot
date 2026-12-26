@@ -14,11 +14,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_SIGNOFF, KIND_TICKET, KIND_WALKTHROUGH, SIGN_OFF, holdsGates } from '../items.mjs';
-import { proposalShapeGaps } from '../question-shape.mjs';
+import * as questionShape from '../question-shape.mjs';
 import { DeckRefusal, addReply, listItems, postItem } from '../store.mjs';
 import { callTool } from '../server.mjs';
+import { MAX_QUESTION_CHARS } from '../tools.mjs';
 import { postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
+const { proposalShapeGaps } = questionShape;
 const REPO = path.resolve('D:/work/pilot');
 const GATE1 = { artefact: 'docs/design/x/architecture.md', sha: '31efcb0', locked: 3, slices: '| S1 | x | 1 |', sliceCount: 1, surface: false, branch: 'feat/x' };
 
@@ -93,11 +95,12 @@ const CASE = [
 ].join('\n');
 const TABLE_FIRST = CASE.split('\n').slice(1).join('\n');
 const SKILL = fileURLToPath(new URL('../../skills/ticket-making/SKILL.md', import.meta.url));
-/** ticket-making's worked example: the first fenced block under `## The proposal`. */
-const workedExample = () => {
+/** The fenced `text` blocks under ticket-making's `## The proposal`: the worked example, then the pair. */
+const proposalFences = () => {
   const section = readFileSync(SKILL, 'utf8').replace(/\r\n/g, '\n').split(/^## The proposal$/m)[1].split(/^## /m)[0];
-  return section.match(/^```text\n([\s\S]*?)\n```$/m)[1];
+  return [...section.matchAll(/^```text\n([\s\S]*?)\n```$/gm)].map(([, text]) => text);
 };
+const workedExample = () => proposalFences()[0];
 
 test('a table-first proposal is refused', (t) => {
   tempDeck(t);
@@ -118,4 +121,79 @@ test('a question-first proposal is stored', (t) => {
   // Not a proposal: the shape is not asked of it.
   assert.deepEqual(proposalShapeGaps(TABLE_FIRST, {}), []);
   assert.equal(postItem({ kind: KIND_QUESTION, title: 'Which?', body: TABLE_FIRST, repo: REPO }).kind, KIND_QUESTION);
+});
+
+const ANALYSTS = ['pilot:pilot-problem-analyst', 'pilot:pilot-opportunity-analyst'];
+const ASK = 'Queue the ticket for the slow export?';
+const CHEAPEST = 'Cheapest: repair, close each file after its write; 41 s → 30 s; cost 1 slices';
+const REDESIGN = 'Redesign: handles an export like one stream instead of a file per row; 41 s → 6 s; cost 4 slices';
+const NONE_FITS = 'Redesign: none fits, one stream for all rows fails: the reader opens each row by its own path';
+const gapsOf = (lines, author = ANALYSTS[1]) => proposalShapeGaps([ASK, ...lines].join('\n'), { proposal: true, author });
+
+test('no redesign is refused', (t) => {
+  tempDeck(t);
+  const missing = {
+    'no pair': [],
+    'a lone Cheapest:': [CHEAPEST],
+    'a lone Redesign:': [REDESIGN],
+    'a line between the two': [CHEAPEST, 'It holds for every row.', REDESIGN],
+    'one whole pair and one half': [CHEAPEST, REDESIGN, CHEAPEST],
+    'two redesigns under one Cheapest:': [CHEAPEST, REDESIGN, REDESIGN],
+  };
+  for (const author of ANALYSTS) {
+    assert.deepEqual(gapsOf([CHEAPEST, REDESIGN], author), [], `a pair, as ${author}`);
+    for (const [name, lines] of Object.entries(missing)) {
+      assert.equal(gapsOf(lines, author).length, 1, `${name}, as ${author}`);
+      assert.throws(() => postItem({ kind: KIND_QUESTION, title: 'Queue?', body: [ASK, ...lines].join('\n'), repo: REPO, proposal: true, author }), refusedNaming('Cheapest:', 'Redesign:'), name);
+    }
+  }
+  assert.equal(proposals().length, 0, 'nothing refused was stored');
+});
+
+test('the refusal can be copied', (t) => {
+  tempDeck(t);
+  const { PAIR_SAMPLE } = questionShape;
+  const post = (body) => postItem({ kind: KIND_QUESTION, title: 'Queue?', body, repo: REPO, proposal: true, author: ANALYSTS[1] });
+  assert.equal(typeof PAIR_SAMPLE, 'string');
+  assert.throws(() => post(ASK), refusedNaming(`\n${PAIR_SAMPLE}`), 'on lines of its own');
+  assert.equal(proposalFences()[1], PAIR_SAMPLE, "ticket-making's second fence");
+  assert.equal(post(`${ASK}\n${PAIR_SAMPLE}`).kind, KIND_QUESTION, 'stored as copied');
+});
+
+test('an empty claim is refused', () => {
+  const empty = {
+    'a bare none fits': [CHEAPEST, 'Redesign: none fits'],
+    'none fits with no fact': [CHEAPEST, 'Redesign: none fits, one stream for all rows'],
+    'none fits with an empty fact': [CHEAPEST, 'Redesign: none fits, one stream for all rows fails:'],
+    'no arrow and no not tried': [CHEAPEST, REDESIGN.replace('41 s → 6 s', 'much faster')],
+    'an arrow with no after': [CHEAPEST, REDESIGN.replace('→ 6 s', '→')],
+    'not tried with no why': [CHEAPEST, REDESIGN.replace('41 s → 6 s', 'not tried')],
+    'a redesign with no cost': [CHEAPEST, REDESIGN.replace('; cost 4 slices', '')],
+    'a cheapest with no cost': [CHEAPEST.replace('; cost 1 slices', ''), REDESIGN],
+    'no instead of': [CHEAPEST, REDESIGN.replace(' instead of a file per row', '')],
+    'no label': [CHEAPEST.replace('repair, ', ''), REDESIGN],
+    'a label that is neither': [CHEAPEST.replace('repair', 'redesign'), REDESIGN],
+  };
+  for (const [name, lines] of Object.entries(empty)) {
+    assert.equal(gapsOf(lines).length, 1, name);
+    assert.equal(gapsOf([CHEAPEST, REDESIGN, ...lines]).length, 1, `${name}, beside a whole pair`);
+  }
+  assert.deepEqual(gapsOf([CHEAPEST, REDESIGN.replace('41 s → 6 s', 'not tried, over 30 minutes')]), [], 'not tried with its why');
+});
+
+test('an honest none fits is stored', () => {
+  assert.deepEqual(gapsOf([CHEAPEST, NONE_FITS]), []);
+  assert.deepEqual(gapsOf(['Cheapest: trim, leave it as it is; 41 s → 41 s; cost 0 slices', NONE_FITS]), []);
+});
+
+test('others are untouched', () => {
+  const example = workedExample();
+  for (const author of [undefined, 'pilot:pilot']) assert.deepEqual(proposalShapeGaps(example, { proposal: true, author }), [], String(author));
+  assert.deepEqual(proposalShapeGaps(ASK, { proposal: false, author: ANALYSTS[1] }), [], "an analyst's plain question");
+});
+
+test('three causes fit', () => {
+  const pairs = Array(3).fill([CHEAPEST, REDESIGN]).flat();
+  assert.ok([ASK, ...pairs, 'Table: first reply'].join('\n').length <= MAX_QUESTION_CHARS);
+  assert.deepEqual(gapsOf([...pairs, 'Table: first reply']), []);
 });

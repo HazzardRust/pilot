@@ -19,6 +19,7 @@ import { deckOnAPort } from '../testUtils.mjs';
 const { LIVE_WINDOW_MS, forgetAgents, noteActive } = await import('../agents.mjs');
 const { addReply, listItems, markDelivered, postItem } = await import('../store.mjs');
 const { SIGN_OFF, messagesOf } = await import('../items.mjs');
+const { PAIR_SAMPLE } = await import('../question-shape.mjs');
 const { waiterCount } = await import('../server.mjs');
 const { main, parseArgs, wait } = await import('../wait.mjs');
 
@@ -164,7 +165,7 @@ test('a wait with --item ends on a reply on that item and not on another of its 
 test("a reply on the opportunity analyst's proposal wakes its wait, not the pilot's", async (t) => {
   const base = await deck(t);
   const proposal = postItem({
-    kind: 'question', proposal: true, title: 'Proposal: exports', body: 'Make these three tickets?', repo: ALPHA,
+    kind: 'question', proposal: true, title: 'Proposal: exports', body: `Make these three tickets?\n${PAIR_SAMPLE}`, repo: ALPHA,
     author: 'pilot:pilot-opportunity-analyst',
   });
   assert.deepEqual(parseArgs(['--as', 'opportunity-analyst', '--item', proposal.id]), {
