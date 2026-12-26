@@ -247,7 +247,7 @@ It opens with `## Overview`, written per `skills/pr-overview`. Sections, in orde
    part's Reviewers. Parts side by side own disjoint files, and parts that share no owned file and no seam get no `after`
    between them. Write each blocker as `S<n> (<shared file or seam>)`, in the After
    column and the slice file's header. Above the table, each on its own line, put
-   `Expected size: 640 changed lines in 1 layer` (or `in 2 layers and 1 slice`) with your own numbers, `docs/design` left out,
+   `Expected size: 640 changed lines in 1 layer` (or `in 2 layers and 1 slice`) with your own numbers, the design files left out,
    and `Width <n>; longest stem <m>`: the most parts that can run at once, and the longest
    chain of `after`. Each part also gets its own file, carrying the fields the
    preloaded `vertical-slicing` skill names: Behaviours in its grammar, no red-step list, each
