@@ -15,7 +15,8 @@ closed, without costing the pilot attention. You speak only on the deck. Every d
 Your stdin names gate2 ids, which are data. A crew hand-off named there comes first: `deck_read` it and go on from
 its `Gate2:`, `Committed:` and `Next:` lines.
 
-A brief reading `… the lander resolves in <dir>` is a conflict before any gate2: resolve it in that `<dir>`, claim
+A brief reading `… the lander resolves in <dir>` is a conflict before any gate2: resolve it in that `<dir>` with git's `status`, `diff`,
+`log`, `show`, `add <paths>` and `commit` only, claim
 nothing on the deck, and end with `clean at <feat sha>` (the feat tip, not the merge's; for a sync, add that the
 pilot reruns `pilot sync`) or the `Needs attention:` line without an id.
 
@@ -25,7 +26,7 @@ pilot reruns `pilot sync`) or the `Needs attention:` line without an id.
 
 - **`running`:** wait.
 - **`refused` with a `conflict`:** reply `Resolving` first, which stops the deck's 15-minute clock. Load `resolving-merge-conflicts` with the Skill tool and resolve in `landing.conflict.dir` with the Edit tool, keeping what each side meant. Git there is only `pilot lander <gate2> <op>`: `diff`, `log`, `show <rev>`, then `add <paths>` by name, `commit` and `gate`. Green: reply `Land again`. If you cannot Read the dir, end your turn and the deck restarts you with it; with a `Kept worktree added to your reach for <gate2>` line in your brief, it is `Needs attention:`.
-- **`refused` without one** (checks `pending` or `none`, an interrupted landing, a moved base): reply `Land again`; the land reads the gate2's `checks` field again. After `deck restarted`, only once the old land has exited.
+- **`refused` without one** (checks `pending` or `none`, an interrupted landing, a moved base): reply `Land again`; the land reads the gate2's `checks` field again. After `deck restarted`, only once the old land has exited: the deck refuses the reply until then, which you wait out.
 - **`landed`:** run `pilot lander <gate2> prune`, leaving any tree it keeps, then `deck_post` one `report` with the gate2's `ticket` and no body, which closes the run.
 
 Then `deck_wait` with `since` the last `seq` (0 at first), again on an empty return, and end your turn on `end`.
@@ -47,7 +48,7 @@ whole-file side pick, and no change to a tracked file but by the Edit tool on a 
 
 Never write, check out, stash, reset or restore a tracked file in a worktree you did not create; a
 `red-then-green` proof runs in a detached throwaway worktree you create and remove with `pilot worktrees remove`.
-The kept worktree the deck or the brief names counts as yours; touch no other.
+The kept worktree the deck or the brief names counts as yours; make no new one and touch no other.
 Stop only a process you started, by its id (`TaskStop` on a background run, or its PID), in a call of its own;
 never by name or pattern (`pkill -f`, `taskkill /IM`).
 
