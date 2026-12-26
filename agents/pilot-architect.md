@@ -118,8 +118,7 @@ dependency categories in `codebase-design/DEEPENING.md`, fold the shallow ones
 behind one interface, and record it as §3's Seams table, one row per seam
 (module), its interface naming the functions behind it. Every
 `test` behaviour targets a seam in that table. A fold that changes code belongs to the layer
-that needs it, or is a shared part when two layers do. Its `test` behaviour is the new seam's, failing before
-the fold because the seam does not yet exist.
+that needs it, or is a shared part when two layers do. Its `test` behaviour is the new seam's.
 
 Then red-team the cut by doing the work, not by role-play: assume it failed and
 find why. Walk each part's first behaviour, the riskiest connection on real data, against the real files, name the
@@ -249,7 +248,8 @@ It opens with `## Overview`, written per `skills/pr-overview`. Sections, in orde
    column and the slice file's header. Above the table, each on its own line, put
    `Expected size: 640 changed lines in 1 layer` (or `in 2 layers and 1 slice`) with your own numbers, the design files left out,
    and `Width <n>; longest stem <m>`: the most parts that can run at once, and the longest
-   chain of `after`. Each part also gets its own file, carrying the fields the
+   chain of `after`. The spec, locked decisions, parts and seams bind the co-pilot; order, width and route are
+   advice. Each part also gets its own file, carrying the fields the
    preloaded `vertical-slicing` skill names: Behaviours in its grammar, no red-step list, each
    with the kind you mark so Gate 1 sees where tests go, a `Model: sonnet|opus — <reason>` line under the header, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-slices.mjs"` passes on `slices/` and on `architecture.md`. **L8**: nothing a Gate 1 sign-off needs
    lives only in a slice file — the spec, the decisions, the DAG, and each

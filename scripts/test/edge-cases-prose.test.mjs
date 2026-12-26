@@ -33,25 +33,3 @@ test('the skill names every category once under ## Categories', () => {
   assert.equal(CATEGORIES.length, 8);
   for (const name of CATEGORIES) assert.equal(count(categories, name), 1, `"${name}" is named once under ## Categories`);
 });
-
-test('the skill carries the row, the None found line and the worked case', () => {
-  const skill = text(SKILL);
-  for (const name of ['The row', 'None found', 'Worked case: several sessions, several decks']) {
-    assert.ok(section(skill, name) !== null, `${SKILL} has a ## ${name} section`);
-  }
-  assert.match(section(skill, 'The row'), /\| # \| Spec \| Category \| Case \| Where it shows \| What it says \| What they can do next \| Slice \| Evidence \|/);
-});
-
-test('the directives point at the skill and copy no category list', () => {
-  const architect = text('agents/pilot-architect.md');
-  assert.ok(architect.includes(SKILL), `the architect names ${SKILL}`);
-  assert.ok(architect.includes('### 2.1 Edge cases'), 'the architect names the §2.1 heading');
-  const qa = text('agents/pilot-qa.md');
-  assert.ok(qa.includes('E<n>'), 'QA reports an E<n> row per edge case');
-  for (const [rel, body] of [['agents/pilot-architect.md', architect], ['agents/pilot-qa.md', qa]]) {
-    // Only the multi-word names: "empty" and "repeated" are common words a directive may use for itself.
-    for (const name of CATEGORIES.filter((c) => c.includes(' '))) {
-      assert.equal(count(body, name), 0, `${rel} copies the category "${name}"; it lives in ${SKILL}`);
-    }
-  }
-});

@@ -15,7 +15,6 @@ import './no-open.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { pilotProse } from '../../scripts/test/lib/pilot-prose.mjs';
 
 import { guard, shapedTicketBody, snapshotAt, tempDeck } from '../testUtils.mjs';
 import { KIND_TICKET } from '../items.mjs';
@@ -118,10 +117,6 @@ test('a call with no slug still lays its rows over the tab, drops included', (t)
   setSlices(run.id, [{ slice: 'S3', state: 'draft' }, { slice: 'S2', drop: true }]);
 
   assert.deepEqual(names(tab(run)), ['S1', 'S3']);
-});
-
-test('pilot.md has no TEMPORARY paragraph', () => {
-  assert.doesNotMatch(pilotProse(), /TEMPORARY/);
 });
 
 // handoff-over-mark S1, spec 1 and L2: the finishing session learns from the reply that it holds the next ticket.

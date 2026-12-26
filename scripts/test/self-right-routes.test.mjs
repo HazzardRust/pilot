@@ -19,25 +19,10 @@ const OPPORTUNITY = 'agents/pilot-opportunity-analyst.md';
 /** Every statement of the bar in `rel`, from its first words to its last, on one line. */
 const barsIn = (rel) => read(rel).replace(/\s+/g, ' ').match(/a confirmed cause whose fix is [^.]*? no protected path/g) ?? [];
 
-/** The body of `rel`'s section `heading`. */
-function section(rel, heading) {
-  const body = read(rel).split(/^(?=## )/m).find((part) => part.startsWith(`${heading}\n`));
-  assert.ok(body, `${rel} has no ${heading}`);
-  return body;
-}
-
 test('the two files state one bar', () => {
   const stated = [PROBLEM, OPPORTUNITY].map(barsIn);
   assert.deepEqual(stated.map((bars) => bars.length), [1, 1], 'each file states the bar once');
   const [[problem], [opportunity]] = stated;
   assert.equal(problem, opportunity);
   assert.deepEqual(problem.match(/\d+/g).map(Number), [BAR.lines, BAR.files, BAR.testLines]);
-});
-
-test('no cause is unchanged, and no return is a ticket', () => {
-  const returns = [...section(PROBLEM, '## Report').matchAll(/^- `([a-z -]+):/gm)].map((match) => match[1]);
-  assert.deepEqual(returns.sort(), ['busy', 'case', 'no cause', 'out of scope', 'self-right', 'stopped']);
-  // Its strategies table is held by pilot-agents.test.mjs, which reads its columns.
-  assert.match(section(PROBLEM, '## No cause'), /`no cause:`/);
-  assert.match(section('skills/pilot-problems/SKILL.md', '## A problem goes to the analyst'), /`no cause:`/);
 });

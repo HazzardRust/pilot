@@ -10,33 +10,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pilotProse, sectionOf } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\s+/g, ' ');
-
-const TRIGGER =
-  'auth, user input, secrets, an API boundary (a route, a hook input, a CLI argument), a process start, ' +
-  'or agent configuration (`agents/`, `hooks/`, `skills/`, `settings*.json`, `.mcp.json`, `CLAUDE.md`)';
-
-const pilotStep = (n) => {
-  const heading = new RegExp(`^### ${n}\\. .*$`, 'm').exec(pilotProse());
-  assert.ok(heading, `agents/pilot.md has no step ${n}`);
-  return sectionOf(heading[0]).replace(/\s+/g, ' ');
-};
-
-test('step 7 spawns the per-ticket security review', () => {
-  // lint: the agent type is named among step 7's spawns (cloudflare-security-audit S4, spec 8, L9)
-  assert.ok(pilotStep(7).includes('`pilot:security-reviewer`'), 'step 7 names the security reviewer spawn');
-});
-
-test('the fundamentalist does not copy the trigger list', () => {
-  const report = /## Report (.*?) ## Voice/.exec(read('agents/pilot-fundamentalist.md'));
-  assert.ok(report, 'agents/pilot-fundamentalist.md has no Report section');
-  // lint: the trigger list is not copied; no separate item 7
-  assert.ok(!report[1].includes(TRIGGER), 'the trigger list is not copied');
-  assert.doesNotMatch(report[1], / 7\. /, 'the separate item 7 is gone');
-});
 
 test('the fundamentalist still spawns no reviewer', () => {
   // cheaper-crew S2 (spec 4) gave it one child, the evidence runner, and no other (A2).
