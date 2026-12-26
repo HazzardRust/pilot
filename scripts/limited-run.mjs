@@ -64,8 +64,9 @@ export function limitedRun(command, { cwd, env, fd, limitMs }) {
 /**
  * Stops the tree under `pid`; the answer is '' or what is not known. On Windows `killTree` is silent about a process under
  * a dead root it could not end, so each one listed before the stop has `settleMs` to leave after it, or this throws.
+ * That is 30 s, as a busy machine takes over 5: it returns once all are gone, so only one that cannot be stopped costs the wait.
  */
-export function stopRun(pid, { platform = hostPlatform(), read = processTable, kill = killTree, alive = isRunning, settleMs = 5000 } = {}) {
+export function stopRun(pid, { platform = hostPlatform(), read = processTable, kill = killTree, alive = isRunning, settleMs = 30_000 } = {}) {
   let table = [];
   let unsure = '';
   try {
