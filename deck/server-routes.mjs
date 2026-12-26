@@ -66,6 +66,7 @@ import { deckUrl } from './tools.mjs';
 import { healthOf } from './health.mjs';
 import { logRefusal } from './refusal-log.mjs';
 import { exitRoute } from './exit-route.mjs';
+import { factRoute } from './facts.mjs';
 import { filesOfForm, mediaRoute } from './media-route.mjs';
 import { pauseRoute } from './pause-route.mjs';
 import { writeTurn } from './write-line.mjs';
@@ -576,6 +577,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
   }
 
   if (request.method === 'GET' && pathname === '/api/health') return sendJson(response, 200, healthOf());
+  if (isWrite && pathname === '/api/fact') return factRoute(request, response); // what a hook or command saw (run-facts S1)
   if (isWrite && pathname === '/api/exit') return exitRoute(request, response, { exit });
   if (isWrite && pathname === '/step') return stepRoute(request, response); // a human step's tick, behind isTrustedOrigin above
   if (isWrite && (pathname === '/pause' || pathname === '/api/pause')) return pauseRoute(request, response, { api: pathname === '/api/pause', ownPage: fromOwnPage(request) });
@@ -675,12 +677,10 @@ async function route(request, response, open, start, land, exit, guard, summon) 
    * observed, and a `deck_agents` tool would put it in the agents' own hands.
    * The hook posts it the way it posts everything, over the HTTP path it already
    * has — so the ESM/CommonJS seam this package has refused to cross twice stays
-   * uncrossed.
-   *
-   * The refusal is translated here the way `store.mjs` translates a run's, so a
-   * malformed heartbeat is a 400 rather than a 500 and the lane, which ignores
-   * every answer it gets, carries on regardless. Whether the page is told is the
-   * roster's own decision and not this route's.
+   * uncrossed. The refusal is translated here the way `store.mjs` translates a
+   * run's, so a malformed heartbeat is a 400 rather than a 500 and the lane, which
+   * ignores every answer it gets, carries on regardless. Whether the page is told is
+   * the roster's own decision and not this route's.
    */
   if (isWrite && pathname === '/api/agents') {
     const heartbeat = await readJsonBody(request);

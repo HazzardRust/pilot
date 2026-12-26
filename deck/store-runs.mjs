@@ -5,6 +5,7 @@
  */
 
 import path from 'node:path';
+import { tailOf } from './credential.mjs';
 import { DEFAULT_BUDGET, checkBudget } from './budget.mjs';
 import {
   KIND_TICKET,
@@ -25,6 +26,7 @@ import {
 } from './items.mjs';
 import { answeredBy } from './items-answer.mjs';
 import { passedAt } from './items-pass.mjs';
+import { smallJobsOf } from './small.mjs';
 import { itemNamed } from './item-index.mjs';
 import {
   MAX_RUNS,
@@ -49,7 +51,6 @@ import {
   MAX_WAIT_REPLIES,
   addChat,
   decksOf,
-  findCredential,
   isLiveCoPilot,
   isMap,
   mintDeckNumber,
@@ -601,9 +602,6 @@ export function setSlices(runId, slices, feature, given = {}) {
   return { slices: table, record };
 }
 
-/** The most of land's line a feature row keeps: its last this many characters (clean-landing S8). */
-const MAX_LANDING_NOTE = 300;
-
 /**
  * A landing's outcome on the ticket's feature row, the row named by its record's slug (clean-landing
  * spec 12): `landed: <line>` or `refused: <line>` (land's `NOT landed:` dropped), the line's tail, a credential withheld as the
@@ -616,13 +614,14 @@ export function noteLanding(repo, ticketId, { ok, line }, unwritten) {
   const record = recordsOf(deck).findLast((entry) => entry?.repo === repoKey(repo) && entry?.record?.ticket === ticketId)?.record;
   if (typeof record?.slug !== 'string') return;
   const said = String(line ?? '').replace(/\s+/g, ' ').trim().replace(/(^|\s)NOT landed: /, (_, space) => (space ? '; ' : ''));
-  const credential = findCredential(said);
-  const note = credential ? `its output was withheld: it looks like ${credential}` : said.slice(-MAX_LANDING_NOTE);
+  const note = tailOf(said);
   // `ok` unset is the begin (gate2-frees-lane spec 2): the row reads the line as it is, `landing started in <worktree>`.
   const row = { slice: record.slug, state: ok == null ? note : `${ok ? 'landed' : 'refused'}: ${note}` };
+  // A small job is built on its feature branch itself, so nothing integrates its part: the landing does.
+  const built = ok ? (record.slices ?? []).filter((each) => each.branch !== undefined && each.branch === record.branch).map(({ slice }) => ({ slice, state: 'merged' })) : [];
   const noted = (table) => {
     try {
-      return mergeSliceTable(table, [row]);
+      return mergeSliceTable(table, [...built, row]);
     } catch (err) {
       if (!(err instanceof SliceRefusal)) throw err;
       console.error(`[deck] the landing note could not reach a table: ${err.message}`);
@@ -683,7 +682,9 @@ function upsertRecord(deck, run, table, fields, name) {
  */
 export function recordFor(repo, deck = readDeck()) {
   const { key } = recordHomeOf(deck, repo);
-  const mine = (entry) => entry?.repo === key;
+  // An open small job's is beside the run, never the run the session is on (small.mjs).
+  const beside = new Set(smallJobsOf(deck.items, repo).map((job) => job.id));
+  const mine = (entry) => entry?.repo === key && !beside.has(entry.record?.ticket);
   return recordsOf(deck).findLast(mine)?.record ?? null;
 }
 
