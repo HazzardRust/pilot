@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { runTests } from '../integrate.mjs';
+import { MERGE_DEFERRED, scopeLine } from '../select-tests.mjs';
 import { recordRun, reusableRun, testRunsFor, worktreeTree } from '../test-ledger.mjs';
 import { testCli } from '../test-cli.mjs';
 
@@ -157,4 +158,18 @@ test('no row from inside the suite', (t) => {
   const run = runTests(cwd, 'node -e "process.exit(0)"', { label: 'nested', where: 'integrate', slot: false });
   assert.equal(run.status, 0);
   assert.equal(fs.existsSync(ledgerOf(os.homedir())), false);
+});
+
+// merge-rules L7: a merge's narrowed run is partial, so only another merge may take it.
+test('a narrowed merge row is reused by integrate alone', (t) => {
+  const { cwd, sha } = repo(t);
+  const home = tmp(t, 'home');
+  const tree = worktreeTree(cwd);
+  const since = 'a'.repeat(40);
+  const scope = scopeLine({ files: ['a'], total: 9, since, deferred: [MERGE_DEFERRED] });
+  recordRun(row({ sha, tree }, { where: 'integrate', since, scope }), { home });
+  const asked = (scope) => reusableRun({ tree, since, home, command: CMD, scope });
+  assert.equal(asked('integrate')?.scope, scope);
+  assert.equal(asked(null), null, 'QA, land and the gate1 check ask with no scope');
+  assert.equal(asked('slice'), null, 'a slice gate runs more than a merge does');
 });

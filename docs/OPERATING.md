@@ -61,13 +61,11 @@ Every ticket with a signed plan takes the full run, whatever its slice count. QA
 | --- | --- |
 | a slice's phase gate | the selection at slice scope (`PILOT_TEST_SCOPE=slice`): a trigger file, a script no test reaches or an overlong selection runs the matched files and the whole-tree tests, cargo does not run (its row says `cargo: skipped`; integrate takes that row and runs no cargo, which runs at CI and at land), and the scope line ends `; deferred: <reason>, ...` |
 | the fix round, QA, the lander's resolution | the selection (`npm run test:changed`), wide |
-| `pilot integrate` (the slice, the base, a resumed merge) | the selection since the start of the merge, wide: what the phase gate deferred runs here |
+| `pilot integrate` (the slice, the base, a resumed merge) | the selection since the start of the merge, at merge scope (`PILOT_TEST_SCOPE=merge`): imports are not followed past an unchanged file that more than 100 tests reach, nor is that file's name matched, unless a changed script has no test short of one; a changed `.md` file adds the tests that quote its top folder. A trigger file, a script no test reaches or an overlong selection runs the full suite. The scope line ends `; deferred: tests past a hub`, and only another integrate reuses that run |
 | `pilot sync` | the selection, wide |
 | `pilot land`'s merge of the feature into your pilot branch | the full suite, once |
 
 A repository with no `test:changed` script, or one tested by `git config pilot.test`, runs its own full test command at every step. The Linux referee and CI run `node scripts/gate.mjs`, full, unchanged (ADR 0166).
-
-A Fix proof (ADR 0244) runs its Proof test under `node --test --` unless the repository names its own runner with `git config pilot.fixproof "<cmd> [{file}]"`, for example `node node_modules/vitest/vitest.mjs run {file}`. It is read from the repository's own config only (`--local --no-includes`), split at whitespace with no quoting, and spawned by argv with no shell: the Proof test takes the place of a `{file}` argument, or is appended. A Windows `.cmd` shim such as `npx` does not start without a shell, so name `node` and the CLI's script; a command that does not start is refused, naming that. With it set, a `*.spec.*` file is a Proof test too (ADR 0282).
 
 ## Small breaks fix themselves
 

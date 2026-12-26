@@ -4,7 +4,7 @@
  * to the working tree, untracked files included, because integrate's slice merge is still
  * uncommitted when its tests run. A test file is selected when it reaches a changed file through
  * any chain of relative imports (itself changed included), when it names the basename of a file so
- * reached, or when it is in `TREE_TESTS` (A1). The ref is resolved by `git rev-parse --verify` to a sha before any other
+ * reached, or when it is in `TREE_TESTS` (A1); `pilot integrate` alone asks for less (`scope: 'merge'`). The ref is resolved by `git rev-parse --verify` to a sha before any other
  * use, and reaches git as one argv entry after `--end-of-options`, never through a shell.
  *
  * `scopeLine` is the line the gate prints for a selection, and `scopeOf` reads the last one back
@@ -46,6 +46,12 @@ export const outrunsProof = (file) => file.startsWith('.github/') || FULL_TRIGGE
 
 /** The longest the selected absolute paths may be, joined, before the run goes full: Windows caps a command line near 32767. */
 export const ARGV_LIMIT = 24000;
+
+/** At merge scope, how many tests may reach an unchanged file before the selection stops there (merge-rules L5). */
+export const HUB_TESTS = 100;
+
+/** What every selected merge-scope run leaves out, in its scope line: `reusableRun` lets only another merge take such a row (merge-rules L7). */
+export const MERGE_DEFERRED = 'tests past a hub';
 
 /**
  * The whole-tree tests (A2): each reads every tracked file of a kind, so a file added or changed
@@ -142,6 +148,9 @@ export function importsOf(text, rel) {
  * `changed`, beside `files` only, the repository-relative paths the diff named, sorted.
  * At `scope: 'slice'` (tested-once spec 3) a trigger, a lonely script or an argv overflow keeps `files` and names
  * itself in `deferred`, the full run left to integrate; an unresolvable ref or a failed diff still runs full.
+ * At `scope: 'merge'` (merge-rules L5 to L7; `pilot integrate` alone) imports are not followed past an unchanged file that
+ * more than `HUB_TESTS` tests reach, nor is that file's name matched, unless a changed script has no test short of one; a changed `.md` file adds the tests that quote its
+ * top folder; and `argv`, beside `files`, holds the same files as short paths from `cwd`, the first absolute.
  */
 export function selectTests({ cwd, since, git = gitIn(cwd), scope = 'wide' }) {
   const present = presentFiles(cwd, git);
@@ -191,26 +200,47 @@ export function selectTests({ cwd, since, git = gitIn(cwd), scope = 'wide' }) {
   for (const [rel, text] of source) {
     for (const dep of importsOf(text, rel)) (importers.get(dep) ?? importers.set(dep, []).get(dep)).push(rel);
   }
-  // Every file reaching a changed one through relative imports, the changed ones included.
-  const reached = new Set(changed);
-  for (const dep of reached) for (const rel of importers.get(dep) ?? []) reached.add(rel);
-  // A test naming a reached file's basename reads it (a prose pin) or spawns it (a script by path).
-  const names = new Set([...reached].map((rel) => path.posix.basename(rel)));
+  // Every file reaching one of `from` through relative imports, those included, not followed past a file `stops` holds for.
+  const reaching = (from, stops = () => false) => {
+    const found = new Set(from);
+    for (const dep of found) if (!stops(dep)) for (const rel of importers.get(dep) ?? []) found.add(rel);
+    return found;
+  };
+  const merge = scope === 'merge';
+  const isTest = new Set(tests);
+  const hubs = new Map();
+  const isHub = (rel) => {
+    if (!merge || changed.has(rel)) return false;
+    if (!hubs.has(rel)) hubs.set(rel, [...reaching([rel])].filter((one) => isTest.has(one)).length > HUB_TESTS);
+    return hubs.get(rel);
+  };
   const tree = new Set(TREE_TESTS);
   const named = (rel, set) => (source.get(rel) ?? '').match(FILE_NAME)?.some((name) => set.has(name));
-  const selected = tests.filter((rel) => reached.has(rel) || tree.has(rel) || named(rel, names));
+  // A test naming a reached file's basename reads it (a prose pin) or spawns it (a script by path).
+  const namesOf = (files) => new Set([...files].map((rel) => path.posix.basename(rel)));
+  const tested = (script, stops = () => false) => {
+    const from = reaching([script], stops);
+    const fromNames = namesOf([...from].filter((rel) => !stops(rel)));
+    return tests.some((t) => from.has(t) || named(t, fromNames));
+  };
+  const scripts = [...changed].filter((rel) => SCRIPT.test(rel) && source.has(rel));
   // A changed script no test imports or names is a change nothing would check, so everything runs.
-  const lonely = [...changed].find((rel) => {
-    if (!SCRIPT.test(rel) || !source.has(rel)) return false;
-    const from = new Set([rel]);
-    for (const dep of from) for (const imp of importers.get(dep) ?? []) from.add(imp);
-    const fromNames = new Set([...from].map((r) => path.posix.basename(r)));
-    return !tests.some((t) => from.has(t) || named(t, fromNames));
-  });
+  const lonely = scripts.find((rel) => !tested(rel));
+  // One whose tests all lie past a hub is followed past it, or the merge would check it with none of them.
+  const past = merge ? reaching(scripts.filter((rel) => !tested(rel, isHub))) : new Set();
+  const reached = new Set([...reaching(changed, isHub), ...past]);
+  const names = namesOf([...reached].filter((rel) => past.has(rel) || !isHub(rel)));
+  // A test that lists a folder of prose names the folder, not the file.
+  const folders = merge ? new Set(paths.filter((rel) => rel.endsWith('.md') && rel.includes('/')).map((rel) => rel.split('/')[0])) : new Set();
+  const quotes = [...folders].flatMap((dir) => ["'", '"', '`'].flatMap((q) => [`${q}${dir}${q}`, `${q}${dir}/${q}`]));
+  const selected = tests.filter((rel) => reached.has(rel) || tree.has(rel) || named(rel, names) || quotes.some((quote) => source.get(rel)?.includes(quote)));
   if (lonely && !slice) return { files: null, total, since: base, reason: `${lonely} reaches no test` };
   if (lonely) deferred.push(`${lonely} reaches no test`);
   let files = selected.map((rel) => path.resolve(cwd, rel)).sort();
-  const argv = files.join(' ').length;
+  // The first path stays absolute: it names the checkout, which `leftovers` and `pilotProcesses` read off a command line.
+  const short = merge ? files.map((file, i) => (i === 0 ? file : `./${path.relative(cwd, file).split(path.sep).join('/')}`)) : undefined;
+  if (merge) deferred.push(MERGE_DEFERRED);
+  const argv = (short ?? files).join(' ').length;
   const overflow = `selection is ${argv} characters of argv, over ${ARGV_LIMIT}`;
   if (argv > ARGV_LIMIT && !slice) return { files: null, total, since: base, reason: overflow };
   if (argv > ARGV_LIMIT) {
@@ -221,7 +251,7 @@ export function selectTests({ cwd, since, git = gitIn(cwd), scope = 'wide' }) {
     if (files.join(' ').length > ARGV_LIMIT) return { files: null, total, since: base, reason: overflow };
     deferred.push(overflow);
   }
-  return { files, total, since: base, changed: paths, ...(deferred.length ? { deferred } : {}) };
+  return { files, total, since: base, changed: paths, ...(short ? { argv: short } : {}), ...(deferred.length ? { deferred } : {}) };
 }
 
 /**

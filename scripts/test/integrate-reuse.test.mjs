@@ -19,6 +19,7 @@ const { integrate, runTests } = await import('../integrate.mjs');
 const { githubHost } = await import('../../deck/host-github.mjs');
 const { recordRun, testRunsFor } = await import('../test-ledger.mjs');
 const { testCli } = await import('../test-cli.mjs');
+const { MERGE_DEFERRED, scopeLine } = await import('../select-tests.mjs');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }).trim();
 
@@ -26,6 +27,7 @@ const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8',
 const COUNT = [
   "import fs from 'node:fs';",
   "fs.appendFileSync(process.env.S2_COUNT, `${process.argv.slice(2).join(' ')}\\n`);",
+  "if (process.env.PILOT_TEST_SCOPE === 'merge') console.log(process.env.S2_MERGE_LINE ?? '');",
   "console.log('ℹ pass 1');",
   "console.log('ℹ fail 0');",
   '',
@@ -241,4 +243,30 @@ test('the reused integrate still commits and pushes', (t) => {
   assert.equal(git(s.origin, 'rev-parse', `${tip}^2`), git(s.slice, 'rev-parse', 'HEAD'), 'the slice is the merge\'s second parent on origin');
   const body = git(s.origin, 'log', '-1', '--format=%B', tip);
   for (const line of TRAILERS) assert.ok(body.includes(line), `${line} on the pushed merge`);
+});
+
+// merge-rules L5, L7: the merge asks for the narrow selection, takes its own green row again, and QA never does.
+test('a merge runs at merge scope, and only a merge reuses its row', (t) => {
+  const s = setup(t);
+  const since = git(s.work, 'rev-parse', 'HEAD');
+  const line = scopeLine({ files: ['a'], total: 9, since, deferred: [MERGE_DEFERRED] });
+  process.env.S2_MERGE_LINE = line;
+  t.after(() => delete process.env.S2_MERGE_LINE);
+  const merge = () => integrate('slice/a', { cwd: s.work, home: s.home, push: false, ...quiet });
+
+  const first = merge();
+  assert.equal(first.ok, true, first.line);
+  assert.equal(s.runs(), 1);
+  assert.ok(first.line.includes(line), first.line);
+
+  s.reset();
+  git(s.work, 'reset', '-q', '--hard', since);
+  const again = merge();
+  assert.match(again.line, /tests reused: integrate [0-9a-f]{7}/);
+  assert.equal(s.runs(), 0);
+
+  const printed = [];
+  assert.equal(testCli(['--as', 'qa', '--since', since], { cwd: s.work, home: s.home, host: null, print: (text) => printed.push(text) }), 0);
+  assert.equal(s.runs(), 1, 'QA runs its own');
+  assert.ok(!printed.join('\n').includes(MERGE_DEFERRED), 'at the default scope');
 });

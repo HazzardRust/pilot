@@ -14,7 +14,7 @@ export const BAR = Object.freeze({ lines: 100, files: 5, testLines: 200 });
 const JUDGES = new Set([
   ...FULL_TRIGGERS,
   'bin/pilot.mjs',
-  ...['adr-allocate', 'adr-index', 'branches', 'checks', 'fix-proof', 'git-view', 'glossary', 'install-packages', 'integrate', 'limited-run', 'merge-generated', 'own-edits', 'personal', 'pilot-branch', 'plan-home', 'raise-caps', 'release', 'remotes', 'run-names', 'sync', 'test-cli', 'test-ledger', 'trailers', 'worktrees'].map((name) => `scripts/${name}.mjs`),
+  ...['adr-allocate', 'adr-index', 'branches', 'checks', 'git-view', 'glossary', 'install-packages', 'integrate', 'limited-run', 'merge-generated', 'own-edits', 'personal', 'pilot-branch', 'plan-home', 'raise-caps', 'release', 'remotes', 'run-names', 'sync', 'test-cli', 'test-ledger', 'trailers', 'worktrees'].map((name) => `scripts/${name}.mjs`),
   // What `gate.mjs` imports, and the checks CI runs beside it.
   ...['check-provenance', 'check-references', 'check-syntax', 'ledgers', 'rune-pin', 'rune-target', 'test-cost', 'vocabulary'].map((name) => `scripts/${name}.mjs`),
   ...['gc', 'headless-start', 'host', 'host-github', 'host-gitlab', 'procs', 'runs', 'session', 'store-dir', 'store-landers'].map((name) => `deck/${name}.mjs`),
