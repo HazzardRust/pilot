@@ -52,6 +52,7 @@ export const IMPORTED_ONLY = [
   { file: 'hooks/shell-write-guard.js', fn: 'isTracked' },
   { file: 'hooks/shell-write-guard.js', fn: 'pushRefusal' },
   { file: 'hooks/shell-write-guard.js', fn: 'pushRemote' },
+  { file: 'scripts/limited-run.mjs', fn: 'limitedRun' },
   { file: 'scripts/merge-generated.mjs', fn: 'mergeResolved' },
   { file: 'scripts/select-tests.mjs', fn: 'gitIn' },
   { file: 'scripts/test-ledger.mjs', fn: 'worktreeTree' },
