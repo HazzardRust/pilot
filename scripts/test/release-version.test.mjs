@@ -8,6 +8,9 @@ import path from 'node:path';
 import './lib/git-fixture.mjs';
 import { nextVersion, releaseVersion } from '../release-version.mjs';
 
+// The suite names one for every test; these read the fixture's own `pilot.branch`.
+delete process.env.PILOT_BRANCH;
+
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 function repo(t) {
