@@ -36,6 +36,7 @@ import { SIZED_AT_GATE_1, ticketMarks } from '../view/ticket-marks.mjs';
 import { escapeHtml, renderMarkdown } from './markdown.mjs';
 import { renderTemplate, renderTime, renderMessages, setOff, withTitles, titleOf } from './render-parts.mjs';
 import { BLOCKING_BADGE, hrefFor } from './render-cards.mjs';
+import { runState } from '../run-state.mjs';
 import { renderRunStatus, renderRunGraph } from './render-strip.mjs';
 
 /** A run draws a panel when it has posted a table, and otherwise nothing (D7 of run-tabs). */
@@ -532,7 +533,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
     const ticket = ((tab && held.find((lane) => lane.ticket.id === chosenId)) ?? held[0])?.ticket;
     const record = ticket && (scope.records ?? []).findLast((each) => each?.ticket === ticket.id && hasTable(each));
     const shown = record
-      ? [{ repo: scope.repo, startedAt: scope.runs.at(-1)?.startedAt ?? record.updatedAt, slices: record.slices }]
+      ? [{ repo: scope.repo, startedAt: scope.runs.at(-1)?.startedAt ?? record.updatedAt, slices: record.slices, record }]
       : ticket ? [] : scope.runs.filter(hasTable).slice(-1);
     // Store order, not the queue's: the last one posted is the one `Yours` names.
     const yours = yoursIndex(items.filter((item) => scope.open.includes(item)));
@@ -543,7 +544,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
       status:
         (tab ? renderStatusSelector(scope, items, ticket) : '') +
         (ticket && !record ? '<p class="empty">no parts table yet</p>' : '') +
-        shown.map((run) => renderRunStatus(run, yours, head) + renderRunGraph(run, head)).join(''),
+        shown.map((run) => renderRunStatus(run, yours, head, runState(run.record ?? run, { heardAt: scope.heardAt })) + renderRunGraph(run, head)).join(''),
       agents: renderAgents(scope.agents),
     };
   });

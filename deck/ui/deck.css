@@ -769,6 +769,10 @@ button {
  * asked for (spec 6) rather than a word broken in half to avoid one.
  */
 .slices .slice { font-weight: 600; }
+/* What the tools recorded, quiet beside what the part is (run-facts S2). */
+.slices .detail, .run-status .facts { color: var(--quiet); }
+.run-status .facts { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+.run-status .facts li { overflow-wrap: anywhere; padding: 0.15rem 0; }
 
 /*
  * The rail of bookmarks: notifications, chat, the status table with its tree

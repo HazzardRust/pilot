@@ -2,7 +2,7 @@
  * `pilot state --ticket <id>` (run-facts S1, spec 4): a job as the deck knows it, for a terminal or another agent: its
  * parts, its agents, the last red check and the note, each with its age. It asks the deck and writes nothing.
  */
-import { ageOf, quietWords } from './run-state.mjs';
+import { ageOf, agentName, quietWords } from './run-state.mjs';
 import { askRecord } from './schedule.mjs';
 import { identifierOf } from './status.mjs';
 import { printable } from './store-gone.mjs';
@@ -21,7 +21,7 @@ export function stateLines(state, now = Date.now()) {
   const agent = (row) => {
     const again = row.stop && row.live ? `, stopped ${age(row.stop)}, then heard ${age(row.heard)}` : '';
     const since = row.live ? again || `, ${quietWords(row, age)}` : `, stopped ${age(row.stop)}`;
-    return `${row.agent}${row.slice ? ` ${row.slice}` : ''}: started ${age(row.start)}${since}`;
+    return `${agentName(row)}: started ${age(row.start)}${since}`;
   };
   const free = state.parts.filter((row) => row.ready).map((row) => identifierOf(row.slice) ?? row.slice);
   return [

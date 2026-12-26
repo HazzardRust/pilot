@@ -61,7 +61,7 @@ export function runState(record, { heardAt: heard = heardAt } = {}) {
     const last = id === undefined ? undefined : heard(id);
     // Messaged after its stop, an agent works again: a tool call later than the stop says so (E2).
     const live = end === undefined || (last !== undefined && Date.parse(last) > Date.parse(end));
-    return { agent, ...(slice && { slice }), start, ...(end && { stop: end }), ...(last && { heard: last }), live };
+    return { agent, ...(slice && { slice }), start, ...(end && { stop: end }), ...(last && { heard: last }), live, ...(id === undefined && { typed: true }) };
   });
   const red = redOf(listOf(record?.tests), slices);
   return { ...(record?.note?.text && { note: record.note }), parts: partsOf(slices), agents, ...(red && { red }) };
@@ -72,3 +72,28 @@ export const ageOf = (at, now = Date.now()) => relative(now - Date.parse(at));
 
 /** What is known of an agent with no stop: when it was last heard, never that it ended (L2). */
 export const quietWords = (agent, age) => `${agent.heard ? `last heard ${age(agent.heard)}` : 'not heard yet'}, no stop recorded`;
+
+/** The most agents with no stop a page lists; the rest are counted, and `pilot state` lists them all (A5). */
+const MAX_QUIET = 8;
+
+/** An agent and the part it is on. */
+export const agentName = (agent) => [agent.agent, agent.slice].filter(Boolean).join(' ');
+
+/**
+ * What a part's row says under its state: how long ago that changed and what it waits for; '' when neither is known.
+ * `age` words a stamp and `text` a stored string, so the page can draw a `<time>` and escape, and the window plain words.
+ */
+export const detailOf = (part, { age, text = String }) =>
+  [part.at && age(part.at), part.waits && `waits for ${text(part.waits)}`].filter(Boolean).join(' · ');
+
+/** What stands under the table: the note, each agent a tool saw start and nobody saw stop, and the last red check. */
+export function factLines(state, { age, text = String }) {
+  const open = state.agents.filter((agent) => agent.live && !agent.typed);
+  const more = open.length - MAX_QUIET;
+  return [
+    ...(state.note ? [`Note: ${text(state.note.text)} (${age(state.note.at)})`] : []),
+    ...open.slice(-MAX_QUIET).map((agent) => `${text(agentName(agent))}: started ${age(agent.start)}, ${quietWords(agent, age)}`),
+    ...(more > 0 ? [`${more} more agent${more === 1 ? '' : 's'} with no stop recorded`] : []),
+    ...(state.red ? [`Last red check: ${text(state.red.where)} on ${text(state.red.branch ?? 'no branch')}, ${age(state.red.at)}`] : []),
+  ];
+}
