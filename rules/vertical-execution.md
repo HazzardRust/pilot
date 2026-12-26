@@ -48,7 +48,7 @@ the whole feature once, after the last slice is integrated.
 **Gate 1** is before implementation: the user signs off the design agreement and the
 slice DAG together, because a ticket list without its reasoning is the wrong
 artefact. A small job (`pilot-small`)
-goes straight to Gate 2.
+skips to Gate 2.
 **Gate 2** is before the feature PR lands on your pilot branch: the user has worked
 through the QA agent's step-by-step procedure on the whole feature, running where it
 is meant to run, and pressed Sign off, and only then does the feature land. Every

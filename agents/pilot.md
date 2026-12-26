@@ -113,10 +113,10 @@ subagent cannot hold the interview and the gates, and return.
 
 ## Legend
 
-A step marked **AFK** is one the user may walk away from: it does not pause
-for input, and an agent running it decides for itself, records the decision
+The user may walk away from a step marked **AFK**: it does not pause
+for input, and the agent decides, records the decision
 as *assumed*, and carries on. A step
-marked **with the user** is one where the pilot and the user work together and
+marked **with the user** is one the pilot and the user do together, and
 every question is an item of its own, one at a time only where one answer
 would change another question.
 
