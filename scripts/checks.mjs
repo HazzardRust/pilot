@@ -101,17 +101,15 @@ const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const WALK = 20;
 
 /**
- * True when `to` is **Record-only** past `from` (land-again-kept L2): `from` is an ancestor of `to`, and the tree diff,
- * renames off, names exactly this run's record `docs/design/<slug>/run.json`, a regular 100644 blob at `to`. A tree
- * diff, never authorship. Anything git cannot answer is false.
+ * True when the trees of `from` and `to`, each a commit or a tree, differ by this run's record alone: the diff, renames
+ * off, names exactly `docs/design/<slug>/run.json`, a regular 100644 blob at `to`. Anything git cannot answer is false.
  */
-export function runRecordOnly(git, from, to, slug) {
-  fullSha(from);
-  fullSha(to);
+export function recordAlone(git, from, to, slug) {
   if (typeof slug !== 'string' || !SLUG.test(slug) || slug.includes('..')) return false;
   const record = `docs/design/${slug}/run.json`;
   try {
-    git(['merge-base', '--is-ancestor', from, to]);
+    fullSha(from);
+    fullSha(to);
     // `-z`: a name git would quote is printed raw; `--no-renames`: a file moved into the record still names its old path;
     // `--ignore-submodules=none`: a `diff.ignoreSubmodules` setting cannot hide a gitlink changed at another path;
     // `--name-status`: land's `git` trims its answer, and the status before it keeps a path's own leading space;
@@ -123,6 +121,21 @@ export function runRecordOnly(git, from, to, slug) {
   } catch {
     return false;
   }
+}
+
+/**
+ * True when `to` is **Record-only** past `from` (land-again-kept L2): `from` is an ancestor of `to`, and their trees
+ * differ by this run's record alone (`recordAlone`). A tree diff, never authorship. Anything git cannot answer is false.
+ */
+export function runRecordOnly(git, from, to, slug) {
+  fullSha(from);
+  fullSha(to);
+  try {
+    git(['merge-base', '--is-ancestor', from, to]);
+  } catch {
+    return false;
+  }
+  return recordAlone(git, from, to, slug);
 }
 
 /**

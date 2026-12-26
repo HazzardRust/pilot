@@ -1,6 +1,6 @@
 /**
  * The gate's spawn count (process-gc spec 6; S9, L10, L16): every gate prints how many processes
- * the suite started, by kind, grandchildren included, and is red above `SPAWN_CEILING`.
+ * the suite started, by kind, grandchildren included, and warns above `SPAWN_CEILING`, the exit code the suite's.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,8 +9,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-
-import { gateRun, scratch, spawnFile } from './lib/gate-output.mjs';
 
 const { spawnCount } = await import('../count-spawns.mjs');
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -57,12 +55,21 @@ test("a grandchild's spawns are counted", (t) => {
   assert.deepEqual(kinds(run.count), { total: 2, node: 1, git: 1, other: 0 }, `${run.stdout}\n${run.stderr}`);
 });
 
-test('over the ceiling is red', (t) => {
+test('over the ceiling warns, and the status is the suite\'s', (t) => {
   const run = gateOnFixture(t, 'three', 2);
   assert.equal(run.count?.total, 3, `${run.stdout}\n${run.stderr}`);
-  assert.match(run.stdout, /^spawns over 2(;|$)/m);
-  assert.equal(run.status, 1);
+  assert.match(run.stdout, /^warning: spawns over 2(;|$)/m);
+  assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
 });
+
+/** A spawn file in a fresh directory holding `lines`. */
+function spawnFile(t, lines) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-spawns-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'spawns.txt');
+  fs.writeFileSync(file, lines.map((line) => `${line}\n`).join(''));
+  return file;
+}
 
 test('spawnCount splits each owner by kind', (t) => {
   const file = spawnFile(t, [
@@ -117,15 +124,15 @@ test('over the ceiling the gate names the top three owners', async (t) => {
     return out.join('');
   };
   const over = gate(10);
-  assert.match(over, /^spawns 16 \(node 6, git 10, other 0\)\nspawns over 10; most: a\.test\.mjs 5, b\.test\.mjs 3, c\.test\.mjs 1$/m);
+  assert.match(over, /^spawns 16 \(node 6, git 10, other 0\)\nwarning: spawns over 10; most: a\.test\.mjs 5, b\.test\.mjs 3, c\.test\.mjs 1$/m);
   const under = gate(100);
   assert.match(under, /^spawns 16 \(node 6, git 10, other 0\)$/m);
   assert.doesNotMatch(under, /spawns over/);
 });
 
-test('a run over either ceiling is red', async (t) => {
+test('a run over either ceiling warns, green or red as the suite is', async (t) => {
   const { runGate, SPAWN_CEILING, GIT_CEILING } = await import(GATE);
-  const gate = (git, node) => {
+  const gate = (git, node, suite = 0) => {
     const file = spawnFile(t, []);
     const out = [];
     const write = t.mock.method(process.stdout, 'write', (text) => out.push(text) && true);
@@ -138,7 +145,7 @@ test('a run over either ceiling is red', async (t) => {
         spawn: () => {
           const lines = [...Array(git).fill('1 git a.test.mjs'), ...Array(node).fill('1 node a.test.mjs')];
           fs.writeFileSync(file, lines.map((line) => `${line}\n`).join(''));
-          return { status: 0 };
+          return { status: suite };
         },
       });
     } finally {
@@ -147,73 +154,19 @@ test('a run over either ceiling is red', async (t) => {
     return { out: out.join(''), status };
   };
   const total = gate(5_000, SPAWN_CEILING + 1 - 5_000);
-  assert.match(total.out, new RegExp(`^spawns over ${SPAWN_CEILING}; most: a\\.test\\.mjs ${SPAWN_CEILING + 1}$`, 'm'));
+  assert.match(total.out, new RegExp(`^warning: spawns over ${SPAWN_CEILING}; most: a\\.test\\.mjs ${SPAWN_CEILING + 1}$`, 'm'));
   assert.doesNotMatch(total.out, /git over/);
-  assert.equal(total.status, 1);
+  assert.equal(total.status, 0);
   const git = gate(GIT_CEILING + 1, 0);
-  assert.match(git.out, new RegExp(`^git over ${GIT_CEILING}$`, 'm'));
+  assert.match(git.out, new RegExp(`^warning: git over ${GIT_CEILING}$`, 'm'));
   assert.doesNotMatch(git.out, /spawns over/);
-  assert.equal(git.status, 1);
+  assert.equal(git.status, 0);
+  assert.equal(gate(GIT_CEILING + 1, 0, 3).status, 3, "the suite's own red stands");
   const node = SPAWN_CEILING - GIT_CEILING;
   const edge = gate(GIT_CEILING, node);
   assert.match(edge.out, new RegExp(`^spawns ${SPAWN_CEILING} \\(node ${node}, git ${GIT_CEILING}, other 0\\)$`, 'm'));
   assert.doesNotMatch(edge.out, /over/);
   assert.equal(edge.status, 0);
-});
-
-const CAPS_ONLY = 'gate: red only on the process caps';
-const CAPS = { ceiling: 40, gitCeiling: 20 };
-
-test('a gate red on its caps alone says so, last', (t) => {
-  for (const [over, sizes] of [['all', { git: 5, node: 36 }], ['git', { git: 21 }], ['both', { git: 41 }]]) {
-    const { out, status } = gateRun(t, { ...CAPS, ...sizes });
-    assert.equal(status, 1, over);
-    assert.equal(out.trimEnd().split('\n').at(-1), CAPS_ONLY, over);
-  }
-  const under = gateRun(t, { ...CAPS, git: 20, node: 20 });
-  assert.equal(under.status, 0);
-  assert.ok(!under.out.includes(CAPS_ONLY));
-});
-
-test('a gate over its caps and red for another cause never says so', (t) => {
-  const dir = scratch(t);
-  const store = path.join(dir, 'deck.json');
-  const leftover = { pid: 10, ppid: 7, name: 'node.exe', command: `node ${dir.replaceAll('\\', '/')}/deck/daemon.mjs --leash 7`, ageS: 1 };
-  const reads = [[], [leftover]];
-  const over = { ...CAPS, git: 41 };
-  const rune = { homeStore: store, which: () => 'cargo.exe', platform: 'win32', bound: () => ({ wiped: false }), stale() {}, hold: () => ({ release() {} }) };
-  const causes = {
-    'a failed test': { run: { status: 1 } },
-    'a suite that was killed': { run: { status: null, signal: 'SIGKILL' } },
-    'a suite that did not start': { run: { status: null, error: new Error('ENOENT') } },
-    'a leftover process': { cwd: dir, read: () => (reads.length > 1 ? reads.shift() : reads[0]), graceMs: 0, kill: () => () => {} },
-    'an unread process table': { read: () => { throw new Error('no table'); } },
-    'a changed home store': { homeStore: store, read: () => { fs.appendFileSync(store, 'x'); return []; } },
-    'a red Rune step': { ...rune, cargo: { status: 101 } },
-    'a Rune step that did not start': { ...rune, cargo: { status: null, error: new Error('ENOENT') } },
-  };
-  for (const [cause, options] of Object.entries(causes)) {
-    const { out, status } = gateRun(t, { ...over, ...options });
-    assert.match(out, /^spawns over 40/m, cause);
-    assert.equal(status, 1, cause);
-    assert.ok(!out.includes(CAPS_ONLY), cause);
-  }
-  assert.ok(gateRun(t, { ...over, ...rune, cargo: { status: 0 } }).out.endsWith(`${CAPS_ONLY}\n`), 'the same gate with its Rune steps green');
-});
-
-test('a gate that crashes as it ends, or runs inside another, never says it is red on its caps alone', (t) => {
-  const printed = [];
-  const crash = () => {
-    throw new Error('EPERM');
-  };
-  assert.throws(() => gateRun(t, { ...CAPS, git: 41, slot: () => ({ slot: 1, release: crash }), out: printed }), /EPERM/);
-  assert.match(printed.join(''), /^spawns over 40/m);
-  assert.ok(!printed.join('').includes(CAPS_ONLY));
-
-  const { out, status } = gateRun(t, { ...CAPS, git: 41, nested: true });
-  assert.equal(status, 1);
-  assert.match(out, /^spawns over 40/m);
-  assert.ok(!out.includes(CAPS_ONLY));
 });
 
 test("a test's node child inherits its owner", (t) => {

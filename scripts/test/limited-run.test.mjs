@@ -4,8 +4,8 @@
  */
 
 import { gitFixture } from './lib/git-fixture.mjs';
-import { scratch } from './lib/gate-output.mjs';
 import { git } from './lib/land-repos.mjs';
+import { scratch } from './lib/scratch.mjs';
 import { seed } from './lib/seed.mjs';
 
 import { test } from 'node:test';
@@ -15,7 +15,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const { lateLine, limitedRun, stopRun } = await import('../limited-run.mjs');
-const { CAPS_ONLY } = await import('../raise-caps.mjs');
 const { mergeIntoPilot } = await import('../sync.mjs');
 
 const HANG = 'setTimeout(() => {}, 30000);';
@@ -101,18 +100,18 @@ process.exit(fs.existsSync(file) ? 7 : 1);`, clock);
   assert.equal(run(t, removes, 20_000, { ...process.env, PILOT_CLOCK: clock }).status, 7);
 });
 
-/** Main's merge and the feature's, onto a pilot whose gate has caps to raise: `merge(source, side)`. */
+/** Main's merge and the feature's: `merge(source, side)`. */
 function landing(t, test, limitMs) {
   const { origin, work, sha } = gitFixture(t, 'limited-run', (dir) => {
     const seeded = seed(dir, [
-      { branch: 'main', files: { 'scripts/gate.mjs': 'export const SPAWN_CEILING = 1000;\nexport const GIT_CEILING = 900;\n' }, message: 'main' },
+      { branch: 'main', files: { 'main.txt': 'main\n' }, message: 'main' },
       { branch: 'hot', files: { 'hot.txt': 'hot\n' }, message: 'hot' },
       { branch: 'feat/x', from: 'main', files: { 'x.txt': 'x\n' }, message: 'x' },
     ], { pilot: 'main' });
     git(dir, 'clone', '-q', seeded.origin, path.join(dir, 'work'));
     return { ...seeded, work: path.join(dir, 'work') };
   });
-  const merge = (source, label, side) => mergeIntoPilot({ cwd: work, source: sha[source], message: `Merge ${label}`, test, label, side, spent: { spawns: 0, git: 0 }, limitMs });
+  const merge = (source, label, side) => mergeIntoPilot({ cwd: work, source: sha[source], message: `Merge ${label}`, test, label, side, limitMs });
   return { main: () => merge('hot', 'main@1234567', 'ours'), feature: () => merge('feat/x', 'feat/x'), pilot: () => git(origin, 'log', '-1', '--format=%s', 'pilot') };
 }
 
@@ -130,8 +129,8 @@ test("two runs that together pass the limit land, the landing's clock touched th
   assert.equal(fs.readFileSync(clock, 'utf8'), 'testing main\ntesting feature\n', 'each run said what it tests (S6)');
 });
 
-test('the thread names the run that was stopped; nothing is pushed and no cap raised', (t) => {
-  const { main, feature, pilot } = landing(t, script(t, `console.log('spawns 1050 (node 1050, git 0, other 0)\\nspawns over 1000\\n${CAPS_ONLY}');\n${HANG}`), 3000);
+test('the thread names the run that was stopped; nothing is pushed', (t) => {
+  const { main, feature, pilot } = landing(t, script(t, HANG), 3000);
 
   for (const [merge, name] of [[main, 'main'], [feature, 'feat/x']]) {
     assert.throws(merge, { exitCode: 1, message: new RegExp(`^NOT synced: the test run of ${name} ran past its 0.05 min and was stopped; log \\S+\\.log; pilot not pushed$`) });

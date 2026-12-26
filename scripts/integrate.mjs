@@ -46,9 +46,8 @@ import { RUN_BASE } from '../deck/runs.mjs';
 import { privateDir } from '../hooks/lib/atomic-write.js';
 import { deleteMerged } from './branches.mjs';
 import { keptLine, removeTree, worktrees } from './worktree-remove.mjs';
-import { checksAt } from './checks.mjs';
+import { checkLine, checksAt } from './checks.mjs';
 import { holdCrew } from './crew-hold.mjs';
-import { fixClaim, proveAtTip, proveOnMerge, refusalLine, suiteStatus } from './fix-proof.mjs';
 import { takeSlot } from './gate-slots.mjs';
 import { branchIn, gitView, holdsIn, tipOf } from './git-view.mjs';
 import { mergeIntoPilot } from './sync.mjs';
@@ -57,8 +56,8 @@ import { assertPushable, firstLine, git, isPilotBase, isPilotName, landingsOf, p
 import { assertPushClean, MAIN } from './personal.mjs';
 import { hasStores, saveRecord } from './plan-home.mjs';
 import { remoteOf, runRef, runRemote, shortRef } from './remotes.mjs';
-import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
-import { headOf, ledgerHome, RECORDS, recordRun, reusableRun, worktreeTree } from './test-ledger.mjs';
+import { CARGO_DEFERRED, CARGO_MISSING, scopeOf } from './select-tests.mjs';
+import { headOf, ledgerHome, RECORDS, recordRun, slugOf, testsFor, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, recordIn } from './worktrees.mjs';
 
 import { installPackages, localConfig, PNPM_LOCK } from './install-packages.mjs';
@@ -143,12 +142,12 @@ function countsOf(output) {
  *
  * Once the process has exited, one ledger row (`recordRun`; tested-once L3) holds its own status,
  * `where`, `branch` (default the checked-out one), `since`, the `command` that ran, `cargo` `skipped` when
- * the gate printed `CARGO_DEFERRED` (else null), and the tree taken before it started; a
- * throw before the exit writes none. Inside the suite (`PILOT_GATE_HOME_STORE` set) no row is
+ * the gate printed `CARGO_DEFERRED` or `CARGO_MISSING` (else null), and the tree taken before it started; a
+ * throw before the exit writes none. `testScope` is the command's `PILOT_TEST_SCOPE`, default the caller's own. Inside the suite (`PILOT_GATE_HOME_STORE` set) no row is
  * written unless `home` is passed (L8). `minutes` is the run's wall time. The slot and the run hold the crew seen (`hold`, idle-nag-wait A1).
  * Given `limitMs`, a run past it is stopped (`limitedRun`) and `late` says so, else undefined; the wait for the slot is outside it.
  */
-export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, since = null, home, tree, slots = {}, slot: inSlot = true, hold = holdCrew, limitMs } = {}) {
+export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, since = null, home, tree, testScope, slots = {}, slot: inSlot = true, hold = holdCrew, limitMs } = {}) {
   const ledger = ledgerHome(home);
   home ??= os.homedir();
   // The tree, sha and branch the run starts on, read before it can move them; `tree` is a caller's that just read it.
@@ -171,7 +170,7 @@ export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, 
   const release = hold(cwd);
   try {
     if (inSlot) slot = takeSlot({ cwd, env: process.env, ...slots });
-    const env = slot ? { ...process.env, PILOT_GATE_SLOT: String(slot.slot) } : process.env;
+    const env = { ...process.env, ...(slot ? { PILOT_GATE_SLOT: String(slot.slot) } : {}), ...(testScope ? { PILOT_TEST_SCOPE: testScope } : {}) };
     run = limitedRun(test, { cwd, env, fd, limitMs });
   } finally {
     release();
@@ -185,7 +184,7 @@ export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, 
   if (start !== null) {
     recordRun({
       where, branch: branch ?? start.branch, sha: start.sha, tree: start.tree, since, scope,
-      command: test, cargo: output.split(/\r?\n/).some((line) => line.endsWith(CARGO_DEFERRED)) ? 'skipped' : null, exit: status, minutes,
+      command: test, cargo: output.split(/\r?\n/).some((line) => line.endsWith(CARGO_DEFERRED) || line === CARGO_MISSING) ? 'skipped' : null, exit: status, minutes,
     }, { home: ledger });
   }
   if (status === 0) fs.rmSync(log, { force: true });
@@ -240,27 +239,26 @@ export const NO_TEST = 'no package.json here; set git config pilot.test "<comman
 
 /**
  * `runTests` on the injected `test` as given, in a slot; absent, on the repository's own command
- * since `since`, the tip before the merge (suite-at-landing L4), a selection taking no slot (L9).
- * `tree` is the one `provenRun` just read, so `runTests` does not hash the worktree again.
+ * since `since`, the tip before the merge (suite-at-landing L4), a selection taking no slot (L9) and
+ * narrowed at merge scope (merge-rules L5): the full suite is the landing's.
+ * `tree` is the one `askTests` just read, so `runTests` does not hash the worktree again.
  */
 function runChosen(cwd, test, since, label, home, tree) {
   const chosen = test === undefined ? testCommand(cwd, { since }) : { command: test, selected: false };
   if (chosen === undefined) throw new Error(NO_TEST);
   // An injected command's row says `injected`, a since no request names, so it is never reused.
-  return runTests(cwd, chosen.command, { label, where: 'integrate', since: test !== undefined ? 'injected' : chosen.selected ? since : null, home, tree, slot: !chosen.selected });
+  return runTests(cwd, chosen.command, { label, where: 'integrate', since: test !== undefined ? 'injected' : chosen.selected ? since : null, home, tree, slot: !chosen.selected, testScope: 'merge' });
 }
 
 /**
- * `{ row, tree }`: the ledger row (`reusableRun`; tested-once L3, L4) that proves the merge in hand
- * green, the latest green, complete row for its exact tree since `since`, the tip before the merge,
- * else null; and the tree it read, undefined where it read none. An injected `test` always runs.
- * Inside the suite an unpassed `home` reads no ledger, as `runTests` writes none (L8).
+ * Whether the merge in hand runs its tests since `since`, the tip before it (`testsFor`), and the `tree` it read. An
+ * injected `test` always runs. Inside the suite an unpassed `home` reads no ledger, as `runTests` writes none (L8).
  */
-function provenRun(cwd, test, since, home) {
+function askTests(cwd, test, since, home, head) {
   const ledger = ledgerHome(home);
-  if (test !== undefined || ledger === null) return { row: null, tree: undefined };
+  if (test !== undefined || ledger === null) return { reused: false };
   const tree = worktreeTree(cwd);
-  return { row: reusableRun({ tree, since, home: ledger, scope: 'integrate', command: testCommand(cwd, { since })?.command }), tree };
+  return { ...testsFor({ cwd, tree, since, home: ledger, scope: 'integrate', command: testCommand(cwd, { since })?.command, slug: slugOf(head) }), tree };
 }
 
 /** A green run's `<counts>`, then `; <scope>` when it printed one. */
@@ -496,34 +494,14 @@ export function integrate(branch, options = {}) {
   // A red return: the line, then the merge in hand undone, its failure named on the line.
   const fail = (line, failing = []) => ({ ok: false, line: line + reset(), failing });
 
-  // A red feature tip takes only the slice that proves it fixes a failed check (ci-gate L4; red-tip-fix L2-L7):
-  // the rest is refused before anything merges or pushes. Only red refuses; green, pending, none and unread
-  // leave the line as it was. A host that cannot be built reads as none.
-  let claim = null;
-  let proved;
-  let sliceSha = recorded?.tip; // the sha a Fix proof reads is the sha merged
+  // A red feature tip refuses nothing (merge-rules): the merge's own tests decide, and the line names the red checks.
+  // Read before the merge, so it is this tip's; a host that cannot be built reads as none.
+  let red = '';
   if (slice && runs !== null) {
-    let said, read;
     try {
-      read = host === undefined ? hostFor(cwd, { git: view }) : host;
-      said = checksAt({ host: read, sha: start });
-    } catch {
-      said = { state: 'none' };
-    }
-    if (said.state === 'red') {
-      const refuse = (why) => ({ ok: false, line: `${not}: ${why}; nothing merged or pushed`, failing: [] });
-      try {
-        claim = fixClaim(trailers);
-        if (claim) sliceSha ??= view(['rev-parse', `${shortRef(runRef(runs, slice))}^{commit}`]);
-      } catch (err) {
-        return refuse(firstLine(err));
-      }
-      if (!claim) return refuse(refusalLine(said));
-      const runSuite = (dir) => suiteStatus(dir, testCommand(dir)?.command); // full, never selected (L5)
-      const atTip = proveAtTip({ cwd, git: view, claim, said, install, host: read, sliceSha, runSuite, trailers });
-      if (!atTip.ok) return refuse(atTip.line);
-      proved = atTip.line;
-    }
+      const said = checksAt({ host: host === undefined ? hostFor(cwd, { git: view }) : host, sha: start });
+      if (said.state === 'red') red = `; merged over ${checkLine(said)}`;
+    } catch {}
   }
 
   try {
@@ -544,7 +522,7 @@ export function integrate(branch, options = {}) {
 
   if (slice) {
     try {
-      view(['merge', '--no-ff', '--no-commit', sliceSha ?? shortRef(runRef(runs, slice))]);
+      view(['merge', '--no-ff', '--no-commit', recorded?.tip ?? shortRef(runRef(runs, slice))]);
     } catch (err) {
       // A conflict leaves a merge to undo, its unmerged paths named before the reset; a branch that does not exist leaves none.
       const stopped = spawnSync('git', ['diff', '--name-only', '--diff-filter=U', '-z'], { cwd, encoding: 'utf8', windowsHide: true }).stdout?.split('\0').filter(Boolean).join(', ').replace(/[\x01-\x1f\x7f]/g, '?'); // one line, whatever a path holds
@@ -561,22 +539,13 @@ export function integrate(branch, options = {}) {
   } catch (err) {
     return fail(`${not}: the install failed (${err.message}); not pushed`);
   }
-  // The Fix proof's merge run, before the gate: the claimed test, unchanged, green on the merge (L5).
-  if (claim?.file) {
-    const onMerge = proveOnMerge({ cwd, git: view, claim, start, trailers });
-    if (!onMerge.ok) return fail(`${not}: ${onMerge.line}; not pushed`);
-    proved += `, green on merge${onMerge.edited ? ' (edited, reviewed)' : ''}`; // both runs, as the line names them
-  }
   const merged = slice ?? taken;
-  // A Suite proof's merge run is this gate, full and never reused (L5): a selection can skip the red it fixes.
-  const suite = claim?.proof === 'suite';
   let run;
-  let reused;
+  let asked;
   try {
-    const proven = suite ? { row: null } : provenRun(cwd, test, start, home);
-    reused = proven.row;
-    if (!reused) {
-      run = runChosen(cwd, test, suite ? undefined : start, merged, home, proven.tree);
+    asked = askTests(cwd, test, start, home, head);
+    if (!asked.reused) {
+      run = runChosen(cwd, test, start, merged, home, asked.tree);
       view.forget(); // the test command is git's to touch too, outside the view (L3)
     }
   } catch (err) {
@@ -586,8 +555,7 @@ export function integrate(branch, options = {}) {
   if (run && run.status !== 0) {
     return fail(`${not}: ${redLine(merged, run)}; not pushed`, run.failing);
   }
-  if (suite) proved += ', green on merge';
-  const counts = reused ? `tests reused: ${reused.where} ${String(reused.sha ?? reused.tree).slice(0, 7)}` : summaryOf(run);
+  const counts = [run && summaryOf(run), asked.line].filter(Boolean).join('; ');
 
   try {
     if (slice) commit(view, subject, written);
@@ -621,8 +589,7 @@ export function integrate(branch, options = {}) {
   if (push) said = pushed ? 'pushed' : 'nothing to push';
   // A feature branch merged in is not a slice: only a run branch's is ever deleted here.
   const pruned = slice && pushed && runs !== null && !/^feat\//i.test(slice) ? pruneSlice(cwd, host, slice, head, view, holder) : '';
-  const fixes = claim ? `; fixes ${claim.check} (${proved})` : '';
-  return { ok: true, line: `${what(`at ${tip}`)}: ${counts}; ${said}${pruned}${fixes}`, failing: [] };
+  return { ok: true, line: `${what(`at ${tip}`)}: ${counts}; ${said}${pruned}${red}`, failing: [] };
 }
 
 /**

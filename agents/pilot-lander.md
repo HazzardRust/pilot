@@ -43,9 +43,8 @@ Each due gate2, oldest first, then each new one a wait names:
    the sides want different behaviour, and you cannot say which the feature needs, is not yours: `## Needs attention`.
    Then `pilot lander <gate2> add <paths>` by name, `commit`, and `gate` once on the final resolution; it installs
    the packages first. Red on a hunk you resolved: fix it and gate once more; still red, load `pilot:diagnosing-bugs`
-   before another fix. Red with the line `gate: red only on the process caps`: reply `Land again`, since the landing
-   raises them itself. `the install failed`, or red for any other reason outside the hunks, goes up. Green: reply
-   `Land again`, and the deck lands that commit.
+   before another fix. `the install failed`, or red for a reason outside the hunks, goes up. Green: reply `Land
+   again`, and the deck lands that commit.
 4. A refusal with no conflict is yours to retry: checks `pending` or `none`, an interrupted landing, or a base
    that moved under the land.
    Read the gate2's `checks` field and wait on no CI of your own (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`):

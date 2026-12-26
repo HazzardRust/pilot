@@ -1,18 +1,16 @@
 /**
  * `pilot test [--as <role>] [--scope slice] [--since <ref>]`, the one way an agent runs the tests
- * (tested-once spec 4; L5, A2, A6): a green ledger row for the exact tree starts no process
- * (`tests reused: <where> <sha7>`); else `testCommand` runs through `runTests`, which writes the row.
+ * (tested-once spec 4; L5, A2, A6): `testsFor` says whether they run, in one line with the reason;
+ * a run is `testCommand` through `runTests`, which writes its ledger row.
  * `--scope slice` sets `PILOT_TEST_SCOPE=slice` for the run. Exit 0 green, the run's status red, 2 usage.
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import fs from 'node:fs';
 
 import { hostFor } from '../deck/host.mjs';
 import { provenTree } from './checks.mjs';
 import { NO_TEST, runTests, testCommand } from './integrate.mjs';
-import { CAPS_ONLY } from './raise-caps.mjs';
-import { ledgerHome, reusableRun, worktreeTree } from './test-ledger.mjs';
+import { headOf, ledgerHome, slugOf, testsFor, worktreeTree } from './test-ledger.mjs';
 
 /** QA reuses CI's proof of the tip (L6, A3); false makes QA ledger-only. */
 export const CI_REUSE = true;
@@ -53,15 +51,9 @@ function ciProof(cwd, host, base) {
   }
 }
 
-/** Whether a red run's own gate printed `CAPS_ONLY` in `output`: one before the last `spawns` line is a nested gate's. */
-export function ownCapsRed(output) {
-  const lines = output.split(/\r?\n/);
-  return lines.lastIndexOf(CAPS_ONLY) > lines.findLastIndex((line) => line.startsWith('spawns '));
-}
-
 // `home` reaches `runTests` as given: inside the suite an unpassed one reads and writes no row (L8).
-// `--as qa --since <ref>` with no ledger row asks CI's proof of HEAD (spec 2, L6): the proved tree is this
-// worktree's, no process; another tree, the selection since it.
+// `--as qa --since <ref>` with no run that speaks for this code asks CI's proof of HEAD (spec 2, L6): the same code
+// starts no process; other code runs the selection since the proved tree.
 export function testCli(argv, { cwd = process.cwd(), home, host, print = console.log } = {}) {
   const opts = parse(argv);
   if (opts.error) {
@@ -82,28 +74,15 @@ export function testCli(argv, { cwd = process.cwd(), home, host, print = console
     return 2;
   }
   const tree = worktreeTree(cwd);
-  const ledger = ledgerHome(home);
-  // Only integrate, which runs no cargo, takes a row that skipped cargo (L4); a slice scope takes any.
-  const reused = ledger === null ? null : reusableRun({ tree, since: since ?? null, home: ledger, scope: opts.scope, command: chosen.command });
-  if (reused) {
-    print(`tests reused: ${reused.where} ${String(reused.sha ?? reused.tree).slice(0, 7)}`);
-    return 0;
-  }
-  if (CI_REUSE && opts.as === 'qa' && since !== undefined) {
-    const proof = ciProof(cwd, host, since);
-    if (proof.tree !== null && proof.tree === tree) {
-      print(`tests reused: ${proof.line}`);
-      return 0;
-    }
-    print(proof.line);
-    if (proof.tree !== null) {
-      since = proof.tree;
-      chosen = testCommand(cwd, { since });
-      if (chosen === undefined) {
-        print(NO_TEST);
-        return 2;
-      }
-    }
+  const asked = testsFor({
+    cwd, tree, since: since ?? null, home: ledgerHome(home), scope: opts.scope, command: chosen.command, slug: slugOf(headOf(cwd).branch),
+    ...(CI_REUSE && opts.as === 'qa' && since !== undefined && { proof: () => ciProof(cwd, host, since) }),
+  });
+  print(asked.line);
+  if (asked.reused) return 0;
+  if (asked.since !== null && asked.since !== since) {
+    since = asked.since;
+    chosen = testCommand(cwd, { since });
   }
   const saved = process.env.PILOT_TEST_SCOPE;
   if (opts.scope === 'slice') process.env.PILOT_TEST_SCOPE = 'slice';
@@ -124,8 +103,6 @@ export function testCli(argv, { cwd = process.cwd(), home, host, print = console
   }
   const failing = run.failing.length ? `; failing: ${run.failing.slice(0, 3).join(', ')}` : '';
   print(`tests red: ${counts}${failing}; ${run.minutes} min; log ${run.log}`);
-  // Repeated here for the lander, which reads this output and cannot open the log.
-  if (ownCapsRed(fs.readFileSync(run.log, 'utf8'))) print(CAPS_ONLY);
   return typeof run.status === 'number' ? run.status : 1;
 }
 

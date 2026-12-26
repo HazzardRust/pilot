@@ -12,7 +12,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { raiseLine } from '../../scripts/raise-caps.mjs';
 import { landingStep } from '../../scripts/limited-run.mjs';
 import { closingReportOf } from '../closing-report.mjs';
 import { KIND_GATE2, SIGN_OFF, threadState } from '../items.mjs';
@@ -152,12 +151,10 @@ test('a landing begun again posts none of the lines an interrupted one left', (t
 test('the closing report is unchanged', (t) => {
   const gate = aGate2(t);
   running(gate);
-  const raised = raiseLine({ name: 'SPAWN_CEILING', from: 15153, to: 15274, count: 15253 });
-  settleLanding(gate.id, { ok: false, line: `${raised}\nNOT landed: npm test failed` });
+  settleLanding(gate.id, { ok: false, line: 'NOT landed: npm test failed' });
   running(gate);
   const report = () => closingReportOf({ feature: 'x', slug: 'x', slices: [] }, { ...itemOf(gate.id), landing: { state: 'landed', sha: '1a2b3c4', line: LANDED } }, []);
   const before = report();
-  assert.ok(before.body.includes(raised));
 
   for (const name of ['testing main', 'waiting', 'turn', 'testing feature']) step(gate.id, name);
   postSteps(gate.id);

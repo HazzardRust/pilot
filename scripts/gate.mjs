@@ -7,7 +7,7 @@
  * another gate takes no second slot. Around the suite it takes a census (spec 3; L9, L16): a
  * pilot-owned process from this checkout that the suite started and left running makes it red.
  * It counts every process the suite starts, grandchildren included (spec 6; L10, L16), prints
- * `spawns <total> (node <n>, git <g>, other <o>)`, and is red above `SPAWN_CEILING`. Before
+ * `spawns <total> (node <n>, git <g>, other <o>)`, and warns above `SPAWN_CEILING` or `GIT_CEILING`, never red for it (merge-rules). Before
  * all of that it rebuilds the ledgers (main-never-red spec 1) and is red, the suite unrun, on a stale one.
  * Given `homeStore` (home-store-guard; the CLI entry passes it), it stats that file before the suite
  * and after the census, and is red naming it when it changed with no live deck up.
@@ -27,9 +27,8 @@ import { takeSlot } from './gate-slots.mjs';
 import { LEGACY_PILOT } from './pilot-branch.mjs';
 import { rebuildLedgers } from './ledgers.mjs';
 import { RUNE_TARGET_MAX, boundTarget, holdBuild, runeTargetDir, staleRoot } from './rune-target.mjs';
-import { CARGO_DEFERRED, FULL_TRIGGERS, TEST_GLOB, scopeLine, selectTests } from './select-tests.mjs';
+import { CARGO_DEFERRED, CARGO_MISSING, FULL_TRIGGERS, TEST_GLOB, scopeLine, selectTests } from './select-tests.mjs';
 import { costTable } from './test-cost.mjs';
-import { CAPS_ONLY } from './raise-caps.mjs';
 
 export const MAX_CONCURRENCY = 4;
 export const CHILD_HEAP_MB = 512;
@@ -37,8 +36,8 @@ export const CHILD_HEAP_MB = 512;
 const GRACE_MS = 10_000;
 const POLL_MS = 1_000;
 /**
- * The most processes a full suite may start: the measured total plus 10% (L16). A PR that
- * legitimately adds spawns raises it with a dated comment.
+ * The most processes a full suite starts before the gate warns (L16; a warning since merge-rules, so no change has to
+ * raise it). The dated lines are its measurements.
  * 2026-10-13, S9: 12315 spawns (node 228, git 11406, other 681) on Windows, Node 26.1.
  * 2026-10-13, fix round: 12317 (node 665, git 11477, other 175), async spawns now named; ceiling kept.
  * 2026-10-16, git-light-tests S6: 8959 (node 674, git 8113, other 172), the larger of two runs; builders run once per key.
@@ -203,9 +202,6 @@ const POLL_MS = 1_000;
  * 2026-12-25, deck-in-memory merged with hazzardrust-pilot 88cc819a (c4b30d33), this machine: one full run read `spawns 15964 (node 1414, git 14043, other 507)`, 7236 pass, 0 fail, over 15743.
  *   Cause: the 241 the three deck-in-memory lines above add to 15722, which is 15963; the 1 left has no cause shown.
  *   The ceilings are 15964+12+9 / 14043+12+6 (A4, S7).
- * 2026-12-26, landing-fixes S1 (4ac9f4cb) on 6bf524ff, this machine: one full run read `spawns 16449 (node 1417, git 14514, other 518)`, 7252 pass, 0 fail, over 15985 / 14061.
- *   Cause: own-edits.test.mjs, new, 407 / 396; the 78 / 75 left are not split by file. S4 (8c4ff198) then adds 100 / 87 and S7 (9e6f1b6b) 128 / 127, measured on their changed test files before and after.
- *   The ceilings are 16449+228+12+9 / 14514+214+12+6 (A4, S7): one full run plus a measured part, not a full run of the final tree.
  * 2026-12-25, private-run-files S1 and S7 merged with hazzardrust-pilot 88cc819a, this machine: one full run read `spawns 16365 (node 1175, git 14683, other 507)`, 7105 pass, 0 fail, over 15743 / 14064; one Rust deck test (retry_reconnects) red, green alone.
  *   Cause: the 434 / 428 and 212 / 212 of plan-home and store-plans above. The ceilings are 16365+12+9 / 14683+12+6 (A4, S7).
  * 2026-12-25, private-run-files S8: +537 / +518 over the line above, each file's own count under `node scripts/gate.mjs <file>`: plan-move 371 / 371, plan-move-tree 66 / 47,
@@ -232,7 +228,7 @@ const POLL_MS = 1_000;
  * 2026-12-26, build-in-layers' review fix: +13 / +13 over the line above, run-compare.test.mjs's new test, all git, by `node scripts/gate.mjs <file>` before and after. A sum.
  */
 export const SPAWN_CEILING = 20099;
-/** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
+/** The most git processes a full suite starts before the gate warns (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
 export const GIT_CEILING = 18072;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
@@ -263,11 +259,12 @@ function escapeGlob(text) {
 /**
  * The `node` argv: the caps first, then the caller's flags, then the files as absolute paths
  * under `root` (the caller's, or every test file). A flag's value goes in its `=` form.
+ * `short`: the files are a merge selection's own `argv` and go as given (merge-rules L6).
  */
-export function gateArgv(args, cores, root) {
+export function gateArgv(args, cores, root, { short = false } = {}) {
   const width = Math.min(MAX_CONCURRENCY, Math.max(1, Math.floor(cores / 2)));
   const flags = args.filter((arg) => arg.startsWith('-'));
-  const files = args.filter((arg) => !arg.startsWith('-')).map((file) => path.resolve(root, file));
+  const files = args.filter((arg) => !arg.startsWith('-')).map((file) => (short ? file : path.resolve(root, file)));
   // `TEST_GLOB` made absolute, so the tree names its checkout (process-gc S3's seam).
   if (files.length === 0) files.push(path.join(escapeGlob(root), TEST_GLOB));
   return ['--test', '--test-timeout=60000', `--test-concurrency=${width}`, ...flags, ...files];
@@ -393,7 +390,7 @@ export function census(before, { cwd, read = processTable, kill = stopper, deckP
 }
 
 /**
- * The spawn line, and `spawns over <ceiling>; most: <owner> <n>, …` when the count is above it,
+ * The spawn line, and `warning: spawns over <ceiling>; most: <owner> <n>, …` when the count is above it,
  * naming the three test files that spent most (S12); the unowned `-` is the runner's, never named.
  */
 function spawnLines(count, ceiling, gitCeiling) {
@@ -404,9 +401,9 @@ function spawnLines(count, ceiling, gitCeiling) {
       .sort(([a, n], [b, m]) => m.total - n.total || (a < b ? -1 : 1))
       .slice(0, 3)
       .map(([owner, n]) => `${owner} ${n.total}`);
-    lines.push(`spawns over ${ceiling}${most.length ? `; most: ${most.join(', ')}` : ''}`);
+    lines.push(`warning: spawns over ${ceiling}${most.length ? `; most: ${most.join(', ')}` : ''}`);
   }
-  if (count.git > gitCeiling) lines.push(`git over ${gitCeiling}`);
+  if (count.git > gitCeiling) lines.push(`warning: git over ${gitCeiling}`);
   return lines;
 }
 
@@ -501,7 +498,7 @@ export function cargoStep(env, which = (cmd) => onSearchPath(`${cmd}.exe`, env, 
   }
   if (env.PILOT_TEST_SCOPE === 'slice') return { skip: CARGO_DEFERRED };
   const cargo = which('cargo');
-  if (cargo === null) return { skip: 'rune deck: cargo not on PATH, skipped' };
+  if (cargo === null) return { skip: CARGO_MISSING };
   const manifest = ['--manifest-path', 'deck/rune/Cargo.toml'];
   return {
     steps: [{ command: cargo, args: ['fmt', '--check', ...manifest] }, { command: cargo, args: ['test', ...manifest] }],
@@ -590,16 +587,14 @@ function writerLines(log) {
  * Checks every file's syntax first (audit-f6 L1), red without the ledgers or the suite on a fault.
  * Rebuilds the ledgers next, red without the suite when one was stale or could not build; then
  * runs the suite, a full run in a gate slot, between two censuses and returns its exit status: 1 when it was
- * killed, could not start, left a process running, or started more than `ceiling` processes; a
+ * killed, could not start, or left a process running; one over `ceiling` or `gitCeiling` only warns; a
  * process table that cannot be read is red. The count goes to `spawns`, or a temporary file.
  * With `--since=<ref>` (suite-at-landing S1; L7) it prints the scope line first and runs only the
  * selection, the flag kept from `node`; an empty selection runs no node, only the cargo step, a null one runs full.
  * With `homeStore` it is red too when that file's stat changed and `deckPid()` names no deck.
  * With `homeStore` and `which` it runs `cargoStep`'s steps after the suite, in that window, red when one fails,
  * given the selection, holding the shared target with `hold` and bounding it with `bound` first.
- * With `--cost` (cheap-suite S1; L4) it adds the cost reporter and prints the cost table after its lines, its status unchanged.
- * Red for a passed ceiling and nothing else, it prints `CAPS_ONLY` last, once everything here has ended (landing-fixes
- * A3): a landing raises a cap on that line. A gate inside the gate never prints it, since no landing runs one.
+ * With `--cost` (cheap-suite S1; L4) it adds the cost reporter and prints the cost table last, its status unchanged.
  */
 export function runGate(args, { syntax = () => undefined, ledgers = () => [], cwd = ROOT, spawn = spawnSync, slot = takeSlot, read = processTable, spawns, ceiling = SPAWN_CEILING, gitCeiling = GIT_CEILING, select = selectTests, homeStore, deckPid = deckPidNow, which, platform = hostPlatform(), bound = boundTarget, stale = staleRoot, hold = holdBuild, ...rest } = {}) {
   if (!syntaxClean(syntax, cwd)) return 1;
@@ -611,10 +606,10 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
     process.stderr.write('gate: --since takes its ref as --since=<ref>\n');
     return 1;
   }
-  // tested-once A2: `pilot test --scope slice` sets it; anything else is wide.
-  const scope = process.env.PILOT_TEST_SCOPE === 'slice' ? 'slice' : 'wide';
+  // tested-once A2: `pilot test --scope slice` sets `slice`, `pilot integrate` `merge` (merge-rules L5); anything else is wide.
+  const scope = ['slice', 'merge'].includes(process.env.PILOT_TEST_SCOPE) ? process.env.PILOT_TEST_SCOPE : 'wide';
   // The wide call is unchanged: `selectTests`'s default scope is wide.
-  if (sinceArg !== undefined) selection = select({ cwd, since: sinceArg.slice('--since='.length), ...(scope === 'slice' ? { scope } : {}) });
+  if (sinceArg !== undefined) selection = select({ cwd, since: sinceArg.slice('--since='.length), ...(scope === 'wide' ? {} : { scope }) });
   // fundamentalist-evidence L3: named test files are a selected run too, so `npm test -- <file>` takes no slot and defers cargo.
   // A script name, not a flag's value (`--test-reporter spec`).
   const named = sinceArg === undefined && args.some((arg) => !arg.startsWith('-') && /\.[cm]?[jt]s$/.test(arg));
@@ -634,13 +629,11 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
     return 0;
   }
   // `node --test` reads a file argument as a glob, so a metacharacter in the checkout's path is escaped.
-  if (selection?.files) args = [...args, ...selection.files.map(escapeGlob)];
+  if (selection?.files) args = [...args, ...(selection.argv ?? selection.files).map(escapeGlob)];
   // Only a full run takes a slot (suite-at-landing S4; L9): a selected run is cheap and starts at once,
   // and names `selected` for its suite (R9), so a gate its tests start takes no slot either.
   const held = selection?.files || named ? { slot: process.env.PILOT_GATE_SLOT || 'selected', release() {} } : slot({ cwd, env: process.env });
   let scratch;
-  let status;
-  let capsOnly;
   try {
     if (spawns === undefined || homeStore !== undefined || cost) scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-gate-spawns-'));
     const file = spawns ?? path.join(scratch, 'spawns.txt');
@@ -656,7 +649,7 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
       before = err;
     }
     const storeBefore = homeStore === undefined ? undefined : homeStats(homeStore);
-    const run = nodeless ? { status: 0 } : spawn(process.execPath, gateArgv(args, os.availableParallelism(), cwd), {
+    const run = nodeless ? { status: 0 } : spawn(process.execPath, gateArgv(args, os.availableParallelism(), cwd, { short: selection?.argv !== undefined }), {
       cwd,
       env: gateEnv(process.env, held.slot, file, guard),
       stdio: 'inherit',
@@ -674,21 +667,15 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
       after = { red: true, lines: [`left running: cannot tell, the process table did not read (${firstLine(err)})`] };
     }
     const count = spawnCount(file);
-    const counted = spawnLines(count, ceiling, gitCeiling);
     const home = homeStore === undefined ? undefined : homeStoreLine(homeStore, storeBefore, deckPid);
     const written = guard ? writerLines(guard.log) : [];
-    process.stdout.write(`${[...after.lines, ...counted, ...(home ? [home.line] : []), ...written].join('\n')}\n`);
+    process.stdout.write(`${[...after.lines, ...spawnLines(count, ceiling, gitCeiling), ...(home ? [home.line] : []), ...written].join('\n')}\n`);
     if (costFile) process.stdout.write(costLines(costFile, count.owners));
-    const over = counted.length > 1;
-    const beside = after.red || home?.red || written.length > 0 || rune !== 0 ? 1 : (run.status ?? 1);
-    status = over ? 1 : beside;
-    capsOnly = over && beside === 0 && !process.env.PILOT_GATE_HOME_STORE;
+    return after.red || home?.red || written.length > 0 || rune !== 0 ? 1 : (run.status ?? 1);
   } finally {
     held.release();
     if (scratch) fs.rmSync(scratch, { recursive: true, force: true });
   }
-  if (capsOnly) process.stdout.write(`${CAPS_ONLY}\n`);
-  return status;
 }
 
 /**

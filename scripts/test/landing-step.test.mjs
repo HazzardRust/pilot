@@ -4,7 +4,7 @@
  */
 
 import './lib/fake-home.mjs';
-import { scratch } from './lib/gate-output.mjs';
+import { scratch } from './lib/scratch.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
