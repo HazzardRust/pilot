@@ -79,16 +79,22 @@ Paths are at 79980647.
 ## 6. Assumed decisions
 
 - **A1** The note is a field of its own, `note`, at most 400 characters. Tradeoff: one more field. Rejected: reusing `next`, which also reopens a finished run. Level: technical
+  Verdict: stands
 - **A2** With the deck down, a fact is lost and the tool still succeeds. Tradeoff: a gap until the next push or stop. Rejected: a queue on disk, a larger change. Level: functionality
+  Verdict: stands
 - **A3** A typed state stands until git holds a newer commit for that part. Tradeoff: a wrong typed state can stand. Rejected: the tool always wins, which would undo a deliberate correction. Level: functionality
-- **A4** Grilling level is No grilling, the default on itm_d882b7e62c3b, still unanswered. Tradeoff: these choices are seen first at Gate 1. Rejected: waiting for the answer. Level: functionality
+  Verdict: stands
+- **A4** Grilling level is No grilling, the user's answer on itm_d882b7e62c3b (2026-12-26). Tradeoff: these choices are seen first at Gate 1. Rejected: grilling each choice before the plan. Level: functionality
+  Verdict: stands
 - **A5** The Status page lists only agents with no recorded stop; the command lists all. Tradeoff: history is one command away. Rejected: up to 100 rows on the page. Level: functionality
+  Verdict: stands
 - **A6** A spawn that names no part takes its parent agent's part, else none. Tradeoff: some rows carry no part. Rejected: guessing from the prompt's text. Level: technical
 
 red team: a quiet or background push is missed if the output is read, so S1 reads git's own refs, at each push and at each crew stop.
 red team: `requireRow` would drop or refuse the stored times on the next typed call, so `mergeSliceTable` carries them (S1).
 red team: writing `run.json` on every fact would leave the feature worktree dirty after the last merge, so it is written only when a push gives a part its branch (S1).
 red team: a typed start arriving after a fast agent stopped would open a second row, so a start inside a recorded run joins it (S1).
+  Verdict: stands
 
 ## 7. Out of scope
 
