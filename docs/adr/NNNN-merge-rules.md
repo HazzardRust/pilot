@@ -4,7 +4,7 @@ date: 2026-12-26
 tags: [ci, gate, integrate, spawns, test-selection]
 supersedes: [0244]
 superseded_by: []
-paths: [scripts/gate.mjs, scripts/integrate.mjs, scripts/select-tests.mjs, scripts/test-ledger.mjs]
+paths: [scripts/checks.mjs, scripts/gate.mjs, scripts/integrate.mjs, scripts/land.mjs, scripts/select-tests.mjs, scripts/sync.mjs, scripts/test-cli.mjs, scripts/test-ledger.mjs, deck/lineage.mjs]
 ---
 # The merge's own tests decide an integrate, fewer of them run, and a process count only warns
 
@@ -39,11 +39,25 @@ one command line. The median selection was 494 test files, and most of those cam
 - **L7** A merge's scope line ends `; deferred: tests past a hub`. Its ledger row stands for another integrate of the same tree
   and for nothing else: QA, a slice gate and the gate1 check run their own. An older pilot reads `deferred` and refuses it too.
 - **L8** The default selection and the slice scope are unchanged. `pilot land` and `pilot sync` select at the default.
+- **L9** One function, `testsFor` in `scripts/test-ledger.mjs`, answers whether the tests run, for `pilot test`, `pilot integrate`,
+  `pilot sync`, `pilot land` and the gate1 check, and each prints its one line: `tests reused: <where> <sha7> (<why>)` or
+  `tests run: <why>`. This replaces the match of ADR 0229 L4.
+- **L10** The same code is the same tree, or one that differs by the run's own `docs/design/<slug>/run.json` alone, the rule a
+  landing's checks already hold (`recordAlone` in `scripts/checks.mjs`). Before a run is reused over a changed record, the
+  repository's own `scripts/vocabulary.mjs`, where it has one, reads that file; a refusal runs the tests. The gate1 check takes the exact tree only.
+- **L11** The newest run of the same code decides. A red one of any size runs the tests, whatever was green before it. A green one
+  counts when it was a full run with nothing left out, a selection that fell back to the full suite included, or when it was the
+  asked selection since the same code. A slice's or a merge's selection never stands for a full run.
+- **L12** `pilot land` asks before it installs or tests. The merged result has to be the proved code, from the ledger or from
+  green CI, so a pilot branch that moved to other code runs the tests. After a red run here, CI's proof is not taken and the full suite runs.
 
 ## Consequences
 
 A feature branch can stay red on the host across several slices, and a check only the host runs is caught at the landing
 rather than at the next slice. A creeping process count is seen only by who reads the gate's output.
+
+A test that depends on the clock, the network or this computer's load is hidden by a reused green run until the next change.
+So is a repository's own test, other than the vocabulary guard, that reads a run record.
 
 Replayed over 458 recorded integrate runs, the built rule selects a median of 211 test files, a full run counted as every
 file; 127 runs are still full, 89 for a trigger file and 38 for a script no test reaches. Of 39 red runs with a named

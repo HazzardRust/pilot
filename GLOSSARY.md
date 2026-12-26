@@ -195,7 +195,7 @@ _Avoid_: Corner case, failure mode
 _Avoid_: Proof type, verification mode
 
 **Ledger row**:
-One line of the user's test ledger, written once a test process has exited, with its own exit and the exact tree and command it ran, stamped by the ledger with its writer's platform and node; a later run of that command on that tree takes a passing, complete row as its proof and starts no tests.
+One line of the user's test ledger, written once a test process has exited, with its own exit and the exact tree and command it ran, stamped by the ledger with its writer's platform and node; a later run on the same code, which only the run's own record may differ from, takes the newest row as its proof when it passed and covers what is asked, and starts no tests.
 _Avoid_: Test cache, test result, run record
 
 **Slice scope**:
