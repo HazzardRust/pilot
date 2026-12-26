@@ -149,7 +149,7 @@ export function importsOf(text, rel) {
  * At `scope: 'slice'` (tested-once spec 3) a trigger, a lonely script or an argv overflow keeps `files` and names
  * itself in `deferred`, the full run left to integrate; an unresolvable ref or a failed diff still runs full.
  * At `scope: 'merge'` (merge-rules L5 to L7; `pilot integrate` alone) imports are not followed past an unchanged file that
- * more than `HUB_TESTS` tests reach, nor is that file's name matched; a changed `.md` file adds the tests that quote its
+ * more than `HUB_TESTS` tests reach, nor is that file's name matched, unless a changed script has no test short of one; a changed `.md` file adds the tests that quote its
  * top folder; and `argv`, beside `files`, holds the same files as short paths from `cwd`, the first absolute.
  */
 export function selectTests({ cwd, since, git = gitIn(cwd), scope = 'wide' }) {
@@ -214,22 +214,26 @@ export function selectTests({ cwd, since, git = gitIn(cwd), scope = 'wide' }) {
     if (!hubs.has(rel)) hubs.set(rel, [...reaching([rel])].filter((one) => isTest.has(one)).length > HUB_TESTS);
     return hubs.get(rel);
   };
-  const reached = reaching(changed, isHub);
-  // A test naming a reached file's basename reads it (a prose pin) or spawns it (a script by path).
-  const names = new Set([...reached].filter((rel) => !isHub(rel)).map((rel) => path.posix.basename(rel)));
   const tree = new Set(TREE_TESTS);
   const named = (rel, set) => (source.get(rel) ?? '').match(FILE_NAME)?.some((name) => set.has(name));
+  // A test naming a reached file's basename reads it (a prose pin) or spawns it (a script by path).
+  const namesOf = (files) => new Set([...files].map((rel) => path.posix.basename(rel)));
+  const tested = (script, stops = () => false) => {
+    const from = reaching([script], stops);
+    const fromNames = namesOf([...from].filter((rel) => !stops(rel)));
+    return tests.some((t) => from.has(t) || named(t, fromNames));
+  };
+  const scripts = [...changed].filter((rel) => SCRIPT.test(rel) && source.has(rel));
+  // A changed script no test imports or names is a change nothing would check, so everything runs.
+  const lonely = scripts.find((rel) => !tested(rel));
+  // One whose tests all lie past a hub is followed past it, or the merge would check it with none of them.
+  const past = merge ? reaching(scripts.filter((rel) => !tested(rel, isHub))) : new Set();
+  const reached = new Set([...reaching(changed, isHub), ...past]);
+  const names = namesOf([...reached].filter((rel) => past.has(rel) || !isHub(rel)));
   // A test that lists a folder of prose names the folder, not the file.
   const folders = merge ? new Set(paths.filter((rel) => rel.endsWith('.md') && rel.includes('/')).map((rel) => rel.split('/')[0])) : new Set();
   const quotes = [...folders].flatMap((dir) => ["'", '"', '`'].flatMap((q) => [`${q}${dir}${q}`, `${q}${dir}/${q}`]));
   const selected = tests.filter((rel) => reached.has(rel) || tree.has(rel) || named(rel, names) || quotes.some((quote) => source.get(rel)?.includes(quote)));
-  // A changed script no test imports or names is a change nothing would check, so everything runs.
-  const lonely = [...changed].find((rel) => {
-    if (!SCRIPT.test(rel) || !source.has(rel)) return false;
-    const from = reaching([rel]);
-    const fromNames = new Set([...from].map((r) => path.posix.basename(r)));
-    return !tests.some((t) => from.has(t) || named(t, fromNames));
-  });
   if (lonely && !slice) return { files: null, total, since: base, reason: `${lonely} reaches no test` };
   if (lonely) deferred.push(`${lonely} reaches no test`);
   let files = selected.map((rel) => path.resolve(cwd, rel)).sort();

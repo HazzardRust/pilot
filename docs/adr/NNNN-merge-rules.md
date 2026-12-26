@@ -32,7 +32,7 @@ one command line. The median selection was 494 test files, and most of those cam
 - **L4** ADR 0201's landing gate stands: `checkedTip` in `scripts/land.mjs`, held by `scripts/test/land-checks.test.mjs`.
 - **L5** `pilot integrate` selects at a scope of its own, `merge` (`PILOT_TEST_SCOPE`). Imports are followed from every changed
   file, but not past an unchanged file that more than `HUB_TESTS` (100) tests reach, a **hub**; names are matched for changed
-  files and reached files that are not hubs; a changed `.md` file adds the tests that quote its top folder. The whole-tree
+  files and reached files that are not hubs. A changed script whose tests all lie past a hub is followed past it. A changed `.md` file adds the tests that quote its top folder. The whole-tree
   tests always run. A trigger file, a changed script no test reaches and an overlong selection still run the full suite.
 - **L6** At that scope the test paths are passed relative, so about 700 fit where about 300 did. The first stays absolute:
   the leftover census and `pilot gc` know a checkout's test run by a path on its command line.
@@ -45,7 +45,7 @@ one command line. The median selection was 494 test files, and most of those cam
 A feature branch can stay red on the host across several slices, and a check only the host runs is caught at the landing
 rather than at the next slice. A creeping process count is seen only by who reads the gate's output.
 
-Replayed over 458 recorded integrate runs, the built rule selects a median of 210 test files, a full run counted as every
+Replayed over 458 recorded integrate runs, the built rule selects a median of 211 test files, a full run counted as every
 file; 127 runs are still full, 89 for a trigger file and 38 for a script no test reaches. Of 39 red runs with a named
 failing file and no green run on the same tree, it selects none of the failing files in 6, against 5 under the default
 selection. Such a break is now found by QA, by CI, or at the landing.

@@ -67,6 +67,16 @@ test('a merge follows a changed hub', (t) => {
   assert.deepEqual(relative(dir, at(dir, 'merge')).sort(), [...many(101, 'hub'), 'test/names-hub.test.mjs', TREE].sort());
 });
 
+test('a changed script whose only way to a test is through a hub is followed past it', (t) => {
+  const dir = repo(t);
+  write(dir, 'lib/behind.mjs', 'export const b = 1;\n');
+  fs.appendFileSync(path.join(dir, 'lib/hub.mjs'), "export * from './behind.mjs';\n");
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-q', '-m', 'behind');
+  fs.appendFileSync(path.join(dir, 'lib/behind.mjs'), '// changed\n');
+  assert.deepEqual(relative(dir, at(dir, 'merge')).sort(), [...many(101, 'hub'), 'test/names-hub.test.mjs', TREE].sort());
+});
+
 test('a merge selects the tests that quote a changed .md file\'s top folder', (t) => {
   const dir = repo(t);
   fs.appendFileSync(path.join(dir, 'agents/one.md'), 'two\n');
