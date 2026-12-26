@@ -150,6 +150,23 @@ test('half the faults are never shown as all of them', (t) => {
   assert.equal(faults('clean'), '0 (0 in reviews, 0 after)');
 });
 
+test('a run with a review whose count is not recorded has no fault total, and stays out of the median', (t) => {
+  const record = { findings: fixedBy('qa', 3) };
+  const reviewed = 'Reviewed-by: pilot:typescript-reviewer: WARN';
+  const sources = fixture(t, [
+    whole('past-whole', { reviewed: 4, after: 1 }),
+    { slug: 'in-record', lines: 100, rows: [reviewed, review('a1', 2)], record: { ...record, trailers: { S2: { at: 'abc', lines: [reviewed] } } } },
+    { slug: 'in-commit', lines: 100, rows: [reviewed], record: { ...record, trailers: { S1: { at: 'abc', lines: [reviewed, review('a2', 2)] } } } },
+    { slug: 'bad-row', lines: 100, rows: [review('a3', 2), 'Review: pilot:typescript-reviewer a4 1/2'], record },
+    whole('mine', { reviewed: 1, after: 1 }),
+  ]);
+
+  for (const slug of ['in-record', 'in-commit', 'bad-row']) {
+    assert.equal(rowsOf(compareRun(slug, sources)).get('Faults fixed')[0], '2 in reviews, others not recorded, 3 after', slug);
+  }
+  assert.deepEqual(rowsOf(compareRun('mine', sources)).get('Faults fixed'), ['2 (1 in reviews, 1 after)', '5', '1 of 4']);
+});
+
 test('a fault in both a review row and a finding counts once, and a validator fixes none', (t) => {
   const rows = [review('a1', 2, 'pilot:security-reviewer'), review('a2', 1, 'pilot:bug-finder'), review('a3', 1, 'validator')];
   const findings = [...fixedBy('security', 3), ...fixedBy('reviewer', 1), ...fixedBy('user', 1)];

@@ -55,8 +55,8 @@ function refsOf(cwd, record) {
 }
 
 /**
- * Per feature, by the slug its commits' subjects carry: its changed lines, when the last was committed, and its
- * `Review:` lines. A merge repeats its commits' changes, so it counts none, but an integrate's carries review lines.
+ * Per feature, by the slug its commits' subjects carry: its changed lines, when the last was committed, and each
+ * commit's trailer lines. A merge repeats its commits' changes, so it counts none, but an integrate's carries review lines.
  */
 function commitsOf(cwd, refs) {
   const bySlug = new Map();
@@ -65,7 +65,7 @@ function commitsOf(cwd, refs) {
       const [date, subject, text] = commit.split('\x1f');
       const slug = /^(?:wip: )?[a-z]+\(([^)]+)\)!?: /.exec(subject)?.[1];
       if (!slug) continue;
-      if (!bySlug.has(slug)) bySlug.set(slug, { lines: 0, last: 0, reviews: new Set() });
+      if (!bySlug.has(slug)) bySlug.set(slug, { lines: 0, last: 0, trailers: [] });
       take(bySlug.get(slug), text.split('\n').map((line) => line.trim()), Number(date));
     }
   };
@@ -74,7 +74,7 @@ function commitsOf(cwd, refs) {
     feature.last = Math.max(feature.last, date);
   });
   read(['--format=%x1e%ct%x1f%s%x1f%(trailers:only,unfold)', ...refs, '--'], (feature, lines) => {
-    for (const line of lines) if (line.startsWith('Review: ')) feature.reviews.add(line);
+    feature.trailers.push(lines);
   });
   return bySlug;
 }
@@ -82,14 +82,22 @@ function commitsOf(cwd, refs) {
 /** The reviewer whose row also holds a finding of this source, so the two are never both counted. */
 const ROW_OF_SOURCE = { security: 'pilot:security-reviewer', reviewer: 'pilot:bug-finder' };
 
+/** Whether one commit's or part's trailer lines name a review whose count they do not hold: no `Review:` row, or an unreadable one. */
+function lacksCount(lines) {
+  const rows = lines.filter((line) => line.startsWith('Review: '));
+  return rows.length ? !rows.every(reviewRow) : lines.some((line) => line.startsWith('Reviewed-by: '));
+}
+
 /**
  * The faults fixed in a run's reviews, from its `Review:` rows, and those only its findings hold; null for a half
  * the run did not record: no row, or findings that are absent, in an older record's words, or not yet resolved.
+ * `partial` when some of its reviews have no count.
  */
 function faultsOf(record, committed) {
-  const recorded = Object.values(record.trailers ?? {}).flatMap((slice) => (Array.isArray(slice?.lines) ? slice.lines : []));
+  const recorded = Object.values(record.trailers ?? {}).flatMap((slice) => (Array.isArray(slice?.lines) ? [slice.lines] : []));
+  const trailers = [...committed, ...recorded];
   // A validator checks a finding its reviewer's row already counts.
-  const rows = [...new Set([...committed, ...recorded])].map(reviewRow).filter((one) => one && one.reviewer !== 'validator');
+  const rows = [...new Set(trailers.flat())].map(reviewRow).filter((one) => one && one.reviewer !== 'validator');
   const inRows = (reviewer) => sum(rows.filter((one) => one.reviewer === reviewer).map((one) => one.fixed));
   const { findings } = record;
   const isText = (value) => typeof value === 'string'; // an older finding is a string, and every string has a `fixed` method
@@ -97,6 +105,7 @@ function faultsOf(record, committed) {
   const fixed = Object.groupBy(resolved ? findings.filter((one) => isText(one.fixed)) : [], (one) => one.source);
   return {
     reviews: rows.length ? sum(rows.map((one) => one.fixed)) : null,
+    partial: trailers.some(lacksCount),
     after: resolved ? sum(Object.entries(fixed).map(([source, found]) => Math.max(0, found.length - inRows(ROW_OF_SOURCE[source])))) : null,
   };
 }
@@ -123,7 +132,7 @@ function figuresOf({ slug, record, commits }, sources) {
     working: sum(agents.map((agent) => agent.durationMs)) || null,
     gates: gateSpans([record])[0] ?? null,
     output: sum(agents.flatMap((agent) => Object.values(agent.models)).map((tokens) => tokens.output)) || null,
-    faults: faultsOf(record, commits?.reviews ?? []),
+    faults: faultsOf(record, commits?.trailers ?? []),
     agents,
   };
 }
@@ -137,15 +146,16 @@ const median = (values) => {
 
 const NOT_RECORDED = 'not recorded';
 const said = (value, words) => (value === null ? NOT_RECORDED : words(value));
-const faultsTotal = ({ faults: { reviews, after } }) => (reviews === null || after === null ? null : reviews + after);
+const faultsTotal = ({ faults: { reviews, partial, after } }) => (reviews === null || partial || after === null ? null : reviews + after);
 
-/** Both halves of a run's faults, or the one it recorded, never that one as if it were all. */
+/** Both halves of a run's faults, or what it recorded of them, never that as if it were all. */
 function faultWords(figures) {
-  const { reviews, after } = figures.faults;
+  const { reviews, partial, after } = figures.faults;
+  const total = faultsTotal(figures);
+  if (total !== null) return `${total} (${reviews} in reviews, ${after} after)`;
   if (reviews === null && after === null) return NOT_RECORDED;
-  if (reviews === null) return `in reviews ${NOT_RECORDED}, ${after} after`;
-  if (after === null) return `${reviews} in reviews, after them ${NOT_RECORDED}`;
-  return `${reviews + after} (${reviews} in reviews, ${after} after)`;
+  const inReviews = reviews === null ? `in reviews ${NOT_RECORDED}` : `${reviews} in reviews${partial ? `, others ${NOT_RECORDED}` : ''}`;
+  return `${inReviews}, ${after === null ? `after them ${NOT_RECORDED}` : `${after} after`}`;
 }
 
 /** Each figure's name, its value in `figuresOf`'s answer, how a value reads, and how this run's own does when that says more. */
