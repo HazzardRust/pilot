@@ -20,8 +20,8 @@ for each slice in the DAG (blockers first):
     build  ->  show each behaviour  ->  PHASE GATE  ->  fresh-context review
 ```
 
-A slice waits for its blockers' gates. Its first behaviour runs on real data and is
-committed before the rest; deterministic logic goes red then green (`tdd-workflow`).
+A slice waits for its blockers' gates. Its riskiest connection is
+proved early, on real data; deterministic logic goes red then green (`tdd-workflow`).
 One that outgrows its agent is **finished by a fresh one on the same branch**.
 
 ## 3. The phase gate

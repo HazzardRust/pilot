@@ -16,7 +16,7 @@ ledger: vendor/toolbox.md
 
 The inner loop of a slice. Everything wider than it — type check, lint, the full
 suite, build, and the live browser pass — is the slice's **phase gate**, run once
-on the final state with `verification-loop` as its checklist. This skill is only
+on the final state. This skill is only
 the part that makes a test count as evidence: it failed before the change.
 
 ## Step 0: find the runner
