@@ -22,11 +22,12 @@ import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
 import { ticketLabelOf } from '../ui/render-rail.mjs';
 import { ticketMarks } from './ticket-marks.mjs';
 
-/** The page's three queues, in its order and under its headings (ticket-states spec 3). */
+/** The page's three queues, in its order and under its headings (ticket-states spec 3), and the small jobs while there are any. */
 const QUEUES = [
   ['red', 'Red'],
   ['yellow', 'Yellow'],
   ['green', 'Green'],
+  ['small', 'Small jobs'],
 ];
 
 export function ticketsView(reads, query = {}) {
@@ -49,9 +50,9 @@ export function ticketsView(reads, query = {}) {
     const tickets = ticketQueueOf(items, repo, colour);
     const pendingTo = lanes[colour]?.pending ?? null;
     // A main-lane switch pending locks its own lane's arrows (ticket-state-accents spec 14).
-    const locked = colour !== 'yellow' && pendingTo !== null;
+    const locked = colour === 'small' || (colour !== 'yellow' && pendingTo !== null);
     const swapOf = (ticket) =>
-      colour === 'yellow'
+      colour === 'small' ? null : colour === 'yellow'
         ? ticket.id === coPilot ? null : ticket.id === coPilotPendingTo ? 'pending' : coPilotPendingTo ? 'locked' : 'idle'
         : marked.has(ticket.id) || isLanding(ticket, items) ? null : ticket.id === pendingTo ? 'pending' : isPaused(ticket) ? null : pendingTo ? 'locked' : 'idle';
     // The page row's further lines (`renderTicketRow`): `next`, live, re-cut, questions, size, artefact, threads, spec.
@@ -83,7 +84,7 @@ export function ticketsView(reads, query = {}) {
       };
     });
     return { colour, label, rows };
-  });
+  }).filter(({ colour, rows }) => colour !== 'small' || rows.length > 0);
   return { repo, groups, running };
 }
 

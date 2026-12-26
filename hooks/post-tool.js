@@ -13,6 +13,7 @@
  *   agent-roster.js         S5        this agent is still working, and here
  *   PLAIN_PICKUP (below)    audit S5  a hand-off taken by a session not the pilot
  *   spawn-trace.js          crew-handoff-trace S3  the pilot spawned a co-pilot (a trace row; says nothing)
+ *   run-facts.js            run-facts S1  an agent started, or an agent pushed: on the run record (says nothing)
  *   release-wait.js         idle-listen S6  a TaskStop'd `pilot wait` lets go of its parked request (says nothing)
  *   reply-recall.js         lost-reply-recovered S3  a crew agent shown a reply its background wait took
  *
@@ -103,6 +104,7 @@ const MODULES = [
   { file: './agent-roster.js' },
   PLAIN_PICKUP,
   { file: './spawn-trace.js' },
+  { file: './run-facts.js' },
   { file: './release-wait.js' },
   { file: './reply-recall.js' },
 ];

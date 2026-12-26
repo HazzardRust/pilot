@@ -6,7 +6,8 @@
 import { isWindows } from '../../hooks/lib/platform.js';
 import { graphOf, yoursFor } from '../status.mjs';
 import { deckChoices } from '../tabs.mjs';
-import { escapeHtml, renderUrl } from './markdown.mjs';
+import { URL_IN_TEXT, escapeHtml, renderUrl } from './markdown.mjs';
+import { detailOf, factLines } from '../run-state.mjs';
 import { renderTime, nothing } from './render-parts.mjs';
 import { hrefFor } from './render-cards.mjs';
 
@@ -18,12 +19,10 @@ import { hrefFor } from './render-cards.mjs';
  * on http://localhost:3260/jobs" is a place the user has to get to, and making
  * them select and paste it is the deck putting a step in their way.
  *
- * The token is matched rather than the whole cell parsed, and it still goes
+ * The token is matched (`URL_IN_TEXT`) rather than the whole cell parsed, and it still goes
  * through `safeHref`, so the only schemes that ever become an `href` are the
  * two `safeHref` allows and everything else is the text the pilot posted.
  */
-const URL_IN_TEXT = /(https?:\/\/[^\s<]*[^\s<.,;:!?)\]}'"])/gi;
-
 function renderState(state) {
   return String(state ?? '')
     .split(URL_IN_TEXT)
@@ -42,11 +41,15 @@ function renderYours(run, row, index) {
   return `<a href="/thread/${encodeURIComponent(item.id)}" title="${escapeHtml(item.kind)}">${escapeHtml(item.title)}</a>`;
 }
 
-function renderSliceRow(run, row, index) {
+/** The page's words for the recorded facts: an age is a `<time>` the page keeps current, a stored string is escaped. */
+const WORDS = { age: renderTime, text: escapeHtml };
+
+function renderSliceRow(run, row, index, part) {
+  const detail = detailOf(part, WORDS);
   return [
     '<tr>',
     `<td class="slice">${escapeHtml(row.slice)}</td>`,
-    `<td>${renderState(row.state)}</td>`,
+    `<td>${renderState(row.state)}${detail && `<div class="detail">${detail}</div>`}</td>`,
     `<td class="yours">${renderYours(run, row, index)}</td>`,
     '</tr>',
   ].join('');
@@ -62,21 +65,23 @@ function renderSliceRow(run, row, index) {
  * read most, and the control that empties it is on `/items`, a page reached on
  * purpose (L10).
  */
-function renderRunStatus(run, index, name) {
+function renderRunStatus(run, index, name, state) {
   const rows = Array.isArray(run.slices) ? run.slices : [];
   const table = rows.length
     ? [
         '<table class="slices">',
         '<thead><tr><th>Part</th><th>State</th><th>Yours</th></tr></thead>',
-        `<tbody>${rows.map((row) => renderSliceRow(run, row, index)).join('')}</tbody>`,
+        `<tbody>${rows.map((row, n) => renderSliceRow(run, row, index, state.parts[n])).join('')}</tbody>`,
         '</table>',
       ].join('')
     : '';
+  const facts = factLines(state, WORDS).map((line) => `<li>${line}</li>`).join('');
   return [
     '<section class="run-status">',
     `<span class="run" title="${escapeHtml(run.repo)}">${escapeHtml(name)}</span>`,
     `<span class="who"> · started ${renderTime(run.startedAt)}</span>`,
     table,
+    facts && `<ul class="facts">${facts}</ul>`,
     '</section>',
   ].join('');
 }
@@ -398,4 +403,4 @@ function renderSessionForm(tab, verb, what, reason) {
   ].join('');
 }
 
-export { renderRunStatus, renderLink, renderRunGraph, renderStrip, renderEverything, renderToggle, URL_IN_TEXT };
+export { renderRunStatus, renderLink, renderRunGraph, renderStrip, renderEverything, renderToggle };

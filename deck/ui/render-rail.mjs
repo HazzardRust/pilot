@@ -36,6 +36,8 @@ import { SIZED_AT_GATE_1, ticketMarks } from '../view/ticket-marks.mjs';
 import { escapeHtml, renderMarkdown } from './markdown.mjs';
 import { renderTemplate, renderTime, renderMessages, setOff, withTitles, titleOf } from './render-parts.mjs';
 import { BLOCKING_BADGE, hrefFor } from './render-cards.mjs';
+import { runState } from '../run-state.mjs';
+import { activeSmallOf } from '../small.mjs';
 import { renderRunStatus, renderRunGraph } from './render-strip.mjs';
 
 /** A run draws a panel when it has posted a table, and otherwise nothing (D7 of run-tabs). */
@@ -75,7 +77,7 @@ function renderMoveForm(item, index, count, back, locked) {
 }
 
 /** What the page calls each ticket state (ticket-states L8): the phase names, so the badge takes the phase's colour. */
-const STATE_LABEL = { red: 'planning', yellow: 'implementing', green: 'concluding' };
+const STATE_LABEL = { red: 'planning', yellow: 'implementing', green: 'concluding', small: 'small job' };
 /** What a ticket that is not live says in its state's colour (QA D2): where it stands, not what is happening now. */
 const PARKED_LABEL = { ...STATE_LABEL, yellow: 'planned', green: 'awaiting sign-off' };
 
@@ -188,11 +190,12 @@ function renderSwitchForm(item, swap, back) {
   );
 }
 
-/** The Tickets panel's three queues, in this order and under these headings (ticket-states spec 3); closed tickets are in none. */
+/** The Tickets panel's three queues, in this order and under these headings (ticket-states spec 3), and the small jobs while there are any; closed tickets are in none. */
 const QUEUES = [
   ['red', 'Red'],
   ['yellow', 'Yellow'],
   ['green', 'Green'],
+  ['small', 'Small jobs'],
 ];
 
 /**
@@ -209,13 +212,13 @@ function renderTicketQueue([state, heading, tickets], head, marked, back, items,
   // lane reads its own pending `to` and locks its own rows only (spec 19, L17), arrows included. A paused row is on
   // no lane (blocked-yellow-yields A6), and a landing one is held by none (gate2-frees-lane S12; a switch is refused `already live`), so each offers none, but keeps the Cancel of a switch already pending to it.
   const swapOf = (ticket) =>
-    state === 'yellow'
+    state === 'small' ? '' : state === 'yellow'
       ? ticket.id === coPilot ? '' : ticket.id === coPilotPendingTo ? 'pending' : coPilotPendingTo ? 'locked' : 'idle'
       : marked.includes(ticket) || isLanding(ticket, items) ? '' : ticket.id === pendingTo ? 'pending' : isPaused(ticket) ? '' : pendingTo ? 'locked' : 'idle';
   const fold =
     `<details class="ticket-queue" data-queue="${state}" data-repo="${escapeHtml(repoKey(repo))}"${held ? ' data-in-hand open' : ''}><summary>${heading} <span class="count">${tickets.length}</span></summary>` +
     renderStandingPanel(
-      tickets.map((ticket, index) => renderTicketRow(ticket, index, tickets.length, ticket === head, marked.includes(ticket), back, items, isCoPilot(ticket), ticket === yellowHead, swapOf(ticket), state !== 'yellow' && pendingTo !== null, sizeOf(ticket))),
+      tickets.map((ticket, index) => renderTicketRow(ticket, index, tickets.length, ticket === head, marked.includes(ticket), back, items, isCoPilot(ticket), ticket === yellowHead, swapOf(ticket), state === 'small' || (state !== 'yellow' && pendingTo !== null), sizeOf(ticket))),
       'none',
       'tickets-list',
     ) +
@@ -453,7 +456,7 @@ function renderChat(tab, items) {
 /**
  * Every held lane's `{ stage, ticket }` (three-lanes spec 12, 13; A5), the first the one the Status tab draws by default:
  * the implementing ticket its live co-pilot holds, then the concluding lane's, then the planning lane's. Held lanes only:
- * a queued or switching lane names none.
+ * a queued or switching lane names none. Then each small job, which is under way on no lane (small.mjs).
  */
 export function heldTicketsOf(tab, items) {
   if (!tab) return [];
@@ -469,6 +472,7 @@ export function heldTicketsOf(tab, items) {
     { stage: 'implementing', ticket: implementing },
     { stage: 'concluding', ticket: held('concluding') },
     { stage: 'planning', ticket: held('planning') },
+    ...activeSmallOf(items, tab.repo).map((ticket) => ({ stage: 'small job', ticket })),
   ].filter((lane) => lane.ticket);
 }
 
@@ -532,7 +536,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
     const ticket = ((tab && held.find((lane) => lane.ticket.id === chosenId)) ?? held[0])?.ticket;
     const record = ticket && (scope.records ?? []).findLast((each) => each?.ticket === ticket.id && hasTable(each));
     const shown = record
-      ? [{ repo: scope.repo, startedAt: scope.runs.at(-1)?.startedAt ?? record.updatedAt, slices: record.slices }]
+      ? [{ repo: scope.repo, startedAt: scope.runs.at(-1)?.startedAt ?? record.updatedAt, slices: record.slices, record }]
       : ticket ? [] : scope.runs.filter(hasTable).slice(-1);
     // Store order, not the queue's: the last one posted is the one `Yours` names.
     const yours = yoursIndex(items.filter((item) => scope.open.includes(item)));
@@ -543,7 +547,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
       status:
         (tab ? renderStatusSelector(scope, items, ticket) : '') +
         (ticket && !record ? '<p class="empty">no parts table yet</p>' : '') +
-        shown.map((run) => renderRunStatus(run, yours, head) + renderRunGraph(run, head)).join(''),
+        shown.map((run) => renderRunStatus(run, yours, head, runState(run.record ?? run, { heardAt: scope.heardAt })) + renderRunGraph(run, head)).join(''),
       agents: renderAgents(scope.agents),
     };
   });
@@ -560,7 +564,8 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
   // MEDIUM). The <summary> is drawn either way, the way Chat's own always is —
   // only the panel goes empty, which is what `deck.css` hides the bookmark on.
   const ticketRepo = tab?.repo;
-  const queues = QUEUES.map(([state, heading]) => [state, heading, tab ? ticketQueueOf(items, ticketRepo, state) : []]);
+  const queues = QUEUES.map(([state, heading]) => [state, heading, tab ? ticketQueueOf(items, ticketRepo, state) : []])
+    .filter(([state, , queue]) => state !== 'small' || queue.length > 0);
   const tickets = queues.flatMap(([, , queue]) => queue);
   // Each stage's lane from `laneOf` (three-lanes spec 6): its state, its live ticket and its pending switch, by queue.
   const switching = tab?.switching;

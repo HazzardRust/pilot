@@ -10,7 +10,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { hostFor } from '../deck/host.mjs';
 import { provenTree } from './checks.mjs';
 import { NO_TEST, runTests, testCommand } from './integrate.mjs';
-import { ledgerHome, reusableRun, worktreeTree } from './test-ledger.mjs';
+import { sendFact } from './send-fact.mjs';
+import { headOf, ledgerHome, reusableRun, worktreeTree } from './test-ledger.mjs';
 
 /** QA reuses CI's proof of the tip (L6, A3); false makes QA ledger-only. */
 export const CI_REUSE = true;
@@ -110,6 +111,9 @@ export function testCli(argv, { cwd = process.cwd(), home, host, print = console
   }
   const counts = run.counts ?? `exit ${run.status}`;
   const scope = run.scope ? `; ${run.scope}` : '';
+  // The deck reads the run from the ledger; nobody has to report it (run-facts S3).
+  const { branch } = headOf(cwd);
+  if (branch) void sendFact({ cwd, kind: 'tested', branch });
   if (run.status === 0) {
     print(`tests green: ${counts}${scope}; ${run.minutes} min`);
     return 0;
