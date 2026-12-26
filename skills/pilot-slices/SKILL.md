@@ -27,9 +27,10 @@ A signed `surface: true` gate1 gets **Shape the look**, a `question`: `pilot loo
 
 Sequential along the DAG is the default; two relaxations need no asking:
 
-- **Pipeline.** Start the next slice on N's lane the moment N's branch is pushed,
+- **Pipeline.** Start the next slice on N's lane the moment N's
+  implementer reports, its gate and review done (a first push holds one behaviour),
   branched from N's tip, while step 5 integrates N. When N is merged into
-  `feat/<slug>`, N+1 rebases onto the new tip before it reports: its
+  `feat/<slug>`, N+1 merges the new tip in before it reports, never a rebase: its
   implementer while live (`SendMessage` it the tip), else the co-pilot, with
   `resolving-merge-conflicts` when it stops.
 - **Parallel lanes.** Slices no line joins, top to bottom, on the deck's graph,

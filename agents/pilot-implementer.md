@@ -176,8 +176,9 @@ language reviewers, `pilot:database-reviewer`,
 ## Commit, push, report
 
 If the pilot sends you a new base tip while you work (the slice you branched
-from has been merged into `feat/<slug>`), rebase onto it before you report:
-`git fetch <remote> && git rebase <remote>/feat/<slug>`. If the rebase stops,
+from has been merged into `feat/<slug>`), merge it in before you report:
+`git fetch <remote> && git merge <remote>/feat/<slug>`. Never rebase: your first
+behaviour is already pushed, and the next push would be refused. If the merge stops,
 do not resolve by guesswork; send your addressee the conflicting files and carry on
 with what does not depend on them.
 

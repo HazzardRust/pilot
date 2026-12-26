@@ -171,7 +171,7 @@ The fenced block in a slice file holding the seams that slice creates or changes
 _Avoid_: Contract, pseudo-code
 
 **Owning slice**:
-The one slice whose Interface block states a seam; a later slice names it as `S<n>'s <symbol>`.
+The one slice whose Interface block states a seam; any other slice names it as `S<n>'s <symbol>`.
 _Avoid_: Defining slice, source slice
 
 **Seam change**:

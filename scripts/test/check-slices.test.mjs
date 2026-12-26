@@ -346,6 +346,16 @@ test('the counts agree', () => {
   assert.deepEqual(splitRules('900 changed lines in 1 layer', []), ['split-count'], 'no part listed');
 });
 
+test('a plan the architect wrote is read as it stands', () => {
+  // §8 of the two-page plan the changed architect returned in S3's behaviour 6, unedited.
+  const [rest] = edgePlan('A paused ticket shows within 5 seconds.').split('## 8. Slices');
+  const written = rest + fs.readFileSync(path.join(ROOT, 'scripts/test/fixtures/spec/two-page-slices.md'), 'utf8');
+  const found = (markdown) => checkSpec(markdown).map(({ rule }) => rule);
+  assert.deepEqual(found(written), []);
+  assert.deepEqual(found(written.replace('`lib/csv.mjs`', '`lib/bookings.mjs`')), ['split-files']);
+  assert.deepEqual(found(written.replace('2 layers and 1 slice', '3 layers')), ['split-count']);
+});
+
 test('an old plan still passes', () => {
   const rows = [but(SHELL, { 3: '' }), but(LIST, { 2: '–', 3: '' }), but(EDITOR, { 1: '`web/list/`', 3: '' })];
   assert.deepEqual(splits(null, rows), []);
