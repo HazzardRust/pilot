@@ -68,6 +68,11 @@ function openTicketOf(deck, id) {
   return item;
 }
 
+/** A small job is on no lane, so nothing takes it into one or puts it down (small.mjs). */
+function refuseSmall(ticket) {
+  if (stateOf(ticket) === 'small') throw new DeckRefusal(`item ${ticket.id} is a small job, which holds no lane; deck_ticket full makes it a full one`);
+}
+
 /** The two ways a ticket moves, one place each (ticket-making spec 7). */
 const MOVES = { up: -1, down: 1 };
 
@@ -135,6 +140,7 @@ export function takeTickets(deck, ids, within) {
 /** `takeTicket`'s rule on a deck the caller writes. Every refusal comes before the first change to `deck`. */
 function takeById(deck, id) {
   const item = openTicketOf(deck, id);
+  refuseSmall(item);
   const lane = switchLaneOf(item);
   const pending = switchOf(deck.items, item.repo, switchesOf(deck, item.repo).lanes, lane);
   const switching = pending?.to === id;
@@ -158,6 +164,7 @@ function takeById(deck, id) {
 export function parkTicket(id) {
   const deck = readDeck();
   const item = openTicketOf(deck, id);
+  refuseSmall(item);
   refuseLaneSwitch(deck, item.repo, switchLaneOf(item));
   if (item.live !== true) throw new DeckRefusal(`item ${id} is not live, so there is nothing to park`);
   delete item.live;
