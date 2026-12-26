@@ -1,8 +1,8 @@
 /**
  * The test ledger (tested-once spec 4; ADR 0229 L3, L4, L8): one jsonl line per test run, appended by
- * `runTests` after the process exits, its `exit` that process's own status. Reuse is keyed by the
- * worktree's exact tree; `docs/design/<slug>/run.json` is taken from HEAD, since the deck rewrites it
- * while a run is in flight. Any process of the user can append here, so agents never write it (L4).
+ * `runTests` after the process exits, its `exit` that process's own status. `testsFor`
+ * reads them back for every caller that may run the tests. A worktree's tree takes each
+ * `docs/design/<slug>/run.json` from HEAD, since the deck rewrites it while a run is in flight. Any process of the user can append here, so agents never write it (L4).
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -12,6 +12,7 @@ import path from 'node:path';
 
 import { privateDir } from '../hooks/lib/atomic-write.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
+import { recordAlone } from './checks.mjs';
 import { MERGE_DEFERRED } from './select-tests.mjs';
 
 export const RECORDS = [':(glob)docs/design/*/run.json', ':(glob)docs/design/*/principles.md'];
@@ -69,7 +70,7 @@ export function worktreeTree(cwd) {
 }
 
 /** The feature slug a branch belongs to: `feat/<slug>`, `slice/<slug>-s<n>`, `fix/<slug>-s<n>`, `qa/<slug>`; else null. */
-function slugOf(branch) {
+export function slugOf(branch) {
   const match = /^(feat|slice|fix|qa)\/(.+)$/.exec(String(branch ?? ''));
   if (!match) return null;
   return match[1] === 'slice' || match[1] === 'fix' ? match[2].replace(/-s\d+\w*$/, '') : match[2];
@@ -77,7 +78,7 @@ function slugOf(branch) {
 
 /**
  * Appends `row` as one line to the ledger under `home` (0600 on create), stamped by this process over
- * whatever `row` carries: `at` now, `slug` from its branch, and the `platform` and `node` `reusableRun`
+ * whatever `row` carries: `at` now, `slug` from its branch, and the `platform` and `node` `testsFor`
  * matches, so a row's identity is its writer's, never its caller's.
  */
 export function recordRun(row, { home }) {
@@ -112,20 +113,58 @@ const deferred = (scope) => typeof scope === 'string' && /\bdeferred\b/.test(sco
 /** The one asking scope a deferred row still matches: `integrate` for a merge's narrowed run (merge-rules L7), else `slice`. */
 const partialFor = (scope) => (scope.endsWith(`; deferred: ${MERGE_DEFERRED}`) ? 'integrate' : 'slice');
 
+/** Whether the green `row` left out nothing the asking `scope` needs. Cargo runs at CI and at land, so a slice and an integrate do without it. */
+const complete = (row, scope) =>
+  (!deferred(row.scope) || scope === partialFor(row.scope)) && (scope === 'slice' || row.cargo === null || (scope === 'integrate' && row.cargo === 'skipped'));
+
+/** Whether `row` ran every test: `npm test`, the asked `command` run in full, or a selection that fell back to the full suite. */
+const ranFull = (row, command) => (row.since === null ? row.command === 'npm test' || row.command === command : /^full suite: /.test(row.scope ?? ''));
+
+/** The words of a run record are the one thing in it a test reads: the repository's own vocabulary guard, where it has one, on that file. */
+function recordPasses(cwd, slug) {
+  const top = gitIn(cwd, ['rev-parse', '--show-toplevel']);
+  const guard = path.join(top, 'scripts', 'vocabulary.mjs');
+  return !fs.existsSync(guard) || spawnSync(process.execPath, [guard, 'check', `docs/design/${slug}/run.json`], { cwd: top, stdio: 'ignore', windowsHide: true }).status === 0;
+}
+
 /**
- * The latest green row of exactly `command` for exactly `tree` on this platform and node, since `since`
- * or full; else null. A row that deferred part of its run matches only an asking `scope` of `slice`, or of
- * `integrate` when a merge narrowed it (`partialFor`); QA needs a complete row (L4, amended by
- * itm_ce0954d114aa). A row whose `cargo` was `skipped` matches a `slice` scope too, or `integrate`, which
- * runs no cargo (cargo runs at CI and at land; L4, assumed on itm_8edab381da91); never a non-null `cargo` otherwise.
+ * The one answer to "do the tests run?" (landing-fixes spec 18): `{ reused, since, line }`, `line` saying which and
+ * why, `since` what a run selects since, null for the full suite. The code asked about is `tree`; a run speaks for it
+ * when its tree is the same, or differs by the run record of `slug` alone (`recordAlone`) and that record passes
+ * `recordPasses`. The newest run that speaks decides: a red one of any size runs the tests, a green one is reused when it
+ * was a full run, or ran `command`'s own selection since the same code, with nothing left out that `scope` needs.
+ * With no such run, `proof()`, `provenTree`'s answer, stands for a full one; for other code, the tests run since its tree.
+ * A row of an injected command, another platform or another node says nothing. With no `slug`, only the exact tree counts.
  */
-export function reusableRun({ tree, since = null, home, scope = null, command }) {
-  if (typeof tree !== 'string' || !tree || typeof command !== 'string' || !command) return null;
-  const fits = (row) =>
-    row.exit === 0 && row.tree === tree && row.command === command && (!deferred(row.scope) || scope === partialFor(row.scope)) &&
-    (scope === 'slice' || row.cargo === null || (scope === 'integrate' && row.cargo === 'skipped')) && (row.since === null || row.since === since) &&
-    row.platform === hostPlatform() && row.node === nodeMajor();
-  return rowsIn(home).filter(fits).at(-1) ?? null;
+export function testsFor({ cwd, tree, since = null, command, home, scope = null, slug = null, proof }) {
+  const answers = new Map();
+  // Each comparison starts git, so each pair is asked once.
+  const alike = (from, to) => {
+    if (from === to) return 'same code';
+    const pair = `${from} ${to}`;
+    if (!answers.has(pair)) answers.set(pair, recordAlone((args) => gitIn(cwd, args), from, to, slug) ? 'only the run record changed' : null);
+    return answers.get(pair);
+  };
+  const reuse = (what, how) => (how === 'same code' || recordPasses(cwd, slug)
+    ? { reused: true, since, line: `tests reused: ${what} (${how})` }
+    : { reused: false, since, line: 'tests run: the run record fails the vocabulary check' });
+  const selected = (row) => typeof row.since === 'string' && since !== null &&
+    String(row.command).replaceAll(row.since, since) === command && (row.since === since || (row.slug === slug && alike(row.since, since) !== null));
+  const rows = typeof tree === 'string' && tree && command && home ? rowsIn(home) : [];
+  for (const row of rows.reverse()) {
+    if (row.since === 'injected' || row.platform !== hostPlatform() || row.node !== nodeMajor()) continue;
+    if (row.tree !== tree && (slug === null || row.slug !== slug)) continue;
+    const green = row.exit === 0;
+    if (green && !(complete(row, scope) && (ranFull(row, command) || selected(row)))) continue;
+    const how = alike(row.tree, tree);
+    if (how === null) continue;
+    const what = `${row.where} ${String(row.sha ?? row.tree).slice(0, 7)}`;
+    return green ? reuse(what, how) : { reused: false, since, line: `tests run: the last run of this code was red (${what})` };
+  }
+  const proved = proof?.();
+  const how = proved?.tree ? alike(proved.tree, tree) : null;
+  if (how !== null) return reuse(proved.line, how);
+  return { reused: false, since: proved?.tree ?? since, line: `tests run: no green run of this code${proved ? `; ${proved.line}` : ''}` };
 }
 
 /** Every row of the feature `slug`, oldest first. */

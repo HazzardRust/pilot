@@ -115,7 +115,7 @@ test('an unmoved slice is not tested again', (t) => {
 
   assert.equal(result.ok, true, result.line);
   assert.equal(s.runs(), 0, 'no test process starts');
-  assert.match(result.line, new RegExp(`^integrated slice/a at [0-9a-f]+ \\(base pilot@[0-9a-f]+\\): tests reused: implementer ${sha7}; pushed`));
+  assert.match(result.line, new RegExp(`^integrated slice/a at [0-9a-f]+ \\(base pilot@[0-9a-f]+\\): tests reused: implementer ${sha7} \\(same code\\); pushed`));
 });
 
 test('a moved base runs', (t) => {
@@ -168,7 +168,7 @@ test('a slice-scope run reuses a deferred slice row; integrate does not', (t) =>
 
   assert.equal(status, 0, printed.join('\n'));
   assert.equal(s.runs(), 0, 'the slice-scope run starts no test process');
-  assert.match(printed.join('\n'), /^tests reused: implementer [0-9a-f]{7}$/);
+  assert.match(printed.join('\n'), /^tests reused: implementer [0-9a-f]{7} \(same code\)$/);
 
   const result = integrate('slice/a', { cwd: s.work, home, ...quiet });
 
@@ -188,7 +188,7 @@ test('integrate over a reused row that skipped cargo starts no test process', (t
 
   assert.equal(result.ok, true, result.line);
   assert.deepEqual(s.started(), [], 'no node selection, no cargo');
-  assert.match(result.line, /tests reused: implementer [0-9a-f]{7}; pushed/);
+  assert.match(result.line, /tests reused: implementer [0-9a-f]{7} \(same code\); pushed/);
   // QA still needs cargo: the same row never stands for its run.
   assert.equal(testCli(['--as', 'qa'], { cwd: s.work, home, print: () => {} }), 0);
   assert.deepEqual(s.started(), ['full']);
@@ -269,4 +269,28 @@ test('a merge runs at merge scope, and only a merge reuses its row', (t) => {
   assert.equal(testCli(['--as', 'qa', '--since', since], { cwd: s.work, home: s.home, host: null, print: (text) => printed.push(text) }), 0);
   assert.equal(s.runs(), 1, 'QA runs its own');
   assert.ok(!printed.join('\n').includes(MERGE_DEFERRED), 'at the default scope');
+});
+
+// landing-fixes S11 B1: the feature tip took a record commit after the slice's gate ran, so tip and merge both differ by it.
+test('a new run record on the feature is no new code to integrate', async (t) => {
+  for (const [slug, code, runs] of [['x', false, 0], ['x', true, 1], ['else', false, 1]]) {
+    await t.test(`${slug}'s record${code ? ' and one more file' : ''}`, (t) => {
+      const s = setup(t);
+      git(s.slice, 'checkout', '-q', '-b', 'slice/x-s1');
+      git(s.slice, 'push', '-q', 'origin', 'slice/x-s1');
+      git(s.work, 'fetch', '-q', 'origin');
+      assert.equal(gate(s).status, 0);
+      const sha7 = git(s.slice, 'rev-parse', '--short=7', 'HEAD');
+      s.reset();
+      fs.mkdirSync(path.join(s.work, 'docs', 'design', slug), { recursive: true });
+      if (code) commitFile(s.work, 'moved.txt', 'moved\n', 'the base moved');
+      commitFile(s.work, `docs/design/${slug}/run.json`, `${JSON.stringify({ base: 'pilot', slices: [{ slice: 'S1 the slice', branch: 'slice/x-s1' }] })}\n`, 'run record');
+
+      const result = integrate('slice/x-s1', { cwd: s.work, home: s.home, ...quiet });
+
+      assert.equal(result.ok, true, result.line);
+      assert.equal(s.runs(), runs, result.line);
+      assert.ok(result.line.includes(runs === 0 ? `: tests reused: implementer ${sha7} (only the run record changed); pushed` : '; tests run: no green run of this code; pushed'), result.line);
+    });
+  }
 });

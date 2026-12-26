@@ -83,7 +83,7 @@ const reason = (err) =>
  * `gc`'s (process-gc L14): `() => string[]`, none by default, so only the CLI stops processes.
  * `holder` is `prune`'s (landing-keeps-worktrees L2): none by default, so nothing is held.
  */
-export function land({ cwd = process.cwd(), git: run = (args) => gitAt(cwd, ...args), host, test, gc = () => [], holder, remove = removeWorktree, wait, sleep } = {}) {
+export function land({ cwd = process.cwd(), git: run = (args) => gitAt(cwd, ...args), host, test, gc = () => [], holder, remove = removeWorktree, wait, sleep, home } = {}) {
   // One view for the whole landing (land-batching L2): every callee below reads git through it.
   const git = gitView(cwd, { run });
   let head;
@@ -121,7 +121,7 @@ export function land({ cwd = process.cwd(), git: run = (args) => gitAt(cwd, ...a
   // The main step's line, set once main is merged and pushed: a later failure still says it (land-pulls-main spec 5).
   const step = { synced: '' };
   try {
-    const landed = landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step });
+    const landed = landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step, home });
     const branches = deleteRunBranches({ git, host, head });
     const cleared = clear({ cwd, git, head, name, holder, remove });
     return { ...landed, ...branches, host, name, caughtUp, cleared: [...cleared, ...collect(gc)] };
@@ -250,7 +250,7 @@ function collect(gc) {
 }
 
 /** The landing once the worktree is caught up: push the feature, merge it into pilot. `step.synced` takes the main step's line once main is pushed. */
-function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step }) {
+function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step, home }) {
   let runs;
   try {
     runs = runRemote(git);
@@ -264,7 +264,7 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step }) {
   const slug = head.slice('feat/'.length);
   const checks = checkedTip({ host, git, sha: tip, slug });
   if (!checks.ok) throw fail(`${checks.line}; nothing pushed`);
-  // The tree green CI proved on the checked commit (cheap-suite spec 5, A2; land-again-kept L7): the merge tests only what differs from it; no proof, the full suite.
+  // The tree green CI proved on the checked commit (cheap-suite spec 5, A2; land-again-kept L7): the merge starts no test when it is that code, and else tests only what differs from it; no proof, the full suite.
   let proof;
   try {
     proof = provenTree({ host, git, sha: checks.sha, base: pilotTip(git, runRef(runs, name)) });
@@ -278,7 +278,7 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step }) {
     throw fail(`${firstLine(err)}; nothing pushed`);
   }
   // Main into pilot before anything of the feature is pushed, so a refusal here pushes nothing of it (A3).
-  const synced = mainStep({ cwd, git, test, name, runs });
+  const synced = mainStep({ cwd, git, test, name, runs, home });
   step.synced = synced;
   // A record base of the pilot branch, or the legacy pilot it moved from (L8), is a legacy run, and so is a record with no base, or no record: it keeps the release PR (audit-f14 A3).
   // `chainGuard` parsed it already and refuses an unreadable one, so it parses here.
@@ -312,7 +312,7 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step }) {
     if (fs.existsSync(keep)) git.forget();
     let merge;
     try {
-      merge = mergeIntoPilot({ cwd, git, source, message, test, label: head, keep, reuse, ...(proof.tree !== null && { since: proof.tree }), ...(!legacy && { afterGreen }) });
+      merge = mergeIntoPilot({ cwd, git, source, message, test, label: head, keep, reuse, proof, home, ...(!legacy && { afterGreen }) });
     } catch (err) {
       if (err.dir) throw conflict(head, name, err.paths, err.dir, err.why);
       const failed = Object.assign(new Error(`NOT landed: ${err.reason ?? err.message}; ${name} not pushed`, { cause: err }), err);
@@ -327,7 +327,7 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step }) {
     // The merge's worktree, and `afterGreen`'s number on feat, wrote outside the view (L3).
     git.forget();
     // `featMoved`: `afterGreen` pushed the number onto a main-cut feature, so the local feat is behind origin's.
-    const landed = { head, sha: merge.sha, synced, retried, already: !merge.merged, adr: merge.adr ?? null, proof: proof.line, ...(pushSkipped && { pushSkipped }), ...(!legacy && merge.adr && { featMoved: true }) };
+    const landed = { head, sha: merge.sha, synced, retried, already: !merge.merged, adr: merge.adr ?? null, proof: proof.line, tests: merge.tests, ...(pushSkipped && { pushSkipped }), ...(!legacy && merge.adr && { featMoved: true }) };
     // A feature already on pilot comments on nothing (spec 2), nor does one with no host (other-host
     // A1). Landed already: neither a refused comment nor an unreadable PR list reads as a failed landing.
     if (host !== null) {
@@ -354,12 +354,12 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step }) {
  * in. Throws sync's refusal as `NOT landed:`, its exit code kept; a rejected push (pilot moved) asks for the
  * landing again (A4).
  */
-function mainStep({ cwd, git, test, name, runs }) {
+function mainStep({ cwd, git, test, name, runs, home }) {
   let step;
   try {
     // `catchUp` fetched origin only: a run remote of its own is fetched once here, so sync reads its pilot fresh.
     if (runs !== null && runs !== 'origin') git(['fetch', '-q', '--prune', runs]);
-    step = sync({ cwd, git, test, fetched: true });
+    step = sync({ cwd, git, test, fetched: true, home });
   } catch (err) {
     if (err.pushRejected) throw fail(`${name} moved during the main step; run pilot land again`);
     const said = err.message.startsWith('NOT synced: ') ? err.message.slice('NOT synced: '.length) : `${firstLine(err)}; nothing pushed`;
@@ -564,10 +564,10 @@ export function main(argv, inject = {}) {
   const table = inject.read && once(inject.read);
   const shared = table ? { holder: holderFrom(table), gc: inject.gc && (() => inject.gc(table)) } : {};
   try {
-    const { head, sha, retried, already, adr, featMoved, host, name, main: mainPr, pushSkipped, commentFailed, stillOpen = [], retargeted = [], deleted, kept, deleteFailed, caughtUp, synced, cleared, proof } = land({ ...inject, ...shared });
+    const { head, sha, retried, already, adr, featMoved, host, name, main: mainPr, pushSkipped, commentFailed, stillOpen = [], retargeted = [], deleted, kept, deleteFailed, caughtUp, synced, cleared, proof, tests } = land({ ...inject, ...shared });
     const said = already ? `${head} already on ${name}` : `landed ${head} on ${name}`;
-    // Above the main line: what the test run trusted (cheap-suite spec 5), the comment that failed, then the number the landing allocated (S8).
-    const above = `${proof}\n${commentFailed === undefined ? '' : `pr comment failed: ${commentFailed}\n`}${stillOpen.map((number) => `feature PR #${number} still reads open\n`).join('')}${adr ? `ADR ${adr.from} is ${adr.to}\n` : ''}${featMoved ? `${head} moved on origin: git pull --ff-only before a fix\n` : ''}`;
+    // Above the main line: what the test run trusted (cheap-suite spec 5) when no test line below says it, the comment that failed, then the number the landing allocated (S8).
+    const above = `${tests ? '' : `${proof}\n`}${commentFailed === undefined ? '' : `pr comment failed: ${commentFailed}\n`}${stillOpen.map((number) => `feature PR #${number} still reads open\n`).join('')}${adr ? `ADR ${adr.from} is ${adr.to}\n` : ''}${featMoved ? `${head} moved on origin: git pull --ff-only before a fix\n` : ''}`;
     // The deck's row keeps only the output's tail (S8): the branch and clear lines go first, so
     // the SHA stays in it, and the main line last, bounded.
     const branches = [
@@ -577,6 +577,8 @@ export function main(argv, inject = {}) {
       // Each fallback a landing took says so (three-lanes spec 17).
       ...(pushSkipped === undefined ? [] : [pushSkipped]),
       ...retargeted,
+      // Whether the tests ran, and why (landing-fixes spec 18): up here, so the tail keeps the SHA.
+      ...(tests ? [tests] : []),
     ];
     process.stdout.write(`${caughtUp}${synced ? `${synced}\n` : ''}${[...branches, ...cleared].map((line) => `${line}\n`).join('')}${said} at ${sha.slice(0, 7)}${retried ? ` (${name} moved; merged again once)` : ''}\n${above}${labelLine(mainPr)}${mainLine({ ...mainPr, host })}\n`);
     return 0;

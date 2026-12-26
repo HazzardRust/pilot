@@ -139,7 +139,8 @@ const usage = () => `pilot — the deck for piloted runs
                  sha the gate2 names, or exit 3 a conflict prepared for the lander
   pilot test [--as <role>] [--scope slice] [--since <ref>]
                  run the repository's tests (the selection since <ref>) and record the run in
-                 the test ledger; a green run of the same tree is reused: tests reused: <where> <sha7>
+                 the test ledger; a green run that covers the same code is reused:
+                 tests reused: <where> <sha7> (<why>), else tests run: <why>
   pilot evidence --dir <abs worktree> --base <ref> --out <abs file>
                  diff coverage of the worktree's HEAD since <ref>, from the selected tests run in a
                  throwaway worktree it installs and removes; writes the result to <out>, its

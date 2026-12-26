@@ -69,7 +69,8 @@ export function readGate(ask) {
     const { repo, branch, sha, base, record, timeout, home } = ask;
     assertOnPilotTip(repo, branch, { base, timeout });
     assertVerdicts(repo, ask, { record, timeout });
-    assertTested(repo, sha, { base, home, timeout });
+    const tested = assertTested(repo, sha, { base, home, timeout });
+    return tested === undefined ? {} : { tested };
   }
   if (ask.kind === KIND_GATE2) {
     const { repo, sha, checks, plan } = ask;

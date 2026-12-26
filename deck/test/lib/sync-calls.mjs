@@ -55,6 +55,7 @@ export const IMPORTED_ONLY = [
   { file: 'scripts/limited-run.mjs', fn: 'limitedRun' },
   { file: 'scripts/merge-generated.mjs', fn: 'mergeResolved' },
   { file: 'scripts/select-tests.mjs', fn: 'gitIn' },
+  { file: 'scripts/test-ledger.mjs', fn: 'recordPasses' },
   { file: 'scripts/test-ledger.mjs', fn: 'worktreeTree' },
   { file: 'scripts/worktree-remove.mjs', fn: 'git' },
 ];

@@ -28,6 +28,7 @@ import { runRef, runRemote, shortRef } from './remotes.mjs';
 import { gitView, holdsIn, tipOf } from './git-view.mjs';
 import { installPackages } from './install-packages.mjs';
 import { git as gitAt, NO_TEST, redLine, runTests, testCommand } from './integrate.mjs';
+import { ledgerHome, slugOf, testsFor } from './test-ledger.mjs';
 import { landingStep, RUN_LIMIT_MS } from './limited-run.mjs';
 import { conflictLine, conflictPaths, mergeResolved } from './merge-generated.mjs';
 import { allocateAdr, placeholders } from './adr-allocate.mjs';
@@ -64,9 +65,10 @@ const short = (sha) => sha.slice(0, 7);
  * A placeholder ADR in the tested commit is numbered once the suite is green, by `ownEdits` in a clean worktree, so
  * `dir` never holds a number (landing-fixes L3, L4). `afterGreen(dir)`, given for a main-cut run (audit-f14 L7),
  * replaces that allocation there: its `{ from, to }` is `adr`, and the HEAD it leaves is what is pushed.
- * A run past `limitMs` is stopped and named (landing-fixes L9).
+ * A run past `limitMs` is stopped and named (landing-fixes L9). Neither the install nor the tests start when a run in the
+ * ledger under `home`, or `proof`, `provenTree`'s answer, already speaks for the merged code (`testsFor`); `line` says which.
  */
-export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args), source, message, test, label: taken, keep, reuse = false, side = 'theirs', push = true, since, afterGreen, limitMs = RUN_LIMIT_MS }) {
+export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args), source, message, test, label: taken, keep, reuse = false, side = 'theirs', push = true, since, proof, home, afterGreen, limitMs = RUN_LIMIT_MS }) {
   if (!/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(String(source))) throw fail(`${JSON.stringify(source)} is not a full commit SHA`);
   let runs;
   let pilotTip;
@@ -111,7 +113,7 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
     // A resolution that fails from here on stays where it was made.
     kept = reuse;
     // Read before the install and the tests run code in `dir`: the push is the merge that was tested.
-    const sha = gitAt(dir, 'rev-parse', 'HEAD');
+    const [sha, tree] = gitAt(dir, 'rev-parse', 'HEAD', 'HEAD^{tree}').split('\n');
     if (!push) {
       // Prepared for the press: the landing reuses it, and tests and pushes it then.
       kept = true;
@@ -128,21 +130,33 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
       throw fail(firstLine(err));
     }
     // Given `since`, the selection since it, in no slot (suite-at-landing L4, L9); absent, the full command.
-    const chosen = test ? { command: test, selected: false } : testCommand(dir, { since });
+    let chosen = test ? { command: test, selected: false } : testCommand(dir, { since });
     if (chosen === undefined) throw fail(NO_TEST);
-    if (fs.existsSync(path.join(dir, 'package.json'))) {
+    let asked = { reused: false };
+    if (!test) {
+      try {
+        asked = testsFor({ cwd: dir, tree, since, command: chosen.command, home: ledgerHome(home), slug: slugOf(taken), ...(proof && { proof: () => proof }) });
+      } catch (err) {
+        throw fail(`the tests could not be decided (${firstLine(err)})`);
+      }
+      if (asked.since !== (since ?? null)) {
+        since = asked.since;
+        chosen = testCommand(dir, { since });
+      }
+    }
+    if (!asked.reused && fs.existsSync(path.join(dir, 'package.json'))) {
       try {
         installPackages(dir);
       } catch (err) {
         throw fail(`the install failed (${firstLine(err)})`);
       }
     }
-    landingStep(side === 'ours' ? 'testing main' : 'testing feature');
-    let run;
+    if (!asked.reused) landingStep(side === 'ours' ? 'testing main' : 'testing feature');
+    let run = { status: 0, counts: null };
     try {
-      run = runTests(dir, chosen.command, {
+      if (!asked.reused) run = runTests(dir, chosen.command, {
         label: taken, where: side === 'ours' ? 'sync' : 'land', branch: side === 'ours' ? pilot : taken,
-        since: test ? 'injected' : chosen.selected ? since : null, slot: !chosen.selected, limitMs,
+        since: test ? 'injected' : chosen.selected ? since : null, slot: !chosen.selected, limitMs, home,
       });
     } catch (err) {
       throw fail(`the tests could not run (${firstLine(err)})`);
@@ -182,9 +196,9 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
     }
     kept = false;
     // The counts, then `; <scope>` when the run printed one, as integrate's line has them (R10).
-    const summary = [run.counts, run.scope].filter(Boolean).join('; ');
+    const summary = [run.counts, run.scope, asked.line].filter(Boolean).join('; ');
     const line = `synced ${pilot} ${short(pushed)} (${taken})${summary ? `: ${summary}` : ''}`;
-    return { sha: pushed, merged: true, line, counts: run.counts, adr };
+    return { sha: pushed, merged: true, line, counts: run.counts, adr, tests: asked.line };
   } finally {
     if (!kept) {
       // On its own runner, not the injected one (whose argv a caller may audit for --force),
@@ -327,10 +341,9 @@ export function resume({ cwd, dir, pilotTip, source, message, side, refuse, conf
  * the lander, and a later sync resumes the merge committed there. Answers `{ sha, merged, line }`:
  * `sha` is the pilot branch's tip afterwards, `merged` whether a merge was pushed. `fetched` true when
  * the caller fetched origin and the run remote on this view (a landing): no second fetch. Main already an
- * ancestor of pilot answers `already has` before the checkout is read (land-pulls-main A5). A merge red on the process
- * caps alone raises them (landing-fixes A9), its raises in `raised` and what they spent of a landing's limit in `spent`.
+ * ancestor of pilot answers `already has` before the checkout is read (land-pulls-main A5). `home` holds the test ledger.
  */
-export function sync({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args), test, keep, fetched = false } = {}) {
+export function sync({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args), test, keep, fetched = false, home } = {}) {
   let fallback;
   let mainTip;
   let runs;
@@ -372,7 +385,7 @@ export function sync({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args),
   }
   const reuse = fs.existsSync(keep) && resume({ cwd, dir: keep, pilotTip, source: mainTip, message, side: 'ours', refuse: stop, conflict });
   // Pilot writes the run records it carries; the default branch holds older copies (clean-landing L3).
-  return mergeIntoPilot({ cwd, git, source: mainTip, message, test, label, keep, reuse, side: 'ours', since: pilotTip });
+  return mergeIntoPilot({ cwd, git, source: mainTip, message, test, label, keep, reuse, side: 'ours', since: pilotTip, home });
 }
 
 /** `pilot sync`, no arguments: exit 0 synced or nothing new, 1 red or failed, 3 a conflict. */

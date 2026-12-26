@@ -375,7 +375,7 @@ function storeTool(name, args, deps) {
         : 'you close it with deck_resolve.';
     return asText(
       `Posted ${item.id} to the deck. The human answers it at ${deckUrl()}/thread/${item.id}. ` +
-        `They reply, you may push back with deck_reply, and ${close}${concluded}`,
+        `They reply, you may push back with deck_reply, and ${close}${concluded}${found?.tested ? ` ${found.tested}.` : ''}`,
     );
   }
   if (name === 'deck_read') {

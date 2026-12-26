@@ -9,10 +9,12 @@
 import { gitFixture } from './lib/git-fixture.mjs';
 import { repos, land, fakeGh, git, commitFile, mainSays } from './lib/land-repos.mjs';
 import { seed as seedHistory } from './lib/seed.mjs';
+import { recordRun } from '../test-ledger.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 const { comment } = await import('../land.mjs');
@@ -77,15 +79,25 @@ const OSES = ['ubuntu-latest', 'windows-latest', 'macos-latest'];
 /** `host` with its `testedTrees` answering one row per OS on `tree`, each concluding `conclusion(os)`. */
 const proving = (host, tree, conclusion = () => 'success') => ({ ...host, testedTrees: () => OSES.map((os) => ({ name: `gate (${os})`, conclusion: conclusion(os), tree })) });
 
-test('a proved landing runs the selection since the proved tree', (t) => {
+/** Moves origin's pilot to other code, as another feature's landing does, and back to `feat/a`. */
+function movePilot(work) {
+  git(work, 'checkout', '-q', '-b', 'moved', 'origin/pilot');
+  commitFile(work, 'other.txt', 'other\n', 'another landing');
+  git(work, 'push', '-q', 'origin', 'moved:pilot');
+  git(work, 'checkout', '-q', 'feat/a');
+  git(work, 'branch', '-q', '-D', 'moved');
+}
+
+test('a proved landing on a pilot that moved runs the selection since the proved tree', (t) => {
   const { work, trace, tree } = suiteOnPilot(t);
+  movePilot(work);
   const { host, calls } = fakeGh([{ number: 7, headRefName: 'feat/a' }]);
 
   const said = mainSays([], { cwd: work, git: (args) => git(work, ...args), host: proving(host, tree) });
 
   assert.equal(said.code, 0, said.out);
   assert.deepEqual(fs.readFileSync(trace, 'utf8').trim().split('\n'), [`changed --since=${tree}`]);
-  assert.match(said.out, new RegExp(`^ci proved ${tree.slice(0, 7)} on 3 jobs$`, 'm'));
+  assert.match(said.out, new RegExp(`^tests run: no green run of this code; ci proved ${tree.slice(0, 7)} on 3 jobs$`, 'm'));
   assert.match(bodyOf(calls), new RegExp(`; ci proved ${tree.slice(0, 7)} on 3 jobs, then 12 pass, 0 fail$`), 'the PR is not told the full suite ran');
 });
 
@@ -100,7 +112,7 @@ test('a feature that changes .github/ since pilot is never proved, even on a gre
 
   assert.equal(said.code, 0, said.out);
   assert.deepEqual(fs.readFileSync(trace, 'utf8').trim().split('\n'), ['full']);
-  assert.match(said.out, /^no ci proof: \.github\/ci\.yml changed$/m);
+  assert.match(said.out, /^tests run: no green run of this code; no ci proof: \.github\/ci\.yml changed$/m);
 });
 
 test('a proof that cannot be read is no proof: the landing runs the full suite and says why', (t) => {
@@ -122,7 +134,7 @@ test('a proof that cannot be read is no proof: the landing runs the full suite a
   assert.equal(first, false, "the proof read pilot's tip");
   assert.equal(said.code, 0, said.out);
   assert.deepEqual(fs.readFileSync(trace, 'utf8').trim().split('\n'), ['full']);
-  assert.match(said.out, new RegExp(`^no ci proof: checks: "${short}" is not a full commit sha$`, 'm'));
+  assert.match(said.out, new RegExp(`^tests run: no green run of this code; no ci proof: checks: "${short}" is not a full commit sha$`, 'm'));
 });
 
 test('an unproved landing runs the full suite', (t) => {
@@ -134,5 +146,58 @@ test('an unproved landing runs the full suite', (t) => {
 
   assert.equal(said.code, 0, said.out);
   assert.deepEqual(fs.readFileSync(trace, 'utf8').trim().split('\n'), ['full']);
-  assert.match(said.out, /^no ci proof: gate \(windows-latest\) concluded failure$/m);
+  assert.match(said.out, /^tests run: no green run of this code; no ci proof: gate \(windows-latest\) concluded failure$/m);
+});
+
+// landing-fixes S11 B2: the merge that lands is the code GitHub proved in full, so nothing runs here.
+test('a landing of the code GitHub proved starts no run', (t) => {
+  const { work, trace, tree } = suiteOnPilot(t);
+  const { host, calls } = fakeGh([{ number: 7, headRefName: 'feat/a' }]);
+
+  const said = mainSays([], { cwd: work, git: (args) => git(work, ...args), host: proving(host, tree) });
+
+  assert.equal(said.code, 0, said.out);
+  assert.equal(fs.existsSync(trace), false, 'no test process');
+  assert.match(said.out, new RegExp(`^tests reused: ci proved ${tree.slice(0, 7)} on 3 jobs \\(same code\\)$`, 'm'));
+  assert.match(bodyOf(calls), /^landed on pilot at [0-9a-f]+$/);
+  assert.equal(git(work, 'ls-remote', 'origin', 'refs/heads/pilot').slice(0, 7), /landed feat\/a on pilot at ([0-9a-f]{7})/.exec(said.out)[1], 'and pilot moved');
+});
+
+// B1 to B3 at the landing: a run in this computer's ledger, made before the run record's last commit.
+test('a landing of code proved here starts no run; anything less than that proof does', async (t) => {
+  const FULL = { scope: 'full suite: scripts/gate.mjs changed' };
+  const red = { where: 'implementer', exit: 1 };
+  for (const [name, rows, { moved = false, code = false } = {}, trace] of [
+    ['a full run', [FULL], {}, null],
+    ['a full run, and pilot moved', [FULL], { moved: true }, ['full']],
+    ['a full run, and the code moved', [FULL], { code: true }, ['full']],
+    ["a slice's or QA's selection", [{ scope: 'selected 2 of 9 test files since ccccccc' }], {}, ['full']],
+    ["a merge's selection", [{ where: 'integrate', scope: 'selected 2 of 9 test files since ccccccc; deferred: tests past a hub' }], {}, ['full']],
+    ['a red run', [{ ...FULL, exit: 1 }], {}, ['full']],
+    ['a full run, then a red one', [FULL, red], {}, ['full']],
+  ]) {
+    await t.test(name, (t) => {
+      const { work, trace: file } = suiteOnPilot(t);
+      const home = fs.mkdtempSync(path.join(os.tmpdir(), 'land-suite-home-'));
+      t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+      const [sha, tree] = git(work, 'rev-parse', 'HEAD', 'HEAD^{tree}').split('\n');
+      const since = 'c'.repeat(40);
+      for (const over of rows) recordRun({ where: 'qa', branch: 'feat/a', sha, tree, since, command: `npm run test:changed -- --since=${since}`, cargo: null, exit: 0, minutes: 1, ...over }, { home });
+      if (code) commitFile(work, 'a.txt', 'again\n', 'the code moved');
+      fs.mkdirSync(path.join(work, 'docs', 'design', 'a'), { recursive: true });
+      commitFile(work, 'docs/design/a/run.json', '{"base":"pilot"}\n', 'chore(a): run record');
+      git(work, 'push', '-q', 'origin', 'feat/a');
+      if (moved) movePilot(work);
+      const { host } = fakeGh([{ number: 7, headRefName: 'feat/a' }]);
+
+      const said = mainSays([], { cwd: work, git: (args) => git(work, ...args), host, home });
+
+      assert.equal(said.code, 0, said.out);
+      assert.deepEqual(fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n') : null, trace, said.out);
+      const line = trace === null ? `tests reused: qa ${sha.slice(0, 7)} (only the run record changed)`
+        : rows.at(-1).exit === 1 ? `tests run: the last run of this code was red (${rows.at(-1).where ?? 'qa'} ${sha.slice(0, 7)})`
+          : 'tests run: no green run of this code; no ci proof: ';
+      assert.ok(said.out.split('\n').some((one) => one.startsWith(line)), said.out);
+    });
+  }
 });

@@ -57,7 +57,7 @@ import { assertPushClean, MAIN } from './personal.mjs';
 import { hasStores, saveRecord } from './plan-home.mjs';
 import { remoteOf, runRef, runRemote, shortRef } from './remotes.mjs';
 import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
-import { headOf, ledgerHome, RECORDS, recordRun, reusableRun, worktreeTree } from './test-ledger.mjs';
+import { headOf, ledgerHome, RECORDS, recordRun, slugOf, testsFor, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, recordIn } from './worktrees.mjs';
 
 import { installPackages, localConfig, PNPM_LOCK } from './install-packages.mjs';
@@ -241,7 +241,7 @@ export const NO_TEST = 'no package.json here; set git config pilot.test "<comman
  * `runTests` on the injected `test` as given, in a slot; absent, on the repository's own command
  * since `since`, the tip before the merge (suite-at-landing L4), a selection taking no slot (L9) and
  * narrowed at merge scope (merge-rules L5): the full suite is the landing's.
- * `tree` is the one `provenRun` just read, so `runTests` does not hash the worktree again.
+ * `tree` is the one `askTests` just read, so `runTests` does not hash the worktree again.
  */
 function runChosen(cwd, test, since, label, home, tree) {
   const chosen = test === undefined ? testCommand(cwd, { since }) : { command: test, selected: false };
@@ -251,16 +251,14 @@ function runChosen(cwd, test, since, label, home, tree) {
 }
 
 /**
- * `{ row, tree }`: the ledger row (`reusableRun`; tested-once L3, L4) that proves the merge in hand
- * green, the latest green, complete row for its exact tree since `since`, the tip before the merge,
- * else null; and the tree it read, undefined where it read none. An injected `test` always runs.
- * Inside the suite an unpassed `home` reads no ledger, as `runTests` writes none (L8).
+ * Whether the merge in hand runs its tests since `since`, the tip before it (`testsFor`), and the `tree` it read. An
+ * injected `test` always runs. Inside the suite an unpassed `home` reads no ledger, as `runTests` writes none (L8).
  */
-function provenRun(cwd, test, since, home) {
+function askTests(cwd, test, since, home, head) {
   const ledger = ledgerHome(home);
-  if (test !== undefined || ledger === null) return { row: null, tree: undefined };
+  if (test !== undefined || ledger === null) return { reused: false };
   const tree = worktreeTree(cwd);
-  return { row: reusableRun({ tree, since, home: ledger, scope: 'integrate', command: testCommand(cwd, { since })?.command }), tree };
+  return { ...testsFor({ cwd, tree, since, home: ledger, scope: 'integrate', command: testCommand(cwd, { since })?.command, slug: slugOf(head) }), tree };
 }
 
 /** A green run's `<counts>`, then `; <scope>` when it printed one. */
@@ -543,12 +541,11 @@ export function integrate(branch, options = {}) {
   }
   const merged = slice ?? taken;
   let run;
-  let reused;
+  let asked;
   try {
-    const proven = provenRun(cwd, test, start, home);
-    reused = proven.row;
-    if (!reused) {
-      run = runChosen(cwd, test, start, merged, home, proven.tree);
+    asked = askTests(cwd, test, start, home, head);
+    if (!asked.reused) {
+      run = runChosen(cwd, test, start, merged, home, asked.tree);
       view.forget(); // the test command is git's to touch too, outside the view (L3)
     }
   } catch (err) {
@@ -558,7 +555,7 @@ export function integrate(branch, options = {}) {
   if (run && run.status !== 0) {
     return fail(`${not}: ${redLine(merged, run)}; not pushed`, run.failing);
   }
-  const counts = reused ? `tests reused: ${reused.where} ${String(reused.sha ?? reused.tree).slice(0, 7)}` : summaryOf(run);
+  const counts = [run && summaryOf(run), asked.line].filter(Boolean).join('; ');
 
   try {
     if (slice) commit(view, subject, written);
