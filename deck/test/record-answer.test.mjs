@@ -17,6 +17,7 @@ import { lanesOf } from '../lanes.mjs';
 import { idleRecordOf } from '../listen-idle.mjs';
 import { owedThreadsOf } from '../owed.mjs';
 import { openWindow } from '../read.mjs';
+import { runState } from '../run-state.mjs';
 import { callTool } from '../server.mjs';
 import {
   addReply, budgetFor, coPilotFor, listItems, recordForTicket, registerRun, resumableRecordFor, yellowHeadOf,
@@ -80,7 +81,7 @@ function freshAnswer(repo, ticket) {
   const coPilot = coPilotFor(repo);
   const owed = owedThreadsOf(items, repo, coPilot);
   return JSON.parse(JSON.stringify({
-    ...found, budget: budgetFor(repo).main, coPilot, lanes: lanesOf(repo),
+    ...found, ...(ticket !== undefined && { state: runState(found.record) }), budget: budgetFor(repo).main, coPilot, lanes: lanesOf(repo),
     owed, work: workSince(items, repo),
     ...idleRecordOf(items, repo, coPilot),
     digests: digestsOf(items, repo, owed),

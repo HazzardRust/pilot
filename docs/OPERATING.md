@@ -23,6 +23,7 @@ A run needs only `pilot start`; the rest is what the agents call under it. Who r
 | `pilot wait` | every agent that owns a thread | in the background, to hear your reply |
 | `pilot tickets` | the architect | at a run's start, to read the red queue |
 | `pilot ready` | the co-pilot | to name the slices that can start |
+| `pilot state --ticket <itm_id>` | any agent, or you | to read a job: each part and its age, what waits and why, each agent's stop or last sign of life, the last red check, the note. The tools record all but the note |
 | `pilot integrate` | the co-pilot (and QA, or the pilot) | to merge each slice into `feat/<slug>` |
 | `pilot integrate --trial` | QA | before its gate2, to try the feature's tip on your pilot branch; merges nothing into it |
 | `pilot pr --ticket <itm_id>` | the deck | after a gate1, each `deck_status` of its ticket, and QA's walkthrough or gate2 comment, to open or update the feature PR and QA's one comment on it |

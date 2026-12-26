@@ -30,6 +30,7 @@ import { main as update } from '../scripts/update.mjs';
 import { main as reach } from '../scripts/apply-reach.mjs';
 import { budget } from '../deck/budget.mjs';
 import { ready } from '../deck/schedule.mjs';
+import { state } from '../deck/state-command.mjs';
 import { trace } from '../deck/trace.mjs';
 import { ensureDaemon, isDeckUp } from '../deck/client.mjs';
 import { fromLeash, startScratch, stopScratch } from '../deck/scratch.mjs';
@@ -278,6 +279,10 @@ const usage = () => `pilot — the deck for piloted runs
   pilot ready --ticket <id> --slots <n>
                  print the slices the ticket's record lets start now, one per line as
                  S<n> from <feat|branch>, at most n, or none; reads the deck, writes nothing
+  pilot state --ticket <id>
+                 print the job as the deck knows it: each part, its age and what it waits
+                 for, each agent and when it stopped or was last heard, the last red check
+                 and the co-pilot's note (exit 1 if no deck or no record); writes nothing
   pilot look snap <surface.json> <screen> [--mode light|dark] [--out <png>]
                  capture a surface's screen, opened by its start-up route, to a PNG
                  (default <screen>-<mode>.png); starts one process, sends no input
@@ -763,6 +768,11 @@ export async function run(argv, deps) {
 
   if (command === 'ready') {
     process.exitCode = await ready(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'state') {
+    process.exitCode = await state(argv.slice(1));
     return undefined;
   }
 

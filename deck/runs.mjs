@@ -227,7 +227,7 @@ export function freshRuns(runs) {
  * neither the run.json mirror nor the session-start hook carries it. `principles` is last,
  * and its `report` likewise rides neither (fundamentalist-evidence L5).
  */
-const RECORD_ORDER = ['slug', 'feature', 'ticket', 'branch', 'base', 'worktree', 'qa', 'artefact', 'slices', 'findings', 'humanSteps', 'report', 'next', 'finished', 'finishedAt', 'updatedAt', 'friction', 'trailers', 'qaComment', 'principles', 'gate1At', 'gate2At', 'agents'];
+const RECORD_ORDER = ['slug', 'feature', 'ticket', 'branch', 'base', 'worktree', 'qa', 'artefact', 'slices', 'findings', 'humanSteps', 'report', 'next', 'note', 'finished', 'finishedAt', 'updatedAt', 'friction', 'trailers', 'qaComment', 'principles', 'gate1At', 'gate2At', 'agents'];
 
 /** The one spelling of a clean finish: the only `finished` that chains the next ticket (L3). */
 export const FINISHED_CLEAN = 'closing report posted';
@@ -525,11 +525,11 @@ export function recordTicket(record) {
  * names no slug and so writes no record. Only the fields the call sent come back:
  * the store keeps the rest from the record it already holds.
  */
-export function recordFields({ slug, ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, trailers, report, next, finished, agents }) {
+export function recordFields({ slug, ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, trailers, report, next, note, finished, agents }) {
   if (slug === undefined) {
     // A record field with no slug has no record to go in; dropping it quietly would
     // lose the pilot's next move, so it is refused like every other bad cell.
-    const sent = Object.entries({ ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, trailers, report, next, finished, agents }).find(([, v]) => v !== undefined);
+    const sent = Object.entries({ ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, trailers, report, next, note, finished, agents }).find(([, v]) => v !== undefined);
     if (sent) throw new RunRefusal(`${sent[0]} belongs to the run record; send slug with it`);
     return null;
   }
@@ -561,6 +561,8 @@ export function recordFields({ slug, ticket, branch, base, worktree, qa, artefac
   if (qa !== undefined) fields.qa = reportObject('qa', qa, QA_REFS, QA_OPTIONAL);
   if (artefact !== undefined) fields.artefact = recordCell('artefact', artefact);
   if (next !== undefined) fields.next = recordCell('next', next);
+  // The co-pilot's own line on what runs, what waits and why (run-facts A1); `nextRecord` stores it with its time.
+  if (note !== undefined) fields.note = recordCell('note', note);
   // Why the run is over, which is what stops its `deck_wait` (independence spec 20).
   if (finished !== undefined) fields.finished = recordCell('finished', finished);
   if (findings !== undefined) fields.findings = reportList('findings', findings, finding);
@@ -620,6 +622,7 @@ export function nextRecord(previous, given) {
   if (given.friction !== undefined) {
     merged.friction = [...(Array.isArray(previous.friction) ? previous.friction : []), ...given.friction].slice(-MAX_FRICTION);
   }
+  if (given.note !== undefined) merged.note = previous.note?.text === given.note ? previous.note : { text: given.note, at: given.updatedAt };
   if (given.trailers !== undefined) merged.trailers = nextTrailers(previous.trailers, given.trailers);
   if (given.agents !== undefined) merged.agents = asRunRefusal(() => agentTimes(previous, given.agents)).agents;
   if (given.finished === FINISHED_CLEAN) assertCleanFinish(merged);

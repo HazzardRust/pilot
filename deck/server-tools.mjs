@@ -460,7 +460,7 @@ function storeTool(name, args, deps) {
     if (args?.slug === undefined) throw new DeckRefusal("slug is required: the feature's slug, which keys the run record");
     // The architect's table is `ticket`, `slices` and `feature`; what moves a ticket on is the pilot's, refused on the hook's stamp.
     if (args?.author !== undefined && authorKind(args.author) === 'architect') {
-      const barred = ['finished', 'next', 'qa', 'worktree'].filter((field) => args[field] !== undefined);
+      const barred = ['finished', 'next', 'note', 'qa', 'worktree'].filter((field) => args[field] !== undefined);
       if (barred.length > 0) throw new DeckRefusal(`deck_status from the architect carries ticket, slices and feature only, not ${barred.join(', ')}`);
     }
     // A strike takes a step off the user's thread, so it is the pilot's alone (fewest-user-steps L3), refused on the hook's stamp.
@@ -495,6 +495,7 @@ function storeTool(name, args, deps) {
         step: args?.step,
         strike: args?.strike,
         next: args?.next,
+        note: args?.note,
         finished: args?.finished,
       });
     } catch (err) {

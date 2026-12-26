@@ -19,6 +19,7 @@ import { idleRecordOf } from './listen-idle.mjs';
 import { offMain } from './off-main.mjs';
 import { owedThreadsOf } from './owed.mjs';
 import { openWindow } from './read.mjs';
+import { runState } from './run-state.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
 import { budgetFor, coPilotFor, recordForTicket, resumableRecordFor, yellowHeadOf } from './store-runs.mjs';
 import { workSince } from './work.mjs';
@@ -70,7 +71,8 @@ export function recordAnswer(query, deck = deckSnapshot()) {
   const coPilot = coPilotFor(repo, deck);
   const owed = owedThreadsOf(items, repo, coPilot);
   return {
-    ...found, budget: budgetFor(repo, deck).main, coPilot, lanes: lanesOf(repo, deck),
+    // A ticket's record as `pilot state` prints it (run-facts spec 4).
+    ...found, ...(ticket !== null && found.record && { state: runState(found.record) }), budget: budgetFor(repo, deck).main, coPilot, lanes: lanesOf(repo, deck),
     owed, work: workSince(items, repo),
     ...idleRecordOf(items, repo, coPilot, deck), // its `wakes` are left untaken: nothing here marks a reply
     digests: digestsOf(items, repo, owed), openThreads: openThreadsOf(items, repo),

@@ -74,7 +74,10 @@ export function playWrites(t, after = () => {}) {
 }
 
 /** `deck` as text any machine reads the same: its paths against the roots and this process's id by name. */
-export function portable(deck) {
+export function portable(given) {
+  // The recorded deck is older than the times its rows carry now (run-facts S1).
+  const timeless = (held) => (Array.isArray(held?.slices) ? { ...held, slices: held.slices.map(({ at, ...row }) => row) } : held);
+  const deck = { ...given, runs: given.runs?.map(timeless), records: given.records?.map((entry) => ({ ...entry, record: timeless(entry.record) })) };
   const roots = defaultRoots(os.homedir(), hostPlatform());
   const { stored, machine } = toStored(deck, roots);
   const keyed = (map) => Object.fromEntries(Object.entries(map ?? {}).map(([key, value]) => [encodePath(key, roots), value]));
