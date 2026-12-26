@@ -90,10 +90,12 @@ Deletion test: without `cutBody` the cut and its half-address rule live in 2 fil
 - **L5** The Rune handler is attached when the text holds `](`, `://` or `www.`. Rejected: always, which turns the parse cache off for every message (ticket).
 - **L6** A written link's words are read with no address rule, at any depth. Rejected: a pass that removes nested links afterwards.
 - **L7** An address the browser would refuse is written out as text and stepped over whole. Rejected: trying again from its next character, which reads a long line once per address.
+- **L8** Grilling level: No grilling (the user, itm_23f6147147ab, 2026-12-26T05:56:20Z). A1 stands assumed and no question was posted on it.
 
 ## 6. Assumed decisions
 
 - **A1** The card's preview ends just before a half address, in both decks, from one `cutBody`. Default: so. Trades: the reader sees no part of that address on the card. Rejected: drawing the half address as text, the pilot's first wish. rune-kit links every bare address it draws and can only be told not to for a whole text, so Rune would need a new field and a second drawing path for this one case. Level: technical.
+  Verdict: stands
 - red team: a test that sets `pending.deck` passes while the real window, which never does, still opens the browser. S2's test leaves it unset and sets the environment (L4).
 - red team: with a plain new web rule `[http://a](http://b)` nests a link in a link, a shape agents write often. Became L6 and spec 9.
 - red team: `http://%[` repeated re-reads the line from every address. Became L7 and E3.
