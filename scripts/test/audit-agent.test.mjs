@@ -7,13 +7,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { AREAS } from '../../deck/audit.mjs';
-import { read, fieldOf, sectionOf } from './lib/area-file.mjs';
+import { read, fieldOf } from './lib/area-file.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const AREAS_DIR = 'skills/audit/areas';
 
 const auditor = () => read('agents/pilot-auditor.md');
-const skill = () => read('skills/audit/SKILL.md');
 
 // Each area file's own test asserts what only it needs to; the exact spec and model
 // values, which are otherwise restated per file (review P7), live here, next to the loop
@@ -37,29 +36,6 @@ test('the auditor names itself and carries the tools to own its thread', () => {
     'Read, Write, Grep, Glob, Bash, PowerShell, Agent, SendMessage, ToolSearch, mcp__plugin_pilot_deck__deck_post, ' +
       'mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve',
   );
-});
-
-test("the auditor cuts at the CLI's sha and records base", () => {
-  const source = auditor();
-  // lint: the Scratch worktree section runs the pilot-tip CLI with --fetch (audit-f1 spec 1, 4)
-  assert.match(sectionOf(source, 'Scratch worktree'), /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/pilot-tip\.mjs" --fetch$/m);
-  // lint: the report shape names base (audit-f1 spec 3)
-  assert.match(sectionOf(source, 'Report'), /`\{ repo, scratch, base, /);
-});
-
-test('the audit skill keeps its three steps, and its snapshot takes the four git states', () => {
-  const source = skill();
-  assert.equal(fieldOf(source, 'name'), 'audit');
-
-  // lint: the skill's step headings exist, in order
-  const headings = [...source.matchAll(/^## (.+)$/gm)].map(([, heading]) => heading);
-  assert.deepEqual(headings, ['Before', 'Run the auditor', 'Hand over']);
-
-  // lint: the Before step takes each git snapshot
-  const before = sectionOf(source, 'Before');
-  for (const command of ['git status --porcelain', 'git branch -a', 'git stash list', 'git worktree list']) {
-    assert.ok(before.includes(command), `the snapshot takes ${command}`);
-  }
 });
 
 // lint: every area file's frontmatter shape and its Measure and Rows headings

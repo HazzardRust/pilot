@@ -30,6 +30,8 @@ const EXCEPTIONS = Object.freeze([
   { pattern: new RegExp(String.raw`(?<!\w(?<!\\[bntr]))(?:${T}(?:Create|Update|List|Get|Output|Stop)\b|${T} tool\b|${t}-notification\b)`, 'g') },
   { pattern: new RegExp(String.raw`\b(?:${t}kill|${t}list|queueMicro${t}|micro${t})\b`, 'g') },
   { pattern: new RegExp(String.raw`System\.Threading\.${T}s|\b${T}Group\b|\b${T}\b|\b${t} \{`, 'g'), paths: ['rules/csharp/', 'rules/fsharp/', 'rules/swift/'] },
+  // Windows' own name for the call that frees a path it gave.
+  { pattern: new RegExp(String.raw`\bCo${T}MemFree\b`, 'g'), paths: ['deck/rune/src/download.rs'] },
   { pattern: new RegExp(`unless required by the ${t}`, 'g'), paths: ['agents/'] },
   { pattern: new RegExp(`wider than the ${t} needs`, 'g'), paths: ['agents/security-reviewer.md'] },
   // A10: the user's own words stay theirs, so ADR 0152 (its title is their request) is exempt whole, with its index row.
@@ -44,7 +46,7 @@ const EXCEPTIONS = Object.freeze([
   { pattern: /^\| 0153 \|.*$/gm, paths: ['docs/adr/README.md'] },
   { pattern: /^\| 0159 \|.*$/gm, paths: ['docs/adr/README.md'] },
   // L13: the one-way v3 step reads the v2 spelling, the run-record reader the legacy key, and their fixtures.
-  { pattern: /^function fromV2Spelling\(deck\) \{$[\s\S]*?^\}$/gm, paths: ['deck/store-core.mjs'] },
+  { pattern: /^function fromV2Spelling\(deck\) \{$[\s\S]*?^\}$/gm, paths: ['deck/store-file.mjs'] },
   { pattern: new RegExp(String.raw`\brecord\.${t}\b`, 'g'), paths: ['deck/runs.mjs'] },
   { pattern: /[\s\S]+/g, paths: ['deck/test/store-v3.test.mjs', 'deck/test/run-record-legacy.test.mjs'] },
 ]);

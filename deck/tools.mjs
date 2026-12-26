@@ -95,10 +95,8 @@ export const MAX_WAIT_MS = 55 * 60 * 1000;
 export const DEFAULT_WAIT_MS = 55_000;
 
 /**
- * The longest name the pilot may give its run. A tab is read at a glance in a strip
- * that holds every run on the machine, so a name is a feature's name and not a
- * sentence about it; forty characters is the width at which two or three tabs still
- * fit beside the Overview.
+ * The longest name the pilot may give its run. It heads the run's status, which is read
+ * at a glance, so it is a feature's name and not a sentence about it.
  *
  * It is declared here rather than in `deck/runs.mjs`, which validates against it (D9 of run-tabs),
  * because both halves need it and `runs.mjs` is on the daemon's side of the boundary
@@ -128,7 +126,10 @@ export const MAX_QUESTION_CHARS = 1200;
  * call it stamps, over whatever the agent put here (L1, L2, ADR 0027). On a read or a
  * wait it names the owner kind that is asking (ADR 0041).
  */
-const AUTHOR = { type: 'string', description: 'pilot:<your agent name>, as your definition says' };
+const AUTHOR = { type: 'string', description: 'pilot:<your agent name>' };
+
+/** An agent's attachments (deck-media S3): absolute paths under its worktrees or scratchpad, copied in by the deck; the refusal says so, not a description (every byte is paid per turn). */
+const FILES = { type: 'array', items: { type: 'string' }, maxItems: 4 };
 
 /**
  * Every word below is paid on every turn of every agent granted the tool (spec 9 of
@@ -139,18 +140,18 @@ export const TOOLS = [
   {
     name: 'deck_post',
     description:
-      'Post one item for the human. gate1 needs artefact, sha, locked, slices, sliceCount, branch, ticket; gate2 pr, sha, ' +
+      'One item for the human. gate1 needs artefact, sha, locked, slices, sliceCount, branch, ticket; gate2 pr, sha, ' +
       'walkthrough if any. Refused: a signoff or gate1 ' +
       "over a blocking question, a gate2 while its ticket's blocking one is; a ticket off ticket-making's shape. Never post a credential.",
     inputSchema: {
       type: 'object',
       properties: {
-        kind: { enum: POSTABLE_KINDS, description: 'the thread type' },
+        kind: { enum: POSTABLE_KINDS },
         title: { type: 'string', description: 'one line' },
         author: AUTHOR,
         body: {
           type: 'string',
-          description: `the ask and your default; a question's at most ${MAX_QUESTION_CHARS} chars; a ticketed report may omit it`,
+          description: `the ask and your default; a question's ≤${MAX_QUESTION_CHARS} chars; a ticketed report may omit it`,
         },
         slice: {
           type: 'string',
@@ -172,7 +173,7 @@ export const TOOLS = [
         },
         login: {
           type: 'string',
-          description: `${kindsWith('login')} only: how to reach it; name where a credential is, never its value`,
+          description: `${kindsWith('login')} only: how to reach it; where a credential is, never its value`,
         },
         screens: {
           type: 'array',
@@ -192,10 +193,12 @@ export const TOOLS = [
         branch: { type: 'string' },
         pr: { type: 'string' },
         sha: { type: 'string' },
+        planVersion: { type: 'string' },
         checks: { type: 'string' },
         walkthrough: { type: 'string' },
         // QA's checks for the feature PR; its bound is the store's (MAX_QA_COMMENT_CHARS), unspent here (prompt pins).
         comment: { type: 'string' },
+        files: FILES,
       },
       // title and body are the store's to refuse (requireText): a report with a ticket comes without them (lander-tail spec 1).
       required: ['kind'],
@@ -228,15 +231,16 @@ export const TOOLS = [
   {
     name: 'deck_reply',
     description:
-      'Reply on a thread you own; the human sees it at once.',
+      'Reply on a thread you own; the human sees it now.',
     inputSchema: {
       type: 'object',
       properties: {
-        id: { type: 'string', description: 'the id deck_post returned' },
-        text: { type: 'string', description: 'your words' },
-        to: { enum: PASS_KINDS, description: 'pass the thread to' },
+        id: { type: 'string', description: 'item id' },
+        text: { type: 'string' },
+        to: { enum: PASS_KINDS, description: 'pass it to' },
         promise: { const: true },
         author: AUTHOR,
+        files: FILES,
       },
       required: ['id', 'text'],
       additionalProperties: false,
@@ -245,13 +249,13 @@ export const TOOLS = [
   {
     name: 'deck_resolve',
     description:
-      'Close a thread with what was decided; a reply is not agreement. ' +
-      'Never a chat or a thread the user opened: answer those with deck_reply.',
+      'Close a thread with its decision; a reply is not agreement. ' +
+      'Not a chat or a thread the user opened: deck_reply those.',
     inputSchema: {
       type: 'object',
       properties: {
-        id: { type: 'string', description: 'the id deck_post returned' },
-        resolution: { type: 'string', description: 'what was decided, in a line or two' },
+        id: { type: 'string', description: 'item id' },
+        resolution: { type: 'string', description: 'the decision, a line or two' },
         author: AUTHOR,
       },
       required: ['id', 'resolution'],
@@ -265,15 +269,15 @@ export const TOOLS = [
       'matched by slice takes the cells sent, a new one is appended, { slice, drop: true } ' +
       "removes one. Yours is rendered from the slice's open item, so attach items with " +
       "deck_post's slice. after draws the graph. Name feature on the first call. A " +
-      'record field left out keeps its value. Name worktree once and the deck writes ' +
-      'docs/design/<slug>/run.json there on every call; pilot integrate commits it. Answers in one line.',
+      'record field left out keeps its value. Name worktree once, with artefact: every call writes ' +
+      'run.json to the run folder, or an old-style run\'s to that worktree. Answers in one line.',
     inputSchema: {
       type: 'object',
       properties: {
         feature: {
           type: 'string',
           maxLength: MAX_FEATURE_CHARS,
-          description: "what this run builds, as your artefact words it: your tab's name. Kept once sent; never sent, the tab is your directory",
+          description: "what this run builds, as your artefact words it: it heads your status. Kept once sent",
         },
         slug: {
           type: 'string',
@@ -370,6 +374,7 @@ export const TOOLS = [
         action: { enum: ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts'] },
         verdicts: { type: 'string' },
         sha: { type: 'string' },
+        planVersion: { type: 'string' },
         author: AUTHOR,
       },
       required: ['id', 'action'],

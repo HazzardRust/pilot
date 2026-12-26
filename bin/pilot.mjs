@@ -52,6 +52,9 @@ import { main as sync } from '../scripts/sync.mjs';
 import { searchPathOnly } from '../scripts/pilot-branch.mjs';
 import { main as worktrees } from '../scripts/worktrees.mjs';
 import { main as lander } from '../scripts/lander.mjs';
+import { main as plan } from '../scripts/plan-home.mjs';
+import { main as planMove } from '../scripts/plan-move.mjs';
+import { main as selfRight } from '../scripts/self-right.mjs';
 import { main as liveRoot } from '../scripts/live-root.mjs';
 import { parseVerdictMessage, writeVerdicts } from '../scripts/verdicts.mjs';
 import { writeLessonReport } from '../scripts/lesson-report.mjs';
@@ -62,7 +65,7 @@ import { look } from '../deck/look.mjs';
 import { main as listProcesses, processTable } from '../deck/procs.mjs';
 import { main as collectGarbage, deckPidNow, landSweep } from '../deck/gc.mjs';
 import { main as doctor, slugsWarning } from '../deck/doctor.mjs';
-import { main as restoreStore, storePid } from '../deck/store-restore.mjs';
+import { main as restoreStore, mainWriteBack, storePid } from '../deck/store-restore.mjs';
 import { exportStore, importStore } from '../deck/store-move.mjs';
 import { main as waitForReply } from '../deck/wait.mjs';
 import { main as waitForFile } from '../deck/wait-for.mjs';
@@ -73,6 +76,7 @@ import { bypassedToplevel, bypassHint, main as bypassMain, recordHint } from '..
 import { main as pluginsMain } from '../scripts/plugins.mjs';
 import { runSettings, startArgs } from '../deck/run-env.mjs';
 import { readReach } from '../scripts/reach.mjs';
+import { bearer } from '../hooks/lib/deck-secret.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
 
 // Before any git runs: no git this CLI spawns in a repository is one planted there (spec 7).
@@ -103,6 +107,9 @@ const usage = () => `pilot — the deck for piloted runs
   pilot deck --stop <pid>
                  stop a scratch deck by the pid --scratch printed and remove its dir;
                  refuses any other pid, the user's deck included
+  pilot deck --pause on|off
+                 pause the running deck or resume it, as its home's Pause does: while paused
+                 no lane pushes the pilot to take work; exit 1 and nothing set without a deck
   pilot start    open a pilot session in a new window (any reach); titled pilot (bypassed),
                  and said on stderr, where pilot bypass on opted the repository in; in a
                  repository that never chose, its first start names pilot bypass on, once
@@ -185,6 +192,26 @@ const usage = () => `pilot — the deck for piloted runs
                  the standing lander's git, run only in the worktree the deck kept for <gate2>'s
                  landing; add takes paths inside it, prune prunes the gate2's own run; exit 0
                  done, 1 refused or failed, 2 deck or id error
+  pilot plan dir <slug>
+                 print the folder run <slug> keeps its plan, slices and notes in, making it on
+                 first use: private and never pushed, one for every clone and worktree of this
+                 repository; a run planned under docs/design/ prints that folder
+  pilot plan save <slug> [-m <message>]
+                 save that folder and print its version, the last one when nothing changed;
+                 exit 1 and nothing saved for a run under docs/design/, an empty folder or one
+                 with a git repository inside it
+  pilot plan move [--dry-run]
+                 move finished runs' folders out of docs/design/: each is copied to its private
+                 folder and read back, then one PR to your pilot branch removes them all; prints
+                 each folder moved or left and why; old commits keep the files; --dry-run changes
+                 nothing and prints the PR; with no host it leaves the branch for you to merge
+  pilot self-right start --problem <file> [--branch <name>]
+                 have an agent fix a small break on the pilot branch, or on --branch, from the
+                 problem's text; it works in a worktree of its own; exit 0 opened, 1 refused, 2 usage
+  pilot self-right work diff | log [path] | test [file] | save "<message>" | done | stop "<why>"
+                 that agent's only commands, run only in its own worktree; done ends a fix that is too large
+  pilot self-right review diff | show <path> | pass | refuse "<why>"
+                 the same for the agent that reads the fix before it lands
   pilot live-root [--dir <name>]
                  print the trusted live root ~/.claude/pilot/live and whether Claude Code
                  trusts it; --dir makes a plain subdirectory there for a live check
@@ -201,8 +228,9 @@ const usage = () => `pilot — the deck for piloted runs
   pilot audit due | offered <run key>
                  whether the audit offer is due (exit 0; every 20 hand-offs) or not
                  (exit 1); record that run's audit offer
-  pilot analytics <slug>
-                 print the run's tokens, tool calls and time per agent, as Markdown
+  pilot analytics <slug> [--compare]
+                 print the run's tokens, tool calls and time per agent, as Markdown;
+                 --compare prints its time, usage and faults beside past features instead
   pilot timings [--repo <dir>]
                  print the median minutes from a Gate 1 press to the gate2 post over this
                  directory's run records
@@ -223,7 +251,9 @@ const usage = () => `pilot — the deck for piloted runs
                  problem, nothing written
   pilot update   update the plugin from the terminal: claude plugin marketplace update pilot,
                  then claude plugin update pilot@pilot; prints pilot <before> -> <after> or
-                 pilot <v> is up to date. Refuses while a run is live; exit 1 then or on a failed call
+                 pilot <v> is up to date, or, when newer code waits at the same version, both
+                 commits and the commands that reinstall it. Refuses while a run is live; exit 1
+                 then or on a failed call
   pilot uninstall [--yes]
                  print what would be stopped, removed and left, changing nothing; --yes
                  stops the deck, removes the pilot command, its launcher and the marked PATH
@@ -277,8 +307,13 @@ const usage = () => `pilot — the deck for piloted runs
                  stopped <pid> <kind> <worktree|-> (<why>) or could not stop <pid>: <reason>;
                  exit 0 always. \`pilot land\` runs it once it has landed
   pilot store restore
-                 with the deck stopped: swap deck.json and deck.json.bak, keeping the
-                 replaced store as deck.json.replaced-<date>; run it again to undo it
+                 with the deck stopped: swap the store and deck.json.bak, the backup of at
+                 most an hour ago, keeping the replaced store as deck.json.replaced-<date>;
+                 run it again before the deck starts to undo it
+  pilot store write-back
+                 with the deck stopped, before going back to a version that keeps its store
+                 in deck.json: write that file from the database, which is set aside as
+                 deck.db.replaced-<date>. That version refuses the store without it
   pilot store export [<file>] [--logs]
                  write the store's portable part to one bundle (default
                  pilot-store-<host>-<yyyy-mm-dd>.pilotstore here), never machine.json,
@@ -328,7 +363,7 @@ const usage = () => `pilot — the deck for piloted runs
 Any command can be given as \`pilot --dir <path> <command> …\` to run it in <path>.
 
 The deck is normally started by the first Claude session that needs it; run it by
-hand when you want to watch it. Seven environment variables change how it behaves:
+hand when you want to watch it. Nine environment variables change how it behaves:
 
   PILOT_BRANCH         overrides pilot.branch, the pilot branch (default <login>-pilot; never the default branch)
   PILOT_DECK_DIR       where the deck keeps its store (default ~/.claude/pilot)
@@ -336,6 +371,8 @@ hand when you want to watch it. Seven environment variables change how it behave
   PILOT_DECK_NO_OPEN   set it to stop the deck opening a browser when a session starts
   PILOT_DECK_NO_RUN    the deck sets it on an explorer it summons: no run registered, no reply taken; never set it yourself
   PILOT_LANDER         the deck sets it on the lander it starts: the lander's hand-off texts, no Stop hold; never set it yourself
+  PILOT_SELF_RIGHT     set it to 1 on a scratch deck to let self-right start agents there; the user's deck needs nothing
+  PILOT_SELF_RIGHT_AGENT  the deck sets it on a self-right's agent: its own context texts, no Stop hold; never set it yourself
   PILOT_STOP_HOLD_MS   how long the Stop hook holds for a reply (default 570000 ms; raise it with the hook timeout in hooks/hooks.json)
 `;
 
@@ -391,6 +428,19 @@ async function start(args, { platform = hostPlatform(), home, readView, git, hos
     return refuse(`pilot start: ${err.message}\n`);
   }
   return undefined;
+}
+
+/** Has the running deck pause (`on`) or resume (`off`) through its one write, and throws unless it says it did. */
+async function setDeckPause(word) {
+  const response = await fetch(`${deckUrl()}/api/pause`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...bearer() },
+    body: JSON.stringify({ pause: word }),
+    redirect: 'error',
+    signal: AbortSignal.timeout(5000),
+  });
+  const { paused } = await response.json();
+  if (!response.ok || paused !== (word === 'on')) throw new Error(`it answered ${response.status}`);
 }
 
 export async function run(argv, deps) {
@@ -469,6 +519,22 @@ export async function run(argv, deps) {
       return refuse(`pilot deck --rotate: ${err.message}\n`);
     }
     openDeck();
+    return undefined;
+  }
+
+  if (command === 'deck' && flag === '--pause') {
+    const word = argv[2];
+    if ((word !== 'on' && word !== 'off') || argv.length > 3) {
+      process.stderr.write('usage: pilot deck --pause on|off\n');
+      process.exitCode = 2;
+      return undefined;
+    }
+    try {
+      await setDeckPause(word);
+    } catch {
+      return refuse('the deck is not answering; the pause is not set\n');
+    }
+    console.log(`deck ${word === 'on' ? 'paused' : 'resumed'}`);
     return undefined;
   }
 
@@ -568,6 +634,16 @@ export async function run(argv, deps) {
 
   if (command === 'lander') {
     process.exitCode = lander(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'plan') {
+    process.exitCode = argv[1] === 'move' ? planMove(argv.slice(2)) : plan(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'self-right') {
+    process.exitCode = selfRight(argv.slice(1));
     return undefined;
   }
 
@@ -707,6 +783,11 @@ export async function run(argv, deps) {
 
   if (command === 'store' && flag === 'restore') {
     process.exitCode = await restoreStore(argv.slice(2));
+    return undefined;
+  }
+
+  if (command === 'store' && flag === 'write-back') {
+    process.exitCode = await mainWriteBack(argv.slice(2));
     return undefined;
   }
 

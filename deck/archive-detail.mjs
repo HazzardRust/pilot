@@ -10,6 +10,7 @@ import { shownRow, withheld } from './archive-withheld.mjs';
 import { KIND_REPORT, messagesOf } from './items.mjs';
 import { storeDir } from './store-dir.mjs';
 import { plainTitled, titled } from './view/thread.mjs';
+import { partsWords } from '../scripts/plan-size.mjs';
 
 const who = (message) => (message?.from === 'user' ? 'you' : message?.author ?? message?.from ?? 'pilot');
 
@@ -18,9 +19,10 @@ function planFields(plan, items) {
   if (plan === null || typeof plan !== 'object') return null;
   const named = [
     ['Artefact', plan.artefact],
+    ['Version', typeof plan.planVersion === 'string' ? plan.planVersion.slice(0, 7) : undefined],
     ['Branch', plan.branch],
     ['Commit', plan.sha],
-    ['Slices', plan.sliceCount],
+    ['Parts', Number.isInteger(plan.sliceCount) ? partsWords(plan) : undefined],
     ['Gate 1', typeof plan.gate1 === 'string' ? plainTitled(plan.gate1, items) : undefined],
   ];
   const fields = named

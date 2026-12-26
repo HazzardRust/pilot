@@ -95,7 +95,7 @@ test("deck_status's answer is one line under 200 bytes, and never echoes the rec
 
   assert.equal(answer.content.length, 1, 'one block');
   const [{ text }] = answer.content;
-  assert.match(text, /^D1: /);
+  assert.match(text, /^2 slices saved; /);
   assert.doesNotMatch(text, /\n/, 'one line');
   assert.ok(Buffer.byteLength(text) < 200, `${Buffer.byteLength(text)} bytes`);
   assert.doesNotMatch(text, /feat\/run-record|updatedAt/, 'no echo of the record');
@@ -468,6 +468,6 @@ test('a finish that does not chain names none', (t) => {
 
   const [{ text }] = callTool('deck_status', { run: run.id, slug: 'feature-one', slices: [], principles: NOT_RUN, finished: FINISHED_CLEAN }).content;
 
-  assert.match(text, /^D\d+: /);
+  assert.match(text, /^0 slices saved; /);
   assert.doesNotMatch(text, /chained/);
 });

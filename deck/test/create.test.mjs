@@ -22,6 +22,7 @@ import path from 'node:path';
 import { aSandbox, deckOnAPort, storedDeck, tempDeck } from '../testUtils.mjs';
 import { KIND_CHAT, KIND_USER, isQueued } from '../items.mjs';
 import { queueOf } from '../status.mjs';
+import { storeText } from '../store-text.mjs';
 import { tabsOf } from '../tabs.mjs';
 import { MAX_WAIT_MS, TOOLS } from '../tools.mjs';
 import { renderHomePage, renderThreadPage } from '../ui/render.mjs';
@@ -37,6 +38,7 @@ const {
   postItem,
   registerRun,
   resolveItem,
+  storeDir,
   storeFile,
 } = await import('../store.mjs');
 const client = await import('../client.mjs');
@@ -66,7 +68,7 @@ const textOf = async (response) => (await response.json()).content[0].text;
 
 /** Rewrite the store by hand, the way a test moves a clock it cannot wait out. */
 const editStore = (change) => {
-  const deck = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+  const deck = JSON.parse(storeText(storeDir()));
   change(deck);
   fs.writeFileSync(storeFile(), `${JSON.stringify(deck, null, 2)}\n`);
 };
@@ -126,7 +128,7 @@ test('the user closes a user thread from its page, and a Close is drawn there', 
   const run = registerRun({ repo: ALPHA, pid: process.pid });
   const thread = createThread({ name: 'Close me', repo: ALPHA });
 
-  const page = renderThreadPage(thread, listItems(), [run], {}, listDeckNumbers());
+  const page = renderThreadPage(thread, listItems(), [run], {});
   assert.match(page, new RegExp(`<form id="close-${thread.id}" class="close" method="post" action="/close" data-in-place>`));
   assert.match(page, /form="close-[^"]+" data-confirm>Close</);
 
@@ -227,13 +229,13 @@ test('Create starts no process: with no live run the thread only waits, and noth
 test('/create refuses a foreign Origin and a missing one, and writes nothing', async (t) => {
   const base = await deckOnAPort(t);
   registerRun({ repo: ALPHA, pid: process.pid });
-  const before = fs.readFileSync(storeFile());
+  const before = storeText(storeDir());
 
   for (const origin of ['http://evil.example', null]) {
     const response = await createForm(base, { name: 'Sneaky', repo: ALPHA }, origin);
     assert.equal(response.status, 403, `Origin ${origin}`);
   }
-  assert.deepEqual(fs.readFileSync(storeFile()), before, 'deck.json is byte-identical');
+  assert.deepEqual(storeText(storeDir()), before, 'deck.json is byte-identical');
 });
 
 test('/create from the page lands on the new thread, which lists under Chat', async (t) => {
@@ -298,7 +300,7 @@ test('on the overview the confirm step asks which known repository (spec 3a)', (
   const strip = rightStrip(renderHomePage(listItems(), [run], '', false, listDeckNumbers()));
 
   assert.match(strip, /<select name="repo" required>/);
-  assert.match(strip, /<option value="[^"]*alpha">D1 /i);
+  assert.match(strip, /<option value="[^"]*alpha">alpha<\/option>/i);
   assert.ok(strip.indexOf('<select') > strip.indexOf('class="step sure"'), 'the pick is on the confirm step');
 });
 
@@ -320,7 +322,7 @@ test('a user thread is a "user generated" card on its tab and the overview while
     assert.match(queue, /Side question/);
   }
   assert.match(homeAt(run, ALPHA).rest, />Side question<\/a>/, 'and it is under Chat too');
-  assert.match(renderThreadPage(thread, listItems(), [run], {}, listDeckNumbers()), /class="kind"[^>]*>.*user generated/);
+  assert.match(renderThreadPage(thread, listItems(), [run], {}), /class="kind"[^>]*>.*user generated/);
 });
 
 test('the user closes a user thread with Close, and only then it leaves the queue', (t) => {
@@ -367,7 +369,7 @@ test('cancelling at either step posts nothing and leaves deck.json byte-identica
   const base = await deckOnAPort(t);
   registerRun({ repo: ALPHA, pid: process.pid });
   await fetch(`${base}/?run=${encodeURIComponent(ALPHA)}`);
-  const before = fs.readFileSync(storeFile());
+  const before = storeText(storeDir());
 
   for (const atConfirm of [false, true]) {
     const handlers = {};
@@ -390,7 +392,7 @@ test('cancelling at either step posts nothing and leaves deck.json byte-identica
     assert.equal(details.open, false, 'the form is put away');
     assert.deepEqual([steps.name.hidden, steps.sure.hidden], [false, true], 'back at the first step');
   }
-  assert.deepEqual(fs.readFileSync(storeFile()), before);
+  assert.deepEqual(storeText(storeDir()), before);
   assert.equal(listItems().filter((item) => item.kind === KIND_USER).length, 0);
 });
 

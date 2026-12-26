@@ -13,7 +13,7 @@
     "url": "git+https://github.com/HazzardRust/pilot.git"
   },
   "engines": {
-    "node": ">=22.8.0"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "test": "node scripts/gate.mjs",

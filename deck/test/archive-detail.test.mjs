@@ -8,12 +8,12 @@
 import './no-open.mjs';
 
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
 import { bearer } from '../../hooks/lib/deck-secret.js';
+import { storeText } from '../store-text.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
 const { archiveOld, listItems } = await import('../store.mjs');
@@ -43,8 +43,6 @@ function story(title, at, over = {}, reported = true) {
   return { gate1, ticket, report };
 }
 
-const sha = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-
 test("a ticket's detail joins its thread, plan and report", (t) => {
   tempDeck(t);
   const { gate1, ticket } = story('the joined ticket', HOUR);
@@ -64,7 +62,7 @@ test("a ticket's detail joins its thread, plan and report", (t) => {
     { label: 'Artefact', value: PLAN.artefact },
     { label: 'Branch', value: 'feat/alpha' },
     { label: 'Commit', value: 'abc1234' },
-    { label: 'Slices', value: '3' },
+    { label: 'Parts', value: '3 slices' },
     { label: 'Gate 1', value: gate1.title },
   ]);
   assert.deepEqual(detail.report, { title: 'Closing report: the joined ticket', body: '## Landed\n\n- **S1** merged' });
@@ -113,17 +111,16 @@ test('a credential in a reply or report is withheld', (t) => {
 
 test('opening a detail writes nothing', async (t) => {
   const base = await deckOnAPort(t);
-  const file = path.join(process.env.PILOT_DECK_DIR, 'deck.json');
   const { ticket } = story('the noticed ticket', HOUR, { notice: true });
   listItems();
-  const before = sha(file);
+  const before = storeText(process.env.PILOT_DECK_DIR);
 
   const direct = archiveDetail(ticket.id);
   const { regions } = await (await fetch(`${base}/api/view?screen=archive&id=${ticket.id}`, { headers: bearer() })).json();
 
   assert.equal(direct.title, 'the noticed ticket');
   assert.equal(regions.archiveDetail.report.title, 'Closing report: the noticed ticket');
-  assert.equal(sha(file), before, 'no stored byte changed');
+  assert.equal(storeText(process.env.PILOT_DECK_DIR), before, 'no stored byte changed');
   assert.equal(listItems().find((item) => item.id === ticket.id).notice, true, 'the notice is still there');
 });
 
@@ -141,7 +138,7 @@ const TICKETS = 34_000;
 /** A store whose deck.json holds `TICKETS` closed tickets, each with one reply, written as the store's own file is. */
 function bigStore(dir, key) {
   const file = path.join(dir, 'deck.json');
-  const deck = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const deck = JSON.parse(storeText(dir));
   const [seed] = deck.items;
   const hex = (i) => `itm_${i.toString(16).padStart(12, '0')}`;
   deck.items = Array.from({ length: TICKETS }, (_, i) => ({

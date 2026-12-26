@@ -6,8 +6,10 @@
  */
 
 import { AGENT_ID } from '../hooks/lib/deck.js';
+import { EVENT } from '../hooks/lib/deck-events.js';
 import { parseVerdictMessage } from '../scripts/verdicts.mjs';
 import { CREW_WAIT_MS, crewWaitOf } from './crew-handoff.mjs';
+import { itemOfKind } from './item-index.mjs';
 import {
   KIND_CREW_HANDOFF,
   KIND_GATE2,
@@ -54,8 +56,8 @@ import { deckLine, enterStage } from './store-stage.mjs';
  * 19, L5, L6): the pilot resumes QA from its record's qa refs.
  */
 export function parkedTicketOf(items, reply) {
-  const walk = items.find((item) => item.id === reply?.itemId && item.kind === KIND_WALKTHROUGH);
-  const ticket = walk && items.find((item) => item.id === walk.ticket && item.kind === KIND_TICKET);
+  const walk = itemOfKind(items, reply?.itemId, KIND_WALKTHROUGH);
+  const ticket = walk && itemOfKind(items, walk.ticket, KIND_TICKET);
   return ticket && ticket.live !== true && stateOf(ticket) === 'green' && sameRepo(ticket.repo, walk.repo) ? ticket.id : undefined;
 }
 
@@ -101,6 +103,37 @@ export function moveTicket(id, direction) {
  */
 export function takeTicket(id) {
   const deck = readDeck();
+  const item = takeById(deck, id);
+  writeDeck(deck);
+  return item;
+}
+
+/**
+ * `takeTicket` on each of `ids` in one write of `deck`, which the caller just read (deck-never-blocks S13); `within(taken)`
+ * may change it in that write. A refused ticket changes nothing and stops no other. Answers the ids `taken` and the
+ * refusals; none taken, no write.
+ */
+export function takeTickets(deck, ids, within) {
+  const taken = [];
+  const refused = [];
+  for (const id of ids) {
+    try {
+      takeById(deck, id);
+      taken.push(id);
+    } catch (err) {
+      if (!(err instanceof DeckRefusal)) throw err;
+      refused.push(err);
+    }
+  }
+  if (taken.length > 0) {
+    within?.(taken);
+    writeDeck(deck);
+  }
+  return { taken, refused };
+}
+
+/** `takeTicket`'s rule on a deck the caller writes. Every refusal comes before the first change to `deck`. */
+function takeById(deck, id) {
   const item = openTicketOf(deck, id);
   const lane = switchLaneOf(item);
   const pending = switchOf(deck.items, item.repo, switchesOf(deck, item.repo).lanes, lane);
@@ -118,7 +151,6 @@ export function takeTicket(id) {
   }
   takeIn(deck, item, new Date().toISOString());
   if (switching) clearSwitch(deck, item.repo, lane);
-  writeDeck(deck);
   return item;
 }
 
@@ -373,7 +405,7 @@ export function yieldTicket(id, questionId) {
   ticket.yielding = { question: questionId, at };
   const question = deck.items.find((item) => item.id === questionId);
   const text = `Yielding ${id}: ${questionId} unanswered ${YIELD_MS / 60_000} min; send the co-pilot the pause: it drains every live slice, then hands back paused`;
-  question.replies = [...messagesOf(question), deckLine(deck, text, at)];
+  question.replies = [...messagesOf(question), deckLine(deck, EVENT.yielding, text, at)];
   touchRuns(deck, ticket.repo);
   writeDeck(deck);
   return ticket;
@@ -398,7 +430,7 @@ export function noteIdle(ticketId, crewSeenAt) {
   }
   ticket.idleNoted = now;
   const text = `Idle ${ticketId}: no crew tool call for ${CREW_IDLE_MS / 60_000} min and nothing blocks it — need it, or release it and spawn its successor`;
-  ticket.replies = [...messagesOf(ticket), deckLine(deck, text, new Date(now).toISOString())];
+  ticket.replies = [...messagesOf(ticket), deckLine(deck, EVENT.idle, text, new Date(now).toISOString())];
   writeDeck(deck);
   return ticket;
 }
@@ -424,7 +456,7 @@ export function noteCrewWait(itemId) {
   const at = new Date(now).toISOString();
   item.crewWaitNoted = at;
   const text = `Successor owed on ${item.ticket}: ${item.id} open ${CREW_WAIT_MS / 60_000} min with no co-pilot — deck_ticket co-pilot it and spawn its successor`;
-  item.replies = [...messagesOf(item), deckLine(deck, text, at)];
+  item.replies = [...messagesOf(item), deckLine(deck, EVENT.crewWait, text, at)];
   writeDeck(deck);
   return item;
 }
@@ -508,9 +540,9 @@ export function recutTicket(id, why, files) {
  * Move a signed plan to `sha` (never-stuck spec 15, L5; recut-decision L4): the caller has proven its signed sections
  * unchanged since `recut.from`, else `plan.sha`. An open red ticket carrying the re-cut mark goes yellow, its plan at
  * `sha` and never yet granted, the mark and liveness gone, as a gate1 Sign off leaves it; an open yellow signed ticket
- * keeps its state, liveness and grant, its plan at `sha`. One write; never a ticket a gate2 names. Returns the ticket.
+ * keeps its state, liveness and grant, its plan at `sha`. A private plan moves to `planVersion` too. One write; never a ticket a gate2 names. Returns the ticket.
  */
-export function replanTicket(id, sha) {
+export function replanTicket(id, sha, planVersion) {
   if (typeof sha !== 'string' || !SHA.test(sha)) throw new DeckRefusal('a replan names the new plan commit as its sha');
   const deck = readDeck();
   const ticket = openTicketOf(deck, id);
@@ -521,7 +553,7 @@ export function replanTicket(id, sha) {
   }
   const gate2 = deck.items.find((item) => item?.kind === KIND_GATE2 && item.ticket === id);
   if (gate2) throw new DeckRefusal(`gate2 ${gate2.id} was posted on ${id}; a part-built ticket is never replanned`);
-  ticket.plan = { ...ticket.plan, sha };
+  ticket.plan = { ...ticket.plan, sha, ...(planVersion && { planVersion }) };
   if (recut) {
     enterStage(deck, ticket, 'yellow');
     delete ticket.plan.grantedAt;
@@ -534,18 +566,17 @@ export function replanTicket(id, sha) {
 
 /**
  * QA's `comment` on the newest record of `ticketId`, in the ticket's own directory (deck-writes-github spec 3, L3):
- * the newest text replaces the last, the walkthrough's or the gate2's. Returns that directory when it wrote, null
- * when there is no such ticket or it has no record yet. Here and not beside `setSlices`: store-runs is at its bar.
+ * the newest text replaces the last, the walkthrough's or the gate2's. Set on the deck in hand, which the caller writes.
+ * Returns that directory, or null when there is no such ticket or it has no record yet. Here and not beside
+ * `setSlices`: store-runs is at its bar.
  */
-export function setQaComment(ticketId, comment) {
-  const deck = readDeck();
+export function setQaComment(deck, ticketId, comment) {
   const ticket = deck.items.find((item) => item.id === ticketId && item.kind === KIND_TICKET && typeof item.repo === 'string');
   if (!ticket) return null;
   const records = Array.isArray(deck.records) ? deck.records : [];
   const entry = records.findLast((each) => each?.repo === repoKey(ticket.repo) && each?.record?.ticket === ticketId);
   if (!entry) return null;
   entry.record = nextRecord(entry.record, { qaComment: comment, updatedAt: new Date().toISOString() });
-  writeDeck(deck);
   return ticket.repo;
 }
 

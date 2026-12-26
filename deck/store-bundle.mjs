@@ -2,7 +2,8 @@
  * The bundle (portable-store L4, A5): one gzipped JSON document `{ manifest, entries }` holding the portable part of
  * a store directory. Entry names are held to an allowlist, never a denylist, so `machine.json`, `deck.secret`,
  * `deck.pid`, version backups, `deck-open.html` and anything added to the store dir later stay on this machine.
- * Pure over the files it reads; writes nothing.
+ * Pure over the files it reads; writes nothing. The run stores travel too (private-run-files L9), each as one git
+ * bundle: `planEntries` saves and packs them, `placePlans` checks and unpacks them.
  */
 
 import crypto from 'node:crypto';
@@ -11,8 +12,12 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
+import { firstLine } from '../scripts/pilot-branch.mjs';
+import { hasFiles, saveFolder, settle, storeGit } from '../scripts/plan-home.mjs';
+import { isSlug } from './runs.mjs';
 import { eachStructuredPath, toStored } from './store-codec.mjs';
 import { isDeck } from './store-recovery.mjs';
+import { storeText } from './store-text.mjs';
 
 const BUNDLE_FORMAT = 1;
 const BUNDLE_STORE_VERSION = 4;
@@ -23,16 +28,25 @@ const ENTRY_NAMES = Object.freeze([
   /^deck\.archive-\d{4}-\d{2}\.json$/,
   /^audits\/[A-Za-z0-9_-][A-Za-z0-9._-]*\/record\.json$/,
   /^rune-deck\.json$/,
+  /^plans\/[a-z0-9][a-z0-9-]{0,80}\.gitbundle$/,
 ]);
 
 /** The log names `--logs` adds (L4). */
 const LOG_NAMES = Object.freeze([/^deck\.log$/, /^classifier\.log$/, /^usage\.jsonl$/, /^memory\.jsonl$/]);
 
 const MONTH = ENTRY_NAMES[1];
+/** A folder name Windows reads as a device or trims, so two entries could meet in one file there. */
+const UNSAFE_DIR = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\.|$)|\.$/i;
 
 /** Whether `name` is one a bundle may carry (L4); `logs` admits the log names too. */
 const allowedEntry = (name, { logs = false } = {}) =>
-  [...ENTRY_NAMES, ...(logs ? LOG_NAMES : [])].some((pattern) => pattern.test(name));
+  [...ENTRY_NAMES, ...(logs ? LOG_NAMES : [])].some((pattern) => pattern.test(name)) && !(name.includes('/') && UNSAFE_DIR.test(name.split('/')[1]));
+
+/** The key of the run store the bundle entry `name` carries, or null when it is no plan entry a bundle may carry. */
+const planKey = (name) => (name.startsWith('plans/') && allowedEntry(name) ? name.slice('plans/'.length, -'.gitbundle'.length) : null);
+
+/** Where the run store the entry `name` carries sits in a store directory. */
+export const planFolder = (name) => `plans/${planKey(name)}`;
 
 const sha256 = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 
@@ -59,15 +73,15 @@ function candidateNames(dir) {
 /**
  * The bundle of the store in `dir` (spec 4, 12): `bytes`, the gzipped `{ manifest, entries }`, and its `manifest`.
  * `deck.json` must be a version 4 store, since only that holds stored paths; it travels with no machine state, even
- * one a hand put back from before the split (spec 2), through the codec's own split. Throws, writing nothing, on a
+ * one a hand put back from before the split (spec 2), through the codec's own split. `plans` is what `planEntries` returned. Throws, writing nothing, on a
  * missing or older store.
  */
-export function packBundle(dir, { logs = false, host = os.hostname(), now = new Date(), auditNames = new Map() } = {}) {
-  const entries = {};
+export function packBundle(dir, { logs = false, host = os.hostname(), now = new Date(), auditNames = new Map(), plans = [] } = {}) {
+  const entries = Object.fromEntries(plans.map(({ name, text }) => [name, text]));
   const names = candidateNames(dir).sort();
   for (const name of names) {
     if (!allowedEntry(name, { logs })) continue;
-    const text = fileText(path.join(dir, ...name.split('/')));
+    const text = name === 'deck.json' ? storeText(dir) : fileText(path.join(dir, ...name.split('/')));
     if (text === null) continue;
     // An audit folder an older deck named by its absolute path travels under the name every machine computes (QA J1),
     // unless that name is already here, which is then the one read (audit.mjs `renameLegacyDir`).
@@ -76,7 +90,7 @@ export function packBundle(dir, { logs = false, host = os.hostname(), now = new 
     const target = renamed && `audits/${renamed}/record.json`;
     entries[target && !names.includes(target) && entries[target] === undefined ? target : name] = text;
   }
-  if (entries['deck.json'] === undefined) throw new Error(`${path.join(dir, 'deck.json')} is missing; there is no store to export`);
+  if (entries['deck.json'] === undefined) throw new Error(`${path.join(dir, 'deck.json')} is ${names.includes('deck.json') ? 'unreadable' : 'missing'}; there is no store to export`);
   const deck = JSON.parse(entries['deck.json']);
   if (deck?.version !== BUNDLE_STORE_VERSION) {
     throw new Error(`${path.join(dir, 'deck.json')} is version ${deck?.version}; start the deck once to upgrade it to ${BUNDLE_STORE_VERSION}, then export`);
@@ -121,8 +135,6 @@ export const MAX_BUNDLE_BYTES = 256 * 1024 * 1024;
 /** A root's name as the deck writes one and `--root` takes one. */
 export const ROOT_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 const STORED_PATH = /^@([^/\\]*)\/(.*)$/s;
-/** A folder name Windows reads as a device or trims, so two entries could meet in one file there. */
-const UNSAFE_DIR = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\.|$)|\.$/i;
 
 const isMap = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const climbs = (rel) => rel.split(/[\\/]/).includes('..');
@@ -166,8 +178,8 @@ function checkedRoots(name, doc, roots) {
  * The bundle in `bytes` opened and checked, writing nothing (spec 5; L4, L5): the gunzipped size within `maxBytes`, the
  * format, store version 4, every entry name on the allowlist (logs included), every sha256 matching, `deck.json` a deck,
  * and every structured path of `deck.json` and each month archive stored under a root with no `..` and none absolute.
- * Returns the `manifest` as written, the `entries` as bytes, and the `roots` the structured paths use, which an import
- * must map. Throws naming the check that failed.
+ * Returns the `manifest` as written, the `entries` as bytes, the `plans` apart from them as `placePlans` takes them, and
+ * the `roots` the structured paths use, which an import must map. Throws naming the check that failed.
  */
 export function unpackBundle(bytes, { maxBytes }) {
   if (bytes.length > maxBytes) throw new Error(`size: the bundle is ${bytes.length} bytes, over the bound of ${maxBytes}`);
@@ -191,7 +203,7 @@ export function unpackBundle(bytes, { maxBytes }) {
   const hashed = Object.keys(manifest.entries).sort();
   if (new Set(names.map((name) => name.toLowerCase())).size !== names.length) throw new Error('entry: two entry names differ only by case, and would meet in one file where case folds');
   for (const name of names) {
-    if (!allowedEntry(name, { logs: true }) || (name.startsWith('audits/') && UNSAFE_DIR.test(name.split('/')[1]))) throw new Error(`entry: ${JSON.stringify(name)} is not one a bundle may carry`);
+    if (!allowedEntry(name, { logs: true })) throw new Error(`entry: ${JSON.stringify(name)} is not one a bundle may carry`);
     if (typeof entries[name] !== 'string') throw new Error(`entry: ${name} is not text`);
   }
   if (names.join('\n') !== hashed.join('\n')) throw new Error('sha256: the manifest does not hash exactly the entries the bundle carries');
@@ -209,5 +221,119 @@ export function unpackBundle(bytes, { maxBytes }) {
     const value = parsedEntry(name, entries[name]);
     if (MONTH.test(name)) checkedRoots(name, value, roots);
   }
-  return { manifest, entries: new Map(names.map((name) => [name, Buffer.from(entries[name], 'utf8')])), roots: [...roots].sort() };
+  const files = names.filter((name) => planKey(name) === null);
+  const plans = names.filter((name) => planKey(name) !== null).map((name) => ({ name, text: entries[name] }));
+  return { manifest, entries: new Map(files.map((name) => [name, Buffer.from(entries[name], 'utf8')])), plans, roots: [...roots].sort() };
+}
+
+const MAIN = 'refs/heads/main';
+
+/** What `act` returns, given a file of its own outside any store that is gone afterwards. */
+function withTempFile(act) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-plans-'));
+  try {
+    return act(path.join(dir, 'plans.gitbundle'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+  }
+}
+
+/** The runs of the run store at `root` with files no version holds. A folder with no file is none: `saveFolder` refuses it. */
+function unsavedRuns(root) {
+  const runs = fs.readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory() && isSlug(entry.name) && hasFiles(path.join(root, entry.name))).map((entry) => entry.name);
+  if (!fs.existsSync(path.join(root, '.git', 'HEAD'))) return runs;
+  // The branch line comes first, so trimming the output takes nothing off a path's own line.
+  const changed = new Set(storeGit(root, 'status', '--porcelain', '--branch', '--untracked-files=normal', '--ignored', '--no-renames', '-z').split('\0').slice(1).map((line) => line.slice(3).split('/')[0]));
+  return runs.filter((run) => changed.has(run));
+}
+
+/**
+ * One bundle entry per run store in the store directory `dir`, which must be the one in use: its whole history as a git
+ * bundle, base64. Files no version holds yet are saved first, or they would be left behind. Throws where a save does.
+ */
+export function planEntries(dir) {
+  const plans = path.join(dir, 'plans');
+  if (!fs.existsSync(plans)) return [];
+  const entries = [];
+  for (const entry of fs.readdirSync(plans, { withFileTypes: true })) {
+    const name = `plans/${entry.name}.gitbundle`;
+    if (!entry.isDirectory() || planKey(name) === null) continue;
+    const root = path.join(plans, entry.name);
+    for (const slug of unsavedRuns(root)) saveFolder(root, slug, `save ${slug} for an export`);
+    if (!fs.existsSync(path.join(root, '.git', 'HEAD')) || storeGit(root, 'for-each-ref', MAIN) === '') continue;
+    const text = withTempFile((file) => {
+      storeGit(root, 'bundle', 'create', '-q', file, MAIN);
+      return fs.readFileSync(file, 'base64');
+    });
+    entries.push({ name, text });
+  }
+  return entries;
+}
+
+/**
+ * The first folder in or under `run` that git would take for a bare repository: a `HEAD` beside `objects` and `refs`,
+ * which need only exist, or beside a `commondir` that says where they are. The disk is asked for each name, not the
+ * list of names: which spellings mean `refs` is the file system's to say (case, and on a Mac letters like `ſ`).
+ */
+function bareRepository(run) {
+  const folders = fs.readdirSync(run, { recursive: true, withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => path.join(entry.parentPath, entry.name));
+  return [run, ...folders].find((folder) => {
+    const holds = (name) => fs.existsSync(path.join(folder, name));
+    return holds('HEAD') && (holds('commondir') || (holds('objects') && holds('refs')));
+  });
+}
+
+/**
+ * The bundle `file` opened as a new run store at `root`: the runs it holds. No bundle carries a hook or a setting, but a
+ * tree may hold a repository of its own, which any git started inside would obey: git's own check refuses a `.git`
+ * folder, and `bareRepository` a bare one. A symbolic link is written as plain text.
+ */
+function openPlans(file, root) {
+  // Anything else git would take for an address: the text `gitdir: <path>` fetches from that repository.
+  if (!/^# v[23] git bundle\n/.test(fs.readFileSync(file, 'latin1'))) throw new Error('it is no git bundle');
+  settle(root);
+  storeGit(root, '-c', 'fetch.fsckObjects=true', 'fetch', '-q', '--update-head-ok', '--no-tags', '--no-write-fetch-head', '--no-recurse-submodules', file, `${MAIN}:${MAIN}`);
+  const top = storeGit(root, 'ls-tree', '-z', MAIN).split('\0').filter(Boolean).map((line) => ({ folder: line.startsWith('040000 '), name: line.slice(line.indexOf('\t') + 1) }));
+  const stray = top.find(({ folder, name }) => !folder || !isSlug(name));
+  if (stray) throw new Error(`${JSON.stringify(stray.name)} is no run's folder`);
+  // `-d` leaves the files out: folders, and links to another repository's commit, which would arrive as empty folders.
+  const link = storeGit(root, 'ls-tree', '-r', '-d', '-z', MAIN).split('\0').find((line) => line.startsWith('160000 '));
+  if (link) throw new Error(`${JSON.stringify(link.slice(link.indexOf('\t') + 1))} is a link to another repository, with none of its files`);
+  storeGit(root, '-c', 'core.symlinks=false', 'reset', '-q', '--hard');
+  const runs = top.map(({ name }) => name);
+  for (const run of runs) {
+    const bare = bareRepository(path.join(root, run));
+    if (bare !== undefined) throw new Error(`${JSON.stringify(path.relative(root, bare).replaceAll('\\', '/'))} would be a repository of its own`);
+  }
+  return runs;
+}
+
+/**
+ * The plan `entries` of a bundle put under `dir` as run stores, each with its key and its runs: every key held to the
+ * allowlist, every history checked by git, L6's settings made here. Throws naming the entry, leaving `dir` as it was,
+ * for one that fails and one already there.
+ */
+export function placePlans(entries, dir) {
+  for (const { name } of entries) {
+    if (planKey(name) === null) throw new Error(`entry: ${JSON.stringify(name)} is not one a bundle may carry`);
+    if (fs.existsSync(path.join(dir, planFolder(name)))) throw new Error(`${path.join(dir, planFolder(name))} is already there`);
+  }
+  const made = [];
+  try {
+    return entries.map(({ name, text }) => {
+      const root = path.join(dir, planFolder(name));
+      made.push(fs.mkdirSync(root, { recursive: true }));
+      return withTempFile((file) => {
+        fs.writeFileSync(file, text, 'base64');
+        try {
+          return { key: planKey(name), runs: openPlans(file, root) };
+        } catch (error) {
+          throw new Error(`entry: ${name} cannot be opened (${firstLine(error)})`);
+        }
+      });
+    });
+  } catch (error) {
+    for (const root of made) fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 });
+    throw error;
+  }
 }

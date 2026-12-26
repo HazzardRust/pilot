@@ -1,0 +1,132 @@
+/**
+ * The git a gate or a closing report waits on, and the process list a `Land again` does (deck-never-blocks L10, L11):
+ * `gateAsk` takes the stored facts the reads depend on, `readGate` runs git for them, and `gateReads` runs that on a
+ * worker thread, so nobody else's page waits. `callTool` takes the answer through `foundFor`, which takes the ask
+ * again, refuses the post when it moved, and reads in place when it was given nothing. So no check can be skipped.
+ */
+
+import path from 'node:path';
+
+import { fillOf, worktreesLeft } from './closing-report.mjs';
+import { cleanOnPilot, cleanRefusal } from './gate2-base.mjs';
+import { checksRefusal } from './gate2-checks.mjs';
+import { featureChangedNames, planAt, recordNaming } from './gate2-evidence.mjs';
+import { KIND_GATE1, KIND_GATE2, KIND_REPORT, KIND_TICKET, authorKind, sameRepo } from './items.mjs';
+import { pidAlive } from './land-child.mjs';
+import { LANDING_KINDS, LAND_AGAIN, uncheckedLanding } from './landing-replies.mjs';
+import { assertOnPilotTip, assertTested, assertVerdicts } from './lineage.mjs';
+import { offMain, readTable } from './off-main.mjs';
+import { repoOf } from './runs.mjs';
+import { DeckRefusal } from './store-core.mjs';
+import { refusePoster } from './store-items.mjs';
+import { recordForTicket } from './store-runs.mjs';
+import { deckSnapshot } from './store-snapshot.mjs';
+
+/**
+ * What the reads of this call depend on, as plain data off the shared parse of the store, or null when it runs none.
+ * `lineageTimeout` and `ledgerHome` are `callTool`'s, for the tests. Throws a bodiless report's own refusals.
+ */
+export function gateAsk(name, args, { lineageTimeout, ledgerHome } = {}) {
+  if (name === 'deck_reply') return landAsk(args);
+  if (name !== 'deck_post') return null;
+  if (args?.kind === KIND_GATE1) return gate1Ask(args, { timeout: lineageTimeout, home: ledgerHome });
+  if (args?.kind === KIND_GATE2) return gate2Ask(args);
+  const fill = args?.kind === KIND_REPORT ? fillOf(args) : null;
+  return fill && { kind: KIND_REPORT, repo: fill.gate.repo, slug: fill.record.slug };
+}
+
+function gate1Ask({ ticket: id, repo, branch, sha, planVersion, artefact, body }, limits) {
+  const deck = deckSnapshot();
+  // The record is read off the gate's own ticket, in its own repository, whoever posts it (architect-runs-red A1).
+  const ticket = deck.items.find((item) => item.id === id && item.kind === KIND_TICKET && sameRepo(item.repo, repo));
+  // Its run base, when the record names one, is the ref the design branch is cut from (audit-f14 S2).
+  const base = ticket ? recordForTicket(repo, ticket.id, deck).record?.base : undefined;
+  return { kind: KIND_GATE1, repo, branch, sha, planVersion, artefact, body, base, record: ticket?.verdicts, ...limits };
+}
+
+function gate2Ask({ ticket: given, repo, sha, checks, author }) {
+  const deck = deckSnapshot();
+  const id = typeof given === 'string' ? given.trim() : given; // as the store will store it
+  const ticket = deck.items.find((item) => item.id === id && item.kind === KIND_TICKET);
+  const base = recordNaming(deck.records, repo, id)?.base;
+  // Only QA's gate2 is held to its plan's edge cases (`qaRowGaps`).
+  const signed = authorKind(author) === 'qa' ? ticket?.plan : undefined;
+  const plan = signed && { repo: ticket.repo ?? repo, sha: signed.sha, planVersion: signed.planVersion, artefact: signed.artefact };
+  return { kind: KIND_GATE2, repo, sha, checks, base, plan };
+}
+
+/** A `Land again` the store would check a living pid for; a dead one needs no list. */
+function landAsk(args) {
+  const mayLand = LANDING_KINDS.includes(args?.author === undefined ? 'pilot' : authorKind(args.author));
+  if (!mayLand || args?.to !== undefined || typeof args?.text !== 'string' || !LAND_AGAIN.test(args.text)) return null;
+  const landing = deckSnapshot().items.find((item) => item.id === args.id && item.kind === KIND_GATE2)?.landing;
+  return pidAlive(landing?.pid) ? { kind: 'land', pid: landing.pid, running: landing.state === 'running' } : null;
+}
+
+/** Runs an ask's git, synchronously, on whichever thread calls it. Throws the `DeckRefusal` of a check that fails; a `land` ask runs none. */
+export function readGate(ask) {
+  if (ask.kind === KIND_GATE1) {
+    const { repo, branch, sha, base, record, timeout, home } = ask;
+    assertOnPilotTip(repo, branch, { base, timeout });
+    assertVerdicts(repo, ask, { record, timeout });
+    assertTested(repo, sha, { base, home, timeout });
+  }
+  if (ask.kind === KIND_GATE2) {
+    const { repo, sha, checks, plan } = ask;
+    assertCleanOnPilot(repo, sha);
+    const unchecked = checksRefusal(repo, sha, checks);
+    if (unchecked !== null) throw new DeckRefusal(unchecked);
+    return { ...changedNames(ask), ...(plan && { plan: planAt(plan.repo, plan) }) };
+  }
+  if (ask.kind === KIND_REPORT) return { left: worktreesLeft(ask.repo, ask.slug) };
+  return {};
+}
+
+/** The feature's changed names, or why they could not be read, which refuses only a gate2 that needs them. */
+function changedNames({ repo, base, sha }) {
+  try {
+    return { names: featureChangedNames(repo, base, typeof sha === 'string' ? sha.trim() : sha) };
+  } catch (err) {
+    return { namesError: err.message };
+  }
+}
+
+/**
+ * Refuses a gate2 whose `sha` does not merge clean onto pilot (lander spec 3; L6), in the
+ * item's `repo` as fetched, so the press meets no conflict; origin/<default> is not asked
+ * (one-integration-line spec 1). A `repo` that is not a git checkout is not checked, as a
+ * gate1's lineage is not; nor is a missing `sha`, which `postItem` refuses.
+ */
+function assertCleanOnPilot(repo, sha) {
+  // A missing sha is the store's refusal to give, in its own words.
+  if (typeof sha !== 'string' || typeof repo !== 'string' || !path.isAbsolute(repo) || repoOf(repo) === null) return;
+  const clean = cleanOnPilot(repo, sha);
+  if (!clean.ok) throw new DeckRefusal(cleanRefusal(sha, clean));
+}
+
+/**
+ * What was found for this call, for the store write to judge by. `reads` is `gateReads`' answer for the same call:
+ * left out, the reads run here (L11); null, it had none to run, so a call that needs some now has moved. Refuses a
+ * call whose ask is no longer the one read for (E8), but a `Land again` on a landing already running, which the store
+ * refuses in its own words whatever the list says (E12).
+ */
+export function foundFor(name, args, { reads, ...opts }) {
+  const ask = gateAsk(name, args, opts);
+  if (ask === null) return reads?.found;
+  if (reads === undefined) return readGate(ask);
+  if (ask.running) return { rows: reads?.found.rows ?? [] };
+  if (JSON.stringify(ask) !== JSON.stringify(reads?.ask)) throw new DeckRefusal(`${args.ticket ?? args.id} changed while its post was checked; post again`);
+  return reads.found;
+}
+
+/** The ask and what was found for it, read off the main thread, or null when this call runs none. A wrong poster is refused first. */
+export async function gateReads(name, args, opts) {
+  if (name === 'deck_post') refusePoster(args?.kind, args?.author);
+  const ask = gateAsk(name, args, opts);
+  if (ask === null) return null;
+  if (ask.kind !== 'land') return { ask, found: await offMain('./gate-reads.mjs', 'readGate', ask) };
+  const rows = await readTable().catch((err) => {
+    throw uncheckedLanding(ask.pid, err);
+  });
+  return { ask, found: { rows } };
+}

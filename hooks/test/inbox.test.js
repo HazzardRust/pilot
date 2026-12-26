@@ -100,8 +100,15 @@ let sharedDir = null;
 // Registered at load: `after` called inside a test would end the deck with that test.
 test.after(async function () {
   await Promise.all(sharedStops.map(function (stop) { return stop(); }));
-  if (sharedDir !== null) fs.rmSync(sharedDir, { recursive: true, force: true });
+  if (sharedDir !== null) await removeStore(sharedDir);
 });
+
+/** A test that wrote to the store itself holds its database open, and Windows removes no open file. */
+async function removeStore(dir) {
+  const { closeStore } = await import('../../deck/store-rows.mjs');
+  closeStore(dir);
+  fs.rmSync(dir, { recursive: true, force: true });
+}
 
 async function deckFor(t) {
   if (sharedDeck === null) {
@@ -136,7 +143,7 @@ async function ownDeckFor(t) {
   pointAt(t, dir);
   t.after(async function () {
     await Promise.all(stops.map(function (stop) { return stop(); }));
-    fs.rmSync(dir, { recursive: true, force: true });
+    await removeStore(dir);
   });
   return spawnDeck(dir, stops);
 }
@@ -286,8 +293,9 @@ const replyInBrowser = async function (port, id, text) {
  * thread — the fact the card's bar is rendered from, read off the store itself
  * because asking the deck for it over a tool call would be another hand-off.
  */
-function handedOver(deck, id) {
-  const stored = JSON.parse(fs.readFileSync(path.join(deck.dir, 'deck.json'), 'utf8'));
+async function handedOver(deck, id) {
+  const { storeText } = await import('../../deck/store-text.mjs');
+  const stored = JSON.parse(storeText(deck.dir));
   const item = stored.items.find(function (one) { return one.id === id; });
   assert.ok(item, 'the deck is still holding ' + id);
   return (item.replies || []).some(function (reply) {
@@ -350,6 +358,21 @@ const stopping = function (home, port, input, env) {
 const contextOf = function (result) {
   return (result.json && result.json.hookSpecificOutput &&
     result.json.hookSpecificOutput.additionalContext) || '';
+};
+
+/**
+ * The notice of the next tool use that says anything about a thread. A starved deck answers a hook past its 1500 ms,
+ * and that call says nothing, or on the second in a row that the deck is not answering, so the next one is waited for.
+ * A silent call quicker than that timed nothing out, and fails.
+ */
+const saidOnToolUse = async function (home, port) {
+  for (const deadline = Date.now() + 40000; ;) {
+    const started = Date.now();
+    const context = contextOf(await toolCall(home, port));
+    if (context !== '' && !context.includes('is not answering')) return context;
+    assert.ok(Date.now() - started >= 1500, 'a tool use the deck answered in time said nothing');
+    assert.ok(Date.now() < deadline, 'no tool use said anything');
+  }
 };
 
 /**
@@ -610,12 +633,12 @@ test('two tool uses after an unanswered reply both carry still unanswered: <id>'
   await establish(home, deck);
   await replyInBrowser(deck.port, id, 'use 4322');
 
-  const first = contextOf(await toolCall(home, deck.port));
+  const first = await saidOnToolUse(home, deck.port);
   assert.match(first, /use 4322/, 'the first gives the full notice');
   assert.ok(first.includes(id));
   assert.ok(!first.includes(STILL), 'and not the short line for a thread it has just quoted');
 
-  const second = contextOf(await toolCall(home, deck.port));
+  const second = await saidOnToolUse(home, deck.port);
   assert.ok(second.includes(STILL + id + ' "Which port for the deck?"'), 'the second names the thread: ' + second);
   assert.match(second, /deck_resolve/);
   assert.doesNotMatch(second, /use 4322/, 'the short line only');
@@ -627,8 +650,8 @@ test('a tool use after deck_reply on that thread says nothing', async function (
   const id = await postItem(deck.port);
   await establish(home, deck);
   await replyInBrowser(deck.port, id, 'use 4322');
-  await toolCall(home, deck.port);
-  assert.ok(contextOf(await toolCall(home, deck.port)).includes(STILL + id));
+  await saidOnToolUse(home, deck.port);
+  assert.ok((await saidOnToolUse(home, deck.port)).includes(STILL + id));
 
   await api(deck.port, 'deck_reply', { id: id, text: '4322 collides with the debugger. Still 4321?' });
   assert.equal((await toolCall(home, deck.port)).out, '');
@@ -640,8 +663,8 @@ test('a tool use after deck_resolve on that thread says nothing', async function
   const id = await postItem(deck.port);
   await establish(home, deck);
   await replyInBrowser(deck.port, id, 'use 4322');
-  await toolCall(home, deck.port);
-  assert.ok(contextOf(await toolCall(home, deck.port)).includes(STILL + id));
+  await saidOnToolUse(home, deck.port);
+  assert.ok((await saidOnToolUse(home, deck.port)).includes(STILL + id));
 
   await api(deck.port, 'deck_resolve', { id: id, resolution: 'moved the deck to 4322' });
   assert.equal((await toolCall(home, deck.port)).out, '');
@@ -861,8 +884,8 @@ test('a reply this session never received is not recorded as having reached it',
 
   await toolCall(home, deck.port);
 
-  assert.equal(handedOver(deck, mine), true, 'what this session was handed is recorded');
-  assert.equal(handedOver(deck, theirs), false, 'and the other run\'s reply is not');
+  assert.equal(await handedOver(deck, mine), true, 'what this session was handed is recorded');
+  assert.equal(await handedOver(deck, theirs), false, 'and the other run\'s reply is not');
 });
 
 test('another repository\'s chatter does not starve this one\'s reply', async function (t) {
@@ -1115,7 +1138,7 @@ test('an item another repository posted does not block this session\'s stop', as
   const released = await stopping(home, deck.port);
   assert.equal(released.out, '', 'a pilot in one repository is not held by another repository\'s thread');
   assert.equal(
-    handedOver(deck, theirs),
+    await handedOver(deck, theirs),
     false,
     'and the gate, which reads the whole deck, hands another run\'s reply to nobody',
   );
@@ -1206,7 +1229,7 @@ async function seedGate1(deck, repo) {
     const ticket = store.postItem({ kind: 'ticket', title: 'The ticket', body: shapedTicketBody(), repo: repo });
     takeLive(ticket.id);
     return store.postItem({
-      kind: 'gate1', title: 'Gate 1', body: 'The design.\nBase: pilot', repo: repo, ticket: ticket.id,
+      kind: 'gate1', title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: repo, ticket: ticket.id,
       artefact: 'docs/design/x/architecture.md', sha: '0305827', locked: 3, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', surface: false,
     });
   } finally {

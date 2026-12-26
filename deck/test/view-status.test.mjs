@@ -55,7 +55,7 @@ const reads = (items = [red, yellow, green, asked]) => ({
 /** What the HTML Status table draws for `ticket`: each row's slice, state and Yours link. */
 const pageRows = (ticket) => {
   const r = reads();
-  const tab = tabFor(tabsOf(r.runs, r.items, r.numbers, r.agents, r.added, r.lanes), MINE);
+  const tab = tabFor(tabsOf(r.runs, r.items, r.agents, r.added, r.lanes), MINE);
   const html = renderStrips(tab, [tab], r.items, { ticket }).split('<tbody>')[1].split('</tbody>')[0];
   return [...html.matchAll(/<tr>(.*?)<\/tr>/g)].map(([, row]) => {
     const [slice, state, yours] = [...row.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(([, cell]) => cell);
@@ -79,7 +79,7 @@ const hhmm = (stamp) => new Date(stamp).toTimeString().slice(0, 5);
 test('the table is headed as the page heads it: the name, then the hour it started', () => {
   const view = statusView(reads(), { run: MINE, ticket: yellow.id });
   const r = reads();
-  const tab = tabFor(tabsOf(r.runs, r.items, r.numbers, r.agents, r.added, r.lanes), MINE);
+  const tab = tabFor(tabsOf(r.runs, r.items, r.agents, r.added, r.lanes), MINE);
   const page = renderStrips(tab, [tab], r.items, { ticket: yellow.id }).split('<section class="run-status">')[1];
 
   assert.equal(view.heading, page.match(/<span class="run"[^>]*>([^<]*)<\/span>/)[1]);
@@ -126,7 +126,7 @@ test('a held ticket with no record has no rows', () => {
   assert.deepEqual(statusView(reads(), { run: MINE, ticket: red.id }).rows, []);
 });
 
-// rune-panes S2 (spec 1c): a held ticket with no record is flagged, so the window says "no slice table yet".
+// rune-panes S2 (spec 1c): a held ticket with no record is flagged, so the window says "no parts table yet".
 test('a held ticket with no record is flagged, on its deck and under its overview group', () => {
   const heldOnly = { ...reads([red]), lanes: { coPilots: {}, switches: {}, records: [] } };
   const kettle = { ...aRun(), id: 'run_000000000002', repo: THEIRS, name: 'kettle', slices: [{ slice: 'S1 brew', state: 'merged' }] };
@@ -171,7 +171,7 @@ const twoDecks = () => {
 
 /** What the page's overview draws: each tab's section name, and the slice, state and Yours link of its rows. */
 const overviewTables = (r) => {
-  const tabs = tabsOf(r.runs, r.items, r.numbers, r.agents, r.added, r.lanes);
+  const tabs = tabsOf(r.runs, r.items, r.agents, r.added, r.lanes);
   return renderStrips(null, tabs, r.items)
     .split('data-live="status"')[1]
     .split('data-live="agents"')[0]
@@ -226,7 +226,7 @@ test('a State cell sends the link ranges the page draws, as UTF-8 byte offsets (
   assert.deepEqual(rows[0].links, [{ start: 4, end: 21 }, { start: 32, end: 40 }]);
   const bytes = Buffer.from(linked);
   const urls = rows[0].links.map(({ start, end }) => bytes.subarray(start, end).toString());
-  const tab = tabFor(tabsOf(bare.runs, bare.items, bare.numbers, bare.agents, bare.added, bare.lanes), MINE);
+  const tab = tabFor(tabsOf(bare.runs, bare.items, bare.agents, bare.added, bare.lanes), MINE);
   const page = [...renderStrips(tab, [tab], []).matchAll(/<a [^>]*>(https?:[^<]*)<\/a>/gi)].map(([, url]) => url);
   assert.deepEqual(urls, page, 'the ranges cut the URLs the page links');
   assert.equal(rows[1].links, undefined, 'no http(s) URL, no links');

@@ -16,9 +16,11 @@ import { fileURLToPath } from 'node:url';
 
 import './no-open.mjs';
 import { bearer } from '../../hooks/lib/deck-secret.js';
+import usageLines from '../../hooks/lib/usage-line.js';
 import { daemonEnv, startScratch, stopScratch } from '../scratch.mjs';
 
 const HOOK = fileURLToPath(new URL('../../hooks/context-usage-statusline.js', import.meta.url));
+const { lineText } = usageLines;
 const NOW_S = Math.floor(Date.now() / 1000);
 
 const temp = (t, prefix) => {
@@ -69,11 +71,11 @@ test('a scratch deck reads its own file', async (t) => {
   liveFile(t, repo);
   const deck = await scratch(t);
 
-  assert.deepEqual(await usage(deck, repo), { ctx: null, session: null, weekly: null }, 'no scratch file: all three unknown, never the live figures');
+  assert.equal(lineText((await usage(deck, repo)).line), 'ctx unknown - ses unknown - wk unknown', 'no scratch file: all three unknown, never the live figures');
 
   render({ ...process.env, PILOT_USAGE_FILE: path.join(deck.dir, 'context-usage-state.json') }, repo, { ctx: 12, ses: 34, wk: 56 });
   const seeded = await usage(deck, repo);
-  assert.deepEqual([seeded.ctx?.text, seeded.session?.pct, seeded.weekly?.pct], ['12k', 34, 56], 'the scratch file figures');
+  assert.deepEqual([seeded.line[0].detail, seeded.line[1].pct, seeded.line[2].pct], ['12k tok', '34%', '56%'], 'the scratch file figures');
 });
 
 test('a scratch session writes the scratch file', async (t) => {
@@ -84,7 +86,8 @@ test('a scratch session writes the scratch file', async (t) => {
   const sentinel = path.join(home, '.claude', 'context-usage-state.json');
   fs.mkdirSync(path.dirname(sentinel), { recursive: true });
   fs.writeFileSync(sentinel, '{}');
-  const past = new Date(Date.now() - 60_000);
+  // Whole seconds, which the file system stores exactly: a millisecond time can read back a fraction short.
+  const past = new Date((Math.floor(Date.now() / 1000) - 60) * 1000);
   fs.utimesSync(sentinel, past, past);
   const { PILOT_USAGE_FILE, ...outside } = process.env;
 

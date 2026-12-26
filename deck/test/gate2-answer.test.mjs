@@ -57,7 +57,7 @@ test('the exemplar with the checks below has no gap, and posts unedited on a pla
   tempDeck(t);
   const ticket = takeLive(postItem({ kind: KIND_TICKET, title: 'Plain', body: shapedTicketBody('plain'), repo: REPO }).id);
   const gate = postItem({
-    kind: KIND_GATE1, title: 'Gate 1', body: 'The artefact.\nBase: pilot', repo: REPO, artefact: 'docs/design/x/architecture.md',
+    kind: KIND_GATE1, title: 'Gate 1', body: 'The artefact.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, artefact: 'docs/design/x/architecture.md',
     sha: '31efcb0', locked: 1, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', ticket: ticket.id, surface: false,
   });
   addReply(gate.id, SIGN_OFF);
@@ -80,7 +80,7 @@ test('a jargon token in the answer is refused, quoting it; the same in the check
   assert.deepEqual(gate2AnswerGaps(`Seen at itm_0a1b2c3d4e5f.\n${answer()}`), [], 'text before Straight answer: is not the answer');
 });
 
-test("a short path's Verdict: and Gate: lines end the answer, with no heading between", () => {
+test('Verdict: and Gate: lines end the answer, with no heading between', () => {
   assert.deepEqual(gate2AnswerGaps(`${answer()}\nVerdict: S1 clean\nGate: 6511 pass, 0 fail\nSecurity: approve`), []);
   assert.deepEqual(gate2AnswerGaps(`${answer()}\nGate: 6511 pass at 0305827\nVerdict: S1 clean`), []);
 });

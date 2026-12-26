@@ -43,7 +43,13 @@ fn panels(s: &State, cx: &mut Cx<State>) -> El {
             cx,
         ))
         .child(regions::graph::draw(region("graph"), &s.regions.graph, cx))
-        .child(regions::chat::draw(region("chat"), &s.regions.chat, cx))
+        .child(regions::chat::draw(
+            region("chat"),
+            &s.regions.chat,
+            &s.regions.media,
+            &none,
+            cx,
+        ))
 }
 
 fn window() -> Runtime<State> {

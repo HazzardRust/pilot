@@ -14,7 +14,7 @@ import path from 'node:path';
 import { bearer } from '../../hooks/lib/deck-secret.js';
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 
-const { addPilotMessage, listItems, postItem, resolveItem } = await import('../store.mjs');
+const { addPilotMessage, addReply, listItems, postItem, resolveItem } = await import('../store.mjs');
 const { repoKey } = await import('../items.mjs');
 const { renderThreadPage } = await import('../ui/render.mjs');
 const threadModule = await import('../view/thread.mjs');
@@ -60,7 +60,7 @@ test('on a thread the tab strip marks the thread\'s own deck, not the one it was
   const theirs = anItem({ repo: OTHER });
   const runs = [...RUNS, { id: 'run_000000000002', repo: OTHER, name: 'other', pid: process.pid, startedAt: AT, slices: [] }];
   const reads = { ...readsOf([mine, theirs]), runs, numbers: { ...NUMBERS, [repoKey(OTHER)]: 2 } };
-  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const chosen = (query) =>
     tabsRegion({ reads, query, tabs, tab: tabFor(tabs, MINE), all: false })
       .tabs.filter((tab) => tab.selected)
@@ -79,13 +79,13 @@ test('the walk is the page\'s walk, open and all=1', () => {
   for (const all of [false, true]) {
     for (const item of items) {
       const { nav } = threadView(readsOf(items), { id: item.id, all });
-      const page = pageWalk(renderThreadPage(item, items, RUNS, {}, NUMBERS, all));
+      const page = pageWalk(renderThreadPage(item, items, RUNS, {}, all));
       assert.deepEqual(
         { prev: nav.prev?.id ?? null, next: nav.next?.id ?? null, position: nav.position ?? null },
         page,
         `${item.title}, all=${all}`,
       );
-      assert.equal(nav.code, 'D1', 'the code between the arrows is the deck the thread belongs to');
+      assert.equal(nav.code, 'pilot', 'the name between the arrows is the deck the thread belongs to');
       assert.equal(nav.run, MINE, 'and Escape goes back to that deck');
     }
   }
@@ -111,7 +111,7 @@ test('the walk stays in the thread\'s own deck: it ends at the deck\'s last thre
 
   for (const item of items) {
     const { nav } = threadView(reads, { id: item.id });
-    const page = pageWalk(renderThreadPage(item, items, TWO_DECKS.runs, {}, TWO_DECKS.numbers, false));
+    const page = pageWalk(renderThreadPage(item, items, TWO_DECKS.runs, {}, false));
     assert.deepEqual({ prev: nav.prev?.id ?? null, next: nav.next?.id ?? null, position: nav.position ?? null }, page, item.title);
     const own = (item.repo === OTHER ? d2 : d1).map((each) => each.id);
     for (const id of [page.prev, page.next]) assert.ok(id === null || own.includes(id), `${item.title} links only its own deck`);
@@ -303,6 +303,19 @@ test('the view sends the walkthrough\'s detail', () => {
   assert.deepEqual(threadView(readsOf([bare]), { id: bare.id }).walkthrough, { steps: [], commands: [] }, 'no field, no key');
 });
 
+// deck-media S20 (spec 20): QA's walkthrough carries its steps in its overview, so Rune is sent no list.
+test("QA's walkthrough sends no list", () => {
+  const screens = ['Run `npm test` → it passes', 'Open the app → the page shows'];
+  const listOf = (author) => {
+    const walkthrough = anItem({ kind: 'walkthrough', title: 'Try it', shell: 'PowerShell', screens, author });
+    const { steps, commands } = threadView(readsOf([walkthrough]), { id: walkthrough.id }).walkthrough;
+    return { steps, commands };
+  };
+
+  assert.deepEqual(listOf('pilot:pilot-qa'), { steps: [], commands: [] });
+  assert.deepEqual(listOf('pilot:pilot'), { steps: screens, commands: [true, false] });
+});
+
 // fewest-user-steps S7 (spec 7): the window app draws the shell line the browser draws above a command step.
 test('the view sends where a command runs', () => {
   const wizard = anItem({
@@ -361,4 +374,48 @@ test('threadView messages carry seen only when the reply was delivered', () => {
   const [first, second] = threadView(readsOf([item]), { id: item.id }).messages;
   assert.deepEqual(first.seen, { by: ['pilot'], at: SEEN_AT });
   assert.equal('seen' in second, false);
+});
+
+// deck-media S6 behaviour 1: a reply with a picture reaches Rune as S1's descriptor, its url relative to the deck, and no bytes.
+test('the thread view carries descriptors', async (t) => {
+  tempDeck(t);
+  const { ingest } = await import('../media-store.mjs');
+  const { Readable } = await import('node:stream');
+  const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a2dd5f6a0000000049454e44ae426082', 'hex');
+  const item = postItem({ kind: 'question', title: 'Which logo?', body: '?', repo: MINE, author: 'pilot' });
+  const sent = await ingest(item.id, { bytes: Readable.from([png]), length: png.length, name: 'logo.png' }, 'user');
+  addReply(item.id, '', [sent]);
+
+  const [message] = threadView(readDeck(), { id: item.id }).messages;
+
+  assert.equal(message.files.length, 1);
+  assert.match(message.files[0].url, /^\/media\/itm_[0-9a-f]{12}\/med_[0-9a-f]{12}\.png$/, 'relative to the deck, never a disk path');
+  assert.deepEqual(Object.keys(message.files[0]).sort(), ['bytes', 'id', 'name', 'type', 'url'], 'the descriptor only');
+  assert.equal(message.files[0].bytes, png.length, 'its size, not its contents');
+  assert.equal(JSON.stringify(message).includes(png.toString('base64')), false, 'no file contents ride the view');
+});
+
+// deck-media S14 behaviour 1: the files an agent posts with a deck_post reach Rune on the thread itself, not only on a message.
+test('threadView carries the files of a post itself', async (t) => {
+  tempDeck(t);
+  const { runTool } = await import('../server-tools.mjs');
+  const { default: fs } = await import('node:fs');
+  const { default: os } = await import('node:os');
+  fs.mkdirSync(path.join(os.tmpdir(), 'claude'), { recursive: true });
+  const session = fs.mkdtempSync(path.join(os.tmpdir(), 'claude', 'pilot-view-'));
+  t.after(() => fs.rmSync(session, { recursive: true, force: true }));
+  const pad = path.join(session, 'scratchpad');
+  fs.mkdirSync(pad);
+  const shot = path.join(pad, 'walk.png');
+  fs.copyFileSync(path.join(import.meta.dirname, '..', 'rune', 'assets', 'icon.png'), shot);
+  const said = await runTool('deck_post', { kind: 'question', title: 'Here is the page', body: 'It renders.', files: [shot], author: 'pilot:pilot-qa' });
+  const id = said.content[0].text.match(/itm_[0-9a-f]{12}/)[0];
+  const plain = postItem({ kind: 'question', title: 'No files', body: 'none', repo: MINE, author: 'pilot' });
+
+  const view = threadView(readDeck(), { id });
+
+  assert.equal(view.files.length, 1);
+  assert.equal(view.files[0].name, 'walk.png');
+  assert.match(view.files[0].url, new RegExp(`^/media/${id}/med_[0-9a-f]{12}\\.png$`));
+  assert.equal('files' in threadView(readDeck(), { id: plain.id }), false, 'a post with none carries no files field');
 });

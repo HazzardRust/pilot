@@ -11,17 +11,22 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import net from 'node:net';
 import path from 'node:path';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 
 import { ensureSecret } from '../hooks/lib/deck-secret.js';
 import { hostPlatform, isWindows } from '../hooks/lib/platform.js';
 import { createDeckHttpServer } from './server.mjs';
 import { liveTicketOf } from './items.mjs';
-import { deckLanes, listItems, parkTicket, postItem, registerRun, storeFile } from './store.mjs';
-import { readMachine, rootsOf } from './machine.mjs';
+import { deckLanes, listItems, parkTicket, postItem, registerRun, storeDir, storeFile } from './store.mjs';
+import { readMachine, rootsOf, writeMachine } from './machine.mjs';
 import { defaultRun, findRune } from './rune-bin.mjs';
 import { vouchFor } from './runs.mjs';
 import { PLUGIN_VERSION } from './version.mjs';
-import { fromStored } from './store-codec.mjs';
+import { fromStored, toStored } from './store-codec.mjs';
+import { readDeck, writeDeck } from './store-core.mjs';
+import { closeStore, openRows, revisionIn, savedMachine } from './store-rows.mjs';
+import { deckSnapshot } from './store-snapshot.mjs';
+import { storeText } from './store-text.mjs';
 import { install } from './ui/js/page.mjs';
 import { renderHomePage } from './ui/render.mjs';
 
@@ -38,13 +43,20 @@ delete process.env.PILOT_USAGE_FILE;
 delete process.env.CLAUDE_CODE_SESSION_ID;
 // The suite home's own deck secret, so a client under test pointed at a stub finds one to send (deck-token L5).
 ensureSecret(path.join(suiteHome, '.claude', 'pilot'));
-process.on('exit', () => {
+/** Removes `dir`, or answers false where a process still holds a file in it: Windows removes no open file. */
+function removed(dir, maxRetries = 0) {
   try {
-    fs.rmSync(suiteHome, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries, retryDelay: 100 });
+    return true;
   } catch (err) {
-    // A temp home a daemon this file spawned still holds is left for the OS to clear.
     if (err.code !== 'EPERM' && err.code !== 'EBUSY' && err.code !== 'ENOTEMPTY') throw err;
+    return false;
   }
+}
+/** The store directories a test's end could not remove yet: a daemon it spawned is stopped by a later hook. */
+const leftover = new Set();
+process.on('exit', () => {
+  for (const dir of [suiteHome, ...leftover]) removed(dir, 3); // one still held is left for the OS to clear
 });
 
 /**
@@ -92,10 +104,12 @@ export const tempDeck = (t) => {
   );
   // The store's secret, as a deck that has run once leaves it, so a client under test has one to send.
   ensureSecret(dir);
-  t.after(() => {
+  t.after(async () => {
+    for (let pass = 0; pass < 3; pass += 1) await nextTurn(); // a landing's last step, out in a turn of its own, ends on this store
     if (previous === undefined) delete process.env.PILOT_DECK_DIR;
     else process.env.PILOT_DECK_DIR = previous;
-    fs.rmSync(dir, { recursive: true, force: true });
+    closeStore(dir);
+    if (!removed(dir)) leftover.add(dir); // never a throw: node skips every later hook, and a server left open never lets the file end
   });
   return dir;
 };
@@ -114,16 +128,19 @@ export const tempDeck = (t) => {
  * guard passes a string, and every other request here goes in as it always has.
  */
 export async function deckOnAPort(t, options = {}) {
-  tempDeck(t);
-  const server = createDeckHttpServer({ secret: null, ...options });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  // First of this test's hooks, so no other one's failure keeps the server open: node skips the hooks after one that throws.
+  let server;
   t.after(
     () =>
       new Promise((resolve) => {
+        if (!server) return resolve();
         server.closeAllConnections();
         server.close(resolve);
       }),
   );
+  tempDeck(t);
+  server = createDeckHttpServer({ secret: null, ...options });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   return `http://127.0.0.1:${server.address().port}`;
 }
 
@@ -174,7 +191,7 @@ export const withTicket = (evidence, repo, state = 'red') => {
 
 /**
  * Put a ticket in hand as a fixture, parking whichever ticket in its directory is live first (ticket-states L9).
- * It writes `live` straight into the store, as `postStored` does, so a test can hold a red ticket
+ * It stores `live` itself, as `postStored` does its item, so a test can hold a red ticket
  * with a green one waiting, which `takeTicket` refuses (ticket-state-accents spec 6).
  */
 export const takeLive = (id) => {
@@ -182,38 +199,77 @@ export const takeLive = (id) => {
   const live = liveTicketOf(listItems(), repo);
   if (live && live.id !== id) parkTicket(live.id);
   if (live?.id === id) return live;
-  const file = storeFile();
-  const deck = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const deck = readDeck();
   Object.assign(deck.items.find((item) => item.id === id), { live: true, takenAt: new Date().toISOString() });
-  fs.writeFileSync(file, JSON.stringify(deck), 'utf8');
+  writeDeck(deck);
   return listItems().find((item) => item.id === id);
 };
 
 /**
- * deck.json as it is on disk with only its stored paths decoded and machine.json rejoined (portable-store S1, S2):
- * a test that asserts the file's own shape reads it here, so a path field reads back absolute and every other byte
+ * The store as it is on disk with only its stored paths decoded and its machine state rejoined (portable-store S1, S2):
+ * a test that asserts the stored shape reads it here, so a path field reads back absolute and every other field
  * as written.
  */
 export const storedDeck = () => {
-  const machine = readMachine(path.dirname(storeFile()));
-  return fromStored(JSON.parse(fs.readFileSync(storeFile(), 'utf8')), machine, rootsOf(machine, os.homedir(), hostPlatform()));
+  const own = readMachine(storeDir());
+  return fromStored(JSON.parse(storeText(storeDir())), savedMachine(storeDir()) ?? own, rootsOf(own, os.homedir(), hostPlatform()));
 };
 
 /**
  * An item as one stored before a rule it would now break reads (thread-types-phase L3,
- * ADR 0051): written straight into the store file, never posted, so it carries whatever
+ * ADR 0051): saved as it is, never posted, so it carries whatever
  * fields it is given and inherits no kind's rule. Returns the item as the store reads it.
  */
 export function postStored(item) {
-  const file = storeFile();
-  const deck = fs.existsSync(file)
-    ? JSON.parse(fs.readFileSync(file, 'utf8'))
-    : { version: 2, items: [], runs: [], seq: 0 };
+  const deck = readDeck();
   const id = `itm_${crypto.randomBytes(6).toString('hex')}`;
   deck.items.push({ id, owner: 'pilot', postedAt: new Date().toISOString(), replies: [], ...item });
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(deck), 'utf8');
+  writeDeck(deck);
   return listItems().find((stored) => stored.id === id);
+}
+
+/**
+ * Puts the deck in use back in a real `deck.json` with its `machine.json`, as the version before the database kept it,
+ * its stored form first edited by `change`: a field an older version left there.
+ */
+export function asFile(change = () => {}) {
+  const dir = storeDir();
+  const own = readMachine(dir);
+  const { stored, machine } = toStored(deckSnapshot(), rootsOf(own, os.homedir(), hostPlatform()));
+  writeMachine(dir, { ...own, ...machine });
+  closeStore(dir);
+  for (const name of fs.readdirSync(dir)) if (name.startsWith('deck.db')) fs.rmSync(path.join(dir, name));
+  const file = JSON.parse(JSON.stringify(stored));
+  change(file);
+  fs.writeFileSync(storeFile(), `${JSON.stringify(file, null, 2)}\n`);
+  return dir;
+}
+
+/** What `act` returns, and how many saves it made: each one raises the database's revision by one. */
+export function savesOf(act) {
+  const before = Number(revisionIn(storeDir()));
+  const result = act();
+  return { result, saves: Number(revisionIn(storeDir())) - before };
+}
+
+/**
+ * From here every save fails, as on a full disk, once `after` rows have gone in: `tries()` is how many did, `end()` lets
+ * them through again.
+ */
+export function savesFail({ after = 0 } = {}) {
+  const { db } = openRows(storeDir());
+  let rows = 0;
+  let tries = 0;
+  // The function only answers and SQL raises: node:sqlite on 22.13.0 drops an error thrown inside it.
+  db.function('disk_full', () => {
+    rows += 1;
+    if (rows <= after) return 0;
+    rows = 0;
+    tries += 1;
+    return 1;
+  });
+  db.exec("CREATE TEMP TRIGGER disk_full BEFORE INSERT ON main.part BEGIN SELECT CASE WHEN disk_full() THEN RAISE(ABORT, 'disk full') END; END");
+  return { tries: () => tries, end: () => db.exec('DROP TRIGGER disk_full') };
 }
 
 /** The repository the switch and lane tests (ticket-state-accents) stand their tickets in. */
@@ -273,11 +329,11 @@ export const aSandbox = (overrides = {}) => ({
  * The page's script installed against `env` through the same `page.mjs` that
  * `deck/ui/js/deck.mjs` installs against the window, bar the usage readout,
  * whose poll a test of anything else would only have to wait out
- * (`usage.test.mjs` installs it after this). It returns `env`, so a test can
+ * (`usage.test.mjs` installs it itself). It returns `env`, so a test can
  * build and load a page in one line.
  */
 export const loadPage = (env) => {
-  install(env);
+  install(env, () => {});
   return env;
 };
 

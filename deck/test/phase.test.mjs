@@ -34,7 +34,7 @@ const aRow = (id, over = {}) => ({ id, kind: KIND_TICKET, title: id, body: 'b', 
 
 const aTicket = (words = 'fix the thing', repo = MINE) =>
   postItem({ kind: KIND_TICKET, title: words, body: shapedTicketBody(words), repo });
-const aGate1 = (ticket, repo = MINE) => postItem({ kind: 'gate1', title: 'Gate 1', body: 'The design.\nBase: pilot', repo, ...GATE1, ticket });
+const aGate1 = (ticket, repo = MINE) => postItem({ kind: 'gate1', title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo, ...GATE1, ticket });
 const { ANSWER_PARTS } = await import('../gate2-answer.mjs');
 const CHECKS = `${ANSWER_PARTS.map((part) => `${part} plain.`).join('\n')}\n\n| spec | result | evidence |\n| --- | --- | --- |\n| 1 | pass | ok |\n\nSecurity: approve`; // the plain answer first (plain-words S2)
 const aGate2 = (ticket) => postItem({ kind: 'gate2', title: 'Gate 2', body: CHECKS, repo: MINE, pr: '#1', sha: '0305827', ticket });
@@ -57,7 +57,7 @@ const stripOf = (items) => tabLinkOf(renderHomePage(items, [aRun()], MINE));
 const saysNoPhase = (link, why) => {
   assert.doesNotMatch(link, /phase/, `${why}: no phase class or attribute`);
   assert.doesNotMatch(link, /planning|implementing|concluding|planned|awaiting sign-off/, `${why}: no state word`);
-  assert.match(link, /^<a [^>]*>pilot<span class="count">\d+<\/span><\/a>$/, `${why}: its name and count`);
+  assert.match(link, /^<a [^>]*><span class="name">pilot<\/span><span class="count">\d+<\/span><\/a>$/, `${why}: its name and count`);
 };
 
 test('with no live ticket livePhaseOf is null', () => {
@@ -81,7 +81,7 @@ test('the strip draws no phase word', () => {
 
 test('an ended tab still says ended', () => {
   const ended = tabLinkOf(renderHomePage([aRow('t5', { live: true, state: 'green' })], [aRun({ pid: exitedPid() })], MINE));
-  assert.match(ended, /^<a [^>]*>pilot<span class="ended">ended<\/span><span class="count">\d+<\/span><\/a>$/);
+  assert.match(ended, /^<a [^>]*><span class="name">pilot<\/span><span class="ended">ended<\/span><span class="count">\d+<\/span><\/a>$/);
 });
 
 test('taking a ticket makes the phase its state', (t) => {

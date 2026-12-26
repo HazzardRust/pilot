@@ -59,15 +59,16 @@ export const TREE_TESTS = Object.freeze([
   'deck/test/audit-pick.test.mjs',
   'deck/test/chain.test.mjs',
   'deck/test/daemon.test.mjs',
+  'deck/test/deck-events.test.mjs',
   'deck/test/facades.test.mjs',
   'deck/test/live.test.mjs',
   'deck/test/open.test.mjs',
   'deck/test/resize.test.mjs',
+  'deck/test/store-door.test.mjs',
   'deck/test/tickets-region.test.mjs',
   'deck/test/ui-route.test.mjs',
   'scripts/test/audit-agent.test.mjs',
   'scripts/test/check-syntax.test.mjs',
-  'scripts/test/ci-gate-wording.test.mjs',
   'scripts/test/crew-toolsearch.test.mjs',
   'scripts/test/crew-wait.test.mjs',
   'scripts/test/crew-waits.test.mjs',
@@ -79,25 +80,21 @@ export const TREE_TESTS = Object.freeze([
   'scripts/test/line-endings.test.mjs',
   'scripts/test/long-wait-cache.test.mjs',
   'scripts/test/methodology-skills.test.mjs',
+  'scripts/test/no-committed-plans.test.mjs',
   'scripts/test/no-pilot-run.test.mjs',
   'scripts/test/one-branch-name.test.mjs',
-  'scripts/test/one-line-wording.test.mjs',
   'scripts/test/path-length.test.mjs',
   'scripts/test/pilot-agents.test.mjs',
-  'scripts/test/pilot-prose-pins.test.mjs',
   'scripts/test/pilot-rules.test.mjs',
-  'scripts/test/pin-history.test.mjs',
+  'scripts/test/plan-move-tree.test.mjs',
   'scripts/test/platform-reads.test.mjs',
   'scripts/test/readme-flow.test.mjs',
   'scripts/test/review-contract.test.mjs',
   'scripts/test/rules-dedup.test.mjs',
   'scripts/test/rules-globs.test.mjs',
   'scripts/test/rules-references.test.mjs',
-  'scripts/test/run-remote-readme.test.mjs',
   'scripts/test/security-method.test.mjs',
   'scripts/test/start-text.test.mjs',
-  'scripts/test/state-words.test.mjs',
-  'scripts/test/ticket-states.test.mjs',
   'scripts/test/tree-census.test.mjs',
   'scripts/test/ui-design.test.mjs',
   'scripts/test/vocabulary-guard.test.mjs',
@@ -125,7 +122,7 @@ const presentFiles = (cwd, git) =>
   lines(git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'])).filter((rel) => fs.existsSync(path.join(cwd, rel)));
 
 /** The repository-relative paths, forward slashes, that `text` imports from `rel`. */
-function importsOf(text, rel) {
+export function importsOf(text, rel) {
   const dir = path.posix.dirname(rel);
   return [...text.matchAll(RELATIVE_IMPORT)].map((m) => path.posix.normalize(path.posix.join(dir, m[2])));
 }

@@ -5,13 +5,14 @@
  * change fetched before the two are compared (deck-workspace spec 24).
  *
  * Moved unchanged out of `legacy.mjs` (S6 of deferred-ledger, ADR 0030, L12).
- * `install(env, notices, sizes, stamp, resent, chat)` reads the page's
- * globals off `env` and nothing else (L11). The other five are what the rest
+ * `install(env, notices, sizes, stamp, resent, chat, askUsage)` reads the page's
+ * globals off `env` and nothing else (L11). The other six are what the rest
  * of the page hands it to run on each fetched page and after each swap:
  * `notices` is what `notifications.mjs`'s `install` hands back, `sizes` what
- * `size.mjs`'s does, `stamp` is `time.mjs`'s, `resent` is `reply.mjs`'s and
- * `chat` is `chat.mjs`'s. It hands back `settle`, which a reply sent in place
- * calls, and `refresh`, which navigation calls.
+ * `size.mjs`'s does, `stamp` is `time.mjs`'s, `resent` is `reply.mjs`'s,
+ * `chat` is `chat.mjs`'s and `askUsage` is `usage.mjs`'s `ask`. It hands back
+ * `settle`, which a reply sent in place calls, and `refresh`, which navigation
+ * calls.
  *
  * Written in the language the deck's pages have always been written in — `var`,
  * functions, no `await` — because that is how it was written when it was
@@ -20,8 +21,9 @@
 
 import { refoldTickets, rememberTicketFold } from './bookmarks.mjs';
 import { forEach } from './dom.mjs';
+import { keepMedia, watchPlayers, watchViewer } from './media.mjs';
 
-export function install(env, notices, sizes, stamp, resent, chat) {
+export function install(env, notices, sizes, stamp, resent, chat, askUsage) {
   var document = env.document;
   var location = env.location;
   var fetch = env.fetch;
@@ -54,7 +56,12 @@ export function install(env, notices, sizes, stamp, resent, chat) {
    * like anything else.
    */
   var busy = function (region) {
-    if (region.contains(document.activeElement)) return true;
+    // A player's controls take focus, and so does a picture the viewer has just closed on; a thread frozen by either would
+    // hear no reply (deck-media S5, S16). So focus in a figure does not hold the region: `keepSwap` swaps around it.
+    var active = document.activeElement;
+    var inFigure = Boolean(active && active.closest && active.closest('[data-media]'));
+    if (region.contains(active) && !inFigure) return true;
+    if (region.querySelectorAll('.chips li').length) return true; // files dropped and not yet sent (deck-media S1)
     var boxes = region.querySelectorAll('textarea');
     for (var index = 0; index < boxes.length; index += 1) {
       if (boxes[index].value !== '') return true;
@@ -152,17 +159,23 @@ export function install(env, notices, sizes, stamp, resent, chat) {
   };
 
   /**
-   * The readings `usage.mjs` filled, carried onto a fetched header, which the server draws
-   * saying "unknown": the account's, never one deck's context window onto another's page.
+   * The usage line of a fetched page, which the server draws saying "unknown". `ses` and `wk` are
+   * the account's, so the ones `usage.mjs` filled are carried onto it; `ctx` never is, being one
+   * deck's. The line sits outside every region, and two tabs' pages are one kind, so a line of
+   * another deck is put on the page here rather than left to `swapKind`. Answers whether it was.
    */
-  var carryUsage = function (here, there) {
-    forEach(['data-usage', 'data-resets'], function (attr) {
-      forEach(there.querySelectorAll('[' + attr + ']'), function (reading) {
-        var key = reading.getAttribute(attr);
-        var shown = key === 'ctx' ? null : here.querySelector('[' + attr + '="' + key + '"]');
-        if (shown) reading.outerHTML = shown.outerHTML;
-      });
+  var carryUsage = function (fresh) {
+    var here = document.querySelector('.usage');
+    var there = fresh.querySelector('.usage');
+    if (!here || !there) return false;
+    forEach(there.querySelectorAll('[data-usage]'), function (segment) {
+      var key = segment.getAttribute('data-usage');
+      var shown = key === 'ctx' ? null : here.querySelector('[data-usage="' + key + '"]');
+      if (shown) segment.outerHTML = shown.outerHTML;
     });
+    if (here.getAttribute('data-run') === there.getAttribute('data-run')) return false;
+    here.outerHTML = there.outerHTML;
+    return true;
   };
 
   /**
@@ -174,7 +187,6 @@ export function install(env, notices, sizes, stamp, resent, chat) {
     forEach(['header', 'main'], function (tag) {
       var here = document.querySelector(tag);
       var there = fresh.querySelector(tag);
-      if (tag === 'header') carryUsage(here, there);
       here.outerHTML = there.outerHTML;
     });
     document.title = fresh.title;
@@ -183,7 +195,22 @@ export function install(env, notices, sizes, stamp, resent, chat) {
     else document.body.setAttribute('data-item', item);
   };
 
+  /**
+   * A region holding players takes the server's bytes as nodes of this document, then `keepMedia` moves each started
+   * player into its place in them, so it never leaves the page long enough to pause, and its focus is put back.
+   */
+  var keepSwap = function (region, replacement) {
+    var focused = document.activeElement;
+    var next = document.createElement(region.tagName);
+    next.innerHTML = replacement.innerHTML;
+    keepMedia(region, next);
+    region.replaceChildren.apply(region, Array.prototype.slice.call(next.childNodes));
+    if (focused && focused !== document.activeElement && region.contains(focused)) focused.focus({ preventScroll: true });
+  };
+
   var apply = function (fresh) {
+    // A swap that puts a player's focus back announces `focusin`, which must find nothing owed to apply again.
+    owed = null;
     refold(fresh);
     // Same order and for the same reason: a line for a thread already read is a
     // difference from the server's panel, so it is hidden on the fetched page
@@ -192,8 +219,14 @@ export function install(env, notices, sizes, stamp, resent, chat) {
     // And the third: an option this browser has answered comes back marked and
     // unpressable, or the answer's own announcement would redraw the question.
     resent(fresh);
+    var usageMoved = carryUsage(fresh);
     // A refusal or an error page has no `<main>`, and must move nothing, title and thread included.
-    if (fresh.querySelector('main') && kindOf(fresh) !== kindOf(document)) swapKind(fresh);
+    if (fresh.querySelector('main') && kindOf(fresh) !== kindOf(document)) {
+      swapKind(fresh);
+      usageMoved = true;
+    }
+    // Either way the line's ctx is the server's "unknown", so its figure is asked for now.
+    if (usageMoved) askUsage();
     var next = regionsIn(fresh);
     var skipped = false;
     // Which live region's swap was left for `settle` to take later, by name —
@@ -230,7 +263,8 @@ export function install(env, notices, sizes, stamp, resent, chat) {
         if (chat && region.dataset.live === 'chat') {
           chatWas = { region: region, follow: chat.atBottom(), scrollTop: region.scrollTop };
         }
-        region.innerHTML = replacement.innerHTML;
+        if (region.querySelectorAll('[data-media]').length) keepSwap(region, replacement);
+        else region.innerHTML = replacement.innerHTML;
       }
     });
     // The EVERYTHING toggle sits outside every live region on purpose: what it
@@ -346,6 +380,11 @@ export function install(env, notices, sizes, stamp, resent, chat) {
       });
   };
 
+  // Seek keys and the removed and broken boxes, for every player any swap brings in (deck-media S5).
+  watchPlayers(document, fetch);
+  // Back and Forward change the page under the viewer, which stands over the page it was opened on.
+  env.addEventListener('popstate', watchViewer(document));
+
   /** A burst of changes is one read in flight and at most one queued (archive-speed spec 3). */
   var reread = singleFlight(read);
 
@@ -367,7 +406,10 @@ export function install(env, notices, sizes, stamp, resent, chat) {
   stream.addEventListener('changed', refresh);
   stream.addEventListener('open', refresh);
 
-  return { settle: settle, refresh: refresh };
+  return {
+    settle: settle,
+    refresh: refresh,
+  };
 }
 
 /**

@@ -100,5 +100,33 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-15 | handoff-rate | added | Token figure |
 | 2026-12-15 | handoff-rate | added | Early |
 | 2026-12-15 | handoff-rate | added | Rate |
+| 2026-12-23 | deck-media | added | Owner (media) |
+| 2026-12-23 | deck-media | added | Descriptor |
+| 2026-12-23 | deck-media | added | Media |
+| 2026-12-23 | deck-media | added | Kept media |
+| 2026-12-23 | deck-media | added | Recording |
+| 2026-12-23 | deck-media | added | Chip |
 | 2026-12-22 | edge-cases-in-plans | added | Edge case |
 | 2026-12-22 | edge-cases-in-plans | added | Unsized ticket |
+| 2026-12-23 | deck-message-events | added | Deck event |
+| 2026-12-23 | deck-message-events | added | Deck note |
+| 2026-12-23 | deck-message-events | added | Quiet message |
+| 2026-12-23 | deck-message-events | added | Waking message |
+| 2026-12-23 | deck-message-events | added | Deck pause |
+| 2026-12-23 | deck-message-events | changed | Idle |
+| 2026-12-24 | status-line-tabs | changed | Deck number |
+| 2026-12-24 | status-line-tabs | added | Tab name |
+| 2026-12-24 | private-run-files | added | Run store |
+| 2026-12-24 | private-run-files | added | Run folder |
+| 2026-12-24 | private-run-files | added | Plan version |
+| 2026-12-24 | private-run-files | added | Code sha |
+| 2026-12-24 | private-run-files | added | Old-style run |
+| 2026-12-24 | private-run-files | added | Personal text |
+| 2026-12-24 | deck-in-memory | changed | Store |
+| 2026-12-24 | deck-in-memory | changed | Store snapshot |
+| 2026-12-24 | deck-in-memory | added | Marker |
+| 2026-12-24 | deck-in-memory | added | Take-over |
+| 2026-12-24 | deck-in-memory | added | Write-back |
+| 2026-12-24 | deck-in-memory | added | Draft |
+| 2026-12-24 | self-right | changed | Case |
+| 2026-12-24 | self-right | changed | Confirmed cause |

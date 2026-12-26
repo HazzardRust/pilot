@@ -8,10 +8,9 @@
  * full the acting agent's context is. The lane says it to the agent; the status
  * line says it to the person watching.
  *
- * `rules/vertical-execution.md` already says a slice that cannot reach green
- * inside its context was mis-cut, and that pushing on into the degraded zone
- * hides the mis-cut. The trouble is that the only party who could act on that
- * is the agent whose judgement is already going. So the guard does not rely on
+ * `rules/vertical-execution.md` says a part that outgrows its agent is finished
+ * by a fresh one on the same branch. The trouble is that the only party who
+ * could act on that is the agent whose judgement is already going. So the guard does not rely on
  * it: at the hard mark — 260,000 tokens, the same flat count for a crew agent
  * and the pilot alike (2026-09-28, replacing the window-relative 35%/30% of
  * A3/L23) — the hook posts an item to the deck itself (A11) — `crew-handoff`
@@ -60,7 +59,7 @@ const { windowFor } = require('./lib/model-windows.js');
 const { readState, entryFor } = require('./lib/usage-state.js');
 const { MAX_STATUS_INPUT_CHARS, statusRows, tokens } = require('./lib/guard-status.js');
 const {
-  coPilotItem, handoffNowIfIdle, howFull, landerAdvice, whatComesNext, WORK_CEILING, workAdvice,
+  coPilotItem, handoffNowIfIdle, howFull, landerAdvice, selfRightAdvice, whatComesNext, WORK_CEILING, workAdvice,
 } = require('./lib/guard-advice.js');
 
 /**
@@ -134,12 +133,20 @@ function isSubagent(input) {
 }
 
 /**
- * The headless lander the deck starts (standing-lander A6): its own top-level session, keyed only on the exact
- * `PILOT_LANDER=1` its start sets, never on `agent_type` (unproven for `-p --agent`). Not a subagent of it, which
- * would inherit the env. It has no registered run of its own, so it is asked before the on-deck test.
+ * The words of a headless agent the deck starts, the lander (standing-lander A6) or a self-right's (self-right spec 3),
+ * or null: its own top-level session, keyed only on the exact variable its start sets, never on `agent_type` (unproven
+ * for `-p --agent`). Not a subagent of it, which would inherit the env. It has no registered run of its own, so it is
+ * asked before the on-deck test.
  */
-function isLander(input) {
-  return !isSubagent(input) && process.env.PILOT_LANDER === '1';
+function headlessWords(input) {
+  if (isSubagent(input)) return null;
+  if (process.env.PILOT_LANDER === '1') {
+    return { advice: landerAdvice, advisory: 'finish the op in hand.', hard: 'post your crew-handoff and end the turn.' };
+  }
+  if (process.env.PILOT_SELF_RIGHT_AGENT === '1') {
+    return { advice: selfRightAdvice, advisory: 'finish the step in hand.', hard: 'save your work and end the turn.' };
+  }
+  return null;
 }
 
 /** The one crew agent whose crossing is a pause rather than a stash (co-pilot-successor L4). */
@@ -382,9 +389,9 @@ function advice(input, seen, marks, threshold, onDeck) {
         "stands right now, with each slice's state, branch, worktree and PR, including what " +
         'is in flight, and `slug`, `branch`, `worktree`, `artefact`, `findings` and `next`, the ' +
         'exact next move, and `friction`: every crew row not yet sent and your own drains; a row is never a credential or a transcript.\n' +
-        '2. Run `pilot handoff` once (Bash; `--trailer "<line>"` per commit trailer). It commits ' +
-        'and pushes the `docs/design/<slug>/run.json` the deck wrote into your `feat/<slug>` ' +
-        'worktree as `chore(<slug>): run record`, posts the one `handoff` item for this repository from the record, and answers ' +
+        '2. Run `pilot handoff` once (Bash; `--trailer "<line>"` per commit trailer). It saves ' +
+        'the `run.json` the deck wrote in the run folder (an old-style run\'s it commits in your ' +
+        'worktree as `chore(<slug>): run record`), pushes the branch, posts the one `handoff` item for this repository from the record, and answers ' +
         'in one line. Where the hand-off mod is loaded the `/clear` is typed for you: stop there. If the line ' +
         'says the mod will not clear it, tell the user to type `/clear` — the fallback — and ' +
         'stop there; if it names a failure, nothing was posted, so fix that and run it again.\n' +
@@ -632,8 +639,9 @@ async function run(input) {
   }
 
   const threshold = seen.used >= marks.hard ? marks.hard : (seen.used >= marks.advisory ? marks.advisory : 0);
-  // The work lane is the pilot's hand-off advice; the lander has none.
-  if (threshold === 0) return isSubagent(input) || isLander(input) ? null : workLane(input, key);
+  const headless = headlessWords(input);
+  // The work lane is the pilot's hand-off advice; a headless agent has none.
+  if (threshold === 0) return isSubagent(input) || headless ? null : workLane(input, key);
 
   // Claim the advisory alongside the hard one, so an agent that crosses both
   // between two tool calls cannot be handed the milder text afterwards as a
@@ -647,15 +655,13 @@ async function run(input) {
 
   deck.sweep();
   const rollback = function () { claimed.forEach(deck.unclaim); };
-  if (isLander(input)) {
-    // Before the on-deck test: the lander has no run, and posts its own crew-handoff (A6).
-    const hard = threshold === marks.hard;
+  if (headless) {
+    // Before the on-deck test: it has no run, and hands off its own way (A6).
+    const mark = threshold === marks.hard ? 'hard' : 'advisory';
     return {
-      systemMessage: '⚠ Context ' + tokens(seen.used) + ' tokens — ' +
-        (hard ? 'post your crew-handoff and end the turn.' : 'finish the op in hand.'),
+      systemMessage: '⚠ Context ' + tokens(seen.used) + ' tokens — ' + headless[mark],
       additionalContext: 'SYSTEM NOTICE: you are at ' + howFull(seen) + ', past the ' +
-        tokens(hard ? marks.hard : marks.advisory) + ' token ' + (hard ? 'mark' : 'advisory') + '. ' +
-        landerAdvice(hard ? 'hard' : 'advisory'),
+        tokens(threshold) + ' token ' + (mark === 'hard' ? 'mark' : 'advisory') + '. ' + headless.advice(mark),
       rollback: rollback,
     };
   }

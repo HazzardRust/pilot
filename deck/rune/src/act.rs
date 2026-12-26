@@ -128,6 +128,8 @@ pub enum Action {
         id: String,
         text: String,
         choice: Option<String>,
+        /// The media ids the reply carries (deck-media S6), posted as `files=<id,id>`; none, no field.
+        files: Vec<String>,
     },
     Close {
         id: String,
@@ -164,10 +166,18 @@ impl Form for Action {
 
     fn fields(&self) -> Vec<(&'static str, String)> {
         match self {
-            Action::Reply { id, text, choice } => {
+            Action::Reply {
+                id,
+                text,
+                choice,
+                files,
+            } => {
                 let mut fields = vec![("id", id.clone()), ("text", text.clone())];
                 if let Some(choice) = choice {
                     fields.push(("choice", choice.clone()));
+                }
+                if !files.is_empty() {
+                    fields.push(("files", files.join(",")));
                 }
                 fields
             }

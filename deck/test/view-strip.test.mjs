@@ -30,7 +30,7 @@ const reads = ({ items = [], weekly = true } = {}) => ({
   items,
   // A pid no process holds: the run has ended.
   runs: [aRun(LIVE, process.pid), aRun(ENDED, 2 ** 31 - 2)],
-  // GONE is numbered but has no tab: the page names it `D3 gone`.
+  // GONE is a folder the deck knows with no tab: Create still offers it.
   numbers: { [repoKey(LIVE)]: 1, [repoKey(ENDED)]: 2, [repoKey(GONE)]: 3 },
   agents: {},
   added: [{ repo: ENDED }],
@@ -41,7 +41,7 @@ const reads = ({ items = [], weekly = true } = {}) => ({
 
 /** What the HTML right strip draws for `query`: its controls, read off the markup. */
 const page = (r, { run = null, all = false, sessionRefused = null } = {}) => {
-  const tabs = tabsOf(r.runs, r.items, r.numbers, r.agents, r.added, r.lanes);
+  const tabs = tabsOf(r.runs, r.items, r.agents, r.added, r.lanes);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   const html = renderEverything(tab, all, tabs, r.numbers, sessionRefused, r.alerts);
   return {
@@ -81,17 +81,17 @@ test('an ended tab offers Start, or Resume when it holds a ticket, and Close; a 
   assert.equal(stripView(reads(), { run: ENDED }).start, 'start');
   assert.equal(stripView(reads({ items: [held] }), { run: ENDED }).start, 'resume');
   assert.equal(stripView(reads(), { run: ENDED }).close, true);
-  assert.deepEqual(stripView(reads(), { run: LIVE }), { all: false, tab: { repo: LIVE, code: 'D1' }, create: {}, close: false, alerts: { weekly: true } });
+  assert.deepEqual(stripView(reads(), { run: LIVE }), { all: false, tab: { repo: LIVE, code: 'live' }, create: {}, close: false, alerts: { weekly: true }, pause: null });
 });
 
-test('the overview asks which numbered deck, named as its tab', () => {
+test('the overview asks which known deck, named as its tab', () => {
   const view = stripView(reads(), { run: path.join('D:', 'work', 'elsewhere') });
 
   assert.equal(view.tab, undefined);
   assert.deepEqual(view.create.repos, [
-    { repo: repoKey(LIVE), label: 'D1 live' },
-    { repo: repoKey(ENDED), label: 'D2 ended' },
-    { repo: repoKey(GONE), label: 'D3 gone' },
+    { repo: repoKey(LIVE), label: 'live' },
+    { repo: repoKey(ENDED), label: 'ended' },
+    { repo: repoKey(GONE), label: 'gone' },
   ]);
 });
 

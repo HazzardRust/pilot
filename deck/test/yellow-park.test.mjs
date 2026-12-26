@@ -9,11 +9,11 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 
 import { KIND_GATE1, KIND_GATE2, KIND_TICKET, SIGN_OFF } from '../items.mjs';
-import { addReply, listItems, pivotTicket, postItem, resolveItem, storeFile, takeTicket } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { addReply, listItems, pivotTicket, postItem, resolveItem, storeDir, takeTicket } from '../store.mjs';
 import { postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.resolve('D:/work/pilot');
@@ -22,7 +22,7 @@ const GATE1 = { artefact: 'docs/design/x/architecture.md', sha: '0305827', locke
 const aTicket = (title, state, extra = {}) =>
   postStored({ kind: KIND_TICKET, title, body: shapedTicketBody(title), repo: REPO, sliceCount: 3, state, ...extra });
 const reread = (id) => listItems().find((item) => item.id === id);
-const stored = (id) => JSON.parse(fs.readFileSync(storeFile(), 'utf8')).items.find((item) => item.id === id);
+const stored = (id) => JSON.parse(storeText(storeDir())).items.find((item) => item.id === id);
 
 test('a stored yellow ticket live with no holder does not stop a main take of a red ticket', (t) => {
   tempDeck(t);
@@ -37,7 +37,7 @@ test('a stored yellow ticket live with no holder does not stop a main take of a 
 test('a gate1 Sign off leaves its now-yellow ticket not live', (t) => {
   tempDeck(t);
   const ticket = takeLive(postItem({ kind: KIND_TICKET, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
-  const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...GATE1, ticket: ticket.id });
+  const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, ...GATE1, ticket: ticket.id });
   addReply(gate.id, SIGN_OFF);
   resolveItem(gate.id, 'Signed off.');
 

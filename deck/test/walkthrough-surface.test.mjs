@@ -13,6 +13,7 @@ import path from 'node:path';
 import { KIND_GATE1, KIND_TICKET, KIND_WALKTHROUGH, SIGN_OFF } from '../items.mjs';
 import { DeckRefusal, addReply, listItems, postItem, resolveItem } from '../store.mjs';
 import { walkthroughPlanGaps } from '../gate2-evidence.mjs';
+import { renderThreadPage } from '../ui/render.mjs';
 import { shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.resolve('D:/work/surface');
@@ -24,7 +25,7 @@ const redTicket = () => takeLive(postItem({ kind: KIND_TICKET, title: 'Wide', bo
 
 const gate1 = (ticket, extra = {}) =>
   postItem({
-    kind: KIND_GATE1, title: 'Gate 1', body: 'The artefact.\nFonts: Inter\nColour means: red is blocked\nReference: VS Code\nBase: pilot', repo: REPO, artefact: ARTEFACT,
+    kind: KIND_GATE1, title: 'Gate 1', body: 'The artefact.\nFonts: Inter\nColour means: red is blocked\nReference: VS Code\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, artefact: ARTEFACT,
     sha: '31efcb0', locked: 1, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', ticket: ticket.id, ...extra,
   });
 
@@ -48,6 +49,13 @@ test('a signed plan keeps surface false', (t) => {
   assert.equal(signed({ surface: false }).plan.surface, false);
   tempDeck(t);
   assert.equal(signed({ surface: true }).plan.surface, true);
+});
+
+test("a gate1's thread shows the surface flag, set or not", (t) => {
+  tempDeck(t);
+  assert.match(renderThreadPage(gate1(redTicket(), { surface: true }), listItems(), []), /<dt>Surface<\/dt><dd>yes: a walkthrough, or a reason line in the gate2<\/dd>/);
+  tempDeck(t);
+  assert.match(renderThreadPage(gate1(redTicket(), { surface: false }), listItems(), []), /<dt>Surface<\/dt><dd>no: its checks ride in the gate2<\/dd>/);
 });
 
 test('QA cannot walk a plan with no surface', (t) => {

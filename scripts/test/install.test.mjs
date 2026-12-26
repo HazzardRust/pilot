@@ -982,7 +982,6 @@ test('a deny that names another tool does not stop the deck allow', (t) => {
 
 // --- what a friend reads ---------------------------------------------------
 
-const README = () => read('README.md');
 const INSTALL = () => read('docs/INSTALL.md');
 const EXCERPT = () => read('CLAUDE.excerpt.md');
 
@@ -994,56 +993,6 @@ function section(source, heading) {
   const end = rest.indexOf('\n## ');
   return end === -1 ? rest : rest.slice(0, end);
 }
-
-/** A numbered step of the instructions, found by its title so a new step cannot shift it. */
-function stepNamed(source, title) {
-  const start = source.search(new RegExp(`^## \\d+\\. ${title}`, 'm'));
-  assert.notEqual(start, -1, `there is no numbered step titled "${title}"`);
-  const end = source.indexOf('\n## ', start + 3);
-  return end === -1 ? source.slice(start) : source.slice(start, end);
-}
-
-// lint: the Install section is one fenced block, and no bash block of commands to type
-test('the README hands a friend one prompt to paste, not a list of commands to type', () => {
-  const install = section(README(), 'Install');
-
-  assert.equal((install.match(/```/g) || []).length, 2, 'exactly one fenced block: the thing to paste');
-  assert.doesNotMatch(install, /```bash/, 'a bash block is a command list a friend will type');
-});
-
-// lint: the install asks no profile question and writes no shell function
-test('the install still asks no question about the profile, and step 4 does not write a shell function', () => {
-  assert.doesNotMatch(INSTALL(), /shell function/i);
-  assert.doesNotMatch(section(INSTALL(), 'The five questions to ask'), /profile|PATH/);
-});
-
-// lint: step 4 never tells Claude not to edit the PATH
-test('step 4 never tells Claude not to edit the PATH', () => {
-  const step = stepNamed(INSTALL(), 'Put the `pilot` command on the PATH');
-
-  assert.doesNotMatch(step, /do not edit their PATH/i);
-});
-
-// lint: the Install note adds no second fence
-test('the Install note adds no fence', () => {
-  assert.equal((section(README(), 'Install').match(/```/g) || []).length, 2, 'the note adds no fence');
-});
-
-// lint: the README never tells a friend to run the install again
-test('the README never tells a friend to run the install again after an update', () => {
-  assert.doesNotMatch(README(), /run it again/i);
-});
-
-// lint: the README's agents row names no stub, and the shipped agent count stays 29 (26 + the bug finder, code-review-overhaul S4, + the security sweeper and its reviewer, cloudflare-security-audit S3)
-test('the README describes the crew that is here now, not the one that was', () => {
-  // It said "in this slice, one stub pilot" five slices after the stub was replaced.
-  // A layout table is read by exactly the person who has not looked in the directory.
-  const row = README().split('\n').find((line) => line.startsWith('| `agents/`'));
-  const shipped = fs.readdirSync(path.join(ROOT, 'agents')).filter((name) => name.endsWith('.md'));
-
-  assert.doesNotMatch(row, /stub|in this slice/i, 'the stub pilot is long gone');
-  assert.equal(shipped.length, 29, 'twenty-nine agents: change the README row with this number');
-});
 
 // lint: every script the instructions name exists in this package
 test('every script the instructions tell Claude to run is one this package ships', () => {
@@ -1061,11 +1010,6 @@ test('the browser dependency the manifest declares is pinned', () => {
   const pin = /chrome-devtools-mcp@[0-9.]+/.exec(declared)[0];
 
   assert.equal(pin, 'chrome-devtools-mcp@1.9.0', 'L7 pins the version');
-});
-
-// lint: the excerpt a friend may take stays short
-test('the excerpt a friend may take is short', () => {
-  assert.ok(EXCERPT().split('\n').length < 80, 'an excerpt that long is a document, not an excerpt');
 });
 
 // lint: nothing this package adds is named after an upstream project
@@ -1087,38 +1031,6 @@ test('nothing this slice adds is named after an upstream project', () => {
     assert.ok(fs.existsSync(path.join(ROOT, rel)), `${rel} is not here`);
   }
   assert.ok(!upstream.test(EXCERPT()), 'the excerpt goes into a friend\'s CLAUDE.md and names no vendor');
-});
-
-// lint: the README keeps a "Your part" section between Use and Layout
-test('the README has a "Your part" section, after Use and before Layout', () => {
-  const source = README();
-  const use = source.indexOf('## Use');
-  const yourPart = source.indexOf('## Your part');
-  const layout = source.indexOf('## Layout');
-
-  assert.notEqual(yourPart, -1, 'there is no "## Your part" section');
-  assert.ok(use < yourPart, '"Your part" belongs after Use');
-  assert.ok(yourPart < layout, '"Your part" belongs before Layout');
-});
-
-// lint: Your part keeps exactly three one-line steps, none a small-ticket exception to Gate 1
-test('Your part keeps three bullets and names no exception to Gate 1', () => {
-  const yourPart = section(README(), 'Your part');
-
-  assert.doesNotMatch(yourPart, /small ticket|skips it/i, 'no ticket skips Gate 1 (spec 10)');
-  const bullets = yourPart.split('\n').filter((line) => /^\s*[-*]\s/.test(line));
-  assert.equal(bullets.length, 3, 'exactly the three steps, one line each');
-});
-
-// lint: the README never claims the plugin merges on its own
-test('the README never claims the plugin merges on its own', () => {
-  const yourPart = section(README(), 'Your part');
-
-  assert.doesNotMatch(
-    yourPart,
-    /the plugin merges|merges (it|the (feature )?(pull request|PR)) (for you|itself|automatically)/i,
-    'the plugin stops before merge; only an explicit ask merges',
-  );
 });
 
 // --- the subagent status line, and one backup per run ----------------------

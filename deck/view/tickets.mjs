@@ -3,13 +3,13 @@
  * draws for a repository tab, each row with its state label, which arrows it has and its Continue state. The lane
  * reads are the page's (`laneOf`, `coPilotStateOf`); `swapOf` is `renderTicketQueue`'s, which lives inline there.
  */
+import { namingIn } from '../item-index.mjs';
 import {
   coPilotStateOf,
   isBlocking,
   isLanding,
   isPaused,
   isQueued,
-  isShortPath,
   laneOfState,
   nextTicketOf,
   openQuestionsOf,
@@ -17,8 +17,10 @@ import {
   ticketQueueOf,
 } from '../items.mjs';
 import { laneOf, runnableYellowOf } from '../lanes.mjs';
+import { partsWords } from '../../scripts/plan-size.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
-import { SIZED_AT_GATE_1, ticketLabelOf } from '../ui/render-rail.mjs';
+import { ticketLabelOf } from '../ui/render-rail.mjs';
+import { ticketMarks } from './ticket-marks.mjs';
 
 /** The page's three queues, in its order and under its headings (ticket-states spec 3). */
 const QUEUES = [
@@ -29,11 +31,12 @@ const QUEUES = [
 
 export function ticketsView(reads, query = {}) {
   const { run = null } = query;
-  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
-  if (!tab) return { repo: null, groups: [] };
+  if (!tab) return { repo: null, groups: [], running: [] };
   const { items } = reads;
   const { repo, switching, coPilot } = tab;
+  const { sizeOf, running } = ticketMarks(repo, { records: tab.records, rights: tab.rights });
   const lanes = Object.fromEntries(['red', 'green'].map((state) => [state, laneOf(items, repo, laneOfState(state), { switching })]));
   // The rows in hand: every live ticket, else each stage's next (overview-one-ticket spec 10; three-lanes spec 6).
   const live = Object.values(lanes).map((lane) => lane.ticket).filter(Boolean);
@@ -51,12 +54,10 @@ export function ticketsView(reads, query = {}) {
       colour === 'yellow'
         ? ticket.id === coPilot ? null : ticket.id === coPilotPendingTo ? 'pending' : coPilotPendingTo ? 'locked' : 'idle'
         : marked.has(ticket.id) || isLanding(ticket, items) ? null : ticket.id === pendingTo ? 'pending' : isPaused(ticket) ? null : pendingTo ? 'locked' : 'idle';
-    // The page row's further lines (`renderTicketRow`): `next`, live, re-cut, questions, size, artefact, short path, threads, spec.
+    // The page row's further lines (`renderTicketRow`): `next`, live, re-cut, questions, size, artefact, threads, spec.
     const head = lanes[colour] ? nextTicketOf(items, repo, colour) : yellowHead;
     const rows = tickets.map((ticket, index) => {
       const asked = openQuestionsOf(items, ticket.id);
-      // The size is the signed plan's alone; a ticket's own stored count is never drawn (edge-cases-in-plans E12, E15).
-      const slices = ticket.plan ? ticket.plan.sliceCount : null;
       return {
         id: ticket.id,
         name: ticket.title,
@@ -69,11 +70,13 @@ export function ticketsView(reads, query = {}) {
         live: ticket.live === true && !isLanding(ticket, items),
         recut: ticket.recut && colour === 'red' ? String(ticket.recut.why ?? '') : null,
         questions: { count: asked.length, blocking: asked.filter(isBlocking).length },
-        slices: Number.isInteger(slices) ? slices : null,
-        size: ticket.plan ? null : SIZED_AT_GATE_1,
-        artefact: ticket.plan ? { name: String(ticket.plan.artefact), gate1: ticket.plan.gate1 } : null,
-        shortPath: isShortPath(ticket),
-        threads: items
+        // The signed plan's alone; a ticket's own stored count is never drawn (edge-cases-in-plans E12, E15).
+        parts: Number.isInteger(ticket.plan?.sliceCount) ? partsWords(ticket.plan) : null,
+        size: sizeOf(ticket),
+        artefact: ticket.plan
+          ? { name: String(ticket.plan.artefact), gate1: ticket.plan.gate1, ...(ticket.plan.planVersion && { version: String(ticket.plan.planVersion).slice(0, 7) }) }
+          : null,
+        threads: namingIn(items, ticket.id)
           .filter((item) => item.ticket === ticket.id && isQueued(item))
           .map(({ id, kind, title }) => ({ id, kind, title })),
         spec: ticket.body ?? '',
@@ -81,7 +84,7 @@ export function ticketsView(reads, query = {}) {
     });
     return { colour, label, rows };
   });
-  return { repo, groups };
+  return { repo, groups, running };
 }
 
 export default ({ reads, query }) => ticketsView(reads, query);

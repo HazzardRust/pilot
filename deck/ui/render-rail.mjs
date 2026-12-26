@@ -14,7 +14,6 @@ import {
   isLanding,
   isOpen,
   isPaused,
-  isShortPath,
   newestSaidFirst,
   noticesOf,
   isQueued,
@@ -30,8 +29,10 @@ import {
   ticketQueueOf,
 } from '../items.mjs';
 import { laneOf, runnableYellowOf } from '../lanes.mjs';
+import { partsWords } from '../../scripts/plan-size.mjs';
 import { yoursIndex } from '../status.mjs';
 import { tabFor } from '../tabs.mjs';
+import { SIZED_AT_GATE_1, ticketMarks } from '../view/ticket-marks.mjs';
 import { escapeHtml, renderMarkdown } from './markdown.mjs';
 import { renderTemplate, renderTime, renderMessages, setOff, withTitles, titleOf } from './render-parts.mjs';
 import { BLOCKING_BADGE, hrefFor } from './render-cards.mjs';
@@ -91,23 +92,20 @@ export function ticketLabelOf(item, state, items) {
 }
 
 /**
- * A planned ticket's slice count, never minutes (ticket-states spec 7 as amended at Gate 2),
- * and its artefact, linked to the gate1 that carries it.
+ * A planned ticket's parts, never minutes (ticket-states spec 7 as amended at Gate 2),
+ * and its artefact, a private one's version beside it, linked to the gate1 that carries it.
  */
 function renderPlan({ plan }) {
   return (
-    renderSlices(plan.sliceCount) +
-    `<a class="artefact" href="/thread/${encodeURIComponent(plan.gate1)}">${escapeHtml(plan.artefact)}</a>`
+    renderParts(plan) +
+    `<a class="artefact" href="/thread/${encodeURIComponent(plan.gate1)}">${escapeHtml(plan.artefact)}${plan.planVersion ? ` at ${escapeHtml(plan.planVersion.slice(0, 7))}` : ''}</a>`
   );
 }
 
-/** What an unsigned ticket's row says in place of a count: the architect sizes it at Gate 1 (edge-cases-in-plans E12, E15). */
-export const SIZED_AT_GATE_1 = 'sized at Gate 1';
-
-/** A ticket's size: the signed plan's slice count, or "sized at Gate 1" before it; a stored count is never drawn. */
-function renderSlices(count) {
-  if (!Number.isInteger(count)) return `<span class="ticket-slices">${SIZED_AT_GATE_1}</span>`;
-  return `<span class="ticket-slices">${count} slice${count === 1 ? '' : 's'}</span>`;
+/** A ticket's size: the signed plan's layers and slices, or `unsized` before it; a stored count is never drawn. */
+function renderParts(plan, unsized = SIZED_AT_GATE_1) {
+  if (!Number.isInteger(plan?.sliceCount)) return `<span class="ticket-slices">${unsized}</span>`;
+  return `<span class="ticket-slices">${partsWords(plan)}</span>`;
 }
 
 /** How many questions wait on a ticket, and how many of them block it (ticket-states spec 17, S18): nothing at none. */
@@ -139,7 +137,7 @@ const renderControls = (move, play) => (move || play ? `<span class="controls"${
  * row does. The yellow ticket a live co-pilot holds carries `co-pilot-held` instead, with its sideways
  * `co-pilot` label (ticket-state-accents spec 1, 21): the co-pilot's lane, never the main slot's `in-hand`.
  */
-function renderTicketRow(item, index, count, isHead, isInHand, back, items, isCoPilot = false, isYellowHead = false, swap = '', locked = false) {
+function renderTicketRow(item, index, count, isHead, isInHand, back, items, isCoPilot = false, isYellowHead = false, swap = '', locked = false, size = null) {
   const state = stateOf(item);
   const asked = openQuestionsOf(items, item.id);
   const mark = isCoPilot ? ' class="co-pilot-held"' : isInHand ? ' class="in-hand"' : '';
@@ -150,8 +148,7 @@ function renderTicketRow(item, index, count, isHead, isInHand, back, items, isCo
     // A signed plan sent back to planning (never-stuck §9 item 1): the mark, its why on hover.
     `${item.recut && state === 'red' ? `<span class="recut" title="${escapeHtml(String(item.recut.why ?? ''))}">re-cut</span>` : ''}` +
     renderQuestionCount(asked) +
-    `${item.plan ? renderPlan(item) : renderSlices(null)}` +
-    `${isShortPath(item) ? '<span class="short-path">short path</span>' : ''}` +
+    `${item.plan ? renderPlan(item) : renderParts(null, size)}` +
     renderControls(renderMoveForm(item, index, count, back, locked), swap === 'pending' ? '' : renderSwitchForm(item, swap, back)) +
     (swap === 'pending' ? renderSwitchForm(item, swap, back) : '') +
     renderPreviews(item, items) +
@@ -204,7 +201,7 @@ const QUEUES = [
  * the open set `bookmarks.mjs` keeps per repository. The fold holding the co-pilot's ticket is served
  * open too, under the same `data-in-hand` that keeps `refoldTickets` from shutting it.
  */
-function renderTicketQueue([state, heading, tickets], head, marked, back, items, repo, coPilot = null, yellowHead = undefined, pendingTo = null, coPilotPendingTo = null) {
+function renderTicketQueue([state, heading, tickets], head, marked, back, items, repo, coPilot = null, yellowHead = undefined, pendingTo = null, coPilotPendingTo = null, sizeOf) {
   // Only an open yellow row can be the co-pilot's (`deckLanes`' rule), so only this fold is checked.
   const isCoPilot = (ticket) => state === 'yellow' && ticket.id === coPilot;
   const held = tickets.some((ticket) => marked.includes(ticket) || isCoPilot(ticket));
@@ -218,7 +215,7 @@ function renderTicketQueue([state, heading, tickets], head, marked, back, items,
   const fold =
     `<details class="ticket-queue" data-queue="${state}" data-repo="${escapeHtml(repoKey(repo))}"${held ? ' data-in-hand open' : ''}><summary>${heading} <span class="count">${tickets.length}</span></summary>` +
     renderStandingPanel(
-      tickets.map((ticket, index) => renderTicketRow(ticket, index, tickets.length, ticket === head, marked.includes(ticket), back, items, isCoPilot(ticket), ticket === yellowHead, swapOf(ticket), state !== 'yellow' && pendingTo !== null)),
+      tickets.map((ticket, index) => renderTicketRow(ticket, index, tickets.length, ticket === head, marked.includes(ticket), back, items, isCoPilot(ticket), ticket === yellowHead, swapOf(ticket), state !== 'yellow' && pendingTo !== null, sizeOf(ticket))),
       'none',
       'tickets-list',
     ) +
@@ -530,7 +527,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
     // `ticket` in `deck.records`, drawn as a row of this tab. `chosenId` is the browser's and only picks among the held
     // lanes, else the default (L8); the overview draws each tab's default with no selector (A6). A held ticket with no
     // record says so. With no held lane, the newest row that posted a table: a tab is a deck and not a session, so two
-    // sessions in one directory are one table, the way the tab's name is the newest feature named in it (`featureOf`).
+    // sessions in one directory are one table.
     const held = heldTicketsOf(scope, items);
     const ticket = ((tab && held.find((lane) => lane.ticket.id === chosenId)) ?? held[0])?.ticket;
     const record = ticket && (scope.records ?? []).findLast((each) => each?.ticket === ticket.id && hasTable(each));
@@ -539,13 +536,13 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
       : ticket ? [] : scope.runs.filter(hasTable).slice(-1);
     // Store order, not the queue's: the last one posted is the one `Yours` names.
     const yours = yoursIndex(items.filter((item) => scope.open.includes(item)));
-    // The chosen record's own feature heads it (QA F1): the tab's name is the newest feature, not this ticket's.
-    const head = record?.feature || scope.name;
+    // The table's own feature heads it (QA F1; status-line-tabs A10): the tab's name is its repository's.
+    const head = (record ?? shown[0])?.feature || scope.name;
     return {
       name: scope.name,
       status:
         (tab ? renderStatusSelector(scope, items, ticket) : '') +
-        (ticket && !record ? '<p class="empty">no slice table yet</p>' : '') +
+        (ticket && !record ? '<p class="empty">no parts table yet</p>' : '') +
         shown.map((run) => renderRunStatus(run, yours, head) + renderRunGraph(run, head)).join(''),
       agents: renderAgents(scope.agents),
     };
@@ -573,13 +570,14 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
   const live = Object.values(lanes).map((lane) => lane.ticket).filter(Boolean);
   const marked = live.length ? live : Object.values(lanes).map((lane) => lane.next).filter(Boolean);
   const back = tab ? hrefFor(tab) : '';
+  const { sizeOf, running } = ticketMarks(ticketRepo, { records: tab?.records ?? [], rights: tab?.rights ?? [] });
   // Every lane's word (spec 10, 16; ADR 0106), inside the live region (L5); a `queued` co-pilot lane's yellow head gets the blue `next` (L22).
   const coPilotState = tab ? coPilotStateOf(items, ticketRepo, tab.coPilot, tab.switching) : '';
   const yellowHead = coPilotState === 'queued' ? runnableYellowOf(items, ticketRepo)[0] : undefined; // the lane's next (spec 2)
   const coPilotPendingTo = coPilotState === 'switching' ? tab.switching.coPilot.to : null;
   // Each stage's queue chips its own head, beside a live ticket too (three-lanes A-f5), and locks on its own lane's pending `to` (spec 5).
   const renderQueue = (queue) =>
-    renderTicketQueue(queue, lanes[queue[0]] && nextTicketOf(items, ticketRepo, queue[0]), marked, back, items, ticketRepo, tab.coPilot, yellowHead, lanes[queue[0]]?.pending ?? null, coPilotPendingTo);
+    renderTicketQueue(queue, lanes[queue[0]] && nextTicketOf(items, ticketRepo, queue[0]), marked, back, items, ticketRepo, tab.coPilot, yellowHead, lanes[queue[0]]?.pending ?? null, coPilotPendingTo, sizeOf);
   const reports = tab ? reportsOf(items, tab.repo) : [];
   const openReports = reports.filter(isOpen).length;
   return renderTemplate('strips.html', {
@@ -594,6 +592,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
     TICKETS: tab
       ? `<div class="tickets-state" data-planning-state="${lanes.red.state}" data-concluding-state="${lanes.green.state}" data-co-pilot-state="${coPilotState}">` +
         renderMakeTickets(ticketRepo) +
+        running.map(({ line }) => `<p class="self-right">${escapeHtml(line)}</p>`).join('') +
         (tickets.length ? queues.map(renderQueue).join('') : renderStandingPanel([], 'no tickets')) +
         '</div>'
       : '',
@@ -607,46 +606,28 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
 // --- the usage readout -----------------------------------------------------
 
 /**
- * The three readings, in the words spec 11 uses for them: how full the context
- * window is, and how much of the five-hour and weekly limits is gone. A `null`
- * reading is the reading the deck could not get, and the page says "unknown".
- *
- * Every page renders this the same, and renders it *unknown*: `usage.mjs` polls
- * `/api/usage` and patches the figures in, so there is one path to a number
- * rather than two (D16, reasoned in full in `usage.mjs`).
+ * The usage line, `ctx 94% 245k tok - ses 5% 4h 13m - wk 13% 2d 19h`, the words
+ * the terminal's status line uses. Every page renders it the same, and renders it
+ * *unknown*: `ui/js/usage.mjs` polls `/api/usage` and patches the segments in, so
+ * there is one path to a number rather than two (D16, reasoned in full in
+ * `deck/usage.mjs`). In a segment the `<strong>` is the percentage, the one coloured part.
  *
  * It goes in the `<header>`, which is the one part of every page that no live
  * region covers, so a change replaces the queue underneath it and the readout is
  * not touched (D1). It carries no `data-live` of its own for the same reason.
  *
- * `ctx` has no reset line. A context window is compacted when it fills, not
- * reset on a clock, and there is no time to show. The other two hide their line
- * until there is a stamp to put in it: "resets" with nothing after it reads as a
- * time the deck lost rather than one it never had.
- *
- * `ctx` is also the one reading that belongs to a *deck* rather than to the
- * account (spec 31): it is the context window of the session working in that
- * directory, and the five-hour and weekly limits are the user's one allowance
- * spent by every session at once. So the block carries the deck it is a page of
- * and the script polls with it (L32), and a page of no deck — the overview —
- * carries no token and renders no `ctx` span at all rather than one that could
- * only ever say "unknown".
+ * `ctx` is the one segment that belongs to a *deck* rather than to the account
+ * (spec 31): it is the context of the session working in that directory, and the
+ * five-hour and weekly limits are the user's one allowance spent by every session
+ * at once. So the block carries the deck it is a page of and the script polls with
+ * it (L32), and a page of no deck, the overview, carries no token and no `ctx`.
  */
-const READINGS = [
-  ['ctx', 'ctx', false],
-  ['session', 'session', true],
-  ['weekly', 'weekly', true],
-];
-
 function renderUsage(tab = null) {
-  const readings = READINGS.filter(([key]) => key !== 'ctx' || tab !== null).map(
-    ([key, label, resets]) =>
-      `<span>${label} <b data-usage="${key}">unknown</b>` +
-      (resets ? `<small data-resets="${key}" hidden> resets <time></time></small>` : '') +
-      '</span>',
+  const segments = (tab === null ? ['ses', 'wk'] : ['ctx', 'ses', 'wk']).map(
+    (key) => `<span data-usage="${key}">${key} <strong></strong><span>unknown</span></span>`,
   );
   const token = tab === null ? '' : ` data-run="${escapeHtml(tab.repo)}"`;
-  return `<p class="usage"${token}>${readings.join('')}</p>`;
+  return `<p class="usage"${token}>${segments.join(' - ')}</p>`;
 }
 
 /**

@@ -28,7 +28,7 @@ const aRun = (over = {}) => ({ id: 'run_000000000001', repo: MINE, name: 'pilot'
 /** MINE's tab, its co-pilot holding `co-pilot` and `records` its stored run records (S5 A-f6). */
 const tabOf = (items, coPilot = null, records = [], runs = [aRun()]) =>
   tabFor(
-    tabsOf(runs, items, {}, {}, [], { coPilots: coPilot ? { [repoKey(MINE)]: coPilot } : {}, switches: {}, records: records.map((record) => ({ repo: repoKey(MINE), record })) }),
+    tabsOf(runs, items, {}, [], { coPilots: coPilot ? { [repoKey(MINE)]: coPilot } : {}, switches: {}, records: records.map((record) => ({ repo: repoKey(MINE), record })) }),
     MINE,
   );
 
@@ -124,6 +124,6 @@ test("a ticket id that is no held lane's is ignored and never echoed", async (t)
 test('a planning ticket with no record says so', () => {
   const { red, items, tab } = threeHeld();
   const panel = panelOf(renderStrips(tab, [tab], items, { ticket: red.id }));
-  assert.match(panel, /<p class="empty">no slice table yet<\/p>/);
+  assert.match(panel, /<p class="empty">no parts table yet<\/p>/);
   assert.doesNotMatch(panel, /<table class="slices">/, "and no other ticket's table in its place");
 });

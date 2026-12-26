@@ -13,9 +13,9 @@ import { spawn as spawnChild } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { killTree } from '../hooks/lib/platform.js';
-import { landingSpawnOptions, watch } from './landing.mjs';
-import { findCredential } from './store.mjs';
+import { EVENT } from '../hooks/lib/deck-events.js';
+import { landingSpawnOptions, stopTree, watch } from './landing.mjs';
+import { findCredential, listItems } from './store.mjs';
 import { noteDeck } from './store-items.mjs';
 
 const PILOT_BIN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'pilot.mjs');
@@ -33,6 +33,9 @@ const MAX_LINE_CHARS = 500;
 const writes = new Map();
 /** Per ticket: the last failure line noted, so the same failure is said once; a success clears it. */
 const lastFailure = new Map();
+
+/** Whether the ticket's thread already carries a line of `event`. */
+const said = (ticketId, event) => listItems().find((item) => item.id === ticketId)?.replies.some((message) => message.event === event);
 
 /** The verb's one line, or, when it carries a credential, the step that printed it and what it looked like. */
 function lineOf(code, stdout, stderr) {
@@ -62,9 +65,9 @@ export function startPrWrite(ticketId, repo, deps = {}) {
   const state = { queued: null };
   writes.set(ticketId, state);
 
-  const say = (text) => {
+  const say = (write) => {
     try {
-      note(ticketId, text);
+      write();
     } catch (err) {
       console.error('[deck] a feature PR note failed:', err?.message ?? err);
     }
@@ -72,10 +75,12 @@ export function startPrWrite(ticketId, repo, deps = {}) {
   const settle = ({ ok, line }) => {
     if (ok) {
       lastFailure.delete(ticketId);
-      if (/^feature PR #\d+ opened$/.test(line)) say(line);
+      if (/^feature PR #\d+ opened$/.test(line)) say(() => note(ticketId, EVENT.prOpened, line));
+      // Every status asks again until the first commit; the ticket says it once (private-run-files E16).
+      if (line === 'no PR yet; it opens at the first commit') say(() => said(ticketId, EVENT.prWaiting) || note(ticketId, EVENT.prWaiting, line));
     } else if (lastFailure.get(ticketId) !== line) {
       lastFailure.set(ticketId, line);
-      say(`feature PR not updated: ${line}`);
+      say(() => note(ticketId, EVENT.prNotUpdated, `feature PR not updated: ${line}`));
     }
     writes.delete(ticketId);
     if (state.queued) startPrWrite(ticketId, state.queued.repo, state.queued.deps);
@@ -86,7 +91,7 @@ export function startPrWrite(ticketId, repo, deps = {}) {
     const child = spawn(process.execPath, [PILOT_BIN, 'pr', '--ticket', ticketId], { ...landingSpawnOptions(repo, env), windowsHide: true });
     watch(child, {
       clock,
-      kill: (held) => killTree(held.pid, { group: true }),
+      kill: (held) => stopTree(held.pid),
       timeoutMs: PR_WRITE_TIMEOUT_MS,
       done: ({ code, stdout, stderr, error, timedOut }) => {
         if (error) settle({ ok: false, line: `pilot pr could not start (${error.message})` });

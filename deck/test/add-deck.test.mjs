@@ -18,6 +18,7 @@ import { bearer } from '../../hooks/lib/deck-secret.js';
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 import { createDeckHttpServer } from '../server.mjs';
 import { sameRepo } from '../runs.mjs';
+import { storeBytes, storeText } from '../store-text.mjs';
 import { tabsOf } from '../tabs.mjs';
 import { renderHomePage, renderThreadPage } from '../ui/render.mjs';
 
@@ -32,13 +33,7 @@ const aDirectory = (t, prefix = 'pilot-added-') => {
   return dir;
 };
 
-const storeText = () => {
-  try {
-    return fs.readFileSync(path.join(process.env.PILOT_DECK_DIR, 'deck.json'), 'utf8');
-  } catch {
-    return null;
-  }
-};
+const storedText = () => storeText(process.env.PILOT_DECK_DIR);
 
 const post = (base, fields, origin = base) =>
   fetch(`${base}/add-deck`, {
@@ -110,7 +105,7 @@ test('a relative path, a missing path, a file and a credential-like path are eac
   for (const [given, reason] of refusals) {
     assert.throws(() => addDeck(given), (err) => err.name === 'DeckRefusal' && reason.test(err.message), `${given}`);
   }
-  assert.equal(storeText(), null, 'nothing was written');
+  assert.equal(storeBytes(process.env.PILOT_DECK_DIR), 0, 'nothing was written');
 });
 
 test('a stat that fails on a path through a file, or for any other reason, is refused with its reason', (t) => {
@@ -126,7 +121,7 @@ test('a stat that fails on a path through a file, or for any other reason, is re
     assert.throws(() => addDeck(dir), (err) => err.name === 'DeckRefusal' && reason.test(err.message), code);
     stat.mock.restore();
   }
-  assert.equal(storeText(), null, 'nothing was written');
+  assert.equal(storeBytes(process.env.PILOT_DECK_DIR), 0, 'nothing was written');
 });
 
 test('a path already a tab, or the same directory spelled differently, is not added twice', (t) => {
@@ -136,20 +131,20 @@ test('a path already a tab, or the same directory spelled differently, is not ad
   fs.symlinkSync(dir, link, 'junction');
 
   const first = addDeck(dir);
-  const written = storeText();
+  const written = storedText();
   const spellings = [`${dir}${path.sep}.${path.sep}`, link];
   if (process.platform === 'win32') spellings.push(dir.toUpperCase());
   for (const spelling of spellings) {
     assert.deepEqual(addDeck(spelling), { repo: first.repo, created: false }, spelling);
   }
-  assert.equal(storeText(), written, 'no write');
+  assert.equal(storedText(), written, 'no write');
 
   // A tab a live run already holds is not added either.
   const busy = aDirectory(t);
   registerRun({ repo: busy, pid: process.pid });
-  const before = storeText();
+  const before = storedText();
   assert.equal(addDeck(busy).created, false);
-  assert.equal(storeText(), before);
+  assert.equal(storedText(), before);
 });
 
 test('an added deck is a tab with no run and nothing open, and survives a daemon restart', async (t) => {
@@ -157,10 +152,10 @@ test('an added deck is a tab with no run and nothing open, and survives a daemon
   const dir = aDirectory(t);
   const { repo } = addDeck(dir);
 
-  const tabs = tabsOf(listStoredRuns(), listItems(), listDeckNumbers(), {}, listAdded());
+  const tabs = tabsOf(listStoredRuns(), listItems(), {}, listAdded());
   assert.equal(tabs.length, 1);
   assert.equal(tabs[0].repo, repo);
-  assert.equal(tabs[0].number, 1);
+  assert.equal(tabs[0].name, path.basename(repo));
   assert.deepEqual(tabs[0].runs, []);
   assert.deepEqual(tabs[0].open, []);
 
@@ -168,17 +163,17 @@ test('an added deck is a tab with no run and nothing open, and survives a daemon
   await first.close();
   const second = await daemon(t);
   const page = await (await fetch(`${second.base}/`, { headers: bearer() })).text();
-  assert.match(theStrip(page), new RegExp(`D1 ${path.basename(repo)}`));
+  assert.match(theStrip(page), new RegExp(`>${path.basename(repo)}<`));
 });
 
-test("an added deck's chat thread has its D-number and its deck's panels", (t) => {
+test("an added deck's chat thread has its deck's name and panels", (t) => {
   tempDeck(t);
-  addDeck(aDirectory(t));
+  const { repo } = addDeck(aDirectory(t));
   const [chat] = listItems();
 
-  const page = renderThreadPage(chat, listItems(), [], {}, listDeckNumbers(), false, listAdded());
+  const page = renderThreadPage(chat, listItems(), [], {}, false, listAdded());
 
-  assert.match(page, /<nav class="threads"[^>]*>.*>D1<\/a>/, 'the code between the arrows');
+  assert.match(page, new RegExp(`<nav class="threads"[^>]*>.*>${path.basename(repo)}</a>`), 'the name between the arrows');
   assert.match(page, /data-live="chat"[^>]*><p class="nobody">Nothing said here yet\.<\/p><form class="chat"/, 'its chat');
 });
 
@@ -199,10 +194,10 @@ test('a later registerRun in that directory lands on the same tab', (t) => {
 
   registerRun({ repo: dir, pid: process.pid });
 
-  const tabs = tabsOf(listStoredRuns(), listItems(), listDeckNumbers(), {}, listAdded());
+  const tabs = tabsOf(listStoredRuns(), listItems(), {}, listAdded());
   assert.equal(tabs.length, 1, 'one tab');
   assert.ok(sameRepo(tabs[0].repo, repo));
-  assert.equal(tabs[0].number, 1, 'the same number');
+  assert.deepEqual(Object.values(listDeckNumbers()), [1], 'the same number in the store');
   assert.equal(tabs[0].runs.length, 1);
   assert.equal(listItems().filter((item) => item.kind === 'chat').length, 1, 'one chat');
 });
@@ -215,7 +210,7 @@ test('removeDeck drops the added entry and the tab goes', (t) => {
   removeDeck(repo);
 
   assert.deepEqual(listAdded(), []);
-  assert.deepEqual(tabsOf(listStoredRuns(), listItems(), listDeckNumbers(), {}, listAdded()), []);
+  assert.deepEqual(tabsOf(listStoredRuns(), listItems(), {}, listAdded()), []);
   assert.equal(Object.values(listDeckNumbers())[0], 1, 'the number is kept, never reused');
 });
 

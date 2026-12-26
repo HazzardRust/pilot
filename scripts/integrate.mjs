@@ -6,7 +6,8 @@
  *   --no-commit <run remote>/<branch>; the lockfile's install when the lockfile moved or node_modules is
  *   missing; the test command; on green commit the merge, push, commit whatever run.json
  *   the deck wrote under docs/design/, and push again. With no branch it takes the base
- *   alone.
+ *   alone. A private run's record and slice files are read from its run folder (`recordIn`), its
+ *   commits carry `publicTrailers` alone, and its record is saved there, never committed (private-run-files L10).
  *
  * The base is the pilot branch (pilot-branch spec 3; L5), the default branch for a run cut from it,
  * or a chained run's `feat/<N>` until N's tip is in the default branch (`baseOf`; audit-f14 L5): no PR is read for it,
@@ -49,17 +50,19 @@ import { checksAt } from './checks.mjs';
 import { holdCrew } from './crew-hold.mjs';
 import { fixClaim, proveAtTip, proveOnMerge, refusalLine, suiteStatus } from './fix-proof.mjs';
 import { takeSlot } from './gate-slots.mjs';
-import { gitView, holdsIn, tipOf } from './git-view.mjs';
+import { branchIn, gitView, holdsIn, tipOf } from './git-view.mjs';
 import { mergeIntoPilot } from './sync.mjs';
 import { conflictLine, conflictPaths, keptDir, mainCheckout } from './merge-generated.mjs';
-import { assertPushable, firstLine, git, isPilotBase, isPilotName, landingSubjects, pilotBranch, pilotLineage, remoteDefaultBranch } from './pilot-branch.mjs';
+import { assertPushable, firstLine, git, isPilotBase, isPilotName, landingsOf, pilotBranch, pilotLineage, remoteDefaultBranch } from './pilot-branch.mjs';
+import { assertPushClean, MAIN } from './personal.mjs';
+import { hasStores, saveRecord } from './plan-home.mjs';
 import { remoteOf, runRef, runRemote, shortRef } from './remotes.mjs';
 import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
 import { headOf, ledgerHome, RECORDS, recordRun, reusableRun, worktreeTree } from './test-ledger.mjs';
-import { holderFrom, runRecord } from './worktrees.mjs';
+import { holderFrom, recordIn } from './worktrees.mjs';
 
 import { installPackages, localConfig, PNPM_LOCK } from './install-packages.mjs';
-import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, trailerRefusal } from './trailers.mjs';
+import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, publicTrailers, trailerRefusal } from './trailers.mjs';
 
 export { git, TRAILER };
 
@@ -69,13 +72,12 @@ export function sliceSubject(slug, row) {
 }
 
 /**
- * The subject of `slice`'s merge onto `feat/<slug>`, from the row of the run record in `cwd`
+ * The subject of `slice`'s merge onto `feat/<slug>`, from the row of the run record `found` (`recordIn`'s)
  * whose `branch` is the slice; never from a PR (pilot-develop-line spec 3). With no record
  * there, or a head that is not `feat/`, the merge reads `Merge <slice>`. A record with no row
  * naming the slice throws: the slice is not this run's.
  */
-function subjectOf(cwd, head, slice) {
-  const found = recordIn(cwd, head);
+function subjectOf(found, slice) {
   if (!found) return `Merge ${slice}`;
   const row = found.record.slices?.find((r) => r.branch === slice);
   if (!row) throw new Error('no run record row names it');
@@ -83,13 +85,12 @@ function subjectOf(cwd, head, slice) {
 }
 
 /**
- * `slice`'s file, `docs/design/<slug>/slices/S<n>.md` from its run record row, as `{ n, text }`;
+ * `slice`'s file, `slices/S<n>.md` in the run's folder from its run record row, as `{ n, text }`;
  * null with no record, row or slice file. Every check that reads the slice file reads it here.
  */
-function sliceFileOf(cwd, head, slice) {
-  const found = recordIn(cwd, head);
+function sliceFileOf(found, slice) {
   const n = sliceKey(found, slice);
-  const file = n && path.join(cwd, 'docs', 'design', found.slug, 'slices', `${n}.md`);
+  const file = n && path.join(found.dir, 'slices', `${n}.md`);
   if (!file || !fs.existsSync(file)) return null;
   return { n, text: fs.readFileSync(file, 'utf8') };
 }
@@ -103,8 +104,7 @@ const sliceKey = (found, slice) => /^S\d+\w*/.exec(found?.record.slices?.find((r
  * edit, so each line is held to the deck's own rule (`trailerRefusal`) and `at` to a SHA; off them
  * throws, naming the field.
  */
-function recordedOf(cwd, head, slice) {
-  const found = recordIn(cwd, head);
+function recordedOf(found, slice) {
   const n = sliceKey(found, slice);
   const entry = n && found.record.trailers?.[n];
   if (!entry) return null;
@@ -116,14 +116,6 @@ function recordedOf(cwd, head, slice) {
     if (why !== null) throw new Error(`${key}.lines[${i}] ${why}`);
   });
   return { key, at: entry.at.toLowerCase(), lines: entry.lines };
-}
-
-/** The run record in `cwd` of `head`, a `feat/<slug>`: `{ slug, record }`, or null with no record there or another head. */
-function recordIn(cwd, head) {
-  const slug = /^feat\/(.+)$/.exec(head ?? '')?.[1];
-  const file = slug && path.join(cwd, runRecord(slug));
-  if (!file || !fs.existsSync(file)) return null;
-  return { slug, record: JSON.parse(fs.readFileSync(file, 'utf8')) };
 }
 
 /**
@@ -299,9 +291,16 @@ const commit = (view, message, trailers) => view(['commit', '-q', '-m', message,
 /**
  * Commit whatever run.json and principles.md the deck wrote under docs/design/ as `chore(<slug>): run
  * record`. Answers whether there was one to commit. Shared with `pilot handoff`. `view`, when
- * given, is the command's view, so the commit goes through it (L3).
+ * given, is the command's view, so the commit goes through it (L3). A private run's record is saved as a
+ * version of its run folder instead, and the answer is false (private-run-files L10).
  */
 export function commitRecords(cwd, trailers = [], view = (args) => git(cwd, ...args)) {
+  // The branch is asked only on a machine with a run store; detached, none names a run, so the record is an old-style run's.
+  const found = hasStores() ? recordIn(cwd, branchIn(view)) : null;
+  if (found?.kind === 'store') {
+    saveRecord({ repo: cwd, slug: found.slug });
+    return false;
+  }
   const records = view(['ls-files', '-m', '-o', '--exclude-standard', '--', ...RECORDS]);
   if (records === '') return false;
   const files = records.split('\n');
@@ -351,12 +350,7 @@ function pilotBase(cwd, runs, git = gitView(cwd)) {
  */
 export function baseOf(cwd, runs, git = gitView(cwd), head = undefined) {
   if (runs === undefined) runs = runRemote(git);
-  if (head === undefined) {
-    try {
-      head = git(['symbolic-ref', '-q', '--short', 'HEAD']);
-    } catch {} // detached: no record to read, so pilot
-  }
-  const base = recordIn(cwd, head)?.record.base;
+  const base = recordIn(cwd, head ?? branchIn(git))?.record.base; // detached: no record to read, so pilot
   const pilot = pilotBranch(git);
   // A record written before the move says `pilot`: it reads as the pilot branch (L8).
   if (base === undefined || isPilotBase(base, pilot)) return pilotBase(cwd, runs, git);
@@ -379,19 +373,6 @@ const nameOf = (base, runs, pilot) => base.chained ?? (base.ref === shortRef(run
 
 /** The message of the merge `pilot land` writes onto the pilot branch `name`. */
 export const landingMessage = (head, name) => `Merge ${head} into ${name}`;
-
-/**
- * `head`'s landing merges on `ref`'s first-parent history: two-parent commits subjected with one of
- * `landingSubjects(head, <the pilot branch>)`, so a landing onto the legacy pilot before the move counts (L8).
- */
-function landingsOf(git, head, ref) {
-  const subjects = landingSubjects(head, pilotBranch(git));
-  return git(['log', '--first-parent', '--format=%H %P%x00%s', ref])
-    .split('\n')
-    .map((line) => line.split('\0'))
-    .filter(([ids, s]) => subjects.includes(s) && ids.split(' ').length === 3)
-    .map(([ids]) => ids.split(' ')[0]);
-}
 
 /**
  * Whether one of `landingSubjects(head, …)` is the subject of a two-parent commit on the pilot branch's (`ref`, default `pilotBase`'s)
@@ -442,8 +423,9 @@ export function integrate(branch, options = {}) {
   let head;
   let subject;
   let pilot;
-  // The lines every commit carries: argv's, or with none given the slice's recorded lines (A3: argv wins whole).
+  // The lines every check reads: argv's, or with none given the slice's recorded lines (A3: argv wins whole).
   let trailers = argv;
+  let written; // those of them every commit carries
   let recorded = null;
   try {
     head = view(['symbolic-ref', '--short', 'HEAD']);
@@ -452,12 +434,14 @@ export function integrate(branch, options = {}) {
     if (isPilotName(head.toLowerCase())) throw new Error(`refusing to integrate onto ${head.toLowerCase()}: pilot land is the only way onto it`);
     assertPushable(head, { git: view });
     // The merge's subject, from the run record before any merge: a slice it does not name is refused here.
-    if (slice) subject = subjectOf(cwd, head, slice);
+    const found = recordIn(cwd, head);
     if (slice) {
-      if (!argv.length) recorded = recordedOf(cwd, head, slice);
+      subject = subjectOf(found, slice);
+      if (!argv.length) recorded = recordedOf(found, slice);
       if (recorded) trailers = recorded.lines;
-      assertEvidence(sliceFileOf(cwd, head, slice), trailers);
+      assertEvidence(sliceFileOf(found, slice), trailers);
     }
+    written = publicTrailers(found?.kind, trailers);
   } catch (err) {
     return { ok: false, line: `${not}: ${firstLine(err)}; nothing merged or pushed`, failing: [] };
   }
@@ -486,6 +470,9 @@ export function integrate(branch, options = {}) {
       if (!tip.startsWith(recorded.at)) throw new Error(`${slice} tip ${tip.slice(0, 7)} is not the recorded at ${recorded.at.slice(0, 7)}; re-send ${recorded.key}`);
       recorded.tip = tip; // merged by SHA, so a push between this check and the merge cannot slip past it
     }
+    // Before the merge, so a refusal leaves nothing to undo (private-run-files L8); a slice that is gone is the merge's to name.
+    const from = recorded?.tip ?? (slice && tipOf(view, runRef(runs, slice)));
+    if (push) assertPushClean(cwd, { git: view, known: [`refs/remotes/origin/${head}`, MAIN, base.ref], tips: from ? ['HEAD', from] : ['HEAD'], subject, trailers: written });
   } catch (err) {
     return { ok: false, line: `${not}: ${firstLine(err)}; nothing merged or pushed`, failing: [] };
   }
@@ -538,7 +525,7 @@ export function integrate(branch, options = {}) {
 
   try {
     // `git merge` has no --trailer: the trailers go in as the message's last paragraph.
-    if (!landed) view(['merge', '-q', '--no-ff', '-m', `Merge base ${name}`, ...(trailers.length ? ['-m', trailers.join('\n')] : []), base.ref]);
+    if (!landed) view(['merge', '-q', '--no-ff', '-m', `Merge base ${name}`, ...(written.length ? ['-m', written.join('\n')] : []), base.ref]);
   } catch (err) {
     const stuck = reset();
     // A branch carrying pilot's commits as copies conflicts with their originals: say how
@@ -600,7 +587,7 @@ export function integrate(branch, options = {}) {
   const counts = reused ? `tests reused: ${reused.where} ${String(reused.sha ?? reused.tree).slice(0, 7)}` : summaryOf(run);
 
   try {
-    if (slice) commit(view, subject, trailers);
+    if (slice) commit(view, subject, written);
   } catch (err) {
     return fail(`${not}: the commit failed (${firstLine(err)}); not pushed`);
   }
@@ -660,6 +647,7 @@ export function trial({ cwd = process.cwd() } = {}) {
     view(['fetch', '-q', '--prune', 'origin']);
     if (runs !== null && runs !== 'origin') view(['fetch', '-q', '--prune', runs]);
     tip = view(['rev-parse', 'HEAD']);
+    assertPushClean(cwd, { git: view, known: [`refs/remotes/origin/${head}`, MAIN, runRef(runs, pilot)] });
     view(['push', '-q', 'origin', head]);
     tried = trialOnPilot({ cwd, git: view, head });
   } catch (err) {

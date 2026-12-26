@@ -160,10 +160,76 @@ const POLL_MS = 1_000;
  * 2026-12-14, code-review-overhaul QA at 3ea6db98 (S16, with base merge b6270a32), this machine: one full run read `spawns 14853 (node 1068, git 13329, other 456)`, 6489 pass, 0 fail, over 14852.
  *   Cause: b6270a32's standing-lander tests (lander-ops.test.mjs and the lander's land-* cases), measured after S14's pin.
  *   The ceilings are 14853+12+9 / 13329+12+6 (A4, S7; QA, finding Q5).
+ * 2026-12-23, deck-media QA on merge 6122fd98 (hazzardrust-pilot 77986198 merged in), this machine: one full run read `spawns 14878 (node 1143, git 13279, other 456)`, 6857 pass, 0 fail, over 14874; git stays under 13347.
+ *   Cause: the feature's Rust media tests, one scratch deck per test (media_chat 12, media_players 9, media_viewer 7, media_box 5, media_drop 1, media_post 1), and its Node tests (media-attach and media-bench, node 5, git 16).
+ *   SPAWN_CEILING is 14878+12+9 (A4, S7; QA of itm_779d90aedb4c); GIT_CEILING is unchanged.
+ * 2026-12-24, main 58e89d9d merged on hazzardrust-pilot be5a89f8 (7448e6ee), this machine: one full run read `spawns 14922 (node 1143, git 13316, other 463)`, 6859 pass, 0 fail, over 14899; git stays under 13347.
+ *   Cause: main's install step (pilot.install, #292) and its integrate.test.mjs cases; the merge is the only change since the line above that starts more.
+ *   SPAWN_CEILING is 14922+12+9 (A4); GIT_CEILING is unchanged.
+ * 2026-12-23, deck-never-blocks S3 at eb0322ef on feat 7be80b13, this machine: one full run read `spawns 15059 (node 1153, git 13437, other 469)`, 6904 pass, 1 fail
+ *   (daemon-rss.test.mjs, the idle memory limit, which S11 settles), over deck-media's 14878 above.
+ *   Cause: the feature's new test files: gate-reads (S3, the git), timers-off-main, off-main, liveness (S1, S2) and landing-off-main (S4).
+ *   The ceilings are 15059+12+9 / 13437+12+6 (A4, S7).
+ * 2026-12-24, deck-never-blocks S15 at bffedcb2 merged on feat 07f13f28, this machine: one full run read `spawns 15088 (node 1159, git 13456, other 473)`, 6937 pass, 0 fail, over 15080 / 13455.
+ *   Cause: S6's sync-calls-driven.test.mjs (35: git 24, node 6, other 5), not S15, whose tests start none; S6's integrate reused a selected run, so no full run had counted it.
+ *   The ceilings are 15088+12+9 / 13456+12+6 (A4, S7).
+ * 2026-12-24, deck-never-blocks landing merge with hazzardrust-pilot d373484b: sums of the two sides' readings, not a measurement.
+ *   The feature's 15088 / 13456 plus main's growth over 14878 / 13279 (44 / 37).
+ *   The ceilings are 15088+44+12+9 / 13456+37+12+6.
+ * 2026-12-25, deck-in-memory S5 on S4: a sum, not a measurement. The full run at S4's integration read `spawns 15140`; S5's
+ *   store-safety.test.mjs adds 14 (node 14, git 0, under `node scripts/gate.mjs <file>`): 12 writers killed and 2 that write at once.
+ *   SPAWN_CEILING is 15140+14+12+9 (A4, S7); GIT_CEILING is unchanged.
+ * 2026-12-25, deck-in-memory S6 on S5: a sum, not a measurement: 15175 plus 222 (node 222, git 0); GIT_CEILING is unchanged.
+ *   Each daemon a test starts now starts one backup process: 148 in the Rust deck's tests, 74 over the 127 Node files that name a deck, store-takeover's 2 children among them.
+ * 2026-12-25, deck-in-memory S9 on S10: a sum, not a measurement: 15397 plus S10's 4 and S9's 1 (one fixture file); GIT_CEILING is unchanged.
+ * 2026-12-25, explorer-any-command S3 at e8b715be merged on feat cf0126b4, this machine: one full run read `spawns 15155 (node 1164, git 13494, other 497)`, 6966 pass, 0 fail, over 15153; git stays under 13511.
+ *   Cause: not split by file; since the line above came status-line-tabs and this feature, whose platform-kill.test.js starts real Git Bash programs.
+ *   SPAWN_CEILING is 15155+12+9 (A4, S7); GIT_CEILING is unchanged.
+ * 2026-12-25, private-run-files S1: +434 / +428 over the line above, plan-home.test.mjs's own count (node 6, git 428) under `node scripts/gate.mjs <file>`.
+ *   Not a full-suite measurement. A save is 4 to 8 gits, and the signed test makes 24 of them from 4 processes.
+ * 2026-12-25, private-run-files S7: +212 / +212 over the line above, store-plans.test.mjs's own count (git 212) under `node scripts/gate.mjs <file>`.
+ *   Not a full-suite measurement. An import is about 9 gits, and git writes the hostile histories.
+ * 2026-12-24, self-right S4 on 5e759db3, this machine: one full run read `spawns 15320 (node 1164, git 13676, other 480)`, 7051 pass, 0 fail; git over 13639. The ceilings are 15320+94+12+9 / 13676+94+12+6 (A4, S7), the 94 S14's own git processes.
+ * 2026-12-24, self-right QA, S14 (7afbd370) merged on ea2f50f4, this machine: one full run read `spawns 15449 (node 1169, git 13798, other 482)`, 7067 pass, 0 fail, over 15435 / 13788.
+ *   Cause of the 129 / 122 over S4, by `--cost` on the 54 test files changed since or on this path: S14 115 / 115 (self-right-land 94, self-right-bar 20, self-right-start 1); the fix round's
+ *   self-right-bar cases 12 / 11; hazzardrust-pilot 7e730129 5 / 0 (context-usage 4, usage 1); small-plan read 1 / 1 less. That is 131 / 125, and the 2 / 3 between it and the full runs have no cause shown.
+ *   The bar's link checks (SEC6) then add 217 / 217, measured on those files before and after: self-right-bar 147, self-right-land 66, self-right-start 4.
+ *   The ceilings are 15449+217+12+9 / 13798+217+12+6 (A4, S7): one full run plus a measured part, not a full run of the final tree.
+ * 2026-12-25, self-right landing merge with hazzardrust-pilot b1bbfd0, this machine: one full run read `spawns 15699 (node 1169, git 14046, other 484)`, 7073 pass, 0 fail, over 15687 / 14033.
+ *   The first full run of the final tree. The ceilings are 15699+12+9 / 14046+12+6 (A4, S7).
+ * 2026-12-25, self-right merged with hazzardrust-pilot 3d8aa011 (d7fe7f3f), this machine: one full run read `spawns 15722 (node 1169, git 14046, other 507)`, 7084 pass, 1 fail (deck-events' count of deck lines, which both sides raised).
+ *   The ceilings are 15722+12+9 / 14046+12+6 (A4, S7).
+ * 2026-12-25, deck-in-memory merged with hazzardrust-pilot 88cc819a (c4b30d33), this machine: one full run read `spawns 15964 (node 1414, git 14043, other 507)`, 7236 pass, 0 fail, over 15743.
+ *   Cause: the 241 the three deck-in-memory lines above add to 15722, which is 15963; the 1 left has no cause shown.
+ *   The ceilings are 15964+12+9 / 14043+12+6 (A4, S7).
+ * 2026-12-25, private-run-files S1 and S7 merged with hazzardrust-pilot 88cc819a, this machine: one full run read `spawns 16365 (node 1175, git 14683, other 507)`, 7105 pass, 0 fail, over 15743 / 14064; one Rust deck test (retry_reconnects) red, green alone.
+ *   Cause: the 434 / 428 and 212 / 212 of plan-home and store-plans above. The ceilings are 16365+12+9 / 14683+12+6 (A4, S7).
+ * 2026-12-25, private-run-files S8: +537 / +518 over the line above, each file's own count under `node scripts/gate.mjs <file>`: plan-move 371 / 371, plan-move-tree 66 / 47,
+ *   and one git more a save, plan-home 434 to 519 and store-plans 212 to 227 (both all git, 85 and 15). Not a full-suite measurement.
+ * 2026-12-25, private-run-files S2: +106 / +104 over the line above, gate1-private-plan.test.mjs's own count (git 104, other 2) under `node scripts/gate.mjs <file>`.
+ *   Not a full-suite measurement.
+ * 2026-12-25, private-run-files merged with hazzardrust-pilot 3aff3f84 (deck-in-memory): a sum, not a measurement. Each side's raise over their common 15743 / 14064:
+ *   deck-in-memory 242 / 0 (its git reading fell by 3, which is no raise), private-run-files 1286 / 1259.
+ * 2026-12-25, private-run-files S3, S5 and S10, built at once: +486 / +486 over the line above, each test file's own count, all git: S3 plan-edited 207,
+ *   S5 feature-pr-private 250, S10 27 for its two files, and 2 that S2's note left out. A sum, not a full-suite measurement.
+ * 2026-12-25, private-run-files S4: +203 / +201 over the line above, each test's own count under `node scripts/gate.mjs <file>`:
+ *   private-run.test.mjs 193 / 192, and audit-spend-runs.test.mjs's new test 10 / 9. A sum, not a full-suite measurement.
+ * 2026-12-25, private-run-files S4 merged on feat c5391f26, this machine: one full run read `spawns 17968 (node 1449, git 16009, other 510)`, 7308 pass, 0 fail, over 17960.
+ *   Added for the slices that integrate after it, a sum of each test file's own count by `--cost` before and after, not a full run: S6 1564 / 1528 (its three new files 699 / 664,
+ *   and 865 / 864 in 60 files whose pushes its personal-text check now reads), S9 0 / 0, S12 78 / 78 (store-plans 227 to 305).
+ *   The ceilings are 17968+1564+78+12+9 / 16009+1528+78+12+6 (A4, S7).
+ * 2026-12-26, private-run-files QA at 4b6af691, this machine: one full run read `spawns 19859 (node 1511, git 17837, other 511)`, 7367 pass, 1 fail, over 19631 / 17633.
+ *   The red, shell-write-guard's 'a prefix, keyword, …', met the hook's 3 s git timeout under load and passes alone; it stopped at the first of 12 commands, so up to 11 git are not in the count.
+ *   Cause: the review's fixes and their tests, each file's own count from 14a3a28c: personal 386 to 453, scratch-seed 26 to 94, push-personal 146 to 203, feature-pr-private 250 to 276,
+ *   plan-move 371 to 377, private-run 200 to 202; store-plans fell 305 to 275. The ceilings are 19859+11+12+9 / 17837+11+12+6 (A4, S7).
+ * 2026-12-26, private-run-files QA, spec 9's test: +93 / +91 over the line above, old-run.test.mjs's own count under `node scripts/gate.mjs <file>`. A sum, not a full-suite measurement.
+ * 2026-12-26, build-in-layers S3 merged on feat db9448e1, this machine: one full run read `spawns 20065 (node 1513, git 18041, other 511)`, 7394 pass, 0 fail, over 19984 / 17957.
+ *   Windows CI without S3, at db9448e1, read 20005 / 17977. The ceilings are 20065+12+9 / 18041+12+6 (A4, S7).
+ * 2026-12-26, build-in-layers' review fix: +13 / +13 over the line above, run-compare.test.mjs's new test, all git, by `node scripts/gate.mjs <file>` before and after. A sum.
  */
-export const SPAWN_CEILING = 14874;
+export const SPAWN_CEILING = 20099;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13347;
+export const GIT_CEILING = 18072;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
@@ -393,17 +459,22 @@ function storeStat(file) {
   return stat ? { exists: true, mtimeMs: stat.mtimeMs, size: stat.size } : { exists: false };
 }
 
+/** The stats of the home store `file` and of its database's log, where every save goes (deck-in-memory S4), by path. */
+const homeStats = (file) => Object.fromEntries([file, path.join(path.dirname(file), 'deck.db-wal')].map((name) => [name, storeStat(name)]));
+
 /**
  * The home store's line after the suite (home-store-guard spec 2, 3; L3, A1), or undefined when its
  * stat is unchanged, the deck then unprobed. Changed with no live deck is red; with a deck up, or one
  * the probe cannot tell, the line names it and the status is the suite's.
  */
 function homeStoreLine(file, before, deckPid) {
-  const now = storeStat(file);
-  if (now.exists === before.exists && now.mtimeMs === before.mtimeMs && now.size === before.size) return undefined;
+  const now = homeStats(file);
+  const changed = Object.keys(now).filter((name) => JSON.stringify(now[name]) !== JSON.stringify(before[name]));
+  if (changed.length === 0) return undefined;
+  const line = `home store changed: ${changed.join(', ')}`;
   const deck = deckPid();
-  if (deck === null) return { red: true, line: `home store changed: ${file}` };
-  return { red: false, line: `home store changed: ${file}; live deck ${deck ?? 'unknown'} up` };
+  if (deck === null) return { red: true, line };
+  return { red: false, line: `${line}; live deck ${deck ?? 'unknown'} up` };
 }
 
 /**
@@ -575,7 +646,7 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
     } catch (err) {
       before = err;
     }
-    const storeBefore = homeStore === undefined ? undefined : storeStat(homeStore);
+    const storeBefore = homeStore === undefined ? undefined : homeStats(homeStore);
     const run = nodeless ? { status: 0 } : spawn(process.execPath, gateArgv(args, os.availableParallelism(), cwd), {
       cwd,
       env: gateEnv(process.env, held.slot, file, guard),

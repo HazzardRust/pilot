@@ -1,24 +1,20 @@
 /**
  * The store's core (audit-f1-f7 S13, ADR 0113): the constants, DeckRefusal, the credential
- * refusal (its scan is `deck/credential.mjs`'s, re-exported), reading and writing deck.json, the validators, and the added-deck and tab helpers.
+ * refusal (its scan is `deck/credential.mjs`'s, re-exported), `readDeck` and `writeDeck`, the validators, and the added-deck and tab helpers.
  * Moved whole from `deck/store.mjs`, which re-exports the public names; the private helpers
  * the other store modules need are exported at the foot. Imported only by store modules (L3).
  */
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
-import { atomicWriteFileSync, privateDir } from '../hooks/lib/atomic-write.js';
-import { hostPlatform } from '../hooks/lib/platform.js';
 import { findCredential } from './credential.mjs';
+import { baseOf, draftOf, settle } from './deck-draft.mjs';
+import { DeckRefusal } from './deck-refusal.mjs';
 import { gateHolds } from './gate-holds.mjs';
-import { readMachine, rootsOf, storeMachine } from './machine.mjs';
-import { fromStored, upgradeV3 } from './store-codec.mjs';
-import { stampLegacyGrants } from './recut.mjs';
-import { refuseGateHomeWrite, storeDir } from './store-dir.mjs';
-import { isDeck, keepBackup, localDay, noteParsed, recoverStore } from './store-recovery.mjs';
+import { storeDir } from './store-dir.mjs';
+import { saveAt, treeAt } from './store-tree.mjs';
 
 import {
   ASSUME_DEFAULT,
@@ -26,7 +22,6 @@ import {
   KIND_GATE2,
   KIND_QUESTION,
   KIND_TICKET,
-  KIND_USER,
   MAX_OPTIONS,
   authorKind,
   buttonsFor,
@@ -47,10 +42,6 @@ import { tabFor, tabsOf } from './tabs.mjs';
 import { andList } from './tools.mjs';
 
 const STORE_FILENAME = 'deck.json';
-const STORE_VERSION = 4;
-/** The last version that holds absolute paths: what `upgradeStore` ends at and `upgradeV3` takes (portable-store L6). */
-const ABSOLUTE_PATHS_VERSION = 3;
-const roots = (machine) => rootsOf(machine, os.homedir(), hostPlatform()); // derived each call, overrides stored (L3)
 
 /**
  * The most text the deck will take in one field, wherever it came from. It lives here
@@ -68,17 +59,7 @@ export const MAX_TEXT_BYTES = 64 * 1024;
  */
 export const MAX_WAIT_REPLIES = 20;
 
-/**
- * Refusal of something the caller asked for: bad input, or a credential. `status` says
- * which refusal, where a caller tells them apart (Start and End: 403, 400, 404, 409).
- */
-export class DeckRefusal extends Error {
-  constructor(message, status) {
-    super(message);
-    this.name = 'DeckRefusal';
-    this.status = status;
-  }
-}
+export { DeckRefusal };
 
 /**
  * The one refusal a gate2's post and its Sign off share (yellow-lane L3): what holds it, and the way past, true of a
@@ -110,227 +91,35 @@ function refuseCredentials(where, text) {
 }
 
 export { defaultStoreDir, storeDir } from './store-dir.mjs';
+export { upgradeStore } from './store-file.mjs';
 
 export function storeFile() {
   return path.join(storeDir(), STORE_FILENAME);
 }
 
-function emptyDeck() {
-  return { version: STORE_VERSION, items: [], runs: [], seq: 0, deckSeq: 0, decks: {}, grantsStamped: true };
-}
-
-/**
- * The one way the deck says "I will not touch this file": what is wrong with it, and
- * the one thing the human can do about it. Parsing is only half of readable — a file
- * that parses but is not a deck of this version would otherwise be read as an empty
- * deck and then overwritten by the next post, which is the one outcome worth avoiding.
- */
-function unreadableStore(file, what) {
-  return new Error(
-    `deck store ${file} ${what}. ` +
-      'It has been left untouched; move it aside to start a fresh deck.',
-  );
-}
-
-/** After `readOnlyStore()`, the view worker's, this thread's `readDeck` throws this where it would migrate or recover (L6). */
+/** After `readOnlyStore()`, the view worker's, this thread's reads throw this where they would recover a corrupt store (L6). */
 export class StoreNeedsWriter extends Error {}
 let readOnly = false;
 export function readOnlyStore() {
   readOnly = true;
 }
 
-/**
- * A corrupt store, one that does not parse or is not a deck, is recovered from `deck.json.bak` once and read
- * again (store-durability A4); with no readable backup it keeps its refusal. A version this deck does not read
- * is not corrupt and is never recovered (L3). The stat of the bytes parsed is noted for the next write's backup.
- */
-function readDeck(recovered = false) {
-  const file = storeFile();
-  const writer = (what) => {
-    if (readOnly) throw new StoreNeedsWriter(`deck store ${file} ${what}, which only the deck's main thread writes`);
-  };
-  let raw;
-  let stat;
-  try {
-    const fd = fs.openSync(file, 'r');
-    try {
-      stat = fs.fstatSync(fd);
-      raw = fs.readFileSync(fd, 'utf8');
-    } finally {
-      fs.closeSync(fd);
-    }
-  } catch (err) {
-    if (err.code === 'ENOENT') return emptyDeck();
-    throw err;
-  }
+const refuseWrite = (what) => {
+  if (readOnly) throw new StoreNeedsWriter(`deck store ${storeFile()} ${what}, which only the deck's main thread does`);
+};
 
-  const corrupt = (what) => {
-    writer(`${what}, so it needs recovering`);
-    if (!recovered && recoverStore(file, what) !== null) return readDeck(true);
-    throw unreadableStore(file, what);
-  };
-  let deck;
-  try {
-    deck = JSON.parse(raw);
-  } catch (err) {
-    return corrupt(`is not readable JSON (${err.message})`);
-  }
+/** The shared tree, for `deckSnapshot`: only what changed since this process last read or wrote the store is read. */
+export const currentTree = () => treeAt(storeDir(), refuseWrite);
 
-  // Only a newer version keeps the refusal (L3); anything else that is not a deck this reads is corrupt (spec 3).
-  if (Number.isInteger(deck?.version) && deck.version > STORE_VERSION) {
-    throw unreadableStore(file, `is version ${deck.version}, and this deck reads version ${STORE_VERSION}`);
-  }
-  if (!isDeck(deck) || ![1, 2, 3, STORE_VERSION].includes(deck.version)) {
-    return corrupt(`holds ${raw.slice(0, 80)}, which is not a deck`);
-  }
-  noteParsed(file, stat);
-
-  const old = deck.version !== STORE_VERSION;
-  if (old) writer(`is version ${deck.version}, so it needs migrating`);
-  if (old) backUp(file, raw, deck.version);
-  const machine = readMachine(path.dirname(file));
-  try {
-    deck = fromStored(old ? upgradeV3(upgradeStore(deck), roots(machine)) : deck, machine, roots(machine));
-  } catch (err) {
-    throw unreadableStore(file, `holds a path this deck cannot read (${err.message})`); // refused, never recovered over
-  }
-  if (old) writeDeck(deck);
-  stampLegacyGrants(deck); // read-time; the next write keeps it (never-stuck QA-F1)
-  deck.items = deck.items.map((item) => notLiveYellow(withoutEstimate(asUserThread(item))));
-  // The sub-deck is gone (yellow-agent L10): a run 0.7.19 stored under a `parent` is not this deck's, live or
-  // not, so it reads absent and the next write drops it.
-  if (Array.isArray(deck.runs)) deck.runs = deck.runs.filter((run) => typeof run?.parent !== 'string');
-  // Implementation mode is gone (pilot-branch L8): a stored entry reads absent, and the next write drops it (L7).
-  delete deck.mode;
-  return deck;
+/** A draft over the shared tree (deck-in-memory L3): the caller's own to edit, seen by nobody until `writeDeck`. */
+function readDeck() {
+  return draftOf(currentTree());
 }
 
-/**
- * Red is planning and green is concluding from version 2 (yellow-lane L9, A4, ADR 0147): a version 1
- * deck has each ticket's `green` and `red` swapped, once, and becomes version 2, so every ticket keeps its
- * queue. Version 3 (co-pilot-tickets L6, L13) renames the stored spellings below, keeping every item's
- * id, state, order, body and author (A5). A version 3 deck comes back as it is. One way: an older plugin
- * refuses the newer file.
- */
-export function upgradeStore(deck) {
-  if (deck.version !== 1 && deck.version !== 2) return deck;
-  fromV2Spelling(deck);
-  if (deck.version === 1) {
-    const swap = { green: 'red', red: 'green' };
-    deck.items = deck.items.map((item) => (item?.kind === KIND_TICKET && Object.hasOwn(swap, item.state) ? { ...item, state: swap[item.state] } : item));
-  }
-  deck.version = ABSOLUTE_PATHS_VERSION;
-  return deck;
-}
-
-/**
- * The v2 spelling to the v3 one, in place (spec 3, L13, a §7 exception by path): the kind and the item
- * field, the live co-pilot per repository and its key, each repository's co-pilot switch record, a
- * switch reply's lane, and each run record's ticket id. A key keeps its place in its object.
- */
-function fromV2Spelling(deck) {
-  const isMap = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
-  const renamed = (object, from, to) => (isMap(object) && Object.hasOwn(object, from) ? Object.fromEntries(Object.entries(object).map(([key, value]) => [key === from ? to : key, value])) : object);
-  const lane = (reply) => (reply?.switch?.lane === 'foreman' ? { ...reply, switch: { ...reply.switch, lane: 'coPilot' } } : reply);
-  deck.items = deck.items.map((item) => {
-    if (!isMap(item)) return item;
-    const next = renamed(item.kind === 'task' ? { ...item, kind: 'ticket' } : item, 'task', 'ticket');
-    return Array.isArray(next.replies) ? { ...next, replies: next.replies.map(lane) } : next;
-  });
-  if (Object.hasOwn(deck, 'foremen')) {
-    deck.coPilots = isMap(deck.foremen) ? Object.fromEntries(Object.entries(deck.foremen).map(([key, entry]) => [key, renamed(entry, 'task', 'ticket')])) : deck.foremen;
-    delete deck.foremen;
-  }
-  if (isMap(deck.switches)) deck.switches = Object.fromEntries(Object.entries(deck.switches).map(([key, lanes]) => [key, renamed(lanes, 'foreman', 'coPilot')]));
-  if (Array.isArray(deck.records)) deck.records = deck.records.map((entry) => (isMap(entry) ? { ...entry, record: renamed(entry.record, 'task', 'ticket') } : entry));
-}
-
-/**
- * Before the first write of a newer version, the old file's bytes go to `deck.v<n>-<YYYY-MM-DD>.json` (the local
- * date) beside it, once (L10). A backup there with the same bytes is this store's, kept; one with other bytes (a
- * truncated copy, another store the same day) is kept too, and the copy goes to `-2`, `-3` and on. The copy is
- * written to a temporary file and linked into place, so a backup is whole or absent and never overwritten. Any
- * failure throws as an unreadable store naming the backup, before the store is written.
- */
-function backUp(file, raw, version) {
-  const day = localDay();
-  const dir = path.dirname(refuseGateHomeWrite(file));
-  const tmp = path.join(dir, `deck.v${version}-${day}.${process.pid}.tmp`);
-  let backup = path.join(dir, `deck.v${version}-${day}.json`);
-  try {
-    fs.writeFileSync(tmp, raw, 'utf8');
-    for (let n = 2; ; n += 1) {
-      try {
-        fs.linkSync(tmp, backup);
-        return;
-      } catch (err) {
-        if (err.code !== 'EEXIST') throw err;
-        if (fs.readFileSync(backup, 'utf8') === raw) return;
-      }
-      backup = path.join(dir, `deck.v${version}-${day}-${n}.json`);
-    }
-  } catch (err) {
-    throw unreadableStore(file, `could not be backed up to ${backup} before its upgrade (${err.message}), so it was not upgraded`);
-  } finally {
-    fs.rmSync(tmp, { force: true });
-  }
-}
-
-/**
- * The main slot is never yellow (ADR 0087): a write that turns a ticket yellow drops its `live`, and a
- * ticket stored before that, yellow and live, reads not live; the next write stores it so. A ticket a
- * 0.7.19 sub-deck held (`holder`, yellow-agent S10) was in that sub-deck's slot, never the main one:
- * it reads without either, queued in its state. A ticket with neither matches nothing: idempotent.
- */
-function notLiveYellow(item) {
-  if (item?.kind !== KIND_TICKET || !('holder' in item || (item.state === 'yellow' && item.live === true))) return item;
-  const { live, holder, ...rest } = item;
-  return rest;
-}
-
-/**
- * A thread Create made before 2026-09-28 was stored as a chat with `created: true`;
- * it reads as a user thread, and the next write stores it so. Nothing else about it
- * changes, replies included, and a user thread carries no `created`, so a second
- * read matches nothing: the migration is idempotent and needs no version bump.
- */
-function asUserThread(item) {
-  if (item?.kind !== KIND_CHAT || item.created !== true) return item;
-  const { created, ...rest } = item;
-  return { ...rest, kind: KIND_USER };
-}
-
-/**
- * A ticket posted before slice-estimates carried `estimate`, in minutes, and a signed one carried
- * one in its plan too; it reads without either, and the next write stores it so (L11). Nothing is
- * converted: the ticket shows no size until a slice count is given. A ticket without them matches
- * nothing, so the migration is idempotent.
- */
-function withoutEstimate(item) {
-  if (item?.kind !== KIND_TICKET) return item;
-  const planned = item.plan !== null && typeof item.plan === 'object' && 'estimate' in item.plan;
-  if (!('estimate' in item) && !planned) return item;
-  const { estimate, ...rest } = item;
-  if (planned) {
-    const { estimate: _, ...plan } = item.plan;
-    rest.plan = plan;
-  }
-  return rest;
-}
-
-function writeDeck(deck) {
-  const file = refuseGateHomeWrite(storeFile());
-  const dir = path.dirname(file);
-  privateDir(dir, {
-    onKept: (err) => console.error(`[deck] store dir ${dir} keeps the mode its owner set: ${err.message}`),
-  });
-  // A backup that cannot be taken never blocks the write: `.bak` keeps the older store it held, which parsed.
-  try {
-    keepBackup(file);
-  } catch (err) {
-    console.error(`[deck] deck store ${file} is written without a fresh backup: ${err.message}`);
-  }
-  atomicWriteFileSync(file, `${JSON.stringify(storeMachine(dir, deck, os.homedir(), hostPlatform()), null, 2)}\n`);
+/** Saves a draft `readDeck` gave: the rows it changed, in one transaction. All of it is stored when this returns, or none and it throws. */
+function writeDeck(draft) {
+  const before = baseOf(draft);
+  saveAt(storeDir(), before, settle(draft));
 }
 
 /**
@@ -358,7 +147,7 @@ function decksOf(deck) {
  *
  * A number goes out once and the count only goes up, so a directory the user
  * dismissed cannot have its number handed to the next one that appears — which is the
- * single property the whole `D4` notation rests on. Nothing but that matters here, so
+ * single property a number is for. Nothing but that matters here, so
  * the floor to mint above is read off *both* the counter and the numbers already in
  * the map, and neither field can be trusted alone: this is a plain JSON file the
  * unreadable-store message invites a human to move aside and look at, and a counter
@@ -386,8 +175,8 @@ function mintDeckNumber(deck, repo) {
 }
 
 /**
- * Every deck's number, keyed as `repoKey` keys a directory — what a page reads to
- * draw `D4` on a tab, in one read rather than one per tab.
+ * Every deck's number, keyed as `repoKey` keys a directory: the folders Create offers.
+ * No page draws a number (status-line-tabs L8).
  */
 export function listDeckNumbers() {
   return { ...decksOf(readDeck()) };
@@ -687,7 +476,7 @@ export function listAdded() {
 
 /** The tab `repo` names among those the store alone draws, in any spelling of it, or null. */
 export function storedTabFor(repo, deck = readDeck()) {
-  return tabFor(tabsOf(freshRuns(runsOf(deck)), deck.items, {}, {}, addedOf(deck)), repo);
+  return tabFor(tabsOf(freshRuns(runsOf(deck)), deck.items, {}, addedOf(deck)), repo);
 }
 
 /**

@@ -1,6 +1,6 @@
 ---
 name: vertical-slicing
-description: Cuts an agreed design into thin vertical slices — tickets that cross every layer a behaviour needs together (schema, service, API and UI in a web app; module, policy and pipeline in cloud configuration; loader, model and figure in research code) and produce visible progress — instead of horizontal layers built one at a time. Produces an ordered DAG of independently grabbable tickets, each in its own slice file naming its spec, blockers, owned files, interface, behaviours, expected behaviour, verification commands, required evidence, prohibited shortcuts and completion condition, and enforces a per-slice phase gate so each slice is proven green before the next begins. Use after a design is agreed and before implementation, whenever a plan or ticket list is being written for a multi-file change, when an existing plan reads as "phase 1 database, phase 2 API, phase 3 UI", or when the user says vertical slices, slice this up, break this down, or walking skeleton.
+description: Cuts an agreed design into the parts agents build. The normal plan is one layer - the whole piece, screen, API and data together, or module, policy and pipeline, or loader, model and figure - built by one agent on one branch. A plan is split only for a stated reason - too big for one agent, independent, a risky part proven first, a part two layers share, or their join. Each part gets its own file naming its spec, blockers, owned files, interface, behaviours, verification commands, required evidence, prohibited shortcuts and completion condition, and passes a phase gate. Use after a design is agreed and before implementation, whenever a plan or ticket list is being written for a multi-file change, when an existing plan reads as "phase 1 database, phase 2 API, phase 3 UI", or when the user says layers, vertical slices, slice this up or break this down.
 metadata:
   origin: hazzard
   tags: [planning, decomposition, tickets, tdd, orchestration, workflow]
@@ -8,86 +8,93 @@ metadata:
 
 # Vertical Slicing
 
-A method for turning an agreed design into a ticket list that produces working
-software at every step, rather than three layers of scaffolding and one anxious
-integration at the end.
+How an agreed design becomes the parts that agents build. **The normal plan is
+one layer**: one agent builds the whole piece on one branch, whatever the kind of
+work. A split costs a brief, a review, an integration and an agent that starts
+knowing nothing, so each one needs a reason.
 
-The practice is Matt Pocock's, taken from his published AI-coding workflow. The
-failure it corrects is one models fall into by default: doing all of one layer
-first, then all of the next — the database, then the API, then the front end;
-the loaders, then the model, then the plots. That ordering
-feels tidy and delays every piece of real feedback until the third phase, by
-which point acting on it is expensive.
+- A **layer** is a whole piece a person can use: a screen with the API and data
+  behind it, a service with its network, role and pipeline, a figure with its
+  loader and model.
+- A **slice** is a small part that serves layers: what they share, a risky part
+  proven first, their join, or a fix added later.
+- Both are parts of the plan, numbered `S<n>`, with the same fields and the same gate.
+
+A piece is never cut by technology, a rule taken from Matt Pocock's workflow. The database, then the API, then the front
+end is three parts that cannot be tried until the last one lands.
 
 ## Do Not Activate For
 
-- Single-file changes, where the slice is the change.
-- One-line fixes and typo corrections.
-- A refactor with no behaviour change and no user-visible surface, where the
-  verticality question has no honest answer by construction. Take it as one
+- Single-file changes, one-line fixes and typo corrections.
+- A refactor with no behaviour change and no user-visible surface. Take it as one
   change through the phase gate instead.
 
-## The verticality test
+## When to split
 
-After this slice lands, what can a human do, see, or observe that they could not
-before?
+Plan one layer, then split only where one of these is true. The part's `Why
+separate` cell opens with the words in bold and says what makes them true here.
 
-If that question has no answer, the slice is horizontal. Merge it into the slice
-it serves, or re-cut the boundary until an answer exists. The answer need not be
-impressive — "an admin can hit one endpoint and get back an empty list that
-came from a real table" is a good one — but a person must be able to witness it.
+| Reason | The part is | Use it when |
+| --- | --- | --- |
+| **too big** | a layer | The whole piece would not fit one agent: about 800 changed lines, tests included. That figure is a guess; the closing reports show what corrects it. Cut between whole pieces, such as pages, never between a page and its API. |
+| **independent** | a layer | The parts need not agree on anything, so they can be built at once. |
+| **risky first** | a slice | One unknown would sink the rest of the plan if it failed. Prove it alone, on the real thing. |
+| **shared part** | a slice | Two or more layers must agree on it, so one agent builds it first and they start from it. |
+| **join** | a slice | Two or more layers built apart meet here. |
 
-A ticket should produce visible progress through the system, not merely complete
-one technical layer. Pocock's own example makes the contrast: "persist a draft,
-retrieve it through the API, and prove the save-and-reopen flow" is a stronger
-ticket than "Add the database."
+Not reasons: several pages or behaviours that fit together, a second technology,
+a tidy list, a smaller diff to review.
 
-Applied across kinds of work, with a web stack (Next.js, React, TypeScript,
-Supabase and Postgres, API routes under `app/api/`) as the worked example:
-
-| Horizontal tickets | The vertical slice that replaces them |
+| Request | Parts |
 | --- | --- |
-| Write the network module; write the IAM policies; add the deploy pipeline | **One service in staging answers a health check through the load balancer** — only the network, role and deploy step it needs, and one reviewed `terraform plan` |
-| Write the allocator; write the page-table code; add the syscall | **A user program maps a page and reads back what it wrote** — the narrowest allocator path, one mapping, one syscall, one test under an emulator |
-| Write every loader; implement the model; build the plots | **One figure regenerates from raw data with one command** — one loader, the baseline model, that plot, checked against the published number |
-| Add the `drafts` table; build the drafts API; build the drafts UI | **A student can save a draft and reopen it** — one migration, one route under `app/api/drafts/`, one editor component, one test covering save-and-reopen |
-| Add the `feedback_runs` schema; write the Gemini client; wire up the results page | **A teacher can submit one document and see a single returned comment** — the narrowest end-to-end path, one model call, one rendered comment |
-| Add `role` to profiles; write the authorisation middleware; build the admin nav | **A non-admin is refused the admin page and an admin is let in** — the column, the guard, and one page that visibly proves the guard works both ways |
+| A settings page and the API it saves through | 1 layer |
+| A service in staging with its network, role and deploy step | 1 layer |
+| A list page and an editor, about 1,500 lines, on one signed-in session | S1 the session (shared part); S2 the list and S3 the editor (too big), side by side after S1; S4 opening a draft from the list (join) |
+| An importer and an unrelated export command | 2 layers, both independent, at once |
+| A page allocator on hardware nobody here has driven | S1 one page mapped and read back on that hardware (risky first); S2 the allocator (too big) |
+
+Above the plan's table, state the size: `Expected size: 640 changed lines in 1 layer`,
+or `in 2 layers and 1 slice`. Lines are what you expect to change, tests included
+and the design files left out. `check-slices` refuses a plan whose split has no
+reason, whose shared part nothing waits for, whose join has fewer than 2 blockers,
+whose side-by-side parts name one file, or whose counts do not match the table. A
+folder counts as its files. A plan signed without the size line is built as signed.
 
 ## Anatomy of a slice
 
-Every ticket names twelve things, and they live together in the ticket's own file,
-`docs/design/<slug>/slices/S<n>.md`, so a brief passes a path instead of a pasted
-section and `architecture.md` keeps only the slice list. Each field earns its
-place by removing a decision the implementing agent would otherwise make badly
-and silently.
+Every part, layer or slice, names twelve things, and they live together in its own
+file, `slices/S<n>.md` beside the design, at most 120 lines, so a brief passes a path
+instead of a pasted section and `architecture.md` keeps only the list. Each field
+earns its place by removing a decision the implementing agent would otherwise make
+badly and silently.
 
 | Field | Why it is there |
 | --- | --- |
-| **Source spec** | Points at the design or ADR section this slice implements, so the agent resolves ambiguity by reading the spec rather than inventing an answer. |
-| **Dependencies** | Names the slices that must be green first, each with the file or seam it shares, which is what makes the list a DAG and lets a ticket be picked up independently. |
-| **Reviewers** | A `Reviewers:` line under the header naming every reviewer the implementer spawns: the language reviewer, and `pilot:database-reviewer` for SQL or a migration. Gate 1 then shows who reviews each slice. Security is reviewed once, on the feature's whole diff, when that diff hits the security trigger: auth, user input, secrets, an API boundary (a route, a hook input, a CLI argument), a process start, or agent configuration (`agents/`, `hooks/`, `skills/`, `settings*.json`, `.mcp.json`, `CLAUDE.md`). |
-| **Model** | A `Model: sonnet — <reason>` or `Model: opus — <reason>` line under the header: the implementer's model, chosen here so Gate 1 sees it and no brief re-derives it. Sonnet only for a **precise** slice: its Interface, Behaviours and Files owned leave no choice open, its estimated diff is within the small-diff limit, and none of its spec lines is *assumed*. Anything else is Opus. The security trigger does not make a slice Opus. `check-slices` refuses a header without the line. |
-| **Files owned** | One line per file, as `` `<path>`: <role, one line> `` (`(new)` marks a created file), so two slices running in parallel cannot collide and scope creep is visible as an unlisted file. |
-| **Interface** | A fenced block with the seams this slice creates or changes — signatures, types, routes, CLI flags, hook payloads, or for a prompt file its headings and field names — as they stand after the slice, and the shapes crossing them, or a ubiquitous-language term that names one. |
-| **Behaviours** | What a user can watch happen, in order, each as `` <k>. `<name>` (<kind>): <evidence> ``, the kind being the evidence it takes: `test`, `run`, `look` or `read`. A `test` line reads `` `<Interface symbol>` → <observable result> `` with the symbol in this slice's Interface block and brings one `Rewrite check:` line, what stays true if the implementation were replaced. Every slice has one `Misses:` line, what the behaviours cannot catch and who reads it instead. `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-slices.mjs" <path>` checks the shape. |
-| **Expected behaviour** | States the observable outcome in user terms — the answer to the verticality question, written down so it can be checked rather than assumed. |
-| **Verification commands** | Gives the exact commands whose output proves the slice works, so "done" is a command result rather than a feeling. |
+| **Source spec** | Points at the design or ADR section this part implements, so the agent resolves ambiguity by reading the spec rather than inventing an answer. |
+| **Dependencies** | Names the parts that must be green first, each with the file or seam it shares, which is what makes the list a DAG. |
+| **Reviewers** | A `Reviewers:` line under the header naming every reviewer the implementer spawns: the language reviewer, and `pilot:database-reviewer` for SQL or a migration. Gate 1 then shows who reviews each part. Security is reviewed once, on the feature's whole diff, when that diff hits the security trigger: auth, user input, secrets, an API boundary (a route, a hook input, a CLI argument), a process start, or agent configuration (`agents/`, `hooks/`, `skills/`, `settings*.json`, `.mcp.json`, `CLAUDE.md`). |
+| **Model** | A `Model: sonnet — <reason>` or `Model: opus — <reason>` line under the header: the implementer's model, chosen here so Gate 1 sees it and no brief re-derives it. Sonnet only for a **precise** part: its Interface, Behaviours and Files owned leave no choice open, its estimated diff is within the small-diff limit, and none of its spec lines is *assumed*. Anything else is Opus. The security trigger does not make a part Opus. `check-slices` refuses a header without the line. |
+| **Files owned** | One line per file, as `` `<path>`: <role, one line> `` (`(new)` marks a created file), so two parts built at once cannot collide and scope creep is visible as an unlisted file. |
+| **Interface** | A fenced block with the seams this part creates or changes — signatures, types, routes, CLI flags, hook payloads, or for a prompt file its headings and field names — as they stand after it, and the shapes crossing them, or a ubiquitous-language term that names one. |
+| **Behaviours** | What a user can watch happen, in order, each as `` <k>. `<name>` (<kind>): <evidence> ``, the kind being the evidence it takes: `test`, `run`, `look` or `read`. The first proves the riskiest connection on real data, and is proved early. Mark `test` only where a break would be costly and easy to miss (`pilot:test-design`); otherwise `run` or `look`. A `test` line reads `` `<Interface symbol>` → <observable result> `` with the symbol in this part's Interface block and brings one `Rewrite check:` line, what stays true if the implementation were replaced. Every part has one `Misses:` line, what the behaviours cannot catch and who reads it instead. `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-slices.mjs" <path>` checks the shape. |
+| **Expected behaviour** | States in user terms what a person can do, see or observe once this part lands that they could not before. A layer with no answer is cut wrong: join it to the part it serves. |
+| **Verification commands** | Gives the exact commands whose output proves the part works, so "done" is a command result rather than a feeling. |
 | **Evidence required** | Says what must be produced and seen: test output, a command's output, a plan's diff, a plot, a screenshot, a browser flow exercised live. Evidence is what survives the agent forgetting. |
-| **Prohibited shortcuts** | Names the specific cheats available in this slice — skipping a test, stubbing the client, loosening a type, deleting an assertion — because an agent under pressure will find them otherwise. |
-| **Completion condition** | One sentence that is unambiguously true or false, so nobody negotiates about whether the slice is finished. |
+| **Prohibited shortcuts** | Names the specific cheats available here — skipping a test, stubbing the client, loosening a type, deleting an assertion — because an agent under pressure will find them otherwise. |
+| **Completion condition** | One sentence that is unambiguously true or false, so nobody negotiates about whether the part is finished. |
 
-A seam is stated once, in the slice that creates it. A later slice that reuses
+A seam is stated once, in the part that creates it. A later part that reuses
 it names it as `S<n>'s <symbol>` and reads the signature from the integration
-branch instead of restating it — a restatement drifts on the first change to
-the seam; a name by reference cannot.
+branch instead of restating it, because a restatement drifts. Where two layers
+meet, the join's file states the seam and each layer names it the same way, so both
+know it before either starts.
 
-A worked slice from the web example, filled in as its own `slices/S3.md`:
+A worked layer, the editor from the table above, filled in as its own `slices/S3.md`:
 
 ````markdown
-# S3 A student can save a draft and reopen it
+# S3 A student can write a draft and reopen it
 
-Feature `learnhub` · delivers spec 2, 4 · source: `../architecture.md` §2, §4 · after: S1 (the Supabase client), S2 (the signed-in session)
+Feature `learnhub` · delivers spec 2, 4 · source: `../architecture.md` §2, §4 · after: S1 (`lib/session.ts`)
 Reviewers: `pilot:typescript-reviewer`, `pilot:database-reviewer`
 Model: opus — the RLS policy design is a choice left open.
 
@@ -95,7 +102,7 @@ Model: opus — the RLS policy design is a choice left open.
 
 - `supabase/migrations/20260905_drafts.sql` (new): the `drafts` table and its RLS policies.
 - `app/api/drafts/route.ts` (new): reads and writes a draft scoped to the signed-in user.
-- `app/(app)/editor/DraftEditor.tsx`: the editor that saves a draft and reopens it.
+- `app/(app)/editor/`: the editor that saves a draft and reopens it.
 - `app/api/drafts/route.test.ts` (new): the pins.
 - `e2e/draft-save-reopen.spec.ts` (new): the save-and-reopen browser flow.
 
@@ -105,13 +112,16 @@ Model: opus — the RLS policy design is a choice left open.
 POST /api/drafts  { body: string } -> { id: string, updatedAt: string }
 GET  /api/drafts  -> { id: string, body: string, updatedAt: string } | 404
 DraftEditor(props: { draftId?: string }): JSX.Element
-S2's session: the signed-in user both routes scope a draft to
+S1's session: the signed-in user both routes scope a draft to
+S4's openDraft: how the list will open this editor
 ```
 
 ## Behaviours
 
-1. `a student's draft is scoped to their user_id under RLS` (test): `GET /api/drafts` → 404 for a second student.
-2. `reloading the editor restores exactly what was typed` (look): the saved body after a reload, in a browser.
+1. `a saved draft comes back` (run): a draft posted by a signed-in student is read back from the real table.
+2. `a student's draft is scoped to their user_id under RLS` (test): `GET /api/drafts` → 404 for a second student.
+3. `reloading the editor restores exactly what was typed` (look): the saved body after a reload, in a browser.
+4. `an empty draft says so` (look): the editor with no saved draft shows its empty state.
 
 Rewrite check: replacing the `drafts` table with another store keeps the 404 above.
 Misses: how saving feels on a slow network; QA's walkthrough reads that.
@@ -132,51 +142,32 @@ Misses: how saving feels on a slow network; QA's walkthrough reads that.
 
 ## Sizing
 
-A slice must fit inside the sharp zone of one context window; the budget and
-what to do when a slice blows it are in `rules/vertical-execution.md`.
-
-Two further sizing constraints:
-
-- **One dominant risk per slice.** If a ticket carries both a schema-design risk
-  and an unfamiliar-third-party-API risk, it is two tickets, so a failure has
-  one hypothesis to test.
-- **Independently reviewable by someone who did not write it.** If explaining the
-  diff requires walking a reviewer through three other in-flight slices, the
-  boundary is in the wrong place.
+One agent builds one layer. A layer that outgrows its agent is not cut up: a fresh
+agent finishes it on the same branch (`rules/vertical-execution.md`), so split for
+size only when the plan already shows it is too big.
 
 ## Ordering — the DAG
 
-The first slice is the walking skeleton: the thinnest possible path that touches
-every layer end to end and proves the architecture holds. It is allowed to do
-almost nothing useful. A CLI that reads one real input and prints one computed
-number, or a route that reads one hard-coded row from a real table through the
-real client and renders it in a real page, has earned its place: it proved the
-pieces connect (in the web case the migration, the client's auth, the route and
-the component), each cheap to fix now and expensive under five slices of
-dependent work. Every later slice
-thickens the skeleton.
-
-After that, dependencies are stated as explicit blockers on each slice rather
-than implied by position. A slice with no unmet blockers is grabbable
-immediately, so work can be picked up out of order and run in parallel.
-
-Draw no line between two slices that share no file and no seam: a line that
-only reflects the order you thought of them in serialises work that could run
-at once. Each blocker carries its reason, the file or seam the two share, as
+State each blocker with its reason, the file or seam the two share, as
 `after: S1 (<file or seam>), S2 (<file or seam>)`; `after: –` when there is
-none. `check-slices` refuses a bare `S<n>`.
+none. `check-slices` refuses a bare `S<n>`. A part with no unmet blockers can
+start at once.
 
-Order the ready set by risk. Where two slices are both unblocked, do the one
-whose failure would invalidate more of the remaining plan.
+Draw no line between two parts that share no file and no seam: it makes work
+wait that could run at once. Parts with no line between them share no file; a
+join comes after the layers it joins, so it may change the files of both.
+
+Where two parts are both ready, start the one whose failure would undo more of the
+remaining plan.
 
 ## The phase gate
 
-Only a slice that has passed the phase gate in `rules/vertical-execution.md`
-lets the next one begin, so each slice's verification and evidence fields are
+Only a part that has passed the phase gate in `rules/vertical-execution.md`
+lets the parts after it begin, so each one's verification and evidence fields are
 written to be that gate's inputs.
 
 ## Handoff
 
 The input is an agreed design (under the pilot, the architecture artefact),
-and this skill does not re-litigate it. The slice list is the DAG the human
+and this skill does not re-litigate it. The list of parts is the DAG the human
 approves at Gate 1.

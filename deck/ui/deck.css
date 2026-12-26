@@ -132,8 +132,8 @@ body[data-item] .checkout-banner {
 }
 
 /*
- * The header's centre on a thread: `‹ D3 ›`, the arrows either side of the
- * code of the thread's deck (spec 15, L20). An end the walk cannot go past is
+ * The header's centre on a thread: `‹ pilot ›`, the arrows either side of the
+ * name of the thread's tab (spec 15, L20), cut with an ellipsis when long. An end the walk cannot go past is
  * drawn quiet. It is placed by the thread page's header grid below, in the
  * flow, so a long kind line wraps beside it instead of running under it.
  */
@@ -141,9 +141,13 @@ body[data-item] .checkout-banner {
   align-items: baseline;
   display: flex;
   gap: 0.75rem;
+  justify-content: center;
+  /* Both arrows and a short name: a narrow page cuts the name no further. */
+  min-width: 6rem;
 }
 
 .threads a, .threads span { text-decoration: none; }
+.threads > a:not(:first-child, :last-child) { max-width: min(40ch, 25vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .threads > :is(a, span):first-child, .threads > :is(a, span):last-child { font-size: 1.25rem; line-height: 1; }
 .threads [aria-disabled] { color: var(--quiet); }
 
@@ -244,12 +248,17 @@ body[data-item] [data-live='reply'] {
   width: 100%;
 }
 
+/* A tab too long for a whole line is cut in its name, so its marks and its count stay. */
 .runs-strip a {
   color: var(--quiet);
+  display: flex;
   letter-spacing: 0.08em;
+  max-width: 100%;
   text-decoration: none;
   text-transform: uppercase;
 }
+
+.runs-strip .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .runs-strip a[aria-current] { box-shadow: inset 0 -1px currentColor; color: inherit; }
 
@@ -265,8 +274,8 @@ body[data-item] [data-live='reply'] {
 .add-deck input { font: inherit; width: 24rem; max-width: 60vw; }
 .add-deck button { padding: 0.1rem 0.75rem; }
 .add-deck .refused, .strip.right .refused { margin: 0; color: var(--state-waiting); }
-/* A refused press on its thread (deck-press-feedback L1), over the reply box. */
-#reply + .refused { color: var(--state-waiting); }
+/* A refused press on its thread (deck-press-feedback L1), over the reply box, or in the form it was pressed in; an arrow's on its ticket's row. */
+#reply + .refused, form > .refused, .tickets-list li > .refused { color: var(--state-waiting); }
 
 /*
  * How many open items are waiting behind a tab: a number set off from the name
@@ -278,51 +287,34 @@ body[data-item] [data-live='reply'] {
 .count { margin-left: 0.5rem; }
 
 /*
- * The usage readout: how full the context window is, and how much of the
- * five-hour and weekly limits is gone (spec 11). Its own line under the
- * heading, the way the strip of runs takes one, because it is three readings
- * and squeezing them beside the title would push the link off the end of it on
- * a narrow window.
- *
- * Quiet, and no colour of its own. The status line bands these figures green to
- * red because it is one line in a terminal and a band is the only way it can
- * shout; the page has room to say the number, and colouring it would be the
- * only coloured thing the deck draws.
+ * The usage line, in the words and the colours of the status line in the
+ * terminal (spec 2 of status-line-tabs): one grey, and only the percentages bold
+ * and coloured. Its own line under the heading, the way the strip of runs takes
+ * one. A narrow window breaks it between segments, and inside one only where the
+ * segment alone is wider than its column.
  */
 .usage {
   color: var(--quiet);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.25rem;
   margin: 0;
   width: 100%;
 }
 
-.usage b { font-weight: 600; }
+.usage [data-usage] { display: inline-block; }
+.usage strong { font-weight: 700; }
 
 /*
- * The three figures, banded the way the status line in the terminal bands them:
- * "I was more talking about the CTX and WEEKLY, the same way it turns to red in
- * my console if it reaches past 95%" (the walkthrough of 2026-09-19). The
- * thresholds are the hook's and `usage.mjs` puts the class on, one figure at a
- * time; the reset lines beside them stay quiet, because a time is not a level.
- *
- * This reverses S11, which decided the page would not band these at all on the
- * grounds that a terminal line has no room to say the number and the page does.
- * It is still the only colour the deck draws.
- *
- * `light-dark()` because the background is the system's: the first of each pair
- * is for a light one and the second for a dark one. A browser without it leaves
- * the figures the colour they have always been, which is what this replaced.
+ * The bands, decided in `hooks/lib/usage-line.js`; `ui/js/usage.mjs` puts the
+ * class on. `light-dark()` because the background is the system's: the first of
+ * each pair is for a light one and the second for a dark one. A browser without
+ * it leaves the figures grey.
  */
 .usage-fine { color: light-dark(#15803d, #86efac); }
 .usage-warm { color: light-dark(#a16207, #fde047); }
-.usage-high { color: light-dark(#b91c1c, #fca5a5); font-weight: 700; }
+.usage-high { color: light-dark(#b91c1c, #fca5a5); }
 
 .usage-critical {
   background: light-dark(#b91c1c, #7f1d1d);
   color: light-dark(#fff, #fee2e2);
-  font-weight: 700;
   padding: 0 0.3rem;
 }
 
@@ -361,8 +353,8 @@ body[data-item] [data-live='reply'] {
 .tickets-list li[data-state] > .next { display: block; margin-left: 0; }
 .tickets-list li[data-state] > a:first-of-type { display: block; font-weight: 600; }
 .tickets-list li[data-state] > a:first-of-type + span { margin-left: 0; }
-.tickets-list li[data-state] > .ticket-slices, .tickets-list li[data-state] > .short-path, .tickets-list li[data-state] > .artefact { display: block; margin-left: 0; }
-.tickets-list li[data-state] > .ticket-slices, .tickets-list li[data-state] > .short-path { color: var(--quiet); }
+.tickets-list li[data-state] > .ticket-slices, .tickets-list li[data-state] > .artefact { display: block; margin-left: 0; }
+.tickets-list li[data-state] > .ticket-slices { color: var(--quiet); }
 /* The row's right edge (ticket-state-accents walkthrough): up at the top, play in the middle, down at the bottom. */
 .tickets-list li[data-state] > .controls { bottom: 0.55rem; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; position: absolute; right: 0; top: 0.55rem; }
 .tickets-list .controls form.move { display: contents; }
@@ -855,6 +847,12 @@ body[data-item] .strip { z-index: 2; }
 /* Weekly alerts (deck-press-feedback spec 15), the strip's last bookmark: lit while on. */
 .strip.right form.alerts { margin-top: 0.4rem; }
 .strip.right .alerts > button { border-right: 0; font: inherit; }
+/*
+ * Since when the deck is paused (deck-message-events spec 7): read down the gutter beside its control, so it covers no
+ * card and the rail keeps its width, and under any popout that opens over the gutter.
+ */
+.strip.right form.pause { position: relative; }
+.strip.right .pause > p { bottom: 0; line-height: 1.5rem; margin: 0; position: absolute; right: 100%; white-space: nowrap; writing-mode: vertical-rl; z-index: -1; }
 
 /*
  * Remove, a bookmark under Session (independence spec 18), drawn only for an
@@ -1145,6 +1143,8 @@ form.session p { overflow-wrap: anywhere; }
 #tickets .tickets-state { display: contents; }
 .tickets-state > form.make-tickets { padding-bottom: 0.6rem; }
 .tickets-state > :not(form.make-tickets) { grid-column: 1 / -1; }
+/* A running self-right (self-right spec 9): a line to read, nothing to press. */
+.tickets-state > .self-right { color: var(--quiet); margin: 0 0 0.6rem; overflow-wrap: anywhere; }
 
 .tickets-list, .reports-list { list-style: none; margin: 0; padding: 0; }
 .tickets-list li, .reports-list li { border-bottom: 1px solid var(--rule); padding: 0.55rem 0; }
@@ -1281,3 +1281,48 @@ form.session p { overflow-wrap: anywhere; }
  */
 #chat .md:has(> table) { overflow-x: auto; }
 #chat .md table:has(th:nth-child(3)) { min-width: 36rem; }
+
+/* Files on a reply (deck-media S1): a chip per file under the box, hairline and quiet; a refused one in the alert red, its reason beside it. */
+form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
+.chips { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chips:empty { display: none; }
+.chip { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; border: 1px solid var(--rule); padding: 0.15rem 0.5rem; }
+.chip-size, .chip[data-state="uploading"] .chip-why { color: var(--quiet); }
+.chip[data-state="refused"] { border-color: var(--state-unacknowledged); }
+.chip[data-state="refused"] .chip-why { color: var(--state-unacknowledged); }
+.chip-actions button { padding: 0 0.4rem; }
+.chips-note { margin: 0.3rem 0 0; color: var(--state-waiting); }
+.chips-note:empty { display: none; }
+.files { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-top: 0.5rem; }
+.files .image img { display: block; max-width: min(100%, 28rem); max-height: 20rem; border: 1px solid var(--rule); }
+/* Players (deck-media S5): the browser's own controls, the file's name under them, and two quiet boxes for a file that will
+   not load. Each player takes a line of its own, and a video holds a 16:9 box before and after it plays, so neither the
+   width of the window nor a clip's own size moves it. */
+.files .media { margin: 0; }
+.files .player { display: flex; flex-direction: column; gap: 0.3rem; flex: 0 0 100%; }
+.files .player > * { box-sizing: border-box; max-width: 28rem; }
+.player audio { display: block; width: 100%; }
+.player video { box-sizing: border-box; display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border: 1px solid var(--rule); }
+.media figcaption { display: flex; align-items: center; gap: 0.3rem; max-width: 28rem; color: var(--quiet); }
+.player-name { min-width: 0; overflow-wrap: anywhere; }
+.bigger, .download { align-self: auto; display: inline-flex; flex: none; border: 0; padding: 0.25rem; color: inherit; }
+.bigger:hover, .bigger:focus-visible, .download:hover, .download:focus-visible { color: CanvasText; }
+.media figcaption svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.4; }
+/* A file that will not load says so inside the space it had, so nothing under it moves (deck-media spec 21). A picture has
+   no size until it loads, so its box is never smaller than the message. */
+.media-box { position: relative; }
+.image .media-box { min-width: 14rem; min-height: 3.6rem; }
+.media-box > .media-removed, .media-box > .media-broken { align-content: safe center; box-sizing: border-box; display: none; position: absolute; inset: 0; overflow: auto; overflow-wrap: anywhere; margin: 0; border: 1px solid var(--rule); padding: 0.1rem 0.6rem; color: var(--quiet); }
+.media[data-state] .media-box > :not(p), .media[data-state] .bigger, .media[data-state="removed"] .download { visibility: hidden; }
+.media[data-state="removed"] .media-removed, .media[data-state="broken"] .media-broken { display: block; }
+/* The viewer (deck-media S16): one picture or video in front of the dimmed page, as big as the window lets it be. */
+.viewer { box-sizing: border-box; max-width: 96vw; max-height: 96vh; padding: 0; border: 1px solid var(--rule); background: Canvas; color: CanvasText; }
+.viewer::backdrop { background: rgb(0 0 0 / 0.7); }
+.viewer > div { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; }
+.viewer > div > button { align-self: flex-end; }
+.viewer .media { margin: 0; }
+.viewer .media-box { margin-bottom: 0.3rem; }
+.viewer .image img { display: block; margin: auto; max-width: 90vw; max-height: calc(92vh - 8rem); }
+.viewer .image a { cursor: default; }
+.viewer video { width: min(90vw, calc((92vh - 8rem) * 16 / 9)); }
+.viewer .bigger { display: none; }

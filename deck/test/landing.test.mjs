@@ -18,8 +18,8 @@ import { fileURLToPath } from 'node:url';
 
 import { KIND_GATE2, SIGN_OFF } from '../items.mjs';
 import { landingSpawnOptions, startLanding } from '../landing.mjs';
-import { listItems, postItem, registerRun, setSlices, storeFile } from '../store.mjs';
-import { deckOnAPort, tempDeck, withTicket } from '../testUtils.mjs';
+import { listItems, postItem, registerRun, setSlices } from '../store.mjs';
+import { deckOnAPort, savesFail, tempDeck, withTicket } from '../testUtils.mjs';
 
 const PILOT_BIN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'bin', 'pilot.mjs');
 const reread = (id) => listItems().find((item) => item.id === id);
@@ -156,11 +156,12 @@ test('exit 1 settles refused with land\'s NOT landed line', (t) => {
   assert.equal(deckLines(gate.id).at(-1), 'NOT landed: npm test failed: deck/test/x.test.mjs');
 });
 
-test('no record, no worktree field, a removed worktree, or another repository\'s checkout each settle refused by name and spawn nothing', (t) => {
+test('no record, no worktree field, a removed worktree, or another repository\'s checkout each settle refused by name and spawn nothing', async (t) => {
   tempDeck(t);
   const fake = aSpawn();
-  const land = (gate) => {
-    startLanding(gate.id, { spawn: fake.spawn, env: {} });
+  const land = (gate, announce) => {
+    startLanding(gate.id, { spawn: fake.spawn, env: {}, announce });
+    if (announce) return undefined;
     assert.equal(reread(gate.id).landing.state, 'refused');
     return deckLines(gate.id).at(-1);
   };
@@ -182,8 +183,10 @@ test('no record, no worktree field, a removed worktree, or another repository\'s
   const gone = aCheckout(t, 'gone');
   const goneGate = aGate2(gone.repo, { worktree: gone.worktree });
   fs.rmSync(gone.worktree, { recursive: true, force: true });
-  // Gone from a repository git cannot recreate it from (three-lanes S12): still refused by name.
-  assert.ok(land(goneGate).startsWith(`NOT landed: the worktree ${gone.worktree} is gone and git fetch could not recreate it (`));
+  // Gone from a repository git cannot recreate it from (three-lanes S12): still refused by name, once git has answered.
+  await new Promise((resolve) => land(goneGate, resolve));
+  assert.equal(reread(goneGate.id).landing.state, 'refused');
+  assert.ok(deckLines(goneGate.id).at(-1).startsWith(`NOT landed: the worktree ${gone.worktree} is gone and git fetch could not recreate it (`));
 
   const mine = aCheckout(t, 'mine');
   const theirs = aCheckout(t, 'theirs');
@@ -279,12 +282,10 @@ test('a running landing that cannot be written runs nothing', (t) => {
   const fake = aSpawn();
   const { repo, worktree } = aCheckout(t);
   const gate = aGate2(repo, { worktree });
-  // The store's next write goes through this temporary file: a directory in its place fails it.
-  const blocked = `${storeFile()}.${process.pid}.tmp`;
-  fs.mkdirSync(blocked);
-  t.after(() => fs.rmSync(blocked, { recursive: true, force: true }));
+  const full = savesFail();
 
   startLanding(gate.id, { spawn: fake.spawn, env: {} });
+  assert.ok(full.tries() > 0, 'the running landing was tried');
   assert.equal(fake.calls.length, 0, 'nothing spawned');
   assert.equal(reread(gate.id).landing, undefined);
 });

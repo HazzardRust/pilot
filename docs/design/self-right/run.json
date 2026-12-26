@@ -1,0 +1,1174 @@
+{
+  "slug": "self-right",
+  "feature": "Small breaks fix themselves",
+  "ticket": "itm_820462de450e",
+  "branch": "feat/self-right",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-self-right",
+  "qa": {
+    "branch": "qa/self-right",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-self-right",
+    "url": "http://127.0.0.1:61414",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-EqoLN4",
+    "pid": 10416,
+    "command": "pilot deck --scratch --seed-run docs/design/self-right/run.json"
+  },
+  "artefact": "docs/design/self-right/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "after": [
+        "S10"
+      ],
+      "branch": "slice/self-right-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/self-right-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/self-right-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated",
+      "after": [
+        "S2",
+        "S13"
+      ],
+      "branch": "slice/self-right-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/self-right-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s5"
+    },
+    {
+      "slice": "S6",
+      "state": "integrated",
+      "after": [
+        "S1",
+        "S8"
+      ],
+      "branch": "slice/self-right-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s6"
+    },
+    {
+      "slice": "S7",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/self-right-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s7"
+    },
+    {
+      "slice": "S8",
+      "state": "integrated",
+      "after": [
+        "S10"
+      ],
+      "branch": "slice/self-right-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s8"
+    },
+    {
+      "slice": "S9",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/self-right-s9",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s9"
+    },
+    {
+      "slice": "S10",
+      "state": "integrated",
+      "branch": "slice/self-right-s10",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s10"
+    },
+    {
+      "slice": "S11",
+      "state": "integrated",
+      "branch": "slice/self-right-s11",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s11"
+    },
+    {
+      "slice": "S12",
+      "state": "integrated",
+      "after": [
+        "S9"
+      ],
+      "branch": "slice/self-right-s12",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s12"
+    },
+    {
+      "slice": "S13",
+      "state": "integrated",
+      "after": [
+        "S3",
+        "S5"
+      ],
+      "branch": "slice/self-right-s13",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s13"
+    },
+    {
+      "slice": "feature",
+      "state": "in QA: walkthrough posted, waiting on the user"
+    },
+    {
+      "slice": "S14",
+      "state": "integrated",
+      "after": [
+        "S4",
+        "S13"
+      ],
+      "branch": "slice/self-right-s14",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s14"
+    },
+    {
+      "slice": "self-right",
+      "state": "landing started in C:\\Users\\jrylk\\Projects\\pilot-feat-self-right"
+    }
+  ],
+  "findings": [
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC1 HIGH blocking: the scan opens a fix on another person's red feat/ pull request and so runs their code as this user (scripts/self-right-scan.mjs:65)",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC2 MEDIUM: agent instructions (CLAUDE.md, .claude/, agents/, skills/, rules/), bin/pilot.mjs and scripts/install-packages.mjs are not protected paths (scripts/self-right-bar.mjs:12-28)",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC3, SEC4, SEC5 fix, as added slice S14: the reader could read a tree the bar had not measured, an unmeasured head could land, and skipped checks alone read as green (S14 behaviours 2, 3, 4)",
+      "fixed": "7e093666"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3, F4 fix, as added slice S14: ended rights and re-run files were never removed, and a fix that did not land left its pull request, remote branch and worktree",
+      "fixed": "7e093666"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "B1 fix: a closing line or quote cut inside an emoji stores half a surrogate pair, which Rune refuses (deck/self-righter.mjs:41,55,61,67)",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 fix: a red check's line in Tickets shows raw log text (deck/view/ticket-marks.mjs:22)",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 fix: the same fault as B1, fixed once in oneLine and quoted",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F5 fix: no test ties the protected list to what the landing imports, and three names are missing",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6 simplify (S6): send no signed plan in size and drop the noPlan field in both clients",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N1 simplify: two guards no state can reach",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N2 simplify: the temporary ceiling lines in gate.mjs",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N3 fix: timedOut is missing from the Check type",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N4 simplify (S8): one wording sweep, not two",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N5 fix: tests call tickRights without await",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q2 fix: the closing line cuts the problem at 60 characters with no ellipsis; same lines as B1",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "P1 fix: self-right.mjs:72 installs only when package-lock.json exists, so a pnpm repository's fix is tested with nothing installed",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC6 fix, found by QA: links, submodules, Windows short names, non-ASCII names and .gitattributes let a fix change agent instructions past the bar (scripts/self-right-bar.mjs)",
+      "fixed": "0c931ce0"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "F-Q1 fix: a fix that could not be merged for 6 hours ended as no green CI, though CI was green (scripts/self-right-land.mjs)",
+      "fixed": "f76295c6"
+    },
+    {
+      "source": "qa",
+      "decision": "dropped",
+      "what": "Q1: closing a fix holds the deck's thread for 425 ms; dropped, since it falls once per fix and an idle tick costs 0 ms"
+    }
+  ],
+  "next": "QA (agent a2b5b0576259be43d) waits on the user's walkthrough itm_a17f21dda3e0 and the question itm_80dee8130cab (default Keep all four). PR 289 at f76295c6. Then QA posts the gate2: Security: block, 5 kept (all fixed). Scratch deck 127.0.0.1:61414 (pid 10416) and a Rune window (pid 27688) stay up for the user; stop both after landing.",
+  "updatedAt": "2026-12-25T01:20:08.057Z",
+  "friction": [
+    {
+      "agent": "pilot-implementer",
+      "what": "an unreleased crew agent has no supported way to run live; each run needed a hand-made spawn patch",
+      "evidence": "S1 B6 and B7, PILOT_PLUGIN_ROOT plus --plugin-dir",
+      "size": 146923
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a throwaway plugin tree needs a 4200-file checkout and its own npm ci before the deck starts",
+      "evidence": "S5: Cannot find package @modelcontextprotocol/sdk",
+      "size": 238878
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "the test selection missed three whole-tree tests a new agent and new store files break, so S1 went red only in CI",
+      "evidence": "Gate run 51412144707: archive-coverage, shell-rules, agents-worktrees; TREE_TESTS in scripts/select-tests.mjs"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a new test that reads the tracked tree must be listed in TREE_TESTS, which no slice names; found only by a full gate, so the gate ran twice",
+      "evidence": "S8: 13.7 min then 15.5 min, every tree walker is listed",
+      "size": 226260
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "deck/testUtils.mjs drops PILOT_DECK_DIR on import, so a seed went to a throwaway home",
+      "evidence": "S8 live check"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "three separate tests pin the number of deck events or agents; one showed only in the gate",
+      "evidence": "S2: deck-events, inbox-alert, install tests",
+      "size": 243359
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a full integrate took 15 min and went red with 0 failed tests: 14 processes over the spawn ceiling, which a slice's own selected run never checks",
+      "evidence": "20261223T191733040Z-slice-self-right-s11.log, 14913 over 14899"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2's bar test alone starts 203 git processes against a suite-wide ceiling with about 20 to spare",
+      "evidence": "node scripts/gate.mjs scripts/test/self-right-bar.test.mjs, S11's measurement"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "reached the context advisory with 2 of 11 slices integrated; the largest reads were the signed plan with its slice files, pilot-implementer.md, integrate.mjs and the gate's pin history",
+      "evidence": "226k tokens at 2026-12-23T19:45Z",
+      "size": 226000
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test removes its log when green, so a full run's spawn count cannot be read for a re-pin",
+      "evidence": "S2 gate at cd59b981, 6898 pass",
+      "size": 183175
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add left a tree untagged again when another slice added one at the same moment",
+      "evidence": "S7: found 2 new trees, not one",
+      "size": 101195
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a bare node --test on integrate-base.test.mjs fails 10 tests because only the gate sets PILOT_BRANCH; two implementers diagnosed it",
+      "evidence": "scripts/gate.mjs:232; 10 fail on the untouched feature tip, 11 pass with PILOT_BRANCH=pilot"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S3 filled its context with the code written but no gate, live run or review; sync.mjs, checks.mjs, pilot-branch.mjs and the design were read nearly whole",
+      "evidence": "wip 0d2ca07e, 633 lines added",
+      "size": 235692
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S6 reached its context limit before its second reviewer could run; the Chrome tools were missing, so it drove headless Chrome by script",
+      "evidence": "handed off at 20c0a349, green and pushed",
+      "size": 242594
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S4 passed its context notice before its live run; its 8 to 9 minute gate ran twice, since only the gate caught a renamed spawn",
+      "evidence": "hidden-spawns.test.mjs red, fixed in c1db83b2",
+      "size": 245514
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot gh-stub gives one fixed reply but a landing pass needs three, and a scratch deck shows no closing reports until /add-deck, so S3's live run needed hand-made scaffolding",
+      "evidence": "C:/Users/jrylk/.claude/pilot/live/self-right-s3",
+      "size": 190220
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "snapshotting Rune against a scratch deck is written nowhere: it needs PILOT_DECK_DIR, PILOT_DECK_PORT and an open_panels entry in rune-deck.json, and cost two empty runs",
+      "evidence": "S12; S6 and S3 each lost runs on the same setup"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "reached the context advisory with 11 of 12 slices built; the largest reads were the plan with five slice files, full crew reports delivered twice each, and screenshots",
+      "evidence": "227k tokens at 2026-12-23T22:05Z",
+      "size": 227000
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "each live round of S4 waits for the slowest of 3 CI jobs, about 23 minutes on Windows, so one failed round used up an agent's context",
+      "evidence": "run 51449273256, PR #294; two faults found, second run handed on",
+      "size": 239227
+    },
+    {
+      "agent": "pilot",
+      "what": "the co-pilot lane was released while its co-pilot was live and nobody asked for it; re-granted by hand, cause not confirmed",
+      "evidence": "stop hook at about 23:52Z on 2026-12-23; suspect POST /api/started, deck/server-routes.mjs:699-705, though this session had not restarted"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a scratch deck's environment reaches the agent's tests, which cost a whole live run; the full gate then took over 30 minutes on the loaded machine",
+      "evidence": "S4 live run 2, PILOT_USAGE_FILE from deck/scratch.mjs:116; s4-full.log 11:09 to 11:43 local",
+      "size": 200335
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "sync-calls-driven.test.mjs run with plain node --test fails with 'no pilot branch name'; it cost the reviewer its B1 check and an extra run",
+      "evidence": "S13; only scripts/gate.mjs sets PILOT_BRANCH",
+      "size": 173121
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "A clean text merge hid a renamed export, which showed only when the tests ran; every merge conflicts on gate.mjs's dated ceiling lines",
+      "evidence": "installWithNpm became installPackages in f1eaf935; fixed in c4749c44; scripts/gate.mjs conflicted in 2 of 3 merges"
+    },
+    {
+      "agent": "pilot:bug-finder",
+      "what": "Large diff reads passed the tool's output limit and were read again in parts",
+      "evidence": "4 reads saved to files"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "what": "Large outputs were truncated, so three files were read twice",
+      "evidence": "its report's friction row"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "pilot evidence gave no coverage or mutation on a feature this size, and cannot be narrowed to named tests",
+      "evidence": "selection is 76735 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "A scratch deck's agents run the installed pilot, which lacks the feature's command, so the first deck's runs were void; the browser tools did not load",
+      "evidence": "needed PILOT_PLUGIN_ROOT in deck.sh; logs in scratchpad qa/void1"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Five finds in one slice did not fit the 100-line limit; each selected test run took over 5 minutes",
+      "evidence": "S14 +144/-65 outside tests; runs of 5.49 and 5.27 minutes"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "`pilot gc --help` has no help text and runs the cleanup, which stopped two live pilot waits",
+      "evidence": "pids 35964 and 8524 stopped about 12:40-12:50 UTC on 2026-12-24, listed as `no claude ancestor`"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot gc --help ran the cleanup and stopped two waits of unknown owner; bare node --test gives dozens of false reds here",
+      "evidence": "pids 35964 and 8524; tests need node scripts/gate.mjs <file>"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "brief.md names one model in the commit trailer, so a commit made on another model is credited wrongly",
+      "evidence": "7afbd370, a Sonnet merge with the Opus trailer"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "QA passed its context limit twice on one feature, and S14 needed a merge because the fix round moved the same files",
+      "evidence": "two QA agents at about 240k tokens each; 4 conflicts at a3ac1d2a"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "an integrate ran 22 minutes and went red with 0 failed tests, 14 processes over a ceiling set as a sum rather than a measurement",
+      "evidence": "20261224T130933331Z-slice-self-right-s14.log, 15449 over 15435"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "deck_status findings replaces the whole list, while friction and agents add to it; one new finding dropped 14 from the record until resent",
+      "evidence": "run.json findings read 1 after the call, 15 after the resend"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the bar's fix took four review rounds, each finding older holes in the protected-path check, and used up a third QA's context before any live check",
+      "evidence": "0c931ce0, 180k tokens",
+      "size": 179885
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the test shop had no lockfile, so a landing kept failing about 4 minutes; seeding one ticket took 5 tries, one refusal per missing field",
+      "evidence": "scratch deck 61414, setup.mjs",
+      "size": 240856
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "`pilot gc --help` runs the clean-up instead of printing help",
+      "evidence": "stopped two live waits"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a scratch deck's agents ran the installed pilot, not the branch under test",
+      "evidence": "first live round was void"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "`pilot wait` ends after 50 minutes with no reply",
+      "evidence": "restarted at least twice while waiting for the gate2 press"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "the Rune step was not in the first walkthrough batch",
+      "evidence": "the user signed itm_a17f21dda3e0 before it was posted"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "0fb7263b93b4673854e6f727b258c5bfac09c9f0",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a17bb83d0e5b4b155 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 test: one spawn over two ticks, with --restricted, the single Bash rule and the right's worktree as cwd",
+        "Evidence: B2 test: refused outside a right's worktree, for unlisted ops, and for paths that read as options",
+        "Evidence: B3 test: E10's usage line and exit 2; also seen live",
+        "Evidence: B4 test: 0 spawns and E14's line; 1 spawn with the variable set; the line appeared once in a live scratch deck's log",
+        "Evidence: B5 test: one running right makes awakeFacts count one more",
+        "Evidence: B6 run: event log opened, started, saved, done in 80 s; one commit fc2f918, work test 2 pass, 0 items posted",
+        "Evidence: B7 run: pilot land, pilot sync, gh pr merge, git push and an Edit outside the worktree each tried live and refused, 5 of 5; remote stayed at 24620a1c, outside file unchanged, 0 stub calls; argv differed by --plugin-dir, --output-format stream-json and --verbose",
+        "Evidence: idle rss run: 98.4, 98.9, 99.7, 98.4, 98.4 MB, median 98.4 against 98.8 before S1"
+      ]
+    },
+    "S2": {
+      "at": "cd59b9810206d3c71af7d19dab783c09bca0048b",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a5730f6db2f3ab7c1 0/1/1/3/0 1 0 5 0",
+        "Review: validator ae2e23d2062025767 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:typescript-reviewer a5497206f71e1a698 0/1/0/1/0 1 0 1 0",
+        "Review: validator a7faa26152fea157e 0/1/0/0/0 1 0 0 0",
+        "Evidence: B1 test: 101 lines refused with E5's text, 100 taken, 100 plus a 60-line test taken, 6 files and 201 test lines refused, on real commits",
+        "Evidence: B2 test: the named paths are protected, deck/items.mjs is not, a rename out of hooks/ is refused; six more landing and judging paths, red then green",
+        "Evidence: B3 test: over, refused and stopped-with-a-case each leave one open Case: report, one waking line and one announcement over two ticks; a reader with no verdict gets a successor and the third ends as a case",
+        "Evidence: B4 test: one resolved report titled with the event's line, nobody woken",
+        "Evidence: B5 test: 0 spawns while paused, 1 after, none killed",
+        "Evidence: B6 run: the seeded fix that deleted the assertion was refused 13 s after the reader started, one open case, local and remote pilot branch unmoved at 1198b5e; run at 69085567, before six protected paths were added; argv differed by --plugin-dir, --output-format stream-json, --verbose, and the fix was seeded by hand"
+      ]
+    },
+    "S3": {
+      "at": "1c3e2c8aee5695798235b1a101237bceb292d33e",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a02d1ce4510c7c7e5 0/0/0/4/0 0 0 4 0",
+        "Evidence: B1 test: a green fix lands; the pilot tip holds it and main is unchanged.",
+        "Evidence: B2 test: red, pending, green on another sha, unread and no host all leave the pilot sha unchanged; red tests on the merge do too.",
+        "Evidence: B3 test: `target` throws for main, a tag and unknown branches.",
+        "Evidence: B4 test: the third red gives `spent`, with E8's line as a case; also seen live.",
+        "Evidence: B5 test: a moved feature branch gives `moved` and E4's line, with no force in any push argv.",
+        "Evidence: B6 test: a refused pilot push gives `waiting`, then the fix lands on the new tip.",
+        "Evidence: B7 look: page and Rune each show one entry per right; Rune cuts it at default width."
+      ]
+    },
+    "S4": {
+      "at": "07952416874055a71837ae88bb524cf24d0f9093",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer ad3f65817a5042ac4 0/0/1/2/0 0 0 2 1",
+        "Review: pilot:typescript-reviewer af1b838bba42af067 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:typescript-reviewer ada0c624eadc8f158 0/0/0/2/0 0 0 1 1",
+        "Review: pilot:typescript-reviewer a255ec0a1dd764400 0/0/1/0/0 0 0 1 0",
+        "Review: pilot:typescript-reviewer aae9a839a34ebc369 0/0/0/2/0 0 0 0 2",
+        "Review: pilot:typescript-reviewer a9744dae456f708f2 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: One re-run, then one right; nothing on later passes, whether the right is running or ended. A timed-out job opens a right whose text says so: red, then green",
+        "Evidence: B2 test: E1's line in Closing reports, 0 running rights",
+        "Evidence: B3 test: Held by a co-pilot, QA, a landing or a planning ticket. Not held when the ticket is signed but never started, paused or closed. A branch held only by a run record filed under a worktree is left alone; red when that line is reverted",
+        "Evidence: B4 test: 23 hours: one case, 0 agents. 25 hours: a new right.",
+        "Evidence: B5 test: `self-right: checks unread at <sha7>: <reason>`, 0 rights",
+        "Evidence: B6 test: 0 children when paused or on a scratch deck; the first tick starts one per repository",
+        "Evidence: B7 test: Only the two run verbs pass; `run cancel`, `run delete` and ids that aren't digits are refused",
+        "Evidence: B8 run: run 3 on a7612595 green by itself, not repeated after the rebase onto S13: self-right commit b9443de9, three gate jobs red at 2dad3a79 (run 51449273256), green at b9443de9 (run 51466131184), 1 report posted, 0 user actions, hazzardrust-pilot cf8ba780 and main 58e89d9d unchanged; run 1's re-run record was copied in, so run 3 did not re-prove the re-run, run 1 did",
+        "Evidence: B8 run: run 2 on 8da2b22d red: 0 self-right commits, 1 report; the agent's tests inherited the scratch deck's PILOT_USAGE_FILE, fixed in a7612595",
+        "Evidence: main thread test: the driven daemon starts 2 scans, one at the start and one from the timer, and sync-calls-driven stays green",
+        "Review: pilot:typescript-reviewer a86fbae41b606de89 0/0/0/0/0 0 0 0 0"
+      ]
+    },
+    "S5": {
+      "at": "6cd73bbaaae1da9b2065be7cae1a90e34968695c",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer af065c488d9ec031b 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 test: red then green; the second brief names the last saved sha only, plus the cause",
+        "Evidence: B2 test: red at start 2, then green: 6 starts, each after a save",
+        "Evidence: B3 test: red then green: capped, no further spawn, one stopped event with case; the reader's cap waits on S2's read role",
+        "Evidence: B4 test: red then green; also once with real processes and the real Windows process table: live gave 0 spawns, killed gave 1",
+        "Evidence: B5 test: red (selfRightAdvice is not a function; stop held), then green; the lander's tests pass unedited",
+        "Evidence: B6 run: right 94886f74fbdf started, saved e1fcdb4, started, done in 80 s; 2 agents, 1 right, the pilot branch did not move; argv differed by --plugin-dir, --output-format stream-json, --verbose, and the marks were lowered for the first agent"
+      ]
+    },
+    "S6": {
+      "at": "20c0a3494ffde18363517f0d12c57fabcbbd23d7",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a1349748a2eb22540 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:rust-reviewer a14671197569b0aa0 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: red (module missing), then green. Flagged in red, yellow and green lanes; not for a signed plan, a closed ticket or all-`planned` rows.",
+        "Evidence: B2 test: red, then green, over the real event log. One entry while fixing, reading and landing; none once ended.",
+        "Evidence: B3 test: red, then green. Markup in a check's text is escaped on the page. The test puts markup in the cause's text only: `openRight` refuses a branch name that could hold it.",
+        "Evidence: B4 look: page and Rune, light and dark. `no signed plan` on the yellow and green rows, two lines above the queues. On the page, 0 links or buttons in the lines.",
+        "Evidence: B5 look: the 0.9.20 prebuilt (sha256 starts ed4af840ff1e, as pinned) shows its tickets with neither new item. I opened only the light, shut shot.",
+        "Evidence: B6 look: chevrons right while shut and down while open, `spec` and `threads`, light and dark, 0 boxes. Before: a box beside each."
+      ]
+    },
+    "S7": {
+      "at": "a256003e57f5aa5f1309507c845523de73fade01",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer ad3e18adcae3f7aed 0/0/1/0/1 0 0 1 0",
+        "Evidence: B1 test: `the two files state one bar` was red on a2f4f0f2 (the bar stated 0 and 0 times, expected 1 and 1), green on the branch; numbers read from `BAR`",
+        "Evidence: B2 read: worked case of 30 lines in 2 files and 40 test lines. \"Inside it, a self-right\": problem file, Cleanup, `pilot self-right start --problem <file>`, return `self-right: <right id>`. \"You post no ticket and no proposal\", so 0 tickets. Flags match `start` in `scripts/self-right.mjs`",
+        "Evidence: B3 read: worked case of 140 lines. 140 is over 100, so \"Past it, a case\": Cleanup, then `case:` with the estimate. The pilot checks the logbook and spawns the opportunity analyst, which posts \"one `question`, `proposal: true`\"",
+        "Evidence: B4 read: `pilot-problems` `## A self-right that ended as a case` names the `Case: <line>` report, its owner (\"It is yours\"), \"Spawn one `pilot:pilot-opportunity-analyst`\" and the close, \"`deck_resolve` the report `sent to <agent>`\". The quoted deck line matches `deck/self-righter.mjs:87`",
+        "Evidence: B5 test: `no cause is unchanged, and no return is a ticket` was red on a2f4f0f2 (it had `analysis`, and lacked `self-right` and `stopped`), green on the branch. The strategies table is held by `pilot-agents.test.mjs`, green"
+      ]
+    },
+    "S8": {
+      "at": "60fe22e3e5b37ee832cee5dc5d484010ae719873",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a5d44e2fed467f148 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:rust-reviewer a7ab6dd7c64e019e4 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: gate2EvidenceGaps gives E12's text for 1, 2 and 3 slices; red before ([]), green after",
+        "Evidence: B2 test: the same gate2 with the table gives [] for 1, 2 and 3 slices; red before (the Verdict-line gap), green after",
+        "Evidence: B3 test: lanesFrom refusal is the planned text for 1, 2 and 3 slices; red before (is short path), green after",
+        "Evidence: B4 test: 0 tracked files in deck/ and hooks/ match, deck/README.md aside; red before with 18 files"
+      ]
+    },
+    "S9": {
+      "at": "e92dcca56eeb8e645ccf1f8faccb3e6854006b30",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer a05a9f76dd1e0cb9b 0/0/1/4/0 0 0 3 2",
+        "Evidence: B1 test: red on the tip (15 matches in 8 files), green on S9 (0 matches)",
+        "Evidence: B2 test: red on the tip (\"the Gate 2 rule stands once\"), green on S9; the signed text stands word for word",
+        "Evidence: B3 read: pilot-concluding step 7: \"When the feature diff hits the security trigger … spawn one `pilot:security-reviewer` on that diff … It is the ticket's one security review\". pilot-slices no longer has its own copy",
+        "Evidence: B4 read: agents/pilot.md, trivial work: \"`deck_status` with `slug`, `ticket` and one row, `S1`, `implementing`, before the first edit, so Tickets shows it\""
+      ]
+    },
+    "S10": {
+      "at": "e2a063be",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE (on 8ec10ede, the same patch, cherry-picked unedited)",
+        "Evidence: B1 run: CI unset, 5 of 5 pass at 104 MB, idle rss 98.7, 98.8, 99.3, 98.6, 98.8 MB, median 98.8; CI=1 fails at 99.0 MB, so CI's 96 MB limit has not moved"
+      ]
+    },
+    "S11": {
+      "at": "8f9863e666f9bc3dda8faf9af822dd50b0ff6868",
+      "lines": [
+        "Fixes: gate (ubuntu-latest): deck/test/archive-coverage.test.mjs",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE - reviewed scripts/test/shell-rules.test.mjs and deck/test/archive-coverage.test.mjs",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE scripts/gate.mjs",
+        "Review: pilot:typescript-reviewer aae99821fbd82e9af 0/0/0/2/0 0 0 0 2",
+        "Review: pilot:typescript-reviewer aff0dc2200f96291b 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: every store file is viewed or never shown red before, green after",
+        "Evidence: B2 test: the shell rules hold for every agent with an open shell red (self-righter listed), then green; every shell agent carries both rules and the shell rule holds everywhere green",
+        "Evidence: spawns run: full run at 488c140e read 14913 (node 1145, git 13306, other 462); S1's test file 26, S5's 0, 9 over the last pin unattributed"
+      ]
+    },
+    "S12": {
+      "at": "6e3fa3c66a87e855d4df0d52bbb07443bcb06b03",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:rust-reviewer a9c42d1fc6b42e3ed 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: a_long_report_title_is_shown_whole_at_the_default_side_width red (title 16.25 high, one line at 300) then green; title, open and x inside the row and window. Pressability is shown by geometry, not by a new press",
+        "Evidence: B2 test: the same test asserts the short row's height equals size::row",
+        "Evidence: B3 look: scratch deck, default width, light and dark; the landed line (3 lines, ends \"(48d9daa)\") and the Case line (4 lines) read whole, open and x on the row"
+      ]
+    },
+    "S13": {
+      "at": "756634413686015460e962d834a234b4503a38f6",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer afa322afeb8620e10 0/0/0/0/1 0 0 0 1",
+        "Evidence: B1 test: with a self-right in the driven daemon, `sync-calls-driven` was red on the merge's code (`processTable` < `ensureRightAgent` < `tickRights`, 2940 ms on main) and is green after. The graph test is green. No new list entry",
+        "Evidence: B2 test: right ended during the read, 0 agents; deck paused, 0; nothing happened, 1; two ticks at once, 1 read and 1 agent; a failed or over-60 s read, 0 and the next tick reads again. All red before, green after"
+      ]
+    },
+    "S14": {
+      "at": "7afbd370161f41a1b05df12d042011651e923e5f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a8f464961fb8d0114 0/0/0/2/1 0 0 2 0",
+        "Review: pilot:security-reviewer ade89de0e6484102a 0/0/0/1/0 0 0 0 1",
+        "Review: pilot:typescript-reviewer a8adbcfcd9c706579 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: after spent, moved, over, refused and stopped, no remote branch, no worktree, local branch still at the fix; a worktree with unsaved changes is kept and named in the log. Red before, green after",
+        "Evidence: B2 test: 0 readers while the fixer's pid lives or the tree is of another head, then 1; a planted file and a late edit are gone from the reader's tree. Red before, green after",
+        "Evidence: B3 test: 101 lines saved after `done`, 0 pushes, `over`. Red before, green after",
+        "Evidence: B4 test: all skipped waits, one passed plus skipped lands. Red before, green after",
+        "Evidence: B5 test: a posted right is there at 29 days and gone at 31; running and unposted ones stay. Red before, green after",
+        "Evidence: save during done test: `done` refuses when a commit was saved while it tested; returned 0 without the fix, 1 with it"
+      ]
+    }
+  },
+  "principles": {
+    "ran": true,
+    "at": "0c0416e936bb02c181c669c72cd99e20f97419bb"
+  },
+  "gate1At": "2026-12-23T05:08:48.799Z",
+  "gate2At": "2026-12-24T23:19:44.715Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-23T18:31:30.000Z",
+      "end": "2026-12-23T18:37:02.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-23T18:31:31.000Z",
+      "end": "2026-12-23T19:14:45.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-23T18:37:30.000Z",
+      "end": "2026-12-23T18:52:20.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-23T18:53:50.000Z",
+      "end": "2026-12-23T19:15:40.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-23T18:53:51.000Z",
+      "end": "2026-12-23T19:08:20.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S11",
+      "start": "2026-12-23T19:14:30.000Z",
+      "end": "2026-12-23T19:17:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-23T19:16:20.000Z",
+      "end": "2026-12-23T19:23:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-23T19:16:21.000Z",
+      "end": "2026-12-23T19:25:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S11",
+      "start": "2026-12-23T19:34:00.000Z",
+      "end": "2026-12-23T19:44:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-23T19:35:00.000Z",
+      "end": "2026-12-23T20:14:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-23T20:57:30.000Z",
+      "end": "2026-12-23T21:07:05.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-23T20:57:31.000Z",
+      "end": "2026-12-23T21:28:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-23T20:57:32.000Z",
+      "end": "2026-12-23T21:12:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-23T20:57:33.000Z",
+      "end": "2026-12-23T21:03:20.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-23T20:57:34.000Z",
+      "end": "2026-12-23T21:10:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-23T21:09:30.000Z",
+      "end": "2026-12-23T21:46:00.000Z"
+    },
+    {
+      "agent": "pilot:rust-reviewer",
+      "slice": "S6",
+      "start": "2026-12-23T21:12:10.000Z",
+      "end": "2026-12-23T21:15:15.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S12",
+      "start": "2026-12-23T21:43:30.000Z",
+      "end": "2026-12-23T22:00:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-23T21:50:30.000Z",
+      "end": "2026-12-23T23:04:35.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-23T23:05:30.000Z",
+      "end": "2026-12-24T00:51:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S13",
+      "start": "2026-12-24T01:02:00.000Z",
+      "end": "2026-12-24T01:28:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T10:51:25.000Z",
+      "end": "2026-12-24T11:19:40.000Z"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "start": "2026-12-24T11:50:00.000Z",
+      "end": "2026-12-24T12:14:00.000Z"
+    },
+    {
+      "agent": "pilot:bug-finder",
+      "start": "2026-12-24T11:50:01.000Z",
+      "end": "2026-12-24T11:52:30.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "start": "2026-12-24T11:50:02.000Z",
+      "end": "2026-12-24T11:53:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-24T11:50:03.000Z",
+      "end": "2026-12-24T12:18:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "start": "2026-12-24T11:50:00.000Z",
+      "end": "2026-12-24T11:55:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S14",
+      "start": "2026-12-24T11:56:30.000Z",
+      "end": "2026-12-24T12:04:40.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S14",
+      "start": "2026-12-24T12:06:00.000Z",
+      "end": "2026-12-24T12:30:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-24T12:20:00.000Z",
+      "end": "2026-12-24T12:50:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S14",
+      "start": "2026-12-24T12:52:00.000Z",
+      "end": "2026-12-24T13:00:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S14",
+      "start": "2026-12-24T12:52:00.000Z",
+      "end": "2026-12-24T13:00:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-24T13:05:30.000Z",
+      "end": "2026-12-24T13:39:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-24T13:56:30.000Z",
+      "end": "2026-12-24T14:35:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-24T14:36:30.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "e93e5de1499131f40d21fbbfb043783c67bcdef4",
+      "scope": "selected 89 of 865 test files since e93e5de",
+      "exit": 0,
+      "minutes": 7.73,
+      "at": "2026-12-23T18:42:52.378Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s1",
+      "sha": "0fb7263b93b4673854e6f727b258c5bfac09c9f0",
+      "scope": "selected 145 of 866 test files since 574acfe",
+      "exit": 0,
+      "minutes": 4.9,
+      "at": "2026-12-23T18:51:48.515Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s8",
+      "sha": "0e10e1cd775084408be66e2e9745ed5652781401",
+      "scope": "full suite: selection is 58181 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 13.73,
+      "at": "2026-12-23T18:57:44.713Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s5",
+      "sha": "01429eb560b39e8d5b59960e6f1175089911a7ce",
+      "scope": "selected 84 of 868 test files since 7906af1; deferred: selection is 45471 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.12,
+      "at": "2026-12-23T19:05:28.905Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s5",
+      "sha": "6cd73bbaaae1da9b2065be7cae1a90e34968695c",
+      "scope": "selected 84 of 868 test files since 7906af1; deferred: selection is 45471 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.17,
+      "at": "2026-12-23T19:07:58.577Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s2",
+      "sha": "511369f17806d241125e09c11669d74d88918c26",
+      "scope": "selected 66 of 868 test files since 7906af1; deferred: selection is 60780 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.73,
+      "at": "2026-12-23T19:11:19.732Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s8",
+      "sha": "60fe22e3e5b37ee832cee5dc5d484010ae719873",
+      "scope": "full suite: selection is 58519 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.5,
+      "at": "2026-12-23T19:14:15.895Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s2",
+      "sha": "f29c6cb49b9854351f44e210c276643f62eb0eb2",
+      "scope": "selected 66 of 868 test files since 7906af1; deferred: selection is 60780 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.34,
+      "at": "2026-12-23T19:15:02.046Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s11",
+      "sha": "488c140e44c54ebe169b9fa016f5246a81bb2dc3",
+      "scope": "selected 60 of 866 test files since 66a9923; deferred: selection is 42431 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.01,
+      "at": "2026-12-23T19:17:02.068Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "66a99231fa0ee8da96f17612d1697d2924c139a2",
+      "scope": "full suite: selection is 41968 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 15.29,
+      "at": "2026-12-23T19:32:50.608Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "66a99231fa0ee8da96f17612d1697d2924c139a2",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 16.44,
+      "at": "2026-12-23T20:00:24.942Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s2",
+      "sha": "cd59b9810206d3c71af7d19dab783c09bca0048b",
+      "scope": "full suite: selection is 61312 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.59,
+      "at": "2026-12-23T20:12:34.848Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "9aacda3bc3e6dc76ef29345663bcaf21438b083c",
+      "scope": "full suite: selection is 45018 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.18,
+      "at": "2026-12-23T20:18:00.041Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "be1603f3000928ec70581ad232933418c92425c3",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 14.46,
+      "at": "2026-12-23T20:32:46.143Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "c7010a87add767b159e5a5fd326c19b42b5949c7",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 14.48,
+      "at": "2026-12-23T20:47:41.926Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s7",
+      "sha": "a256003e57f5aa5f1309507c845523de73fade01",
+      "scope": "selected 99 of 869 test files since 417e22d",
+      "exit": 0,
+      "minutes": 2.15,
+      "at": "2026-12-23T21:01:34.515Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s9",
+      "sha": "e92dcca56eeb8e645ccf1f8faccb3e6854006b30",
+      "scope": "selected 72 of 868 test files since a2f4f0f; deferred: scripts/select-tests.mjs changed, selection is 56528 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.17,
+      "at": "2026-12-23T21:04:30.263Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s6",
+      "sha": "20c0a3494ffde18363517f0d12c57fabcbbd23d7",
+      "scope": "selected 85 of 869 test files since a2f4f0f; deferred: selection is 49786 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.49,
+      "at": "2026-12-23T21:11:36.099Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s4",
+      "sha": "106cd8cd7273ca0cf0ae16a2a6ef4199b6f23809",
+      "scope": "selected 100 of 870 test files since efbb18c; deferred: selection is 59480 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 7.78,
+      "at": "2026-12-23T21:18:24.177Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s4",
+      "sha": "c1db83b2f92406a7d6a4544e13bd2cffb9030a78",
+      "scope": "selected 100 of 870 test files since efbb18c; deferred: selection is 59480 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.23,
+      "at": "2026-12-23T21:28:10.410Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "efbb18ce07671089bcd64d7294b782e8366f7262",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 23.74,
+      "at": "2026-12-23T21:29:03.895Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s3",
+      "sha": "5a28d28bc9f931a6f4d48f718faea755454933a7",
+      "scope": "selected 233 of 870 test files since f27d95e",
+      "exit": 0,
+      "minutes": 10.3,
+      "at": "2026-12-23T21:40:32.924Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "f27d95e428512317776a07de332f2de11b6af17f",
+      "scope": "full suite: selection is 49286 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.72,
+      "at": "2026-12-23T21:47:13.477Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s12",
+      "sha": "f27d95e428512317776a07de332f2de11b6af17f",
+      "scope": "selected 48 of 869 test files since f27d95e",
+      "exit": 0,
+      "minutes": 1.11,
+      "at": "2026-12-23T21:54:10.710Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "5a6d7888e0a38a1b6c21e8db444f1a7f33b3c505",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 16.29,
+      "at": "2026-12-23T22:04:31.230Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "7fc38fc7631d69dd608f51e203773c6766ba3d54",
+      "scope": "selected 90 of 871 test files since 7fc38fc",
+      "exit": 0,
+      "minutes": 5.26,
+      "at": "2026-12-23T22:10:19.000Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "c4749c44133396d5aa95b11b6a45c3862b8e7d4b",
+      "scope": "selected 177 of 882 test files since c4749c4",
+      "exit": 0,
+      "minutes": 8.84,
+      "at": "2026-12-24T11:28:58.629Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "3a36556d3ec20e8e2b9aa42df3bd9e101e477623",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 19.7,
+      "at": "2026-12-24T11:49:14.441Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s14",
+      "sha": "67b7e214813936338f44af19e40cff1782af1d1e",
+      "scope": "selected 105 of 883 test files since 0c0416e; deferred: selection is 53644 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 5.49,
+      "at": "2026-12-24T12:10:52.671Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s14",
+      "sha": "6329dbec774bf1d8c7260b1c0cbb645f4b8a8a76",
+      "scope": "selected 105 of 883 test files since 0c0416e; deferred: selection is 53644 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 5.27,
+      "at": "2026-12-24T12:22:19.126Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "ea2f50f4747f8cfeddeb4a33e5fc0d452b009ecf",
+      "scope": "full suite: selection is 49610 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 20.45,
+      "at": "2026-12-24T13:30:00.389Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "f2f6dc7d0d829f1a00d0abbb97788e91a14d5cd6",
+      "scope": "full suite: selection is 49610 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.66,
+      "at": "2026-12-24T13:55:05.386Z"
+    }
+  ]
+}

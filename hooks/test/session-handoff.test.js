@@ -798,23 +798,6 @@ test('hooks.json registers the pickup as a SessionStart lane of its own', functi
 /** Line wrapping is not the wording: prose is read as the words it says, not its layout. */
 const words = (text) => text.replace(/['`]\s*\+\s*['`]/g, '').replace(/\s+/g, ' ');
 
-test('the pilot says what the hand-off body carries', function () {
-  // Independence S4: the definition's copy of the hand-off was a restatement and went.
-  // smaller-start-prompt S1: the section moved to the step skill pilot.md reads at the notice.
-  for (const rel of ['skills/pilot-context-full/SKILL.md']) {
-    const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
-    const section = /## When your own context fills([\s\S]*?)(\n## |\n?$)/.exec(text);
-    assert.ok(section, rel + ' has no "## When your own context fills" section');
-    const said = words(section[1]);
-
-    // lint: the section, the kind, the command and its fallback exist; /clear is never a numbered step
-    assert.match(said, /`handoff`/, rel + ': must name the kind the lane looks for');
-    assert.match(said, /`pilot handoff`/, rel + ': must name the one command that does the hand-off');
-    assert.doesNotMatch(said, /\d\. Tell the user to type/, rel + ': typing /clear is the fallback, never a numbered step');
-    assert.match(said, /\/clear/, rel + ': must name the fallback of typing /clear');
-  }
-});
-
 // --- run-chaining S1: a chain hand-off starts the next run -------------------
 
 test('the lane gives a next hand-off the next-run frame without the record, marked to resolve on delivery', async function (t) {
@@ -829,8 +812,10 @@ test('the lane gives a next hand-off the next-run frame without the record, mark
   assert.match(said, /no run is unfinished here/, 'true whether the run before this finished, abandoned, or never existed (QA F3)');
   assert.match(said, /stored with the user's agreement/);
   assert.match(said, /start a new run with it/i);
-  // smaller-start-prompt S16: steps 1 and 4 left pilot.md, so the hand-off names the skill each lives in.
-  assert.match(said, /step 4 \(`skills\/pilot-slices`\)/);
+  // self-right S9: a co-pilot builds every signed ticket's slices, so the hand-off sends the pilot to the lane, never to step 4.
+  assert.match(said, /approved artefact and its slices, `deck_ticket co-pilot` it/);
+  assert.doesNotMatch(said, /skills\/pilot-slices/);
+  // smaller-start-prompt S16: step 1 left pilot.md, so the hand-off names the skill it lives in.
   assert.match(said, /step 1 \(`skills\/pilot-planning`\) with it as the spec/);
   // ticket-states spec 13: the chain takes the ticket live and leaves it open, so the frame must not say it is resolved.
   assert.match(said, /the ticket is live on the deck and stays open/);

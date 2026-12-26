@@ -4,7 +4,7 @@
  * (`~/.claude/pilot/calls`) on each row's `agentId`; one row per reviewer type, before and after
  * the first `pilot:bug-finder` row. A slice from before the rows existed carries only
  * `Reviewed-by:`: its verdicts are counted, its tokens joined by reviewer type and month, and a
- * note says so. Local only: git and files on disk, no network, no transcripts.
+ * note says so. A private run's `Review:` rows are read from its record in the run store. Local only: git and files on disk, no network, no transcripts.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -14,6 +14,7 @@ import { parseArgs } from 'node:util';
 
 import { callLogDir } from '../deck/call-log.mjs';
 import { isWindows } from '../hooks/lib/platform.js';
+import { storedRecords } from './plan-home.mjs';
 
 const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'PRE-EXISTING'];
 // One row per reviewer spawn (S13): `<reviewer> <agentId> <C>/<H>/<M>/<L>/<P> <confirmed> <refuted> <fixed> <argued>`.
@@ -27,8 +28,16 @@ const BUG_FINDER = 'pilot:bug-finder';
 const VALIDATOR = 'validator';
 /** A reviewer named without its plugin (`typescript-reviewer`, QA-F1) is the pilot's type; `validator` stays bare. */
 const qualified = (reviewer) => (reviewer === VALIDATOR || reviewer.includes(':') ? reviewer : `pilot:${reviewer}`);
+/** One `Review:` line read by the row grammar, its reviewer named in full; null when it does not follow it. */
+export function reviewRow(line) {
+  const m = ROW.exec(line);
+  if (!m) return null;
+  const [confirmed, refuted, fixed, argued] = m.slice(3 + SEVERITIES.length).map(Number);
+  const counts = Object.fromEntries(SEVERITIES.map((s, k) => [s, Number(m[3 + k])]));
+  return { reviewer: qualified(m[1]), agentId: m[2], counts, confirmed, refuted, fixed, argued };
+}
 const REPEAT = /^chore\([^)]+\): run record$|^Merge base /;
-const CALLS_FILE = /^calls-\d{4}-\d{2}\.jsonl$/;
+export const CALLS_FILE = /^calls-\d{4}-\d{2}\.jsonl$/;
 
 const zero = () => ({ input: 0, cacheWrite: 0, cacheRead: 0, output: 0 });
 const add = (sum, t) => {
@@ -120,22 +129,28 @@ export function reviewStats({ root, callsDir, since }) {
   const seenRows = new Set();
   const slices = [];
   let malformed = 0;
+  // A private run's commits carry no `Review:` line: they are in its record (private-run-files L10).
+  const stored = new Map(storedRecords(root).map((record) => [record.slug, record.trailers]));
+  const recordedRows = (subject) => {
+    const [, slug, slice] = /^feat\(([^)]+)\): (S\d+\w*)\b/.exec(subject) ?? [];
+    const lines = stored.get(slug)?.[slice]?.lines;
+    return Array.isArray(lines) ? lines.map(String).filter((l) => l.startsWith('Review: ')) : [];
+  };
   for (const commit of commitsOf(root, since)) {
     // Integrate's run-record commit (`chore(<slug>): run record`) and its base merge (`Merge base
     // <ref>`) repeat the slice's lines: the slice is counted at its own commit only.
     if (REPEAT.test(commit.subject)) continue;
-    const rowLines = commit.lines.filter((l) => l.startsWith('Review: '));
+    let rowLines = commit.lines.filter((l) => l.startsWith('Review: '));
+    if (!rowLines.length) rowLines = recordedRows(commit.subject);
     const verdictLines = commit.lines.filter((l) => l.startsWith('Reviewed-by: '));
     if (!rowLines.length && !verdictLines.length) continue;
     const rows = [];
     for (const line of rowLines) {
-      const m = ROW.exec(line);
-      if (!m) malformed += 1;
+      const row = reviewRow(line);
+      if (!row) malformed += 1;
       else if (!seenRows.has(line)) {
         seenRows.add(line);
-        const [confirmed, refuted, fixed, argued] = m.slice(3 + SEVERITIES.length).map(Number);
-        const counts = Object.fromEntries(SEVERITIES.map((s, k) => [s, Number(m[3 + k])]));
-        rows.push({ reviewer: qualified(m[1]), agentId: m[2], counts, confirmed, refuted, fixed, argued });
+        rows.push(row);
       }
     }
     const verdicts = verdictLines.map((l) => VERDICT.exec(l)).filter(Boolean).map((m) => ({ reviewer: qualified(m[1]), word: (/[A-Za-z]+/.exec((m[2] ?? '').replace(/^verdict:?\s*/i, ''))?.[0] ?? '?').toLowerCase() }));

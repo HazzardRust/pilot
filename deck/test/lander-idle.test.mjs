@@ -24,6 +24,7 @@ import { callTool, runTool } from '../server-tools.mjs';
 import { announceChange } from '../server-wait.mjs';
 import { readLander, writeLander } from '../store-landers.mjs';
 import { repliesSince } from '../store-runs.mjs';
+import { storeText } from '../store-text.mjs';
 import { addReply, beginLanding, listItems, postItem, settleLanding } from '../store.mjs';
 import { deckOnAPort, tempDeck, withTicket } from '../testUtils.mjs';
 
@@ -258,7 +259,7 @@ test('a message with no stamp is no news to an idle-ended lander', (t) => {
   const gate = aSigned(repo);
   const { calls, deps } = aSpawn(t);
   writeLander(repo, { pid: 4100, startedAt: iso(Date.now() - 60 * MIN), lastMoveAt: iso(Date.now() - 56 * MIN), moveless: 0, idleAt: iso(Date.now() + MIN) });
-  const doc = JSON.parse(fs.readFileSync(path.join(process.env.PILOT_DECK_DIR, 'deck.json'), 'utf8'));
+  const doc = JSON.parse(storeText(process.env.PILOT_DECK_DIR));
   const item = doc.items.find((one) => one.id === gate.id);
   item.replies.push({ from: 'user', text: 'unstamped' });
   fs.writeFileSync(path.join(process.env.PILOT_DECK_DIR, 'deck.json'), JSON.stringify(doc));
@@ -334,10 +335,10 @@ async function aDeckOnAPort(t) {
   });
 }
 
-const clientWait = async (repo, timeout) => {
+const clientWait = async (repo, timeout, onPoll) => {
   let polls = 0;
   const started = Date.now();
-  const result = await waitForReply({ author: 'pilot:pilot-lander', repo, timeout }, 50, () => { polls += 1; });
+  const result = await waitForReply({ author: 'pilot:pilot-lander', repo, timeout }, 50, (count) => { polls += 1; onPoll?.(count); });
   return { page: JSON.parse(result.content[0].text), polls, tookMs: Date.now() - started };
 };
 
@@ -354,18 +355,19 @@ test("the client hands the lander its page at once on end: idle or a seq past th
   writeLander(repo, { pid: 4242, startedAt: fresh, lastMoveAt: fresh, moveless: 0 });
 
   const quiet = await clientWait(repo, 300);
-  assert.ok(quiet.polls >= 2 && quiet.tookMs >= 280, `neither end nor a new seq: it kept polling to its deadline (${quiet.polls} polls, ${JSON.stringify(quiet.page)})`);
+  assert.ok(quiet.tookMs >= 280, `neither end nor a new seq: it waited to its deadline (${quiet.tookMs} ms, ${JSON.stringify(quiet.page)})`);
   assert.deepEqual(quiet.page.due, [first.id]);
 
-  const parked = clientWait(repo, 900);
-  setTimeout(() => { aSigned(repo); announceChange('test'); }, 120);
-  const pressed = await parked;
+  // Pressed only once two empty polls have been counted, between polls, so the next one must bring it back:
+  // no clock decides either, and the wait is far longer than any poll.
+  const pressed = await clientWait(repo, 20_000, (count) => { if (count === 2) { aSigned(repo); announceChange('test'); } });
   assert.equal(pressed.page.due.length, 2, 'the press came back');
-  assert.ok(pressed.tookMs < 800, `at once, not at the deadline (${pressed.tookMs} ms)`);
+  assert.equal(pressed.polls, 2, 'it kept polling on neither, and the first poll after the press returned it');
+  assert.ok(pressed.tookMs < 15_000, `at once, not at the deadline (${pressed.tookMs} ms)`);
 
   const idle = iso(Date.now() - 55 * MIN);
   writeLander(repo, { pid: 4242, startedAt: idle, lastMoveAt: idle, moveless: 0 });
-  const ended = await clientWait(repo, 900);
+  const ended = await clientWait(repo, 20_000);
   assert.equal(ended.page.end, 'idle');
-  assert.ok(ended.tookMs < 800 && ended.polls === 0, `end: idle at once (${ended.tookMs} ms)`);
+  assert.ok(ended.tookMs < 15_000 && ended.polls === 0, `end: idle at once (${ended.tookMs} ms, ${ended.polls} polls)`);
 });

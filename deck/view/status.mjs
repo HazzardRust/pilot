@@ -19,12 +19,12 @@ const hasTable = (record) => Array.isArray(record?.slices) && record.slices.leng
 export function statusView(reads, query = {}) {
   // `held: true`, on the table or a group, is a held ticket with no record (rune-panes S2, spec 1c).
   const { run = null, ticket: asked = null } = query;
-  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   if (tab) return tableOf(tab, reads.items, asked);
   // An empty `run` is the page's `/?run=`, the overview; only a run naming no tab has nothing.
   if (run !== null && run !== '') return { tickets: [], rows: [] };
-  // A tab with a held ticket but no record still has a section on the page ("no slice table yet").
+  // A tab with a held ticket but no record still has a section on the page ("no parts table yet").
   const groups = tabs
     .map((each) => ({ each, table: tableOf(each, reads.items, null) }))
     .filter(({ each, table }) => table.rows.length > 0 || heldTicketsOf(each, reads.items).length > 0)
@@ -78,11 +78,11 @@ function tableOf(tab, items, asked) {
     held.length < 2
       ? []
       : held.map(({ stage, ticket }) => ({ id: ticket.id, name: ticket.title, lane: stage, chosen: ticket.id === chosen.id }));
-  // A held ticket with no record: the page's "no slice table yet" (`renderStrips`), drawn by the window off `held`.
+  // A held ticket with no record: the page's "no parts table yet" (`renderStrips`), drawn by the window off `held`.
   if (rows.length === 0) return { tickets, rows, ...(chosen && !record && { held: true }) };
-  // The heading `renderStrips` gives the table and its graph: the record's own feature, else the tab's name,
+  // The heading `renderStrips` gives the table and its graph: the table's own feature, else the tab's name,
   // and when the newest run started (QA F1).
-  const heading = record?.feature || tab.name;
+  const heading = (record ?? run).feature || tab.name;
   const started = clock(record ? (tab.runs.at(-1)?.startedAt ?? record.updatedAt) : run.startedAt);
   return { tickets, rows, heading, started };
 }

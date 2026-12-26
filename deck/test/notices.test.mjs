@@ -9,14 +9,14 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 
 import {
   KIND_CREW_HANDOFF, KIND_GATE1, KIND_HANDOFF, KIND_QUESTION, KIND_REPORT, KIND_TICKET, SIGN_OFF, SILENT_KINDS, noticesOf,
 } from '../items.mjs';
-import { addReply, clearAllNotices, closeItem, dismissItem, listItems, postItem, resolveItem, storeFile } from '../store.mjs';
+import { storeText, textKey } from '../store-text.mjs';
+import { addReply, clearAllNotices, closeItem, dismissItem, listItems, postItem, resolveItem, storeDir } from '../store.mjs';
 import { deckOnAPort, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 import { renderStrips } from '../ui/render-rail.mjs';
 import { renderHomePage } from '../ui/render.mjs';
@@ -26,7 +26,7 @@ const reread = (id) => listItems().find((item) => item.id === id);
 const aQuestion = (title = 'Which?') => postItem({ kind: KIND_QUESTION, title, body: 'which?', repo: REPO, options: ['A', 'B'], recommended: 'A' });
 const aGate1 = () => {
   const ticket = takeLive(postItem({ kind: KIND_TICKET, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
-  return postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, artefact: 'docs/design/x/architecture.md', sha: '0305827', locked: 3, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', surface: false, ticket: ticket.id });
+  return postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, artefact: 'docs/design/x/architecture.md', sha: '0305827', locked: 3, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', surface: false, ticket: ticket.id });
 };
 
 /** A form post as the browser makes it, over `node:http` so the headers are the test's own. */
@@ -156,12 +156,11 @@ test("the press is refused off the deck's own page", async (t) => {
 test('clearing none writes nothing', (t) => {
   tempDeck(t);
   aQuestion();
-  const file = storeFile();
-  const bytes = fs.readFileSync(file);
-  const { mtimeMs } = fs.statSync(file);
+  const bytes = storeText(storeDir());
+  const key = textKey(storeDir());
   clearAllNotices();
-  assert.equal(fs.statSync(file).mtimeMs, mtimeMs);
-  assert.deepEqual(fs.readFileSync(file), bytes);
+  assert.equal(textKey(storeDir()), key);
+  assert.deepEqual(storeText(storeDir()), bytes);
 });
 
 test('the panel opens with Mark all seen only when it has a row', (t) => {

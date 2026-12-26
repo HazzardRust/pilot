@@ -32,10 +32,12 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
+import { readDeckLine } from '../hooks/lib/deck-events.js';
 import { bearer } from '../hooks/lib/deck-secret.js';
 import { OWNER_KINDS, sameRepo } from './items.mjs';
 import { BLOCKED_LIST, LANE_LINES } from './lanes.mjs';
 import { holdLeash, sessionPid } from './leash.mjs';
+import { mediaLines } from './media-lines.mjs';
 import { startMemoryLog } from './memory.mjs';
 import { OWED_WHY } from './owed.mjs';
 import { MAX_POLL_MS, deckUrl } from './tools.mjs';
@@ -123,12 +125,37 @@ function switchLine(marker) {
 
 /**
  * One reply as printed: the thread, its title, the text, a fallback's note when there is one, and a switch's line.
- * A reply the deck took as a default (`default: true`) is spelled `DEFAULT`, never as the user's `REPLY`.
+ * Only the user's is spelled `REPLY`: one the deck took as a default (`default: true`) is `DEFAULT`, and any other
+ * deck message is `DECK` with the event it reports and, under its text, the next step (`readDeckLine`).
  */
 export function printed(reply) {
   const note = typeof reply.fallback === 'string' ? `${clip(reply.fallback, MAX_REPLY_CHARS)}\n` : '';
   const title = clip(reply.title, MAX_TITLE_CHARS).replace(/\s+/g, ' ');
-  return `${reply.default === true ? 'DEFAULT' : 'REPLY'} ${clip(reply.itemId, 64)} "${title}"\n${clip(reply.text, MAX_REPLY_CHARS)}\n${note}${switchLine(reply.switch)}\n`;
+  // The reply carries its thread's `kind`, which is what the rule reads off the item for a line stored before events.
+  const line = reply.from === 'deck' && reply.default !== true ? readDeckLine(reply, reply) : null;
+  const word = line ? `DECK ${line.says}` : reply.default === true ? 'DEFAULT' : 'REPLY';
+  const next = line ? `${line.next}\n` : '';
+  return `${word} ${clip(reply.itemId, 64)} "${title}"\n${saidWithFiles(reply)}\n${next}${note}${switchLine(reply.switch)}\n`;
+}
+
+/**
+ * A reply's words, then its files as paths and heads (deck-media S4), inside the one clip. Every file keeps its `[file]`
+ * line; the words get the room left after those, and a head that does not fit in what remains is left out whole, so the
+ * clip never cuts inside a fence and leaves what follows reading as file text.
+ */
+function saidWithFiles(reply) {
+  const entries = (Array.isArray(reply.files) ? reply.files : []).map((file) => mediaLines([file]));
+  const lines = entries.map((entry) => entry.split('\n')[0]);
+  let room = MAX_REPLY_CHARS - lines.reduce((sum, line) => sum + line.length + 1, 0);
+  const words = clip(reply.text, Math.max(room, 0));
+  room -= words.length;
+  const shown = entries.map((entry, at) => {
+    const head = entry.length - lines[at].length;
+    if (head > room) return lines[at];
+    room -= head;
+    return entry;
+  });
+  return [words, ...shown].filter(Boolean).join('\n');
 }
 
 const runGit = (args, cwd) =>
@@ -188,7 +215,7 @@ function runnableText(lanes, owed) {
 
 /**
  * The refusal line of an idle lane in `repo` (idle-main-lane spec 1, L3, L6; ADR 0123), the co-pilot lane's blocked
- * list (blocked-yellow-yields spec 2), each a line or null, and what could run (`runnableText`): read off
+ * list (blocked-yellow-yields spec 2), each a line or null, what could run (`runnableText`) and whether the deck is paused: read off
  * `/api/record`, which marks nothing delivered, so the wait that follows still takes every reply. Rejects on any deck
  * failure, which is the wait's own exit 1; a deck that answers no lanes refuses nothing.
  */
@@ -204,7 +231,7 @@ async function recordFor(repo, timeoutMs) {
   };
   // The blocked list is ids only, the shape `lanesFrom` spells and the session-start hook echoes; any other text is dropped.
   const blocked = typeof lanes?.blocked === 'string' && BLOCKED_LIST.test(lanes.blocked) ? lanes.blocked : null;
-  return { refusal: oneLine(lanes?.refusal), blocked, runnable: runnableText(lanes, record?.owed), letGo: letGoOf(record?.idle) };
+  return { refusal: oneLine(lanes?.refusal), blocked, runnable: runnableText(lanes, record?.owed), letGo: letGoOf(record?.idle), paused: lanes?.paused === true };
 }
 
 /**
@@ -272,6 +299,9 @@ export async function wait({
   let saidBlocked = null;
   let saidRefusal = null;
   let runnable = '';
+  // Whether the last read was of a paused deck, and whether this one ends that pause with a lane owed work: the wait's end.
+  let wasPaused = false;
+  let resumed = false;
   // The let-go time, re-read with the lanes (idle-listen L2): a pilot's deadline is the sooner of its timeout and this.
   let idleLetGo = null;
   const readLanes = async () => {
@@ -280,7 +310,11 @@ export async function wait({
     if (record.blocked !== null && record.blocked !== saidBlocked) say(`co-pilot lane blocked: ${record.blocked}\n`);
     saidBlocked = record.blocked;
     if (record.refusal !== null && record.refusal !== saidRefusal) say(`${record.refusal}\n`);
+    // A printed refusal gone since the last read is said once (deck-message-events spec 8, A13).
+    if (record.refusal === null && saidRefusal !== null) say(`lanes clear (${record.paused ? 'deck paused' : `was: ${saidRefusal}`})\n`);
     saidRefusal = record.refusal;
+    resumed = wasPaused && !record.paused && record.refusal !== null;
+    wasPaused = record.paused;
     runnable = record.runnable;
     idleLetGo = record.letGo;
   };
@@ -300,6 +334,10 @@ export async function wait({
         await readLanes();
       } catch (err) {
         return unreachable(err);
+      }
+      if (resumed) {
+        say('RESUMED: the deck is no longer paused\n');
+        return 0;
       }
       const lettingGo = idleLetGo !== null && idleLetGo.at <= deadline;
       const left = (lettingGo ? idleLetGo.at : deadline) - Date.now();

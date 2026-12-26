@@ -69,6 +69,8 @@ const isReview = (review) => {
 
 /** The **Host** surface, whole: no `whoami` and no `name` (user answer itm_6eca66849bdb); `login` names the pilot branch (user-pilot-branch L3). */
 const HOST_KEYS = ['checks', 'cli', 'comment', 'edit', 'login', 'open', 'review', 'reviews', 'signedIn', 'testedTrees', 'upsertComment'];
+/** GitHub's alone: re-running CI on GitLab is out of scope (self-right §7). */
+const GITHUB_KEYS = [...HOST_KEYS, 'failedLog', 'rerunFailed'].sort();
 
 const CONTRACT = [
   ['reviews', (host) => host.reviews({ state: 'all' }), (said) => { assert.equal(said.length, 3); said.forEach(isReview); assert.deepEqual(said.map((r) => r.state), ['open', 'merged', 'closed']); }],
@@ -101,7 +103,7 @@ test('every verb returns its shape', (t) => {
   for (const [, call, check] of CONTRACT) {
     const { run, calls } = fakeGh();
     const host = githubHost(run);
-    assert.deepEqual(Object.keys(host).sort(), HOST_KEYS);
+    assert.deepEqual(Object.keys(host).sort(), GITHUB_KEYS);
     assert.equal(host.cli, 'gh');
     check(call(host));
     sent.push(...calls);
@@ -453,4 +455,93 @@ test('the allowlist still refuses', (t) => {
   assert.equal(fs.existsSync(path.join(dir, 'calls.jsonl')), false, '0 processes started');
   gh(['pr', 'view', '7']);
   assert.ok(fs.existsSync(path.join(dir, 'calls.jsonl')), 'an allowed verb does start one, so the 0 above is seen');
+});
+
+// self-right S4, spec 2: a failed check names its Actions run, whose failed jobs are re-run and whose log is read.
+test('a failed check carries the run it came from, and only an Actions run of this repository', () => {
+  // As `gh api` answered for 66a99231, the unread fields left out.
+  const run = (given) => ({
+    name: 'gate (ubuntu-latest)', status: 'completed', conclusion: 'failure', app: { slug: 'github-actions' },
+    url: 'https://api.github.com/repos/HazzardRust/pilot/check-runs/158873106474',
+    details_url: 'https://github.com/HazzardRust/pilot/actions/runs/51416283233/job/158873106474', ...given,
+  });
+  const rows = [
+    run(),
+    run({ conclusion: 'success' }),
+    run({ conclusion: 'skipped' }),
+    run({ conclusion: 'cancelled', id: 12 }),
+    run({ app: { slug: 'other-app' } }),
+    run({ details_url: 'https://github.com/other/pilot/actions/runs/51416283233/job/158873106474' }),
+    run({ details_url: 'https://ci.example/71' }),
+    run({ details_url: null }),
+    run({ url: undefined }),
+  ];
+  const host = githubHost((args) => JSON.stringify(args[1] === annotations(12) ? [] : { total_count: rows.length, check_runs: rows }));
+  const bare = { name: 'gate (ubuntu-latest)', outcome: 'fail' };
+  assert.deepEqual(host.checks(SHA), [{ ...bare, runId: 51416283233 }, { ...bare, outcome: 'pass' }, { ...bare, outcome: 'pass', skipped: true }, { ...bare, runId: 51416283233, cancelled: true }, bare, bare, bare, bare, bare]);
+});
+
+test('a job that ran out of time is a break, though GitHub calls it cancelled', () => {
+  // As `gh api` answered for run 45759481891, whose macOS job hit its 45 minutes, the unread fields left out.
+  const [name, conclusion] = ['gate (macos-latest)', 'cancelled'];
+  const check = (id) => ({
+    id, name, status: 'completed', conclusion, app: { slug: 'github-actions' }, url: `https://api.github.com/repos/HazzardRust/pilot/check-runs/${id}`,
+    details_url: `https://github.com/HazzardRust/pilot/actions/runs/45759481891/job/${id}`,
+  });
+  const canceled = { annotation_level: 'failure', message: 'The operation was canceled.' };
+  const said = {
+    [CHECK_RUNS]: { total_count: 3, check_runs: [check(139705843199), check(139705843200), check(139705843201)] },
+    [annotations(139705843199)]: [{ annotation_level: 'failure', message: 'The job has exceeded the maximum execution time of 45m0s' }, canceled],
+    [annotations(139705843200)]: [canceled],
+    [annotations(139705843201)]: [{ message: `\x1b[31mIt has exceeded the maximum execution time\n${'x'.repeat(500)}` }],
+  };
+  const red = { name, outcome: 'fail', runId: 45759481891 };
+  const [late, calledOff, long] = githubHost((args) => JSON.stringify(said[args[1]])).checks(SHA);
+  assert.deepEqual([late, calledOff], [{ ...red, timedOut: 'The job has exceeded the maximum execution time of 45m0s' }, { ...red, cancelled: true }]);
+  assert.match(long.timedOut, /^It has exceeded the maximum execution time x{156}…$/, 'one line of 200 characters, safe to print');
+});
+
+test('a failure far above the end of a log is in what is read of it', () => {
+  const noise = (count, at) => Array.from({ length: count }, (_, i) => `gate\tTest suite\t2026-12-23T22:48:${at}Z test queue::press_${i} ... ok`);
+  // Four lines of run 51449273256's log, whose node tests failed 970 lines before its Rust tests ended green.
+  const failure = [
+    'gate (windows-latest)\tTest suite\t2026-12-23T22:48:11.8849871Z test at deck\\test\\idle.test.mjs:30:1',
+    'gate (windows-latest)\tTest suite\t2026-12-23T22:48:11.8850287Z ✖ idle when all three hold (1.3989ms)',
+    'gate (windows-latest)\tTest suite\t2026-12-23T22:48:11.8850757Z   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:',
+    'gate (windows-latest)\tTest suite\t2026-12-23T22:48:11.8851500Z   false !== true',
+  ];
+  const read = (lines) => githubHost(() => `${lines.join('\n')}\n`).failedLog(71).split('\n');
+  const log = read([...noise(400, 10), ...failure, ...noise(900, 12)]);
+  assert.deepEqual(failure.filter((line) => !log.includes(line)), []);
+  assert.ok(log.indexOf(failure[0]) >= 200, 'after the end of the log, since a reader keeps the end');
+  assert.ok(log.length < 220, String(log.length));
+  assert.equal(read(Array.from({ length: 900 }, (_, i) => `✖ test ${i}`)).length, 301, 'a log of nothing but failures is cut too');
+});
+
+test('the allowlist takes only these two run verbs', (t) => {
+  const calls = [];
+  const lines = Array.from({ length: 250 }, (_, i) => `gate\tstep\t\x1b[31mline ${i}\x1b[0m\x07\r`);
+  const host = githubHost((args) => {
+    calls.push(args);
+    return `${lines.join('\n')}\n`;
+  });
+  assert.equal(host.rerunFailed(71), undefined);
+  const log = host.failedLog(71).split('\n');
+  assert.deepEqual([log.length, log[0], log.at(-1)], [200, 'gate\tstep\tline 50', 'gate\tstep\tline 249']);
+  assert.deepEqual(calls, [['run', 'rerun', '71', '--failed'], ['run', 'view', '71', '--log-failed']]);
+  for (const id of ['71', '--job=3', 0, -1, 1.5, undefined]) {
+    assert.throws(() => host.rerunFailed(id), /not a run id/, String(id));
+    assert.throws(() => host.failedLog(id), /not a run id/, String(id));
+  }
+  assert.equal(calls.length, 2);
+  const dir = stubbed(t);
+  const gh = ghRun(dir);
+  for (const args of [
+    ['run', 'cancel', '71'], ['run', 'delete', '71'], ['run', 'rerun', '71'], ['run', 'rerun', '--failed', '71'], ['run', 'rerun', '71', '--failed', '--debug'],
+    ['run', 'rerun', '71', '--failed', '-R', 'o/other'], ['run', 'rerun', '7x', '--failed'], ['run', 'view', '71'], ['run', 'view', '71', '--log-failed', '--web'],
+    ['run', 'view', '71', '--failed'], ['run', 'list'], ['workflow', 'run', 'gate.yml'],
+  ]) assert.throws(() => gh(args), /not a host verb/, args.join(' '));
+  assert.equal(fs.existsSync(path.join(dir, 'calls.jsonl')), false, '0 processes started');
+  for (const args of calls) gh(args);
+  assert.ok(fs.existsSync(path.join(dir, 'calls.jsonl')), 'the two do start one, so the 0 above is seen');
 });

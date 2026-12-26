@@ -106,6 +106,45 @@ test('runs lists the newest three run.json by updatedAt, finished or not', (t) =
   assert.equal(runs[0].toolCalls, 4, 'deck_status, Read, Bash, Grep');
 });
 
+/** What `pilot analytics <slug>` prints in `s.repo`. */
+function printedFor(t, s, slug) {
+  let printed = '';
+  t.mock.method(process.stdout, 'write', (chunk) => { printed += chunk; return true; });
+  const before = process.env.PILOT_DECK_DIR;
+  process.env.PILOT_DECK_DIR = s.deck;
+  try {
+    assert.equal(analytics([slug], { cwd: s.repo, repo: s.repo, projectsRoot: s.projects }), 0);
+  } finally {
+    if (before === undefined) delete process.env.PILOT_DECK_DIR;
+    else process.env.PILOT_DECK_DIR = before;
+    t.mock.restoreAll();
+  }
+  return printed;
+}
+
+test("a private run's record is read from the run store, once for a run in both places", (t) => {
+  const s = scratch(t);
+  record(s.repo, 'moved', '2026-09-26T10:00:00.000Z');
+  s.git('add', '.');
+  s.git('commit', '-q', '-m', 'run');
+  s.git('config', 'pilot.plans', 'alpha-0123456789ab');
+  const stored = (slug, text) => {
+    const file = path.join(s.deck, 'plans', 'alpha-0123456789ab', slug, 'run.json');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+  };
+  stored('moved', JSON.stringify({ slug: 'moved', updatedAt: '2026-09-28T10:00:00.000Z' }));
+  stored('private', JSON.stringify({ slug: 'private', slices: [{ slice: 'S1 A thing', branch: 'slice/private-s1' }], updatedAt: '2026-09-27T10:00:00.000Z' }));
+  stored('broken', '{');
+  for (const slug of ['moved', 'private']) transcripts(s, slug);
+
+  assert.deepEqual(spend(s).runs.map((r) => [r.slug, r.updatedAt]), [
+    ['moved', '2026-09-28T10:00:00.000Z'],
+    ['private', '2026-09-27T10:00:00.000Z'],
+  ]);
+  assert.doesNotMatch(printedFor(t, s, 'private'), /No slice table/);
+});
+
 test("a run's tokens equal the total pilot analytics prints for it", (t) => {
   const s = scratch(t);
   record(s.repo, 'alpha', '2026-09-28T10:00:00.000Z');
@@ -115,17 +154,7 @@ test("a run's tokens equal the total pilot analytics prints for it", (t) => {
   const state = costState(1.5, { [`${OPUS}[1m]`]: { inputTokens: 500, outputTokens: 90, cacheReadInputTokens: 4000, cacheCreationInputTokens: 60 } });
   transcripts(s, 'alpha', { state });
 
-  let printed = '';
-  t.mock.method(process.stdout, 'write', (chunk) => { printed += chunk; return true; });
-  const before = process.env.PILOT_DECK_DIR;
-  process.env.PILOT_DECK_DIR = s.deck;
-  try {
-    assert.equal(analytics(['alpha'], { cwd: s.repo, repo: s.repo, projectsRoot: s.projects }), 0);
-  } finally {
-    if (before === undefined) delete process.env.PILOT_DECK_DIR;
-    else process.env.PILOT_DECK_DIR = before;
-    t.mock.restoreAll();
-  }
+  const printed = printedFor(t, s, 'alpha');
   const total = tables(printed)[1].find((row) => row[0] === 'Total');
   const number = (text) => Number(text.replace(/,/g, ''));
   const tokens = total.slice(2, 6).map(number).reduce((a, b) => a + b, 0);
