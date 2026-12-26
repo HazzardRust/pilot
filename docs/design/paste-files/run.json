@@ -1,0 +1,88 @@
+{
+  "slug": "paste-files",
+  "feature": "Paste files into replies",
+  "ticket": "itm_c14dd90ed678",
+  "branch": "feat/paste-files",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-paste-files",
+  "artefact": "docs/design/paste-files/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 Ctrl+V attaches in the web reply boxes",
+      "state": "planned"
+    },
+    {
+      "slice": "S2 The deck takes any format and only hands it back",
+      "state": "planned"
+    },
+    {
+      "slice": "S3 Ctrl+V attaches in Rune's reply box and chat",
+      "state": "planned"
+    },
+    {
+      "slice": "S4 Rune shows and downloads the new formats",
+      "state": "planned",
+      "after": [
+        "S2",
+        "S3"
+      ]
+    }
+  ],
+  "next": "User owes gate1 itm_bba8b5bfeec9 and itm_e9e93b738a9d (relay to co-pilot a9b3b8a3b7e5eb3d9, live on itm_2318753690b8, fixing S3's import). deck-in-memory landed 3aff3f84, report done. Yellow next: itm_7c670d46a26d (line 14 = added slice), itm_70fd73309b49, itm_54f03933ff50, itm_a58df08cb7b8. In a landing run no other tests; a lander after Needs attention is deaf 55 min.",
+  "updatedAt": "2026-12-25T10:05:28.184Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "the media plan, media.rs and reply.rs have to be read in long stretches",
+      "evidence": "most of a 250k-token context for a 4-slice plan"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "the installed architect rules lack the edge-case table the repository's check-slices requires",
+      "evidence": "found only by comparing the two copies"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a finished architect's own pilot waits keep it listed as running, and it has no tool to stop them",
+      "evidence": "7 waits left on paste-files, same on build-in-layers"
+    },
+    {
+      "agent": "pilot",
+      "what": "the planning step does not list the Fonts, Colour means, Reference and Base lines a gate1 needs; they are only in the architect's file",
+      "evidence": "first gate1 post for paste-files refused"
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "a landing's own run record commit restarts all GitHub checks, and Windows then outlasts the 30 minute limit",
+      "evidence": "deck-in-memory 4929f073: Windows 30 min, landing timed out",
+      "size": 40
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "a lander parked after Needs attention hears no pilot reply until its 55 minute idle end",
+      "evidence": "itm_36ae33db5676: replies at 06:38Z and 07:42Z unheard until 07:10Z and 08:34Z",
+      "size": 85
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "timing tests fail when another test run overlaps a landing",
+      "evidence": "queue.rs:712 and platform-kill.test.js:161, each red once in a landing; 48 of 48 and 6 of 6 pass later",
+      "size": 50
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "replan and drift notes reach the pilot labelled a landing ended short",
+      "evidence": "itm_2318753690b8, itm_70fd73309b49, itm_7c670d46a26d on 2026-12-25"
+    },
+    {
+      "kind": "drain",
+      "what": "the gate2's whole comment comes back on each deck_read of it",
+      "size": 25000
+    },
+    {
+      "kind": "drain",
+      "what": "lander.mjs and landing-replies.mjs read in the pilot to learn what wakes a lander",
+      "size": 14000
+    }
+  ]
+}
