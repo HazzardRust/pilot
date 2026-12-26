@@ -29,7 +29,7 @@ const merged = (ticket) =>
 
 const aTicket = (words = 'fix the thing') =>
   postItem({ kind: KIND_TICKET, title: words, body: shapedTicketBody(words), repo: REPO });
-const aGate1 = (ticket) => postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...EVIDENCE, ticket });
+const aGate1 = (ticket) => postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, ...EVIDENCE, ticket });
 const CHECKS = `${ANSWER_PARTS.map((part) => `${part} plain.`).join('\n')}\n\n| spec | result | evidence |\n| --- | --- | --- |\n| 1 | pass | ok |\n\nSecurity: approve`; // the plain answer first (plain-words S2)
 const aGate2 = (ticket) => postItem({ kind: KIND_GATE2, title: 'Gate 2', body: CHECKS, repo: REPO, pr: '#250', sha: '0305827', ticket });
 const aReport = (ticket) => postItem({ kind: KIND_REPORT, title: 'Closing report', body: 'Done.', repo: REPO, ticket });
@@ -43,7 +43,7 @@ test('a posted ticket is red', (t) => {
   const ticket = aTicket();
   assert.equal(ticket.state, 'red');
   assert.equal(reread(ticket.id).state, 'red', 'stored, not only returned');
-  assert.deepEqual(TICKET_STATES, ['red', 'yellow', 'green', 'closed']);
+  assert.deepEqual(TICKET_STATES, ['red', 'yellow', 'green', 'small', 'closed']);
 });
 
 test('a legacy ticket with no state reads red open and closed resolved', () => {

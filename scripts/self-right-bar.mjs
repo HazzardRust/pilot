@@ -85,12 +85,16 @@ function namesOf(path, links, names = []) {
   return names;
 }
 
+/** Each path the change from `base` to `head` touches, `{ path, lines, test }`; `lines` is NaN for a file git calls binary. */
+export const linesChanged = (git, base, head) =>
+  git(...DIFF, '--numstat', base, head).split('\0').filter(Boolean).map((row) => {
+    const [, added, removed, path] = /^(\d+|-)\t(\d+|-)\t(.+)$/s.exec(row);
+    return { path, lines: Number(added) + Number(removed), test: TEST_FILE.test(path) };
+  });
+
 /** Whether the change from `base` to `head` is inside the bar; `why` says what is past it. `git` is git in its repository, argv only. */
 export function barOf(git, base, head) {
-  const changes = git(...DIFF, '--numstat', base, head).split('\0').filter(Boolean).map((row) => {
-    const [, added, removed, path] = /^(\d+|-)\t(\d+|-)\t(.+)$/s.exec(row);
-    return { path, lines: Number(added) + Number(removed) };
-  });
+  const changes = linesChanged(git, base, head);
   const over = (why) => ({ ok: false, why: `over the bar: ${why}` });
   const held = changes.find(({ path }) => isProtected(path));
   if (held) return over(`${held.path} is protected`);
@@ -112,10 +116,9 @@ export function barOf(git, base, head) {
   }
   const uncounted = changes.find(({ lines }) => Number.isNaN(lines));
   if (uncounted) return over(`${uncounted.path} is binary, so its lines cannot be counted`);
-  const isTest = ({ path }) => TEST_FILE.test(path);
-  const code = changes.filter((change) => !isTest(change));
+  const code = changes.filter(({ test }) => !test);
   const linesOf = (some) => some.reduce((sum, { lines }) => sum + lines, 0);
-  const [lines, testLines] = [linesOf(code), linesOf(changes.filter(isTest))];
+  const [lines, testLines] = [linesOf(code), linesOf(changes.filter(({ test }) => test))];
   if (lines > BAR.lines) return over(`${lines} of ${BAR.lines} lines`);
   if (code.length > BAR.files) return over(`${code.length} of ${BAR.files} files`);
   if (testLines > BAR.testLines) return over(`${testLines} of ${BAR.testLines} test lines`);

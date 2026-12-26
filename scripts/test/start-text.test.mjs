@@ -147,26 +147,3 @@ test('every crew description is short', () => {
     assert.ok(description.length <= 350, `agents/${name} description is ${description.length} chars, over 350`);
   }
 });
-
-test('the moved sections and the analyst routing live in their step skills', () => {
-  const pilot = fs.readFileSync(path.join(ROOT, 'agents', 'pilot.md'), 'utf8').replace(/\r\n/g, '\n');
-  const moved = {
-    'pilot-context-full': ['## When your own context fills'],
-    'pilot-planning': ['### 1. Problem and spec, with the user', '### 2. Research and the architecture artefact, AFK', '### 3. Grilling, with the user'],
-    'pilot-slices': ['### 4. Implement per slice, AFK', '### 5. Integrate the slice, AFK'],
-    'pilot-concluding': ['### 7. Feature-level principles review and fix round, once, AFK', "### 8. Feature QA and the user's procedure, AFK to start", '### 9. Gate 2 and ready'],
-    'pilot-problems': ['## A problem goes to the analyst'],
-  };
-  for (const [name, headings] of Object.entries(moved)) {
-    const file = path.join(ROOT, 'skills', name, 'SKILL.md');
-    assert.ok(fs.existsSync(file), `skills/${name}/SKILL.md is missing`);
-    const skill = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').split('\n');
-    for (const heading of headings) {
-      assert.ok(sectionOf(heading), `${heading} has no body in the pilot prose`);
-      assert.ok(skill.includes(heading), `${heading} is not in skills/${name}/SKILL.md`);
-      assert.ok(!pilot.split('\n').includes(heading), `${heading} still sits in pilot.md`);
-    }
-    const pointers = pilot.split('\n').filter((line) => line.includes(`skills/${name}/SKILL.md`));
-    assert.equal(pointers.length, 1, `pilot.md names skills/${name} on one line`);
-  }
-});

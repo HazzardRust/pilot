@@ -12,6 +12,7 @@ import { readAlertSwitch } from '../alert-switch.mjs';
 import { heldWaits, listAgents } from '../agents.mjs';
 import { pauseOf } from '../deck-pause.mjs';
 import { rightsOf } from '../rights.mjs';
+import { heardAt } from '../run-state.mjs';
 import { addedOf, decksOf, seqOf } from '../store-core.mjs';
 import { storeDir } from '../store-dir.mjs';
 import { deckLanes } from '../store.mjs';
@@ -28,8 +29,8 @@ function readRights() {
   }
 }
 
-/** The lanes as a page draws them: `deckLanes()`, plus the self-rights its Tickets list names (self-right S6). */
-export const pageLanes = () => ({ ...deckLanes(), rights: readRights() });
+/** The lanes as a page draws them: `deckLanes()`, plus the self-rights its Tickets list names (self-right S6) and when an agent was last heard (run-facts S2). */
+export const pageLanes = () => ({ ...deckLanes(), rights: readRights(), heardAt });
 
 export function readDeck({ agents, held } = { agents: listAgents(), held: heldWaits() }) {
   const deck = deckSnapshot();

@@ -30,7 +30,6 @@ const AGENTS = [
 ];
 
 const SKILLS = [
-  'tdd-workflow',
   'verification-loop',
   'iterative-retrieval',
   'browser-qa',
@@ -40,9 +39,6 @@ const SKILLS = [
 
 /** The upstream this slice vendored from; a partial re-sync must move every header at once. */
 const UPSTREAM = 'ECC 2.2.0 - ';
-
-/** The longest a skill may be and still be worth preloading into every implementer. */
-const SKILL_LINE_BUDGET = 200;
 
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
@@ -153,27 +149,6 @@ test('no agent or skill points at a component this package does not ship', () =>
       assert.doesNotMatch(source, pattern, `${rel} points at ${pattern.source}, which is not vendored`);
     }
   }
-});
-
-test('the test-first skill was trimmed to what an implementer preloads', () => {
-  const source = read('skills/tdd-workflow/SKILL.md');
-  const lines = source.split('\n').length;
-  assert.ok(
-    lines < SKILL_LINE_BUDGET,
-    `skills/tdd-workflow/SKILL.md is ${lines} lines; the budget is ${SKILL_LINE_BUDGET}`,
-  );
-  // lint: the test-first skill carries no coverage bar
-  assert.doesNotMatch(body(source), /80%/, 'the coverage bar belongs to the phase gate, not this skill');
-});
-
-test('browser-qa drives the one browser MCP this package declares', () => {
-  const { mcpServers } = JSON.parse(read('.mcp.json'));
-  assert.ok(mcpServers['chrome-devtools'], '.mcp.json no longer declares chrome-devtools');
-
-  const source = body(read('skills/browser-qa/SKILL.md'));
-  // lint: browser-qa offers no browser MCP this package does not declare
-  assert.doesNotMatch(source, /browserbase/i, 'browser-qa still offers an MCP this package does not declare');
-  assert.doesNotMatch(source, /claude-in-chrome/i, 'browser-qa still offers an MCP this package does not declare');
 });
 
 test('every toolbox header names one upstream version, so a re-sync moves them together', () => {

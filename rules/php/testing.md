@@ -42,4 +42,4 @@ If the project uses Inertia.js, prefer `assertInertia` with `AssertableInertia` 
 
 ## Reference
 
-See skill: `tdd-workflow` for the repo-wide RED -> GREEN -> REFACTOR loop.
+See skill: `test-design` for when a test is worth writing.

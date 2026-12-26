@@ -38,6 +38,9 @@ struct Slice {
     /// The URLs in `state`, as the view found them: UTF-8 byte ranges (`deck/view/status.mjs`).
     #[serde(default)]
     links: Vec<Range>,
+    /// How long ago the state changed and what the part waits for, as the view words it (run-facts S2).
+    #[serde(default)]
+    detail: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -58,10 +61,12 @@ struct Group {
     started: String,
     #[serde(default)]
     held: bool,
+    #[serde(default)]
+    facts: Vec<String>,
 }
 
 /// What the page says for a held ticket with no record yet (`renderStrips`, `p.empty`).
-const NO_TABLE: &str = "no slice table yet";
+const NO_TABLE: &str = "no parts table yet";
 
 #[derive(Debug, Default, Deserialize)]
 struct Status {
@@ -78,6 +83,10 @@ struct Status {
     /// The overview's tables, one per tab; empty on a deck's tab, which has the one above.
     #[serde(default)]
     groups: Vec<Group>,
+    /// The lines under the table: the note, each agent with no recorded stop, the last red check. Each
+    /// age is the view's, so it stands still until the deck next changes.
+    #[serde(default)]
+    facts: Vec<String>,
     /// The chosen held ticket has no record: the view's `held` (`deck/view/status.mjs`).
     #[serde(default)]
     held: bool,
@@ -128,6 +137,18 @@ fn state_cell(slice: &Slice, key: String, ink: rune::Color) -> El {
         // A link the runtime refuses (no host, a space) opens nothing; the cell still reads as posted.
         let _ = tx.open_url(url);
     })
+}
+
+/// One recorded fact as the page's quiet text, wrapping in its column.
+fn quiet_line(key: String, words: &str, tk: &theme::Tokens, dark: bool) -> El {
+    theme::content(
+        text(words)
+            .key(key)
+            .font(type_::BODY)
+            .color(tk.quiet)
+            .wrap(),
+        dark,
+    )
 }
 
 /// Chooses a held ticket: the window's query takes its id and the live reader is asked for its
@@ -181,7 +202,7 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
         },
     );
 
-    // A table as the page's `.slices`: a quiet SLICE / STATE / YOURS head, then a row per slice, the
+    // A table as the page's `.slices`: a quiet PART / STATE / YOURS head, then a row per slice, the
     // slice bold and the state in the text's ink, each cell wrapping in its column (deck.css).
     let tk = theme::tokens(dark);
     let cell = |el: El, share: f32| {
@@ -193,7 +214,7 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
         }
     };
     let head = |key: String, shares: [f32; 3]| {
-        ["Slice", "State", "Yours"].iter().zip(shares).fold(
+        ["Part", "State", "Yours"].iter().zip(shares).fold(
             theme::list_row(row()).key(key).gap(cols.gap),
             |head, (name, share)| {
                 let name = text(name.to_uppercase())
@@ -214,6 +235,10 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
             .child(theme::rule(theme::Rule::Item, dark).key(format!("{row_key}head-rule")));
         rows.iter().enumerate().fold(head, |table, (i, slice)| {
             let [slice_share, state_share, yours_share] = shares(rows);
+            let state = theme::content(
+                state_cell(slice, format!("{row_key}{i}-state"), t.text),
+                dark,
+            );
             let mut line = row()
                 .key(format!("{row_key}{i}"))
                 .w_full()
@@ -233,10 +258,15 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
                     slice_share,
                 ))
                 .child(cell(
-                    theme::content(
-                        state_cell(slice, format!("{row_key}{i}-state"), t.text),
-                        dark,
-                    ),
+                    match &slice.detail {
+                        Some(detail) => col().child(state).child(quiet_line(
+                            format!("{row_key}{i}-detail"),
+                            detail,
+                            &tk,
+                            dark,
+                        )),
+                        None => state,
+                    },
                     state_share,
                 ));
             let mut yours = row();
@@ -271,6 +301,18 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
             }
             table.child(theme::rule(theme::Rule::Item, dark).key(format!("{row_key}{i}-rule")))
         })
+    };
+
+    // The page's `.facts`: a quiet line each, in by the rows' own indent.
+    let with_facts = |key: &str, facts: &[String], table: El| {
+        if facts.is_empty() {
+            return table;
+        }
+        let lines = facts.iter().enumerate().fold(
+            col().key(key.to_string()).pl(space::s3).pr(space::s4),
+            |lines, (i, fact)| lines.child(quiet_line(format!("{key}-{i}"), fact, &tk, dark)),
+        );
+        col().gap(space::within).child(table).child(lines)
     };
 
     // The page's `<span class="run">name</span> · started <time>`: the name bold, then the hour.
@@ -310,7 +352,11 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
         "status-heading".into(),
         &status.heading,
         &status.started,
-        table_of("status-table".into(), "status-row-", &status.rows),
+        with_facts(
+            "status-facts",
+            &status.facts,
+            table_of("status-table".into(), "status-row-", &status.rows),
+        ),
     );
     let groups = status.groups.iter().enumerate().fold(
         col().key("status-groups").gap(space::between),
@@ -335,10 +381,14 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
                         format!("status-heading-{g}"),
                         &group.heading,
                         &group.started,
-                        table_of(
-                            format!("status-table-{g}"),
-                            &format!("status-row-{g}-"),
-                            &group.rows,
+                        with_facts(
+                            &format!("status-facts-{g}"),
+                            &group.facts,
+                            table_of(
+                                format!("status-table-{g}"),
+                                &format!("status-row-{g}-"),
+                                &group.rows,
+                            ),
                         ),
                     ))
                     // deck.css `.run-status`: a hairline under each tab's table.

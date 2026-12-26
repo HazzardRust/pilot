@@ -104,16 +104,6 @@ export default function HomePageUITest() {
 }
 ```
 
-## TDD Workflow for HarmonyOS
-
-Follow the standard TDD cycle adapted for HarmonyOS:
-
-1. **RED**: Write a failing test in `ohosTest/ets/test/`
-2. **GREEN**: Implement minimal code in `main/ets/` to pass
-3. **REFACTOR**: Clean up while keeping tests green
-4. **BUILD**: Run `hvigorw assembleHap` to verify compilation
-5. **VERIFY**: Run tests on device/emulator
-
 ## Test Coverage Requirements
 
 - Minimum 80% coverage for all critical application code (ViewModels, services, utilities)

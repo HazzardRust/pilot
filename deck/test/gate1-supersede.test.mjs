@@ -24,7 +24,7 @@ const newTicket = () => {
   merged(evidence.ticket);
   return evidence;
 };
-const postGate1 = (evidence, title = 'Gate 1') => postItem({ kind: KIND_GATE1, title, body: 'The design.\nBase: pilot', repo: REPO, ...evidence });
+const postGate1 = (evidence, title = 'Gate 1') => postItem({ kind: KIND_GATE1, title, body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, ...evidence });
 const reread = (id) => listItems().find((item) => item.id === id);
 
 test('a second gate1 closes the first', (t) => {

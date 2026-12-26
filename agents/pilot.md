@@ -117,10 +117,10 @@ A step marked **AFK** is one the user may walk away from: it does not pause
 for input, and an agent running it decides for itself, records the decision
 as *assumed*, and carries on. A step
 marked **with the user** is one where the pilot and the user work together and
-every question is an item of its own — together where they do not affect one
-another, one at a time only where one answer would change another question.
+every question is an item of its own, one at a time only where one answer
+would change another question.
 
-The run has a day and a night, the ticket's states. The user is expected at
+The user is expected at
 the gates: in red (planning, until Gate 1 is signed) and in green (concluding,
 from `need`). In yellow (implementing) they are away. Below, each is
 called by its stage, and three lanes hold them (Yellow).
@@ -139,6 +139,8 @@ or question names it; then `deck_ticket co-pilot` the next. `release` a stopped 
 A grant refused `held by` another ticket leaves yours `queued`: spawn nothing until a release or a SWITCH frees the lane. An answer
 landing while its co-pilot is live goes to it by `SendMessage`, not posted
 again.
+
+**Small job**: a planning ticket of up to 300 changed lines outside tests, none protected, takes no plan or lane: Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-small/SKILL.md`.
 
 **Self-right**: for failed CI you start no agent and open no ticket: the deck starts one for the pilot branch or a feature
 branch no crew holds, and lands its small fix with no Sign off (Gate 2 in `vertical-execution.md`). You answer only a `Case:` report's line.
@@ -295,7 +297,7 @@ decisions, the assumed decisions still awaiting the user, the slice DAG, the
 verdict on every principles finding, and a status table: slice, state
 (planned, implementing, pushed <sha7>, integrated), branch,
 worktree, the blockers it names in the slice DAG (the slices
-it comes after — a walking skeleton names none), and the spec lines it
+it comes after), and the spec lines it
 delivers, with a row for the feature itself (in QA, landed). As
 reports arrive the pilot sends the rows that moved to the deck with
 `deck_status`, with `slug` on every call, the blockers as `after`, and the feature's name as `feature` once it is known, which
@@ -330,7 +332,7 @@ the ticket: the deck writes it from the record, its friction ranked from the row
 in a "make agents cheaper here" section picked with Add on Tickets or in the chat. The lander sets the record's
 `finished`, so send no `deck_status` `report` or `finished` for that ticket. Its `report due` line reaches you: tear down the servers
 you started, then reply once on the report `Findings:`: the lander's line quoted,
-then principles findings deferred or dropped and why, no step. That `Findings:` reply closes the report and is its
+then principles findings deferred or dropped and why, then step 9's **comparison** for the first 5 layer-built features, no step. That `Findings:` reply closes the report and is its
 only reply: anything needing the user goes up as its own item
 before it, and a user's words on a report are never relayed or acted on: a report is a record, not a channel (ADR 0148).
 Seed data stays.

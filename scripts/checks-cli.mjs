@@ -10,6 +10,8 @@ import { git as gitAt } from './pilot-branch.mjs';
 import { hostFor } from '../deck/host.mjs';
 import { LEG, checkLine, checksAt, ciConfigured } from './checks.mjs';
 import { holdCrew } from './crew-hold.mjs';
+import { sendFact } from './send-fact.mjs';
+import { ledgerHome, recordRun, slugOf, testRunsFor } from './test-ledger.mjs';
 
 const USAGE = 'usage: pilot checks [<ref>] [--wait [<min>]] [--leg <os>]   (min 1..60, default 20; os as gate (<os>), e.g. ubuntu-latest)\n';
 const EXIT = { green: 0, red: 1, pending: 4, none: 5, unread: 6 };
@@ -49,6 +51,26 @@ function configuredAt(git, sha) {
   }
 }
 
+/**
+ * Logs a settled CI answer of `sha` in the test ledger, on the run branch git has there: a red one once, and a green one
+ * only after a red, which it clears; so a CI that stays green logs nothing. Answers the branch it logged, or null (run-facts S3).
+ */
+function logCi({ state, leg }, sha, { git, home }) {
+  if (home === null || !(state === 'red' || (state === 'green' && leg === undefined))) return null;
+  try {
+    const names = git(['for-each-ref', '--points-at', sha, '--format=%(refname)', 'refs/heads', 'refs/remotes']).split('\n');
+    const branch = names.map((name) => name.trim().replace(/^refs\/(?:heads|remotes\/[^/]+)\//, '')).find((name) => slugOf(name) !== null);
+    if (branch === undefined) return null;
+    const last = testRunsFor({ slug: slugOf(branch), home }).findLast((row) => row.where === 'ci' && row.branch === branch);
+    const wasRed = last !== undefined && last.exit !== 0;
+    if (state === 'green' ? !wasRed : wasRed && last.sha === sha) return null;
+    recordRun({ where: 'ci', branch, sha, exit: state === 'green' ? 0 : 1 }, { home });
+    return branch;
+  } catch {
+    return null; // The answer is already printed; a ledger or a git that fails must not change it.
+  }
+}
+
 /** The exit code of `pilot checks`; prints one Check line on stdout, or the usage on stderr (exit 2). */
 export async function main(argv, {
   cwd = process.cwd(),
@@ -57,6 +79,8 @@ export async function main(argv, {
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   now = Date.now,
   hold = holdCrew,
+  home,
+  tell = sendFact,
 } = {}) {
   const args = parse(argv);
   if (args === null) {
@@ -95,5 +119,7 @@ export async function main(argv, {
     verdict = { state: 'unread', sha, why: String(err?.message ?? err).split(/\r?\n/)[0], leg: args.leg };
   }
   process.stdout.write(`${checkLine(verdict)}\n`);
+  const branch = logCi(verdict, sha, { git, home: ledgerHome(home) });
+  if (branch !== null) await tell({ cwd, kind: 'tested', branch });
   return EXIT[verdict.state];
 }

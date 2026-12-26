@@ -21,7 +21,7 @@ const redTicket = () => takeLive(postItem({ kind: KIND_TICKET, title: 'Planned',
 const ask = (ticket, extra = {}) =>
   postItem({ kind: KIND_QUESTION, title: 'Which port?', body: 'which?', repo: REPO, options: ['A', 'B'], recommended: 'A', ticket: ticket.id, ...extra });
 const aGate1 = (ticket) => postItem({
-  kind: KIND_GATE1, title: 'Gate 1', body: 'design\nBase: pilot', repo: REPO, artefact: 'docs/design/x/architecture.md', sha: '0305827',
+  kind: KIND_GATE1, title: 'Gate 1', body: 'design\nBase: pilot\nExpected size: 100 changed lines in 1 layer', repo: REPO, artefact: 'docs/design/x/architecture.md', sha: '0305827',
   locked: 1, slices: '| S1 |', sliceCount: 1, surface: false, branch: 'feat/x', ticket: ticket.id,
 });
 const aSignoff = () => postItem({ kind: KIND_SIGNOFF, title: 'Done?', body: 'Satisfied?', repo: REPO });

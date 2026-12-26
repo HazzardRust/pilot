@@ -1,6 +1,6 @@
 # links-open: links in messages open when pressed
 
-Ticket `itm_043ccddd6ef2` · base `hazzardrust-pilot` (2517f2af) · ADR NNNN (`docs/adr/NNNN-links-open.md`)
+Ticket `itm_043ccddd6ef2` · base `hazzardrust-pilot` (2517f2af) · ADR 0308 (`docs/adr/0308-links-open.md`)
 
 ## Overview
 

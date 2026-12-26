@@ -34,7 +34,7 @@ const aRow = (id, over = {}) => ({ id, kind: KIND_TICKET, title: id, body: 'b', 
 
 const aTicket = (words = 'fix the thing', repo = MINE) =>
   postItem({ kind: KIND_TICKET, title: words, body: shapedTicketBody(words), repo });
-const aGate1 = (ticket, repo = MINE) => postItem({ kind: 'gate1', title: 'Gate 1', body: 'The design.\nBase: pilot', repo, ...GATE1, ticket });
+const aGate1 = (ticket, repo = MINE) => postItem({ kind: 'gate1', title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo, ...GATE1, ticket });
 const { ANSWER_PARTS } = await import('../gate2-answer.mjs');
 const CHECKS = `${ANSWER_PARTS.map((part) => `${part} plain.`).join('\n')}\n\n| spec | result | evidence |\n| --- | --- | --- |\n| 1 | pass | ok |\n\nSecurity: approve`; // the plain answer first (plain-words S2)
 const aGate2 = (ticket) => postItem({ kind: 'gate2', title: 'Gate 2', body: CHECKS, repo: MINE, pr: '#1', sha: '0305827', ticket });
@@ -200,7 +200,7 @@ test('gate1 and gate2 must name the live ticket', (t) => {
 test('deck_ticket takes and parks', (t) => {
   tempDeck(t);
   const { inputSchema } = TOOLS.find(({ name }) => name === 'deck_ticket');
-  assert.deepEqual(inputSchema.properties.action.enum, ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts']);
+  assert.deepEqual(inputSchema.properties.action.enum, ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts', 'small', 'full']);
   const ticket = aTicket();
   assert.match(callTool('deck_ticket', { id: ticket.id, action: 'take' }).content[0].text, new RegExp(`Took ${ticket.id}: live.*red`));
   assert.equal(livePhaseOf(listItems(), MINE), 'red');
