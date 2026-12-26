@@ -231,10 +231,12 @@ const POLL_MS = 1_000;
  *   Its parts: S1 407 / 396 for own-edits.test.mjs and the 78 / 75 not split by file, S7 128 / 127, S4 100 / 87, S2 275 / 255, S5 216 / 45, S6 2 / 0, S8 2 / 0 (S7, S2, S5, S6 and S8 are not in yet),
  *   and this merge 128 / 126: own-edits.test.mjs 407 / 396 to 535 / 522, the personal-text check on each of its landings and two tests more.
  *   One full run of the merge (0e962890), this machine, under 21257 / 19009: 7397 pass, 0 fail. Its count was not kept, since a green `pilot test` removes its log.
+ * 2026-12-26, landing-fixes S2 merged on 38d03d2b, this machine: one full run read `spawns 21151 (node 1523, git 19078, other 550)`, 7424 pass, 0 fail, over 19068 git.
+ *   Then the parts not in yet, each file's own count and not a full run: S5 216 / 45, S6 2 / 0, S8 2 / 0, S9 45 / 43. The ceilings are 21151+265+12+9 / 19078+88+12+6 (A4, S7).
  */
-export const SPAWN_CEILING = 21320;
+export const SPAWN_CEILING = 21437;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 19068;
+export const GIT_CEILING = 19184;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
