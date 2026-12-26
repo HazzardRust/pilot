@@ -22,5 +22,5 @@ In the scratch worktree, each timed and under a timeout:
 ## Rows
 
 One per finding, `area` `setup`, or `preview` for the dev server. `output` starts `<seconds> s, exit <code>` or
-`<seconds> s, timed out`, then at most twenty lines. Each has `command`, `output`, `finding`, `fix`, `effort: "S"`,
+`<seconds> s, timed out`, then at most twenty lines. Each has `command`, `output`, `finding`, `fix`, `effort` (S, M or L),
 `saving: { minutes, tokens }` and `spec`.

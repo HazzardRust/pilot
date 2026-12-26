@@ -8,7 +8,8 @@ spec: [8, 9]
 # Context load and tooling
 
 What every session here loads before it starts work, and manual work a server or a CLI would replace. Report paths,
-counts and estimates only: never a file's contents, a transcript's words, an env var's value or a token.
+counts and estimates only: never a file's contents, a transcript's words, an env var's value or a token. Never read the
+harness's private plugin registry.
 
 ## Measure
 

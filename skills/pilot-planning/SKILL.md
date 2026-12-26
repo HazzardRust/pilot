@@ -12,7 +12,8 @@ with its evidence, the decisions behind them, and the parts to build.
 ### 1. Problem and spec, with the user
 
 With no ticket live, `deck_ticket take` the deck's next, then run `pilot base` and `pilot sync` (a
-conflict goes to the lander). A direct request is posted as a `ticket` in the user's words first.
+conflict goes to the lander). A direct request is posted first as a `ticket` in the user's words,
+naming `plans/<slug>/architecture.md` (the deck refuses it without).
 Check a slug with `pilot doctor slug <slug>`; exit 1 means pick another.
 
 Restate the problem in the user's terms and draft the spec. Send the first `deck_status` before the
@@ -34,7 +35,7 @@ Three offers, each made only when its check says so:
 - `pilot audit due` exits 0: a `question` offering the audit, then `pilot audit offered <slug>`; on yes,
   `${CLAUDE_PLUGIN_ROOT}/skills/audit/SKILL.md`.
 - `pilot doctor defender due` exits 0: a `walkthrough` titled `Stage 1/1 - Defender`, its `screens` the
-  printed lines in order, `shell` `PowerShell`, `dir` the repo, not `blocking`, the user's to run as
+  printed lines in order, `shell` `PowerShell`, `dir` the repo, no `ticket` and not `blocking`, the user's to run as
   administrator if they choose; then `pilot doctor defender advised <item id>`.
 - `pilot plugins --declared` exits 1: `pilot plugins --proposal`, posted verbatim as a `question`, Yes / Change.
   On Yes the `project` lines go in the architect's brief, you run the `local` lines, and the `user` lines go
@@ -58,7 +59,8 @@ could go wrong with security in each area the feature touches. *No grilling* pos
 Send each answer to the architect as it lands. A thread it hands you is yours: take it with a `deck_reply`,
 `to: "pilot"`. A plan whose §8 has a Runs table asks first: "One run", "In sequence on this deck"
 (recommended) or "In parallel on separate decks". Each later run becomes a `ticket` naming the approved
-`plans/<slug>/architecture.md`, its slices and its spec lines.
+`plans/<slug>/architecture.md`, its slices and its spec lines; in parallel, with `dir` the worktree of its own deck, which
+the user starts from a `walkthrough` step, `cd <path> && pilot start`.
 
 **Verdict pass.** At every level, judge each assumed decision in §6 on what the architect cannot see: the
 queue, other runs, the user's preferences. An overturned one keeps its line and gains a locked

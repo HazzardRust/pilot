@@ -44,7 +44,7 @@ gain to arrive, and now, later or never.
 ## Latent
 
 Search the whole repository for the same weakness. An instance gets a row only with a size: **measured** in a worktree
-(`pilot worktrees add --run opportunity-<stamp>`) or temp dir you made, or **counted** by a search, with its command. Cap a gain by the
+(`pilot worktrees add --run opportunity-<stamp>`) or temp dir you made, never against a remote or a live service, or **counted** by a search, with its command. Cap a gain by the
 part's share of the whole, and say whether it touches what limits the system once the fix is in.
 
 ## Extensions
