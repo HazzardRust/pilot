@@ -1,6 +1,6 @@
 # run-facts: a job's progress is recorded by the tools
 
-Ticket `itm_8c929098dec5`, lines 5, 7, 8 and 10 · base `hazzardrust-pilot` (2517f2af) · read from `origin/feat/build-in-layers` (79980647) · ADR NNNN (`docs/adr/NNNN-run-facts.md`)
+Ticket `itm_8c929098dec5`, lines 5, 7, 8 and 10 · base `hazzardrust-pilot` (2517f2af) · read from `origin/feat/build-in-layers` (79980647) · ADR 0306 (`docs/adr/0306-run-facts.md`)
 
 ## Overview
 
