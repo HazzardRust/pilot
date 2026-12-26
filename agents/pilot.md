@@ -140,7 +140,7 @@ A grant refused `held by` another ticket leaves yours `queued`: spawn nothing un
 landing while its co-pilot is live goes to it by `SendMessage`, not posted
 again.
 
-**Small job**: a red ticket of up to 300 changed lines outside tests, nothing protected, takes no plan or lane: Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-small/SKILL.md`.
+**Small job**: a planning ticket of up to 300 changed lines outside tests, none protected, takes no plan or lane: Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-small/SKILL.md`.
 
 **Self-right**: for failed CI you start no agent and open no ticket: the deck starts one for the pilot branch or a feature
 branch no crew holds, and lands its small fix with no Sign off (Gate 2 in `vertical-execution.md`). You answer only a `Case:` report's line.

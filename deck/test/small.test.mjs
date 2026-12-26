@@ -253,6 +253,7 @@ test('both decks show which jobs are small and what each is doing', async (t) =>
   const html = renderStrips(tab, [tab], reads.items, { ticket: job.id });
   assert.match(html, /small job · fix the &lt;label&gt;/);
   assert.match(html, /Small jobs/);
+  assert.match(html, /no plan, up to 300 lines/);
   callTool('deck_ticket', { id: job.id, action: 'full' });
   assert.equal(ticketsView(readsOf(), { run: REPO }).groups.length, 3, 'no small job, no empty heading');
 });

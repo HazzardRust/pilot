@@ -1,7 +1,7 @@
 /**
  * S2 of ticket-states: small tickets are retired from the deck (spec 10, L14). `deck_post` takes
  * no `size`, `deck_ticket` only moves a ticket, and a ticket stored with the old `size: 'small'`
- * and `startedAt` queues as any other ticket: the fields are ignored, never read (L12). Every
+ * and `startedAt` queues as any other ticket: the fields are ignored, never read (L12). A small job (ADR small-jobs) is a state of its own, not that size back. Every
  * test takes its own store; nothing touches 4321.
  */
 
@@ -32,16 +32,16 @@ test('deck_post refuses size as an unknown field', (t) => {
   assert.equal(JSON.stringify(listItems()), before, 'nothing refused was stored');
 });
 
-test('deck_ticket refuses start, small and regular by name', (t) => {
+test('deck_ticket refuses start and regular by name', (t) => {
   tempDeck(t);
-  assert.deepEqual(toolNamed('deck_ticket').inputSchema.properties.action.enum, ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts'], 'take and park are ticket-states S4, merge S9, need and pivot overview-one-ticket S4, recut never-stuck S1, replan never-stuck S4, co-pilot and release clear-waits-co-pilot S2, verdicts architect-runs-red S3');
+  assert.deepEqual(toolNamed('deck_ticket').inputSchema.properties.action.enum, ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts', 'small', 'full'], 'take and park are ticket-states S4, merge S9, need and pivot overview-one-ticket S4, recut never-stuck S1, replan never-stuck S4, co-pilot and release clear-waits-co-pilot S2, verdicts architect-runs-red S3, small and full small-jobs');
   const ticket = postItem({ kind: KIND_TICKET, title: 'flip', body: shapedTicketBody('flip'), repo: ALPHA });
   postItem({ kind: KIND_TICKET, title: 'other', body: shapedTicketBody('other'), repo: ALPHA });
   const before = JSON.stringify(listItems());
-  for (const action of ['start', 'small', 'regular']) {
+  for (const action of ['start', 'regular']) {
     assert.throws(
       () => callTool('deck_ticket', { id: ticket.id, action }),
-      (error) => error instanceof DeckRefusal && error.message === `a ticket moves up, down, take, park, merge, need, pivot, recut, replan, co-pilot, release or verdicts, not ${action}`,
+      (error) => error instanceof DeckRefusal && error.message === `a ticket moves up, down, take, park, merge, need, pivot, recut, replan, co-pilot, release, verdicts, small or full, not ${action}`,
       action,
     );
   }
