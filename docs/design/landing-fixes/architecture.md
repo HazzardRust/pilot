@@ -36,6 +36,8 @@ Lines 1 to 9 are the ticket's, accepted by the pilot with the sharpenings shown.
 | 15 | Added while building. On Windows a landing goes on when its deck ends, as it does elsewhere (E13), and the next deck gives it its own result. | Test with a real deck process that ends: the landing still runs, is adopted and settles with land's own line. Red before. By a run on Windows: 0 new windows; 0 processes left after a stop. |
 | 16 | Added while building. A landing that commits its run record reads that commit for personal text before it pushes the feature. On a find it pushes nothing of the feature and names the commit; main's merge may be on the pilot branch by then, and its own line says so. | Test: a commit hook writes personal text into the record commit; the landing is refused, and the commit is on no branch of the remote. Red before. |
 | 17 | Added while building. A deck asked to exit while it is still starting exits, by the same shutdown as later; so does one sent a signal then. | Test: an exit request and a signal, each while the start waits: exit code 0, nothing answers the port, the store closed. Red before. |
+| 18 | Added by the user (itm_0bfcf27836de, 26 December). Tests run only when something they check has changed since the last green run. The run's own record is not such a change; a landing reuses a green run of the same code, from here or GitHub; and one place decides for every step and says why. | Test: a landing whose code is already proved in full starts 0 local runs; one more changed file, or a moved pilot branch, runs them. Red before. |
+| 19 | Added by the user (itm_70fd73309b49, 26 December), built on `feat/merge-rules`. A merge of a part runs the tests near the change, goes ahead over a red GitHub check when it is green here, and a passed process count only warns. This overtakes lines 3 to 6: with no cap that stops a run, nothing raises one. | Test: `select-merge`, `integrate-checks` and `gate-spawns`; a landing stays as strict as before. |
 
 ### 2.1 Edge cases
 
@@ -157,7 +159,7 @@ None found: 2, 6; categories tried: empty, repeated, interrupted mid-action.
 
 ## 8. Slices
 
-Width 4; longest stem 5. S7 was added after Gate 1, S8, S9 and S10 while building.
+Width 4; longest stem 5. S7 was added after Gate 1, S8, S9 and S10 while building, S11 on the user's word before QA.
 
 | Slice | Delivers | Files owned | After | Reviewers |
 | --- | --- | --- | --- | --- |
@@ -171,6 +173,7 @@ Width 4; longest stem 5. S7 was added after Gate 1, S8, S9 and S10 while buildin
 | [S8](slices/S8.md) a landing on Windows outlives a restarted deck (added) | 15 | `deck/landing.mjs`, the ADR, 3 tests | S6 (`deck/landing.mjs`) | typescript |
 | [S9](slices/S9.md) a landing's record commit is read before its push (added) | 16 | `scripts/land.mjs`, 1 test | S8 | typescript |
 | [S10](slices/S10.md) a deck asked to exit while it starts still exits (added) | 17 | `deck/daemon.mjs`, 1 test | – | typescript |
+| [S11](slices/S11.md) tests run only when what they check has changed (added) | 18, 19 | `scripts/test-ledger.mjs`, `scripts/checks.mjs`, their callers, `feat/merge-rules` merged in | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10 | typescript |
 
 S1 is the walking skeleton: a whole landing through the new edit step.
 
@@ -199,4 +202,5 @@ On a scratch deck and a throwaway repository, in this order:
 | S8 (added) | planned | – | – | – | S6 | 15 |
 | S9 (added) | planned | – | – | – | S8 | 16 |
 | S10 (added) | planned | – | – | – | – | 17 |
-| landing-fixes | planned | feat/landing-fixes | – | – | S1-S10 | 1-17 |
+| S11 (added) | planned | – | – | – | S1-S10 | 18, 19 |
+| landing-fixes | planned | feat/landing-fixes | – | – | S1-S11 | 1-19 |
