@@ -26,7 +26,7 @@ None were handed over. A test that fails alone and passes on a second run is rep
 
 No implementer or reviewer touches the deck on port 4321, and none runs `pilot deck` without `--scratch`. Scratch decks run on a copy of the store.
 
-**The one exception (L8).** `agents/pilot-qa.md` keeps QA on a scratch deck and a scratch clone for this package, and QA stays there. The user chose otherwise for one step after QA's walkthrough: a real ticket is built on their own deck, running this feature's unlanded code. The pilot does that step, by "How the real ticket runs" in `architecture.md`, and only after the user's Yes to its question. That Yes is the only permission to stop their deck. No other agent stops, starts or swaps it.
+There is no exception: the user dropped L8 on 2026-12-26 (itm_c64e83d2e51b). QA stays on its scratch deck and scratch clone, and nothing touches the deck on port 4321.
 
 ## Line bars
 

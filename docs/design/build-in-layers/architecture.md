@@ -23,8 +23,8 @@ Accepted by the pilot as the working spec, 2026-12-24.
 | 2 | Every extra layer states why it is separate: too big for one agent, parts that need not agree, or a risky part proven first | Test: a split with no reason is refused. A sample two-page plan gives 1 reason per split |
 | 3 | When split layers must agree, one agent first builds what they share, and the others start from it | A sample two-page plan: the shared part blocks both pages |
 | 4 | Two independent layers can be built at once and joined later. The plan says where they meet before either starts. They share 0 files; the join may change both | Test: side-by-side layers naming one file are refused. A sample plan shows both layers, then the join |
-| 5 | A layer gets every check a feature gets today: evidence per behaviour, a reviewer who did not build it, and QA | One small real ticket from the queue, built through the crew on its own branch (L8): 1 evidence row per behaviour, 1 fresh review, 1 QA pass |
-| 6 | The builder shows the first behaviour working on real data before building the rest. practitioner: a senior engineer proves the riskiest connection first | Same run: 1 commit holding the first behaviour, dated before the later ones |
+| 5 | A layer gets every check a feature gets today: evidence per behaviour, a reviewer who did not build it, and QA | The first ticket after landing, L8 being dropped (itm_c64e83d2e51b), so not yet shown: 1 evidence row per behaviour, 1 fresh review, 1 QA pass |
+| 6 | The builder shows the first behaviour working on real data before building the rest. practitioner: a senior engineer proves the riskiest connection first | A sample layer's branch (S3's behaviour 7), and the first ticket after landing, not yet shown: 1 commit holding the first behaviour, dated before the later ones |
 | 7 | A layer that outgrows its agent is finished by a fresh agent on the same branch, not cut up | A handed-over layer ends as 1 branch and 1 integrated commit |
 | 8 | The closing report of each of the first 5 layer-built features shows time, usage and faults found beside past features of similar size, and how many it compares with. The user decides on slices from it | A report with the 3 figures and the count; a missing figure reads "not recorded", never 0 |
 | 9 | Plans signed before this lands are built as signed | Test: 1 old slice plan still passes the checks |
@@ -103,7 +103,8 @@ Read at f1eaf935. Measured 2026-12-24 on this machine, read only.
 - **L6** "Too big" is marked as a guess in the rule itself, and line 8's report shows what would correct it. The pilot.
 - **L7** Planned and signed now, built after Picture first has landed or its trial has failed. The pilot. Rejected: Gate 1 waiting for it, which holds planning for days.
 - **L8** QA runs against a real ticket from the queue, on the user's own deck, which runs this feature's unlanded code meanwhile. The user, itm_71f7594f3454 and itm_4d15ea15c1a0 (was A8). Steps below §6. Rejected: a separate test deck, the default.
-  overridden: every session on this computer uses the unlanded deck during the test, and the ticket is built by rules not yet signed, so it may need rebuilding.
+  overturned: the user dropped it on 2026-12-26 (itm_c64e83d2e51b). No real ticket is built on their deck for this feature, and QA stays on its scratch deck and scratch clone. What only that ticket would have shown is shown by the first ticket after landing, and Gate 2 lists it as not yet shown.
+  overridden (before that): every session on this computer uses the unlanded deck during the test, and the ticket is built by rules not yet signed, so it may need rebuilding.
 - **L9** Faults found are review, QA and user finds that were fixed. The pilot.
 - **L10** The deck names each part for what it is, "1 layer" or "3 slices", on the web deck, in Rune and in the closing report; plans already signed keep "slices". The user, itm_ee4f2e7bbd3a (was A2). Rejected: "slices" for all until the user decides on them.
 - **L11** A plan skips QA only when it expects at most 300 changed lines; one with no size keeps the old count rule. The user, itm_cbeab374b888 (was A1). Trades away: work that grows past its estimate still skips QA. Rejected: keep 1 or 2 parts; never skip.
@@ -146,6 +147,8 @@ Level: functionality. Question: itm_fe2d6efd62a3
 - red team: fixes added after Gate 1 made "Built in 1 layer" false. The report counts the record's rows, less the plan's layers, as slices (E6).
 
 ### How the real ticket runs (L8)
+
+**Dropped by the user on 2026-12-26 (itm_c64e83d2e51b). Nobody runs any step below; it is kept as the record of what was signed.**
 
 What the unlanded deck writes that the installed one does not know: `size` and `layers` on a signed ticket's plan. The installed deck ignores both and keeps them; nothing else in the store changes, by reading the code.
 
@@ -205,10 +208,10 @@ In the order a user meets it:
 2. A sample two-page plan shows the shared part first, both pages after it with a reason each, and 0 files in common.
 3. A plan with a split and no reason, and one whose side-by-side parts name one file, are refused by name.
 4. On the deck and in Rune, side by side, a new plan's ticket reads "1 layer" and an old one "3 slices".
-5. The real ticket on the user's deck (L8): first behaviour committed on real data before the rest, 1 evidence row per behaviour, 1 fresh review, 1 QA pass.
+5. Not yet shown: the first ticket after landing shows it (L8 dropped, itm_c64e83d2e51b): first behaviour committed on real data before the rest, 1 evidence row per behaviour, 1 fresh review, 1 QA pass.
 6. A layer stopped partway is finished by a second agent: 1 branch, 1 integrated commit.
-7. That ticket's closing report reads "Built in 1 layer" and shows time, usage and faults beside past features, with how many.
-8. The installed deck is back, and the user has been told so.
+7. Not yet shown: the first ticket after landing shows it: its closing report reads "Built in 1 layer" and shows time, usage and faults beside past features, with how many.
+8. Dropped with L8: the user's deck was never swapped.
 
 ## 10. Status table
 
