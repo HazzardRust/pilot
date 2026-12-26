@@ -1,5 +1,5 @@
 /**
- * S1 of build-in-layers (spec 5, 9, 10; E1-E3, E5, E6): a new Gate 1 states its size, the signed plan keeps it, and
+ * S1 of build-in-layers (spec 5, 9, 10; E1-E3, E5, E6): a new Gate 1 states its size, the signed plan keeps its layers, and
  * the closing report names the plan's parts for what they are.
  */
 
@@ -31,7 +31,7 @@ test('a new Gate 1 states its size', () => {
   assert.deepEqual(sizeGate1Gaps(undefined, { body: 'The design.', sliceCount: 1 }), [], 'nothing without a ticket');
 });
 
-test('a Gate 1 without its size is refused, and a signed one keeps it on the plan', (t) => {
+test('a Gate 1 without its size is refused, and a signed one keeps its layers on the plan', (t) => {
   tempDeck(t);
   const plan = { artefact: 'docs/design/x/architecture.md', sha: '0305827', locked: 1, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', surface: false };
   const fields = withTicket(plan, REPO, 'red');
@@ -41,7 +41,7 @@ test('a Gate 1 without its size is refused, and a signed one keeps it on the pla
   addReply(gate.id, SIGN_OFF);
   resolveItem(gate.id, 'Signed off.');
   const { plan: signed } = listItems().find((item) => item.id === fields.ticket);
-  assert.deepEqual([signed.size, signed.layers, signed.sliceCount], [1200, 2, 3]);
+  assert.deepEqual([signed.layers, signed.sliceCount], [2, 3]);
 });
 
 test('fixes added later count as slices', () => {

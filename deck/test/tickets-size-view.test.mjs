@@ -40,6 +40,6 @@ test('a signed plan shows its count', () => {
 });
 
 test('a plan signed with layers names its layers', () => {
-  const plan = { sliceCount: 3, size: 1200, layers: 2, artefact: 'docs/design/x/architecture.md', gate1: 'itm_0000000000a1' };
+  const plan = { sliceCount: 3, layers: 2, artefact: 'docs/design/x/architecture.md', gate1: 'itm_0000000000a1' };
   assert.equal(rowOf([aTicket('itm_0000000000r3', 'red', { plan })], 'itm_0000000000r3').parts, '2 layers, 1 slice');
 });

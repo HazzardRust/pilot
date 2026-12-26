@@ -82,10 +82,10 @@ function commitsOf(cwd, refs) {
 /** The reviewer whose row also holds a finding of this source, so the two are never both counted. */
 const ROW_OF_SOURCE = { security: 'pilot:security-reviewer', reviewer: 'pilot:bug-finder' };
 
-/** Whether one commit's or part's trailer lines name a review whose count they do not hold: no `Review:` row, or an unreadable one. */
+/** Whether one commit's or part's trailer lines name a review whose count they do not hold: fewer `Review:` rows than reviews, or an unreadable one. */
 function lacksCount(lines) {
-  const rows = lines.filter((line) => line.startsWith('Review: '));
-  return rows.length ? !rows.every(reviewRow) : lines.some((line) => line.startsWith('Reviewed-by: '));
+  const rows = lines.filter((line) => line.startsWith('Review: ')).map(reviewRow);
+  return rows.includes(null) || rows.filter((one) => one.reviewer !== 'validator').length < lines.filter((line) => line.startsWith('Reviewed-by: ')).length;
 }
 
 /**

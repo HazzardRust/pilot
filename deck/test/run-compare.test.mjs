@@ -263,6 +263,7 @@ test('a run in the run store has a fault total, its counts being in its record a
     { slug: 'counted', lines: 100, rows, record },
     { slug: 'uncounted', lines: 100, rows: [...rows, 'Reviewed-by: pilot:rust-reviewer: WARN'], record },
     { slug: 'same-words', lines: 100, rows: [...rows, reviewed], record },
+    { slug: 'in-repo', lines: 100, rows: [...lines, 'Review: validator v1 0/1/0/0/0 1 0 0 0', 'Reviewed-by: pilot:rust-reviewer: WARN'], record: { findings: record.findings } },
   ]);
   execFileSync('git', ['-C', sources.cwd, 'config', 'pilot.plans', 'fixture-key']);
   for (const slug of ['counted', 'uncounted', 'same-words']) {
@@ -272,7 +273,7 @@ test('a run in the run store has a fault total, its counts being in its record a
   }
 
   assert.equal(rowsOf(compareRun('counted', sources)).get('Faults fixed')[0], '3 (2 in reviews, 1 after)');
-  for (const slug of ['uncounted', 'same-words']) {
+  for (const slug of ['uncounted', 'same-words', 'in-repo']) {
     assert.equal(rowsOf(compareRun(slug, sources)).get('Faults fixed')[0], '2 in reviews, others not recorded, 1 after', slug);
   }
 });
