@@ -75,15 +75,18 @@ function assertHostVerb(args) {
   throw new Error(`gh ${[group, verb].filter((word) => word !== undefined).join(' ')}: not a host verb`);
 }
 
+/** The most a `gh` answer may hold: Node's own 1 MB is less than this repository's PR list, whose bodies ride along. */
+const ANSWER_MOST = 256 * 1024 * 1024;
+
 /** The `gh` runner in `cwd`: `(args) => stdout`, argv only, no shell; throws on a call off the allowlist. */
 export const ghRun = (cwd) => (args, options = {}) => {
   assertHostVerb(args);
-  return execFileSync('gh', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, ...options });
+  return execFileSync('gh', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, maxBuffer: ANSWER_MOST, ...options });
 };
 
 const CHECKS_TIMEOUT_MS = 30_000;
-/** A failed run's whole log, which `gh` prints before its end can be cut out: a suite's is megabytes. */
-const LOG_READ = { timeout: 2 * 60_000, maxBuffer: 256 * 1024 * 1024 };
+/** A failed run's whole log is megabytes, so it gets longer. */
+const LOG_READ = { timeout: 2 * 60_000 };
 const LOG_LINES = 200;
 /** A line that says a test failed, as node, TAP, cargo, pytest and go say it, and how much round one is read, in all at most. */
 const FAILURE = /✖ |\bnot ok \d|\bFAILED\b|\bpanicked at\b|--- FAIL/;
@@ -184,7 +187,7 @@ function withBodyFile(body, use) {
 /**
  * **Host** over `run(args) -> stdout` (`ghRun(cwd)` in use, a fake in tests). A `label` is created first and
  * dropped from the write when `gh` cannot make it: a label never costs the PR.
- * @param {(args: string[], opts?: {timeout?: number, maxBuffer?: number}) => string} run
+ * @param {(args: string[], opts?: {timeout?: number}) => string} run
  * @returns {import('./host.mjs').Host}
  */
 export function githubHost(run) {
