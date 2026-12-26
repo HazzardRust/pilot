@@ -465,10 +465,11 @@ pub fn empty(sentence: &str, key: &str, dark: bool) -> El {
 
 /// Markdown content: selectable, highlighted in the selection colour. A table cell's `<br>` draws
 /// as a line break, and a selection across table cells copies as a GFM table (`thread_table`). A link
-/// draws in link ink; a `/thread/<id>` link (the view's titled id, A4) opens that thread in the window,
-/// and any other goes to the browser through `Tx::open_url`, which refuses every scheme past http,
-/// https and mailto. Only a source with a written link takes the handler, which turns off rune-kit's
-/// parse cache for it.
+/// draws in link ink; a `/thread/<id>` link (the view's titled id, A4) and this deck's own address of a
+/// thread open that thread in the window, and any other goes to the browser through `Tx::open_url`, which
+/// refuses every scheme past http, https and mailto. Only a source with a written link or a plain address
+/// (`://`, `www.`, as rune-kit finds one) takes the handler, which turns off rune-kit's parse cache for
+/// it (links-open L5).
 ///
 /// A fenced block draws a Copy button over it (fewest-user-steps S10), which copies that block as
 /// `thread_table::fences` reads it from the source; a block the source and rune-kit disagree on,
@@ -478,7 +479,7 @@ pub fn markdown(source: impl Into<String>, dark: bool) -> El {
     let source: std::rc::Rc<str> = source.into().into();
     let drawn = crate::thread_table::draws_breaks(&source);
     let mut md = Markdown::new(drawn).selectable(true);
-    if source.contains("](") {
+    if ["](", "://", "www."].iter().any(|s| source.contains(s)) {
         md = md.on_link_tx(open_link);
     }
     // Drawn every view build: a body with no fence marker pays one scan and no parse.
@@ -534,9 +535,15 @@ fn is_item_id(id: &str) -> bool {
     })
 }
 
-/// A press on a markdown link: a thread's path opens it here, anything else leaves the window.
+/// A press on a markdown link: a thread's path, alone or after exactly the address this window talks to
+/// (links-open L4), opens it here; anything else leaves the window. A window with no address of its own
+/// has no own link.
 fn open_link(s: &mut crate::app::State, url: &str, tx: &mut rune::Tx) {
-    match url.strip_prefix("/thread/").filter(|id| is_item_id(id)) {
+    let deck = crate::regions::media::deck_of(s.pending.deck.clone()).ok();
+    let path = deck
+        .and_then(|deck| url.strip_prefix(deck.base.as_str()))
+        .unwrap_or(url);
+    match path.strip_prefix("/thread/").filter(|id| is_item_id(id)) {
         Some(id) => crate::regions::notifications::open_thread(s, id),
         // A link the runtime refuses (no host, a relative path) opens nothing.
         None => {
