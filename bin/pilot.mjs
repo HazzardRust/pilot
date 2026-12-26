@@ -228,8 +228,9 @@ const usage = () => `pilot — the deck for piloted runs
   pilot audit due | offered <run key>
                  whether the audit offer is due (exit 0; every 20 hand-offs) or not
                  (exit 1); record that run's audit offer
-  pilot analytics <slug>
-                 print the run's tokens, tool calls and time per agent, as Markdown
+  pilot analytics <slug> [--compare]
+                 print the run's tokens, tool calls and time per agent, as Markdown;
+                 --compare prints its time, usage and faults beside past features instead
   pilot timings [--repo <dir>]
                  print the median minutes from a Gate 1 press to the gate2 post over this
                  directory's run records
