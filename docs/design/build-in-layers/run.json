@@ -8,12 +8,6 @@
   "artefact": "docs/design/build-in-layers/architecture.md",
   "slices": [
     {
-      "slice": "S1 A plan's size decides QA, and the deck names its parts",
-      "state": "implementing",
-      "branch": "slice/build-in-layers-s1",
-      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-build-in-layers-s1"
-    },
-    {
       "slice": "S2 The closing report compares with past features",
       "state": "planned",
       "after": [
@@ -26,10 +20,16 @@
       "after": [
         "S1"
       ]
+    },
+    {
+      "slice": "S1 A plan states its size, and the deck names its parts",
+      "state": "pushed a29d192",
+      "branch": "slice/build-in-layers-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-build-in-layers-s1"
     }
   ],
-  "next": "S1's implementer is live; on its report integrate S1, then S2 and S3. Assumed: no QA skip (ADR 0301 overturns L11), question with main. L7 overturned by the user: built before Picture first, whose trial won (A, 0 missing) and which lands second and carries the merge; list that at Gate 2 with the shared files of §8",
-  "updatedAt": "2026-12-26T04:08:31.526Z",
+  "next": "Co-pilot a050c4f57bfd658ac is LIVE, spawn none. S1 building; integrate it, then S2, S3. Assumed (deck default, no user answer, itm_c6d4692b10d9): every ticket gets QA, against L11; list at Gate 2. L7 overturned: Picture first lands second and merges; list at Gate 2. Never deck_resolve the ticket. Next to plan when the planning lane frees: itm_043ccddd6ef2 (dead links).",
+  "updatedAt": "2026-12-26T05:00:46.237Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -85,14 +85,91 @@
       "agent": "pilot:pilot-implementer",
       "what": "The signed plan asked for a QA skip that self-right had already removed; two behaviours had to be dropped mid-slice",
       "evidence": "0e10e1cd deleted isShortPath, ADR 0301 supersedes 0168, yet the replans after 88cc819 say unchanged"
+    },
+    {
+      "agent": "pilot",
+      "what": "a ticket the pilot closed by mistake can only be reopened by the user, and the deck refuses its questions until then",
+      "evidence": "deck_post refused: itm_70fd73309b49 is closed"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot deck --help prints no help and opens the user's own deck",
+      "evidence": "S1, 2026-12-26 15:13 local: printed the deck is up and an open line; pid 16104 and window 19444 unchanged since 22 December"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "`pilot deck --help` opens the user's live deck instead of printing help, second time in this run",
+      "evidence": "S1's implementer ran it at about 15:13 local on 26 December; co-pilot report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1 outgrew its agent at the context notice; a fresh one carries on, same branch and worktree",
+      "evidence": "238254 tokens, 92 tool calls, 14 min; wip 711ea310; 74 files, about 50 of them test files gaining the size line"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "No Chrome DevTools tools were offered, and headless Chrome hung on /open?key=, so no web picture",
+      "evidence": "S1 hand-over, behaviour 4"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "gate-reads.test.mjs fails when run alone with plain node --test, because it reads the real test ledger",
+      "evidence": "same 3 reds on base 2143ade2; the gate sets PILOT_GATE_HOME_STORE and they pass"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "A slice-scoped run fell back to the full suite after a one-word change in deck/items.mjs",
+      "evidence": "selection is 67248 characters of argv, over 24000; 17.22 min"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "The 800-line bar counts the final newline, so 799 by wc -l is the most that passes",
+      "evidence": "deck/store-items.mjs at 800 by wc -l failed 2 tests; now 799"
+    },
+    {
+      "agent": "pilot:pilot-problem-analyst",
+      "what": "`pilot worktrees remove` unregistered the tree but left its folder on disk",
+      "evidence": "1.5 GB `kept leftover`, deleted by path"
+    },
+    {
+      "agent": "pilot:pilot-problem-analyst",
+      "what": "first cargo test build of the Rune deck in a fresh worktree is slow",
+      "evidence": "ran past 3 minutes"
+    },
+    {
+      "agent": "pilot:pilot-problem-analyst",
+      "what": "`pilot tickets --open` prints far more than needed",
+      "evidence": "about 3,100 lines, mostly PR file lists"
     }
   ],
+  "trailers": {
+    "S1": {
+      "at": "a29d1927c5586d4adef429ed535775f8c40c0d1d",
+      "lines": [
+        "Evidence: B1 test: `a new Gate 1 states its size` green; its red was only a missing export; a scratch deck refused two posts with no size line, naming the form",
+        "Evidence: B2 test: `parts are named for what they are` green; its red was only a missing module",
+        "Evidence: B3 test: `fixes added later count as slices` red then green, the red as reported by the first implementer",
+        "Evidence: B4 look: one scratch deck, web and Rune, light and dark, each show `1 layer`, `2 layers, 1 slice` and, on the old plan, `3 slices`",
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:rust-reviewer: WARN",
+        "Review: pilot:typescript-reviewer af5583835153c368c 0/0/1/0/0 0 0 1 0",
+        "Review: pilot:rust-reviewer abcb78f8cbbe64624 0/0/1/0/0 0 0 1 0"
+      ]
+    }
+  },
   "gate1At": "2026-12-24T09:38:06.358Z",
   "agents": [
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S1",
-      "start": "2026-12-26T04:06:40.000Z"
+      "start": "2026-12-26T04:06:40.000Z",
+      "end": "2026-12-26T04:20:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-26T04:21:30.000Z",
+      "end": "2026-12-26T04:46:50.000Z"
     }
   ],
   "tests": [
@@ -104,6 +181,24 @@
       "exit": 0,
       "minutes": 9.95,
       "at": "2026-12-24T09:17:16.644Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/build-in-layers-s1",
+      "sha": "f8a61a7ec168636b49fd0e884c3cb189b2fd4643",
+      "scope": "selected 154 of 918 test files since da9c412; deferred: selection is 55632 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 3.17,
+      "at": "2026-12-26T04:27:23.562Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/build-in-layers-s1",
+      "sha": "a29d1927c5586d4adef429ed535775f8c40c0d1d",
+      "scope": "full suite: selection is 67248 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.22,
+      "at": "2026-12-26T04:45:12.321Z"
     }
   ]
 }
