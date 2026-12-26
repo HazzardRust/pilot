@@ -7,8 +7,8 @@ metadata:
 ---
 
 A landing waits on CI once: QA's wait before the gate2. Every other wait runs in the background and blocks
-nothing: `pilot integrate` merges over a `red` tip when the merge passes its tests here, and its line names the red
-checks. `pilot land` refuses a tip
+nothing: `pilot integrate` merges over a `red` tip when the merge passes its tests here, and its line names the
+failed checks. `pilot land` refuses a tip
 whose checks are not `green` (or `none` with no CI configured). A wait after an integrate reads the
 `ubuntu-latest` leg alone; the co-pilot's one full wait on the tip and QA's read every leg.
 
