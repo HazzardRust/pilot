@@ -143,21 +143,26 @@ export function testsFor({ cwd, tree, since = null, command, home, scope = null,
   const rows = typeof tree === 'string' && tree && command && home ? rowsIn(home) : [];
   const named = (row) => `${row.where} ${String(row.sha ?? row.tree).slice(0, 7)}`;
   const reds = [];
+  // The newest of those that ran the code asked about.
+  const redElsewhere = () => reds.find((one) => alike(one.tree, tree) !== null);
+  const wasRed = (row) => ({ reused: false, since, line: `tests run: the last run of this code was red (${named(row)})` });
   for (const row of rows.reverse()) {
     if (row.since === 'injected' || row.platform !== hostPlatform() || row.node !== nodeMajor()) continue;
     const green = row.exit === 0;
     if (row.tree !== tree && (slug === null || row.slug !== slug)) {
-      // A red one from another branch, or none, is compared only once a green one is about to be reused past it.
+      // A red one from another branch, or none, is compared only once a green run or a proof is about to be taken past it.
       if (!green && slug !== null) reds.push(row);
       continue;
     }
     if (green && !(complete(row, scope) && (ranFull(row, command) || selected(row)))) continue;
     const how = alike(row.tree, tree);
     if (how === null) continue;
-    const red = green ? reds.find((one) => alike(one.tree, tree) !== null) : row;
-    return red ? { reused: false, since, line: `tests run: the last run of this code was red (${named(red)})` } : reuse(named(row), how);
+    const red = green ? redElsewhere() : row;
+    return red ? wasRed(red) : reuse(named(row), how);
   }
   const proved = proof?.();
+  const red = proved?.tree ? redElsewhere() : undefined;
+  if (red) return wasRed(red);
   const how = proved?.tree ? alike(proved.tree, tree) : null;
   if (how !== null) return reuse(proved.line, how);
   return { reused: false, since: proved?.tree ?? since, line: `tests run: no green run of this code${proved ? `; ${proved.line}` : ''}` };

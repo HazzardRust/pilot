@@ -237,6 +237,20 @@ test('a later red run past a new record cancels the green one, whatever branch i
   assert.equal(testsFor({ cwd, tree: worktreeTree(cwd), home, command: CMD, slug: 'demo' }).line, `tests run: the last run of this code was red (implementer ${sha.slice(0, 7)})`);
 });
 
+test('a red run past a new record cancels CI proof too', (t) => {
+  const { cwd, sha } = repo(t);
+  const home = tmp(t, 'home');
+  const tree = worktreeTree(cwd);
+  recordRun(row({ sha, tree }, { exit: 1, branch: null }), { home });
+  fs.mkdirSync(path.join(cwd, 'docs', 'design', 'demo'), { recursive: true });
+  fs.writeFileSync(path.join(cwd, 'docs', 'design', 'demo', 'run.json'), '{}\n');
+  git(cwd, 'add', '.');
+  git(cwd, 'commit', '-q', '-m', 'run record');
+  const answer = testsFor({ cwd, tree: worktreeTree(cwd), home, command: CMD, slug: 'demo', proof: () => ({ tree, line: 'ci proved x' }) });
+  assert.equal(answer.line, `tests run: the last run of this code was red (implementer ${sha.slice(0, 7)})`);
+  assert.equal(answer.since, null);
+});
+
 test('a run on a computer with no cargo is not a complete one', (t) => {
   const { cwd } = repo(t);
   const home = tmp(t, 'home');
