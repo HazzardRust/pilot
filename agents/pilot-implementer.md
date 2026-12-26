@@ -64,14 +64,16 @@ evidence rows it earned, so another agent could carry on from the branch alone.
 
 Show each behaviour with the kind of evidence its line names, in one row, `B<k> <kind>: <what was seen>`:
 
-- `test`: a test through the Interface symbol the line names, seen failing without the change and
-  passing with it. `tdd-workflow` is there if it helps.
+- `test`: a passing test through the Interface symbol the line names, written before or after the code as suits
+  you. For a bug fix, also seen failing without the fix.
 - `run`: the thing run the way it is used, its output read.
 - `look`: what it makes, seen.
 - `read`: the changed text, quoted where it meets the behaviour.
 
 You may raise a behaviour to `test` or swap one other kind for another, saying why in its row; lowering
 a `test` is a seam change. A new ADR is `docs/adr/NNNN-<slug>.md`, cited `ADR NNNN`; the landing numbers it.
+
+Add a test the slice does not name only where `test-design`'s `## When to write a test` says one is worth it.
 
 **Write no test that checks what a prompt, skill, rule, README, ADR or other document says**: no phrase, heading or
 missing word, and none called a lint. Show prose with a `read`. Text a program parses is tested through that

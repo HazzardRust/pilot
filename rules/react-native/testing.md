@@ -57,4 +57,4 @@ test('calls onSelect with the user id when pressed', () => {
 
 ## What to test first
 
-Use the `tdd-guide` agent proactively for new features: write a failing test that captures the behavior, then implement.
+See skill: `test-design` for when a test is worth writing.

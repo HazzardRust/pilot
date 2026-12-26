@@ -21,13 +21,14 @@ for each slice in the DAG (blockers first):
 ```
 
 A slice waits for its blockers' gates. Its riskiest connection is
-proved early, on real data; deterministic logic goes red then green (`tdd-workflow`).
+proved early on real data. `test-design` says when to write a
+test, over a coverage target in a language's rules.
 One that outgrows its agent is **finished by a fresh one on the same branch**.
 
 ## 3. The phase gate
 
-A slice is finished when each behaviour has the evidence its slice names, and
-deterministic logic a test that **failed before the change and passes after**; the
+A slice is finished when each behaviour has the evidence its slice names, and a bug
+fix a test that **failed before the fix and passes after**; the
 project's own type check, lint, full suite and build are green; the slice's own
 verification command has been run **and its output read**; and anything with a
 surface someone uses has been run for real where it is meant to run, and what it

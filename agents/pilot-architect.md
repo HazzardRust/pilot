@@ -118,8 +118,7 @@ dependency categories in `codebase-design/DEEPENING.md`, fold the shallow ones
 behind one interface, and record it as §3's Seams table, one row per seam
 (module), its interface naming the functions behind it. Every
 `test` behaviour targets a seam in that table. A fold that changes code belongs to the layer
-that needs it, or is a shared part when two layers do. Its `test` behaviour is the new seam's, failing before
-the fold because the seam does not yet exist.
+that needs it, or is a shared part when two layers do. Its `test` behaviour is the new seam's.
 
 Then red-team the cut by doing the work, not by role-play: assume it failed and
 find why. Walk each part's first behaviour, the riskiest connection on real data, against the real files, name the
