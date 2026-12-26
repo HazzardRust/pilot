@@ -2,7 +2,8 @@
 name: problem-analysis
 description: Take a deviation from expected behaviour whose cause is unknown (a bug, a slowness, a recurring failure) to a confirmed cause and a decided fix. Use when the user wants such a problem solved; not for fact lookups, new features, fixes whose cause is already known, or a repository health sweep.
 metadata:
-  origin: hazzard---
+  origin: hazzard
+---
 
 # Problem analysis
 

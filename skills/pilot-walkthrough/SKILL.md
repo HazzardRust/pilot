@@ -25,8 +25,8 @@ Each address, port and folder in the body has a clause saying what it is: "`loca
 
 ## Pictures and recordings
 
-Attach a screenshot, or an MP4 of a web page (`screencast_start` with a `filePath` in your scratchpad), in place of a step
-that only shows a result or a short flow, never in place of a judgement of feel, sound or timing. Pass absolute paths in
+Attach a screenshot, or an MP4 of a web page (`screencast_start` with a `filePath` in your scratchpad; the deck refuses one
+past 30 s, 10 MB or 3 per ticket), in place of a step that only shows a result or a short flow, never in place of a judgement of feel, sound or timing. Pass absolute paths in
 `files`.
 
 Before you attach any file, look through it for secrets: a token, a key, an `.env` value, an account the user did not ask to

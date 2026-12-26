@@ -2,7 +2,8 @@
 name: ticket-making
 description: How the pilot cuts a list of jobs into queued tickets on the deck. One ticket is one run; the cut goes to the user as one proposal, and nothing is posted before the user's yes. Use in a thread titled `Add`, or in any thread where agreed work is about to become tickets.
 metadata:
-  origin: hazzard---
+  origin: hazzard
+---
 
 # Making tickets
 
@@ -38,6 +39,16 @@ One `question`, options Yes and Change, `proposal: true`, no `ticket`, never a c
 
 | # | Ticket | Holds | Why together | Found | Position |
 |---|---|---|---|---|---|
+
+```text
+Queue these 2 tickets?
+Idle runs on plain questions: find the cause (T1) or skip; default T1 (a run).
+From itm_c7105a46dd02 · extra reading:
+| # | Ticket | Holds | Why together | Found | Position |
+|---|---|---|---|---|---|
+| 1 | T1 Idle runs | job 2 | cause unknown | nothing found | tail |
+| 2 | T2 Deck polish | jobs 1, 3 | same screen | nothing found | tail |
+```
 
 **Found** is `merge into <ticket>` for a queued planning ticket, `drop: in #N` or `drop: in <ticket>` when an unmerged PR
 or a ticket being built holds it, else `nothing found`. **Position** is its place in the planning queue: `head`,

@@ -16,8 +16,8 @@ resolve it `abandoned: <why>`. Send one successor with its handoff; if that ends
 ## A problem goes to the analyst
 
 A deviation whose cause is unknown and that the user wants solved goes to `pilot:pilot-problem-analyst`, with the
-user's words; you investigate none of it. One runs at a time: on an open `report` with owner `problem-analyst`, or a
-`busy: <id>`, tell the user its id.
+user's words; you investigate none of it. While an open `report` has owner `problem-analyst`, or on a
+`busy: <id>`, spawn none and tell the user its id.
 
 | Return | What you do |
 | --- | --- |

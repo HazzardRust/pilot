@@ -2,7 +2,8 @@
 name: vertical-slicing
 description: Cuts an agreed design into the parts agents build. The normal plan is one layer, built whole by one agent; it is split only for a stated reason. Use after a design is agreed and before implementation, when a plan reads as "phase 1 database, phase 2 API, phase 3 UI", or when the user says layers, vertical slices, slice this up or break this down.
 metadata:
-  origin: hazzard---
+  origin: hazzard
+---
 
 # Vertical Slicing
 
