@@ -12,6 +12,7 @@ import path from 'node:path';
 
 import { privateDir } from '../hooks/lib/atomic-write.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
+import { MERGE_DEFERRED } from './select-tests.mjs';
 
 export const RECORDS = [':(glob)docs/design/*/run.json', ':(glob)docs/design/*/principles.md'];
 
@@ -108,17 +109,20 @@ function rowsIn(home) {
 /** A scope line that defers part of the run to a later step: the row is not complete. */
 const deferred = (scope) => typeof scope === 'string' && /\bdeferred\b/.test(scope);
 
+/** The one asking scope a deferred row still matches: `integrate` for a merge's narrowed run (merge-rules L7), else `slice`. */
+const partialFor = (scope) => (scope.endsWith(`; deferred: ${MERGE_DEFERRED}`) ? 'integrate' : 'slice');
+
 /**
  * The latest green row of exactly `command` for exactly `tree` on this platform and node, since `since`
- * or full; else null. A row that deferred part of its run matches only an asking `scope` of `slice`,
- * since only a slice-scope run defers; integrate and QA need a complete row (L4, amended by
+ * or full; else null. A row that deferred part of its run matches only an asking `scope` of `slice`, or of
+ * `integrate` when a merge narrowed it (`partialFor`); QA needs a complete row (L4, amended by
  * itm_ce0954d114aa). A row whose `cargo` was `skipped` matches a `slice` scope too, or `integrate`, which
  * runs no cargo (cargo runs at CI and at land; L4, assumed on itm_8edab381da91); never a non-null `cargo` otherwise.
  */
 export function reusableRun({ tree, since = null, home, scope = null, command }) {
   if (typeof tree !== 'string' || !tree || typeof command !== 'string' || !command) return null;
   const fits = (row) =>
-    row.exit === 0 && row.tree === tree && row.command === command && (scope === 'slice' || !deferred(row.scope)) &&
+    row.exit === 0 && row.tree === tree && row.command === command && (!deferred(row.scope) || scope === partialFor(row.scope)) &&
     (scope === 'slice' || row.cargo === null || (scope === 'integrate' && row.cargo === 'skipped')) && (row.since === null || row.since === since) &&
     row.platform === hostPlatform() && row.node === nodeMajor();
   return rowsIn(home).filter(fits).at(-1) ?? null;

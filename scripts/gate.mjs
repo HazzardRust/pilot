@@ -259,11 +259,12 @@ function escapeGlob(text) {
 /**
  * The `node` argv: the caps first, then the caller's flags, then the files as absolute paths
  * under `root` (the caller's, or every test file). A flag's value goes in its `=` form.
+ * `short`: the files are a merge selection's own `argv` and go as given (merge-rules L6).
  */
-export function gateArgv(args, cores, root) {
+export function gateArgv(args, cores, root, { short = false } = {}) {
   const width = Math.min(MAX_CONCURRENCY, Math.max(1, Math.floor(cores / 2)));
   const flags = args.filter((arg) => arg.startsWith('-'));
-  const files = args.filter((arg) => !arg.startsWith('-')).map((file) => path.resolve(root, file));
+  const files = args.filter((arg) => !arg.startsWith('-')).map((file) => (short ? file : path.resolve(root, file)));
   // `TEST_GLOB` made absolute, so the tree names its checkout (process-gc S3's seam).
   if (files.length === 0) files.push(path.join(escapeGlob(root), TEST_GLOB));
   return ['--test', '--test-timeout=60000', `--test-concurrency=${width}`, ...flags, ...files];
@@ -604,10 +605,10 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
     process.stderr.write('gate: --since takes its ref as --since=<ref>\n');
     return 1;
   }
-  // tested-once A2: `pilot test --scope slice` sets it; anything else is wide.
-  const scope = process.env.PILOT_TEST_SCOPE === 'slice' ? 'slice' : 'wide';
+  // tested-once A2: `pilot test --scope slice` sets `slice`, `pilot integrate` `merge` (merge-rules L5); anything else is wide.
+  const scope = ['slice', 'merge'].includes(process.env.PILOT_TEST_SCOPE) ? process.env.PILOT_TEST_SCOPE : 'wide';
   // The wide call is unchanged: `selectTests`'s default scope is wide.
-  if (sinceArg !== undefined) selection = select({ cwd, since: sinceArg.slice('--since='.length), ...(scope === 'slice' ? { scope } : {}) });
+  if (sinceArg !== undefined) selection = select({ cwd, since: sinceArg.slice('--since='.length), ...(scope === 'wide' ? {} : { scope }) });
   // fundamentalist-evidence L3: named test files are a selected run too, so `npm test -- <file>` takes no slot and defers cargo.
   // A script name, not a flag's value (`--test-reporter spec`).
   const named = sinceArg === undefined && args.some((arg) => !arg.startsWith('-') && /\.[cm]?[jt]s$/.test(arg));
@@ -627,7 +628,7 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
     return 0;
   }
   // `node --test` reads a file argument as a glob, so a metacharacter in the checkout's path is escaped.
-  if (selection?.files) args = [...args, ...selection.files.map(escapeGlob)];
+  if (selection?.files) args = [...args, ...(selection.argv ?? selection.files).map(escapeGlob)];
   // Only a full run takes a slot (suite-at-landing S4; L9): a selected run is cheap and starts at once,
   // and names `selected` for its suite (R9), so a gate its tests start takes no slot either.
   const held = selection?.files || named ? { slot: process.env.PILOT_GATE_SLOT || 'selected', release() {} } : slot({ cwd, env: process.env });
@@ -647,7 +648,7 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
       before = err;
     }
     const storeBefore = homeStore === undefined ? undefined : homeStats(homeStore);
-    const run = nodeless ? { status: 0 } : spawn(process.execPath, gateArgv(args, os.availableParallelism(), cwd), {
+    const run = nodeless ? { status: 0 } : spawn(process.execPath, gateArgv(args, os.availableParallelism(), cwd, { short: selection?.argv !== undefined }), {
       cwd,
       env: gateEnv(process.env, held.slot, file, guard),
       stdio: 'inherit',

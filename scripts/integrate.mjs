@@ -142,10 +142,10 @@ function countsOf(output) {
  * Once the process has exited, one ledger row (`recordRun`; tested-once L3) holds its own status,
  * `where`, `branch` (default the checked-out one), `since`, the `command` that ran, `cargo` `skipped` when
  * the gate printed `CARGO_DEFERRED` (else null), and the tree taken before it started; a
- * throw before the exit writes none. Inside the suite (`PILOT_GATE_HOME_STORE` set) no row is
+ * throw before the exit writes none. `testScope` is the command's `PILOT_TEST_SCOPE`, default the caller's own. Inside the suite (`PILOT_GATE_HOME_STORE` set) no row is
  * written unless `home` is passed (L8). `minutes` is the run's wall time. The slot and the run hold the crew seen (`hold`, idle-nag-wait A1).
  */
-export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, since = null, home, tree, slots = {}, slot: inSlot = true, hold = holdCrew } = {}) {
+export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, since = null, home, tree, testScope, slots = {}, slot: inSlot = true, hold = holdCrew } = {}) {
   const ledger = ledgerHome(home);
   home ??= os.homedir();
   // The tree, sha and branch the run starts on, read before it can move them; `tree` is a caller's that just read it.
@@ -168,7 +168,7 @@ export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, 
   const release = hold(cwd);
   try {
     if (inSlot) slot = takeSlot({ cwd, env: process.env, ...slots });
-    const env = slot ? { ...process.env, PILOT_GATE_SLOT: String(slot.slot) } : process.env;
+    const env = { ...process.env, ...(slot ? { PILOT_GATE_SLOT: String(slot.slot) } : {}), ...(testScope ? { PILOT_TEST_SCOPE: testScope } : {}) };
     run = spawnSync(test, { cwd, shell: true, env, stdio: ['pipe', fd, fd], windowsHide: true });
   } finally {
     release();
@@ -236,14 +236,15 @@ export const NO_TEST = 'no package.json here; set git config pilot.test "<comman
 
 /**
  * `runTests` on the injected `test` as given, in a slot; absent, on the repository's own command
- * since `since`, the tip before the merge (suite-at-landing L4), a selection taking no slot (L9).
+ * since `since`, the tip before the merge (suite-at-landing L4), a selection taking no slot (L9) and
+ * narrowed at merge scope (merge-rules L5): the full suite is the landing's.
  * `tree` is the one `provenRun` just read, so `runTests` does not hash the worktree again.
  */
 function runChosen(cwd, test, since, label, home, tree) {
   const chosen = test === undefined ? testCommand(cwd, { since }) : { command: test, selected: false };
   if (chosen === undefined) throw new Error(NO_TEST);
   // An injected command's row says `injected`, a since no request names, so it is never reused.
-  return runTests(cwd, chosen.command, { label, where: 'integrate', since: test !== undefined ? 'injected' : chosen.selected ? since : null, home, tree, slot: !chosen.selected });
+  return runTests(cwd, chosen.command, { label, where: 'integrate', since: test !== undefined ? 'injected' : chosen.selected ? since : null, home, tree, slot: !chosen.selected, testScope: 'merge' });
 }
 
 /**
