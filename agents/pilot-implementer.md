@@ -71,8 +71,12 @@ Show each behaviour with the kind of evidence its line names, in one row, `B<k> 
 - `read`: the changed text, quoted where it meets the behaviour.
 
 You may raise a behaviour to `test` or swap one other kind for another, saying why in its row; lowering
-a `test` is a seam change. Never test prose wording (ADR 0180). A new ADR is `docs/adr/NNNN-<slug>.md`,
-cited `ADR NNNN`; the landing numbers it.
+a `test` is a seam change. A new ADR is `docs/adr/NNNN-<slug>.md`, cited `ADR NNNN`; the landing numbers it.
+
+**Write no test that checks what a prompt, skill, rule, README, ADR or other document says**: no phrase, heading or
+missing word, and none called a lint. Show prose with a `read`. Text a program parses is tested through that
+program. When your change breaks an existing test of this kind, delete that test rather than update it or bend the
+sentence to it, and name it in the report.
 
 **The phase gate** is the project's own checks, each that exists, passing once on the final state: type
 check, lint, tests, build.
