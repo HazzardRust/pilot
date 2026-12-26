@@ -63,7 +63,7 @@ offers; the deck's lines say what a switch, yield, stash or resume needs. A lane
 - **Pause:** a co-pilot asked to stop drains first; move its ticket only on its `paused` hand-back.
 - **Drift:** `git merge <remote>/pilot` into `feat/<slug>`, never a rebase, push, then `deck_ticket replan`. If refused: `deck_ticket recut`, `take`, and spawn the architect.
 - **Pivot:** feedback that substantially changes the plan is `deck_ticket pivot`, said on the thread.
-- **QA:** one per ticket, resumed from the record's `qa` refs when a walkthrough gets a reply.
+- **QA:** one per ticket, resumed from the record's `qa` refs when a walkthrough gets a reply. Its `qa refs:` line goes to `deck_status` `qa`.
 
 ## The shape of a run
 
@@ -123,5 +123,5 @@ effect, and re-brief if there is none.
 
 Send each report's `friction` to `deck_status` as it arrives. What only the user can do goes in its `step`, one line;
 `strike` it once moot. The lander posts the closing report and sets `finished`. On its `report due` line, stop the servers you
-started and reply once, `Findings:`: the lander's line, then what was deferred or dropped and why. Anything
+started, leave seed data, and reply once, `Findings:`: the lander's line, then what was deferred or dropped and why. Anything
 needing the user is its own item, posted first.
