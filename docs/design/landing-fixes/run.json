@@ -36,7 +36,7 @@
     },
     {
       "slice": "S5 each test run of a landing has its own 30 minutes",
-      "state": "fixing: on a busy computer it said a stopped run could not be stopped; it now waits 30 s, not 5",
+      "state": "pushed 8ec41d1, reviewed; integration running",
       "after": [
         "S2"
       ],
@@ -78,7 +78,7 @@
     },
     {
       "slice": "S10 a deck asked to exit while it starts still exits (added)",
-      "state": "pushed c89e490, reviewed; integration running",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -93,8 +93,8 @@
       "what": "S10 LOW — confirm spec 17 is the intended line: it is, the co-pilot ordered it as an added slice"
     }
   ],
-  "next": "Integrating S10 c89e4905 on e418f79b. S5 fb39c1b5 gets a longer settle wait. Then one at a time, each rebased --onto the new tip from its old parent by implementer a8babda1d69114a3d: S5 (from e418f79b), S6 304e2428 (from 2c6a814e), S8 e0ccb079 (from 304e2428), S9 67ecaacd (from e0ccb079; cap edit dropped). Then step 7. Gate 2: S7-S10 added, S8's risk.",
-  "updatedAt": "2026-12-26T02:32:15.303Z",
+  "next": "S7, S2, S10 integrated, tip 9017730c. Integrating S5 8ec41d10. Then one at a time, each rebased --onto the new tip from its old parent by implementer a8babda1d69114a3d: S6 304e2428 (from 2c6a814e), S8 e0ccb079 (from 304e2428), S9 67ecaacd (from e0ccb079; cap edit dropped). Then step 7. Gate 2: S7-S10 added, S8's risk.",
+  "updatedAt": "2026-12-26T02:44:05.025Z",
   "friction": [
     {
       "agent": "pilot",
@@ -358,7 +358,7 @@
       ]
     },
     "S5": {
-      "at": "fb39c1b54325d075cb0721084a0a9a941143ed2c",
+      "at": "8ec41d10acad8686a73e984e0a613c1bec890f92",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Review: pilot:typescript-reviewer a63ee2c334d20145a 0/1/1/2/0 0 0 4 0",
@@ -777,6 +777,15 @@
       "exit": 1,
       "minutes": 18.72,
       "at": "2026-12-26T02:31:46.874Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/landing-fixes",
+      "sha": "e418f79ba9e4188bc2df4bbc958491049fe5ec8b",
+      "scope": "selected 266 of 921 test files since e418f79",
+      "exit": 0,
+      "minutes": 11.29,
+      "at": "2026-12-26T02:43:30.772Z"
     }
   ]
 }
