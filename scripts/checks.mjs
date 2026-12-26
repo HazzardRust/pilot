@@ -66,8 +66,8 @@ export function checksAt({ host, sha, leg: asked }) {
 
 /** True when the tree at `sha` holds a workflow file or `.gitlab-ci.yml` (**CI configured**). `git` is argv only. */
 export function ciConfigured(git, sha) {
-  // `-z`: a name git would quote (non-ASCII bytes) is printed raw, so it is never missed.
-  const files = git(['ls-tree', '-r', '-z', '--name-only', fullSha(sha), '--', '.github/workflows', '.gitlab-ci.yml']);
+  // `-z`: a name git would quote (non-ASCII bytes) is printed raw, so it is never missed; `--full-tree`: from any folder.
+  const files = git(['ls-tree', '--full-tree', '-r', '-z', '--name-only', fullSha(sha), '--', '.github/workflows', '.gitlab-ci.yml']);
   return files.split('\0').some((file) => CI_FILE.test(file));
 }
 
@@ -101,22 +101,22 @@ const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const WALK = 20;
 
 /**
- * True when `to` is **Record-only** past `from` (land-again-kept L2): `from` is an ancestor of `to`, and the tree diff,
- * renames off, names exactly this run's record `docs/design/<slug>/run.json`, a regular 100644 blob at `to`. A tree
- * diff, never authorship. Anything git cannot answer is false.
+ * True when the trees of `from` and `to`, each a commit or a tree, differ by this run's record alone: the diff, renames
+ * off, names exactly `docs/design/<slug>/run.json`, a regular 100644 blob at `to`. Anything git cannot answer is false.
  */
-export function runRecordOnly(git, from, to, slug) {
-  fullSha(from);
-  fullSha(to);
+export function recordAlone(git, from, to, slug) {
   if (typeof slug !== 'string' || !SLUG.test(slug) || slug.includes('..')) return false;
   const record = `docs/design/${slug}/run.json`;
   try {
-    git(['merge-base', '--is-ancestor', from, to]);
+    fullSha(from);
+    fullSha(to);
     // `-z`: a name git would quote is printed raw; `--no-renames`: a file moved into the record still names its old path;
-    // `--ignore-submodules=none`: a `diff.ignoreSubmodules` setting cannot hide a gitlink changed at another path.
-    const changed = git(['diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z', from, to, '--']).split('\0').filter(Boolean);
-    if (changed.length !== 1 || changed[0] !== record) return false;
-    const entry = git(['ls-tree', '-z', to, '--', record]).split('\0').filter(Boolean);
+    // `--ignore-submodules=none`: a `diff.ignoreSubmodules` setting cannot hide a gitlink changed at another path;
+    // `--name-status`: land's `git` trims its answer, and the status before it keeps a path's own leading space;
+    // `--no-relative` and `--full-tree`: from a subdirectory, `diff.relative` cannot hide a path outside it.
+    const changed = git(['diff', '--no-relative', '--no-renames', '--ignore-submodules=none', '--name-status', '-z', from, to, '--']).split('\0').filter(Boolean);
+    if (changed.length !== 2 || changed[1] !== record) return false;
+    const entry = git(['ls-tree', '--full-tree', '-z', to, '--', record]).split('\0').filter(Boolean);
     return entry.length === 1 && /^100644 blob [0-9a-f]{40,64}\t/.test(entry[0]) && entry[0].endsWith(`\t${record}`);
   } catch {
     return false;
@@ -124,15 +124,51 @@ export function runRecordOnly(git, from, to, slug) {
 }
 
 /**
+ * True when `to` is **Record-only** past `from` (land-again-kept L2): `from` is an ancestor of `to`, and their trees
+ * differ by this run's record alone (`recordAlone`). A tree diff, never authorship. Anything git cannot answer is false.
+ */
+export function runRecordOnly(git, from, to, slug) {
+  fullSha(from);
+  fullSha(to);
+  try {
+    git(['merge-base', '--is-ancestor', from, to]);
+  } catch {
+    return false;
+  }
+  return recordAlone(git, from, to, slug);
+}
+
+/**
+ * True when every check still pending at `sha` is a repeat: by its name it passed at `at`, and was not skipped there
+ * (landing-fixes spec 14). A check `at` lacks was never finished there. Anything the host cannot answer is false.
+ */
+function onlyRepeats(host, sha, at) {
+  const { state, pending } = checksAt({ host, sha });
+  if (state !== 'pending') return false;
+  try {
+    const before = host.checks(at);
+    return pending.every((name) => {
+      const same = before.filter((check) => check.name === name);
+      return same.length > 0 && same.every((check) => check.outcome === 'pass' && check.skipped !== true);
+    });
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The commit whose checks a landing of `sha` stands on (land-again-kept L3): `sha` itself by `checksGate`, and only
- * when `sha` reads none with CI configured, its nearest first-parent ancestor C with any checks, within `WALK`, if
- * `sha` is record-only past C and C passes `checksGate`. Red, pending or unread at `sha` refuse as `checksGate` does.
+ * when `sha` reads none with CI configured, or pending (landing-fixes spec 14), its nearest first-parent ancestor C
+ * with any checks, within `WALK`, if `sha` is record-only past C and C passes `checksGate`. For a pending `sha`, C must
+ * also have finished every check `sha` still waits for (`onlyRepeats`); else `sha` refuses with its own pending line.
+ * Red or unread at `sha` refuse as `checksGate` does.
  */
 export function checkedTip({ host, git, sha, slug }) {
   const gate = checksGate({ host, git, sha });
   const refused = { ok: false, sha, line: gate.line };
   if (gate.ok) return { ok: true, sha, line: gate.line };
-  if (parseCheckLine(gate.line)?.state !== 'none') return refused;
+  const state = parseCheckLine(gate.line)?.state;
+  if (state !== 'none' && state !== 'pending') return refused;
   let ancestors;
   try {
     ancestors = git(['rev-list', '--first-parent', `--max-count=${WALK + 1}`, sha]).split(/\r?\n/).filter(Boolean);
@@ -146,6 +182,7 @@ export function checkedTip({ host, git, sha, slug }) {
     if (!runRecordOnly(git, at, sha, slug)) return refused;
     const there = checksGate({ host, git, sha: at });
     const line = `${there.line} (run record to ${sha.slice(0, 7)})`;
+    if (state === 'pending' && !(there.ok && onlyRepeats(host, sha, at))) return refused;
     return there.ok ? { ok: true, sha: at, line } : { ok: false, sha, line };
   }
   return refused;
@@ -168,8 +205,9 @@ export function provenTree({ host, git, sha, base }) {
   if (host === null) return none('no host');
   let changed;
   try {
-    // `-z`: a name git would quote is printed raw; `--no-renames`: a file moved out of `.github/` still names it.
-    changed = git(['diff', '--name-only', '--no-renames', '-z', `${base}...${sha}`, '--']).split('\0').filter(Boolean);
+    // `-z`: a name git would quote is printed raw; `--no-renames`: a file moved out of `.github/` still names it;
+    // `--no-relative`: `diff.relative` cannot hide a path outside the folder land runs in.
+    changed = git(['diff', '--no-relative', '--name-only', '--no-renames', '-z', `${base}...${sha}`, '--']).split('\0').filter(Boolean);
   } catch (err) {
     return none(`the feature diff is unreadable: ${firstLine(err)}`);
   }

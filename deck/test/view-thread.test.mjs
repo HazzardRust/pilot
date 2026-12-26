@@ -232,6 +232,14 @@ test('inside code the title stays plain', () => {
   assert.equal(as('para\n\n    itm_0123456789ab'), 'para\n\n    Title', 'an indented block');
 });
 
+test('an address in code or in a link\'s words keeps its thread path as typed', () => {
+  const url = 'http://127.0.0.1:4321/thread/itm_0123456789ab';
+  for (const text of [`run \`${url}\``, `~~~\n${url}\n~~~`, `para\n\n    ${url}`, `[${url}](/x)`]) {
+    assert.equal(titled(text, TITLE), text);
+  }
+  assert.equal(threadModule.plainTitled(`${url} itm_0123456789ab`, TITLE), `${url} Title`);
+});
+
 test('a title with brackets stays one link', () => {
   const items = [{ id: HELD, title: 'a [b] \\c' }];
   // CommonMark 2.4: every ASCII punctuation character may be backslash-escaped and then reads as itself.

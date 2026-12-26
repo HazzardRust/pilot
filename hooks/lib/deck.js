@@ -199,6 +199,9 @@ const health = function () { return request('GET', '/api/health'); };
  */
 const agents = function (heartbeat) { return request('POST', '/api/agents', heartbeat); };
 
+/** `POST /api/fact`: something a tool did, for the run record (`run-facts.js`; run-facts S1). */
+const fact = function (seen) { return request('POST', '/api/fact', seen); };
+
 /** `POST /api/release-wait`: a stopped `pilot wait`'s parked pilot waits in `repo` let go (idle-listen S6). */
 const releaseWait = function (repo) { return request('POST', '/api/release-wait', { repo: repo }); };
 
@@ -816,6 +819,7 @@ module.exports = {
   GATE_PRESSES: GATE_PRESSES,
   isOnDeck: isOnDeck,
   isUserOpened: isUserOpened,
+  fact: fact,
   filedTicket: filedTicket,
   lastMessage: lastMessage,
   isStanding: isStanding,

@@ -457,6 +457,13 @@ test('the allowlist still refuses', (t) => {
   assert.ok(fs.existsSync(path.join(dir, 'calls.jsonl')), 'an allowed verb does start one, so the 0 above is seen');
 });
 
+test('a gh answer past one megabyte is read whole', (t) => {
+  const dir = stubbed(t);
+  const list = [ghPr(1, 'MERGED', { body: 'b'.repeat(2 * 1024 * 1024) })];
+  fs.writeFileSync(path.join(dir, 'reply.txt'), JSON.stringify(list));
+  assert.equal(githubHost(ghRun(dir)).reviews({ state: 'all' })[0].body.length, 2 * 1024 * 1024);
+});
+
 // self-right S4, spec 2: a failed check names its Actions run, whose failed jobs are re-run and whose log is read.
 test('a failed check carries the run it came from, and only an Actions run of this repository', () => {
   // As `gh api` answered for 66a99231, the unread fields left out.

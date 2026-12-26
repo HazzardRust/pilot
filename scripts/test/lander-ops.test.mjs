@@ -153,6 +153,51 @@ test('commit and gate run their fixed commands in the kept worktree', (t) => {
   assert.equal(gate.runs[0].cwd, kept);
 });
 
+/** `gate` in `kept`, its installs and its starts recorded in one list, in order; `install` may throw. */
+function gateIn(repo, kept, install = () => {}) {
+  const steps = [];
+  const lines = [];
+  const code = main([ID, 'gate'], {
+    gate2: () => gate2(repo, kept), slugOf: () => 'feature', env: { PATH: '/bin', GIT_DIR: '/x/.git' }, err: (line) => lines.push(line),
+    install: (cwd, options) => {
+      steps.push({ step: 'install', cwd, env: options.env });
+      install();
+    },
+    run: (file, args, options) => {
+      steps.push({ step: args[1], cwd: options.cwd, env: options.env });
+      return 0;
+    },
+  });
+  return { code, steps, lines };
+}
+
+test('the gate installs first, in the kept folder, under the environment its tests get', (t) => {
+  const { repo, kept } = fixture(t);
+  fs.writeFileSync(path.join(kept, 'package.json'), '{}\n');
+  const { code, steps } = gateIn(repo, kept);
+  assert.equal(code, 0);
+  const env = { PATH: '/bin' };
+  assert.deepEqual(steps, [{ step: 'install', cwd: kept, env }, { step: 'test', cwd: kept, env }]);
+});
+
+test('a failed install starts no tests, and says its reason', (t) => {
+  const { repo, kept } = fixture(t);
+  fs.writeFileSync(path.join(kept, 'package.json'), '{}\n');
+  const { code, steps, lines } = gateIn(repo, kept, () => {
+    throw new Error('npm ci exited 1: out of step');
+  });
+  assert.equal(code, 1);
+  assert.deepEqual(steps.map(({ step }) => step), ['install']);
+  assert.deepEqual(lines, ['pilot lander: the install failed (npm ci exited 1: out of step)']);
+});
+
+test('no package.json, no install', (t) => {
+  const { repo, kept } = fixture(t);
+  const { code, steps } = gateIn(repo, kept);
+  assert.equal(code, 0);
+  assert.deepEqual(steps.map(({ step }) => step), ['test']);
+});
+
 test('git config, helper and repository variables never reach the child, and identity does', (t) => {
   const { repo, kept } = fixture(t);
   const env = {

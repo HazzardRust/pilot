@@ -1,12 +1,14 @@
 /**
  * A main-cut run's ADR number on its feature branch (audit-f14 spec 9; L7). `mergeIntoPilot`
- * calls `afterGreen` in the landing worktree once the merge's suite is green and before pilot is
- * pushed: the rename is committed on feat there, the merge is made again with it as its second
+ * calls `afterGreen` through `ownEdits`, in a clean worktree at the tested merge, once its suite is green and
+ * before pilot is pushed: the rename is committed on feat there, the merge is made again with it as its second
  * parent, feat is pushed to origin, and only then does pilot move. A red suite never reaches it,
  * so no number is pushed that pilot does not take.
  */
 
 import { allocateAdr } from './adr-allocate.mjs';
+import { assertUnbroken, ownChecks } from './own-edits.mjs';
+import { assertPushClean } from './personal.mjs';
 import { assertPushable, git } from './pilot-branch.mjs';
 
 /**
@@ -21,6 +23,7 @@ export function afterGreen(dir) {
   const merge = at('rev-parse', 'HEAD');
   const pilotTip = at('rev-parse', 'HEAD^1');
   const { tip, head } = featureOf(dir, merge);
+  const before = ownChecks(dir, []);
   try {
     at('checkout', '-q', '--detach', tip);
     const adr = allocateAdr(dir, { since: pilotTip, onto: 'branch' });
@@ -36,6 +39,10 @@ export function afterGreen(dir) {
     const message = at('log', '-1', '--format=%B', merge);
     const remerged = git(dir, 'commit-tree', 'HEAD^{tree}', '-p', pilotTip, '-p', numbered, '-m', message);
     at('checkout', '-q', '--detach', remerged);
+    // Checked before feat is pushed: a refused edit pushes nothing.
+    assertUnbroken(dir, before);
+    // The feature's numbered commit is new since the landing's check (private-run-files L8).
+    assertPushClean(dir, { known: [tip], tips: [numbered] });
     const ref = `${numbered}:refs/heads/${head}`;
     assertPushable(ref, { git: (args) => git(dir, ...args) });
     at('push', '-q', 'origin', ref);

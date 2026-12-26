@@ -4,7 +4,7 @@ import { pilotStateOf } from '../pilot-state.mjs';
 import { foldedOf, queueOf, shownOf } from '../status.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
 import {
-  BLOCKING_BADGE, PREVIEW_CHARS, PREVIEW_LINES, STATE_BUCKETS, hrefFor, renderCardDone, renderKind, stepsOwedOf,
+  BLOCKING_BADGE, STATE_BUCKETS, cutBody, hrefFor, renderCardDone, renderKind, stepsOwedOf,
 } from '../ui/render-cards.mjs';
 import { foldSummary } from '../ui/render-pages.mjs';
 import { renderByline, renderCardClose } from '../ui/render-parts.mjs';
@@ -20,12 +20,6 @@ const plain = (html) => unescape(html.replace(/<[^>]*>/g, '')).trim();
 
 /** The `choice` options the card's `/reply` form offers: the reply box's own, each confirming one with its words. */
 const cardOptions = (item) => optionsOf(item).map(({ label, confirm, recommended }) => (confirm ? { label, confirm, recommended, ...confirmWords(item, label) } : { label, confirm, recommended }));
-
-/** The body as the card's preview cuts it (D6): six lines or 400 characters, kept as markdown (L8). */
-function excerptOf(body) {
-  const text = String(body ?? '').replace(/\s+$/, '');
-  return [...text.split('\n').slice(0, PREVIEW_LINES).join('\n')].slice(0, PREVIEW_CHARS).join('');
-}
 
 /** `lanes` is `readDeck()`'s: the ticket line reads where the card's ticket stands from it, as the thread page's does. */
 export function cardOf(item, { items, lanes, tab, back, all }) {
@@ -45,8 +39,9 @@ export function cardOf(item, { items, lanes, tab, back, all }) {
     at: lastSaidAt(item) ?? null,
     // Every card that belongs to a ticket names it, as the HTML card does (A2).
     ...(ticket ? { ticket } : {}),
+    // The web card's own cut, kept as markdown (L8).
     // Cut first, then titled as the thread's body is (spec 12), so a cut never splits a written link.
-    excerpt: titled(excerptOf(item.body), items),
+    excerpt: titled(cutBody(item.body), items),
     ...(tab ? { tab: { code: tab.name, href: hrefFor(tab, all) } } : {}),
     options: isOpen(item) ? cardOptions(item) : [],
     closable: renderCardClose(item, back) !== '',

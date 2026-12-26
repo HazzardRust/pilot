@@ -1,9 +1,9 @@
 ---
-status: proposed
+status: superseded
 date: 2026-12-03
 tags: [ci, integrate, gate1, red-tip-fix]
 supersedes: []
-superseded_by: []
+superseded_by: [NNNN]
 paths: [scripts/fix-proof.mjs, scripts/integrate.mjs, deck/lineage.mjs, docs/design/red-tip-fix/architecture.md]
 ---
 # A red feature tip takes only a proved fix

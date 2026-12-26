@@ -135,13 +135,27 @@ const settlesAfter = (items, repo, record, after) => (Array.isArray(items) ? ite
   .filter((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo) && ['landed', 'refused'].includes(item.landing?.state)
     && String(item.landing.at ?? '') > record.startedAt && String(item.landing.at ?? '') > after);
 
+/** A message the user or the pilot wrote; the lander's and the deck's own lines are neither. */
+const fromUserOrPilot = (message) => message?.from === 'user' || authorKind(message?.author) === 'pilot';
+
+/**
+ * Per due gate2 the user or the pilot wrote on after `after`, its id and newest such stamp (landing-fixes A4). A Sign off
+ * is left out: it wakes a wait by its `seq`.
+ */
+const repliesAfter = (items, due, after) => due.flatMap((id) => {
+  const at = messagesOf(items.find((item) => item.id === id))
+    .filter((message) => fromUserOrPilot(message) && message.text !== SIGN_OFF && String(message.repliedAt ?? '') > after)
+    .map((message) => String(message.repliedAt)).sort().at(-1);
+  return at === undefined ? [] : [{ id, at }];
+});
+
 /**
  * What wakes an idle-ended lander (QA-F2, itm_1e7c335a2cad): since `since`, a landing settled in `repo`, or the user or
  * the pilot said something on a due gate2 (a press, or the answer under a `Needs attention:`).
  */
 const newsSince = (items, due, repo, since) => items.some((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo)
   && (String(item.landing?.at ?? '') > since || (due.includes(item.id) && messagesOf(item)
-    .some((message) => String(message?.repliedAt ?? '') > since && (message?.from === 'user' || authorKind(message?.author) === 'pilot')))));
+    .some((message) => String(message?.repliedAt ?? '') > since && fromUserOrPilot(message)))));
 
 /** The process list outside a tick that has read it: not read, so a live pid only the list could place is left to the tick (deck-never-blocks L7). */
 const notRead = () => {
@@ -331,9 +345,9 @@ export function noteLanderWrite(name, args, deps = {}, unwritten = undefined) {
 }
 
 /**
- * The lander's `deck_wait` (S4; L3, A2): `{ due, settled, end?, seq }` for `repo`. It returns at once on a Sign off in
+ * The lander's `deck_wait` (S4; L3, A2): `{ due, settled, replied, end?, seq }` for `repo`. It returns at once on a Sign off in
  * its repo past `since` (the new id in `due`, `seq` past `since`), on a landing settled since its last move (`settled`,
- * each stamped a move, so told once), or at its idle end (`end: 'idle'`; also with no record, since no standing lander
+ * each stamped a move, so told once), on a pilot's or user's reply on a due gate2 no wait has told (`replied`), or at its idle end (`end: 'idle'`; also with no record, since no standing lander
  * waits without one); otherwise at `timeoutMs` with `seq` unmoved. A wait is never a move. `subscribe(fn)` hears the
  * deck's changes and answers its unsubscribe.
  */
@@ -347,15 +361,19 @@ export function landerWait({ repo, since, timeoutMs, signal, subscribe, now = Da
       .map((item) => ({ id: item.id, line: String(item.landing.line ?? item.landing.state), at: item.landing.at }));
     const pressed = repliesSince(since, Infinity).replies
       .filter((reply) => reply.kind === KIND_GATE2 && reply.from === 'user' && reply.text === SIGN_OFF && due.includes(reply.itemId));
+    const replied = record === null ? [] : repliesAfter(items, due, record.heardAt ?? record.startedAt);
     const left = record === null ? 0 : landerWaitEnd(withLandingMoves(record, items, repo), now());
-    const page = { due, settled: settled.map(({ id, line }) => ({ id, line })), ...(left === 0 ? { end: 'idle' } : {}), seq: Math.max(since, ...pressed.map((reply) => reply.seq)) };
-    return { page, woke: left === 0 || settled.length > 0 || pressed.length > 0, left, settled };
+    const page = { due, settled: settled.map(({ id, line }) => ({ id, line })), replied: replied.map(({ id }) => id), ...(left === 0 ? { end: 'idle' } : {}), seq: Math.max(since, ...pressed.map((reply) => reply.seq)) };
+    return { page, woke: left === 0 || settled.length > 0 || replied.length > 0 || pressed.length > 0, left, settled, replied };
   };
-  const told = ({ page, settled }) => {
+  const told = ({ page, settled, replied }) => {
     for (const { at } of settled) noteLanderMove(repo, Date.parse(at));
     const newest = settled.map(({ at }) => String(at)).sort().at(-1);
     const record = newest === undefined ? null : readLander(repo);
     if (record !== null && !((record.toldAt ?? '') >= newest)) writeLander(repo, { ...record, toldAt: newest });
+    const heard = replied.map(({ at }) => at).sort().at(-1);
+    const unheard = heard === undefined ? null : readLander(repo);
+    if (unheard !== null && !((unheard.heardAt ?? '') >= heard)) writeLander(repo, { ...unheard, heardAt: heard });
     return page;
   };
   const first = look();
@@ -388,7 +406,7 @@ export function landerWait({ repo, since, timeoutMs, signal, subscribe, now = Da
       else if (seen) armIdle(seen.left); // a move while parked moves the end; an early timer looks again
     };
     // The caller is gone: nothing is stamped, so a settle it never read is told to the next wait.
-    const onAbort = () => settle({ page: first.page, settled: [] });
+    const onAbort = () => settle({ page: first.page, settled: [], replied: [] });
     const timer = setTimeout(() => settle(safeLook() ?? first), timeoutMs);
     if (signal?.aborted) return onAbort();
     armIdle(first.left);
