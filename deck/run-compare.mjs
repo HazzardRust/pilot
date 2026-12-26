@@ -92,14 +92,15 @@ function lacksCount(lines) {
  * The faults fixed in a run's reviews, from its `Review:` rows, and those only its findings hold; null for a half
  * the run did not record: no row, or findings that are absent, in an older record's words, or not yet resolved.
  * `partial` when some of its reviews have no count. A `stored` run's commits name their reviews and leave the counts
- * to its record (`publicTrailers`), so one whose reviews the record also names lacks nothing.
+ * to its record (`publicTrailers`), so they lack nothing while the record names each review as often as they do.
  */
 function faultsOf(record, committed, stored) {
   const recorded = Object.values(record.trailers ?? {}).flatMap((slice) => (Array.isArray(slice?.lines) ? [slice.lines] : []));
   const trailers = [...committed, ...recorded];
-  const named = new Set(recorded.flat());
-  const inRecord = (lines) => lines.filter((line) => line.startsWith('Reviewed-by: ')).every((line) => named.has(line));
-  const judged = stored ? [...recorded, ...committed.filter((lines) => !inRecord(lines))] : trailers;
+  // By count, not by words: two reviews often read the same, and a slice sent again replaces its earlier record.
+  const timesIn = (lines, name) => lines.filter((line) => line === name).length;
+  const named = committed.flat().filter((line) => line.startsWith('Reviewed-by: '));
+  const unrecorded = named.some((line) => timesIn(named, line) > timesIn(recorded.flat(), line));
   // A validator checks a finding its reviewer's row already counts.
   const rows = [...new Set(trailers.flat())].map(reviewRow).filter((one) => one && one.reviewer !== 'validator');
   const inRows = (reviewer) => sum(rows.filter((one) => one.reviewer === reviewer).map((one) => one.fixed));
@@ -109,7 +110,7 @@ function faultsOf(record, committed, stored) {
   const fixed = Object.groupBy(resolved ? findings.filter((one) => isText(one.fixed)) : [], (one) => one.source);
   return {
     reviews: rows.length ? sum(rows.map((one) => one.fixed)) : null,
-    partial: judged.some(lacksCount),
+    partial: stored ? unrecorded || recorded.some(lacksCount) : trailers.some(lacksCount),
     after: resolved ? sum(Object.entries(fixed).map(([source, found]) => Math.max(0, found.length - inRows(ROW_OF_SOURCE[source])))) : null,
   };
 }

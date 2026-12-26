@@ -262,16 +262,19 @@ test('a run in the run store has a fault total, its counts being in its record a
   const sources = fixture(t, [
     { slug: 'counted', lines: 100, rows, record },
     { slug: 'uncounted', lines: 100, rows: [...rows, 'Reviewed-by: pilot:rust-reviewer: WARN'], record },
+    { slug: 'same-words', lines: 100, rows: [...rows, reviewed], record },
   ]);
   execFileSync('git', ['-C', sources.cwd, 'config', 'pilot.plans', 'fixture-key']);
-  for (const slug of ['counted', 'uncounted']) {
+  for (const slug of ['counted', 'uncounted', 'same-words']) {
     const from = path.join(sources.cwd, 'docs', 'design', slug);
     write(path.join(process.env.PILOT_DECK_DIR, 'plans', 'fixture-key', slug, 'run.json'), fs.readFileSync(path.join(from, 'run.json'), 'utf8'));
     fs.rmSync(from, { recursive: true });
   }
 
   assert.equal(rowsOf(compareRun('counted', sources)).get('Faults fixed')[0], '3 (2 in reviews, 1 after)');
-  assert.equal(rowsOf(compareRun('uncounted', sources)).get('Faults fixed')[0], '2 in reviews, others not recorded, 1 after');
+  for (const slug of ['uncounted', 'same-words']) {
+    assert.equal(rowsOf(compareRun(slug, sources)).get('Faults fixed')[0], '2 in reviews, others not recorded, 1 after', slug);
+  }
 });
 
 test('the command prints the comparison, and refuses a run with no record by name', (t) => {
