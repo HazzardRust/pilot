@@ -67,7 +67,7 @@ function gate1Of(repo, sha, fields) {
   const evidence = withTicket({ sha, locked: 1, slices: '| S1 |', branch: 'design/demo', ...fields }, repo);
   resolveItem(postItem({ kind: 'question', title: 'Merge?', body: 'None.', repo, ticket: evidence.ticket, author: 'pilot:pilot-architect' }).id, 'merged nothing', 'pilot:pilot-architect');
   recordVerdicts(evidence.ticket, VERDICT);
-  return { kind: KIND_GATE1, title: 'Gate 1', body: 'Assumed: A1 stands.\nBase: pilot', repo, ...evidence };
+  return { kind: KIND_GATE1, title: 'Gate 1', body: 'Assumed: A1 stands.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo, ...evidence };
 }
 
 const postGate1 = ({ work, sha, home }, fields) => callTool('deck_post', gate1Of(work, sha, fields), { lineageTimeout: GIT_SLOW_MS, ledgerHome: home });

@@ -61,7 +61,7 @@ function home(t) {
 function postGate1(repo, sha, ledgerHome) {
   const evidence = withTicket({ artefact: ARTEFACT, sha, locked: 1, slices: '| S1 |' }, repo);
   resolveItem(postItem({ kind: 'question', title: 'Merge?', body: 'None.', repo, ticket: evidence.ticket, author: 'pilot:pilot-architect' }).id, 'merged nothing', 'pilot:pilot-architect');
-  return callTool('deck_post', { kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo, ...evidence, branch: 'design/x' }, { lineageTimeout: GIT_SLOW_MS, ledgerHome });
+  return callTool('deck_post', { kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo, ...evidence, branch: 'design/x' }, { lineageTimeout: GIT_SLOW_MS, ledgerHome });
 }
 
 const gate1s = () => listItems().filter((item) => item.kind === KIND_GATE1);

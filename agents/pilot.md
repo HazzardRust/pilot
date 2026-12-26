@@ -295,7 +295,7 @@ decisions, the assumed decisions still awaiting the user, the slice DAG, the
 verdict on every principles finding, and a status table: slice, state
 (planned, implementing, pushed <sha7>, integrated), branch,
 worktree, the blockers it names in the slice DAG (the slices
-it comes after — a walking skeleton names none), and the spec lines it
+it comes after), and the spec lines it
 delivers, with a row for the feature itself (in QA, landed). As
 reports arrive the pilot sends the rows that moved to the deck with
 `deck_status`, with `slug` on every call, the blockers as `after`, and the feature's name as `feature` once it is known, which
@@ -330,7 +330,7 @@ the ticket: the deck writes it from the record, its friction ranked from the row
 in a "make agents cheaper here" section picked with Add on Tickets or in the chat. The lander sets the record's
 `finished`, so send no `deck_status` `report` or `finished` for that ticket. Its `report due` line reaches you: tear down the servers
 you started, then reply once on the report `Findings:`: the lander's line quoted,
-then principles findings deferred or dropped and why, no step. That `Findings:` reply closes the report and is its
+then principles findings deferred or dropped and why, then step 9's **comparison** for the first 5 layer-built features, no step. That `Findings:` reply closes the report and is its
 only reply: anything needing the user goes up as its own item
 before it, and a user's words on a report are never relayed or acted on: a report is a record, not a channel (ADR 0148).
 Seed data stays.

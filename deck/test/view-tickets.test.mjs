@@ -110,13 +110,13 @@ test('a row carries the page row\'s further lines', () => {
 
   const { id, name, href, state, canMove, switch: _, ...lines } = first;
   assert.deepEqual(lines, {
-    next: 'main', mark: 'in-hand', live: false, recut: null, questions: { count: 1, blocking: 1 }, slices: 2, size: null,
+    next: 'main', mark: 'in-hand', live: false, recut: null, questions: { count: 1, blocking: 1 }, parts: '2 slices', size: null,
     artefact: { name: plan.artefact, gate1: plan.gate1 },
     threads: [{ id: 'itm_0000000000q1', kind: 'question', title: 'Which?' }], spec: '> the spec',
   });
   assert.match(html, /<span class="next">next<\/span><a href="\/thread\/itm_0000000000r1">/, 'the page marks the same next');
   assert.match(html, /1 question \(1 blocking\)/);
-  assert.deepEqual([second.next, second.mark, second.recut, second.slices, second.size, second.threads], [null, null, 'too big', null, 'sized at Gate 1', []]);
+  assert.deepEqual([second.next, second.mark, second.recut, second.parts, second.size, second.threads], [null, null, 'too big', null, 'sized at Gate 1', []]);
 });
 
 test('a deck with no tickets has empty queues, and the overview none', () => {
