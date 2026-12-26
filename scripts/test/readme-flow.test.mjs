@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { helpSubcommands } from './lib/help-subcommands.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
@@ -47,10 +46,6 @@ function readFlow(readme) {
 
 // The numbered steps between the section's paragraph and its mermaid fence (readme-pitch S3, spec 5),
 // each a whole line.
-function walkthrough(readme) {
-  const above = section(readme.replace(/\r\n/g, '\n')).split(/^```mermaid/m)[0];
-  return above.split('\n').filter((l) => /^\d+\. /.test(l));
-}
 
 const AGENT_FILES = fs.readdirSync(path.join(ROOT, 'agents')).filter((f) => f.endsWith('.md'));
 const flow = () => readFlow(read('README.md'));
@@ -64,22 +59,6 @@ test('every agent file is a node', () => {
   const agents = AGENT_FILES.map((f) => `pilot:${f.slice(0, -3)}`);
   assert.ok(agents.length > 0);
   assert.deepEqual(agents.filter((a) => !drawn.has(a)), []);
-});
-
-// No subcommand `pilot help` lists, moving or not (L1), is drawn: a user meets the deck, never the CLI.
-// lint: no pilot subcommand is drawn in the graph
-test('no subcommand is in the graph', () => {
-  const { nodes, edges } = flow();
-  const texts = [...nodes, ...edges.map((e) => e.label)];
-  const drawn = (sub) => texts.some((t) => new RegExp(String.raw`\bpilot ${sub}(?![\w-])`).test(t));
-  assert.deepEqual(helpSubcommands().filter(drawn), []);
-});
-
-// lint: every edge carries a label
-test('every edge is labelled', () => {
-  const { edges } = flow();
-  assert.ok(edges.length > 0);
-  assert.deepEqual(edges.filter((e) => e.label === ''), []);
 });
 
 test('a fence is required', () => {
@@ -98,37 +77,6 @@ ${body}
   const { nodes, edges } = readFlow('## How it fits together\n\n```mermaid\nflowchart LR\n  a["A"] -->|"x"| b["B"]\n  b --> a\n```\n');
   assert.deepEqual(nodes, ['A', 'B']);
   assert.deepEqual(edges, [{ from: 'A', to: 'B', label: 'x' }, { from: 'B', to: 'A', label: '' }]);
-});
-
-// No deck (L8, the user on itm_db56dcd975f5): the graph is the flow alone; the paragraph names the deck.
-// lint: no node label names the deck
-test('no node is the deck', () => {
-  assert.deepEqual(flow().nodes.filter((n) => n.toLowerCase().includes('the deck')), []);
-});
-
-// The average run, in at most eleven lines directly above the graph it walks (readme-pitch S3, A4).
-// lint: 1 to 11 numbered one-line steps sit directly above the fence
-test('the walkthrough is short and above the graph', () => {
-  const readme = read('README.md').replace(/\r\n/g, '\n');
-  const steps = walkthrough(readme);
-  assert.ok(steps.length >= 1 && steps.length <= 11, `1 to 11 steps, not ${steps.length}`);
-  steps.forEach((s, i) => assert.ok(s.startsWith(`${i + 1}. `), `step ${i + 1} is numbered ${i + 1}: ${s}`));
-  const sec = section(readme);
-  const tail = sec.slice(sec.indexOf(steps.at(-1)) + steps.at(-1).length);
-  assert.match(tail, /^\s*```mermaid/, 'the fence follows the last step directly');
-  const block = sec.slice(sec.indexOf(steps[0]), sec.indexOf(steps.at(-1)) + steps.at(-1).length);
-  assert.equal(block.split('\n').length, steps.length, 'each step is one line, with nothing between them');
-});
-
-// A step names a node in bold or code: its whole label, or the label's head before ': '.
-// lint: every walkthrough step names a node of the graph
-test('every step is a node', () => {
-  const readme = read('README.md');
-  const heads = new Set(flow().nodes.flatMap((n) => [n, n.split(': ')[0]]).map((n) => n.toLowerCase()));
-  const steps = walkthrough(readme);
-  assert.ok(steps.length > 0, 'there is a walkthrough');
-  const named = (s) => [...s.matchAll(/\*\*([^*]+)\*\*|`([^`]+)`/g)].some((m) => heads.has((m[1] ?? m[2]).toLowerCase()));
-  assert.deepEqual(steps.filter((s) => !named(s)), [], 'each step names a node of the graph');
 });
 
 // lint: every ## heading is in the contents list and every contents anchor resolves

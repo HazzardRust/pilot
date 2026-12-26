@@ -26,4 +26,4 @@ The repository holds about 139,600 lines of tests for 68,800 lines of code. Test
 
 - A test that never failed may check nothing, and more regressions may reach QA. The proof kept for bug fixes, the reviewers and QA are what is left to catch them.
 - A document can lose a heading or a rule with the suite green. The reviewer reads for it.
-- Existing tests of documents stay until they are cleared out on their own branch.
+- The existing tests of documents went in the same change: 65 files, and single tests in others. What stayed checks what a program reads or resolves: an agent's tools, model and skills, a link, file or command a document names, a version, a ledger, a size limit, a list or limit shared with code. `scripts/shell-rules.mjs` stayed too: it holds two safety sentences every agent with a shell carries.

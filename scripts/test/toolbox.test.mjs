@@ -151,16 +151,6 @@ test('no agent or skill points at a component this package does not ship', () =>
   }
 });
 
-test('browser-qa drives the one browser MCP this package declares', () => {
-  const { mcpServers } = JSON.parse(read('.mcp.json'));
-  assert.ok(mcpServers['chrome-devtools'], '.mcp.json no longer declares chrome-devtools');
-
-  const source = body(read('skills/browser-qa/SKILL.md'));
-  // lint: browser-qa offers no browser MCP this package does not declare
-  assert.doesNotMatch(source, /browserbase/i, 'browser-qa still offers an MCP this package does not declare');
-  assert.doesNotMatch(source, /claude-in-chrome/i, 'browser-qa still offers an MCP this package does not declare');
-});
-
 test('every toolbox header names one upstream version, so a re-sync moves them together', () => {
   // skills/ also holds the methodology skills, the taste pass and the review contract, which keep their
   // own ledgers; only this slice's files are held to the toolbox upstream.
