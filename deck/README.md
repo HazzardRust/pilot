@@ -115,6 +115,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `report-shape.mjs` | checks a closing report asks the user nothing (ADR 0148) |
 | `run-claim.mjs` | the hand-off mod's claims and stamps: the once-only `/clear` claim, the lane's marker, the posted and reported-in stamps and the session pid |
 | `run-env.mjs` | a pilot session's start: its settings and arguments (`runSettings`, `startArgs`) and environment (`runEnv`) |
+| `run-compare.mjs` | `pilot analytics --compare`: a run's time, usage and faults beside past features of similar size; a command only, never the deck |
 | `run-look.mjs` | the hand-off mod's look: one `Outcome` per op (`turn`, `cleared`) as a CLI the mod runs |
 | `run-prune.mjs` | `startRunPrune`: `pilot worktrees prune --run <slug> --stage planned\|abandoned` spawned on `deck_status` `finished` `planned` or `abandoned…`, its lines one note on the ticket (prune-worktrees spec 2, 4) |
 | `run-times.mjs` | the run record's times: `gateTimesOf` (the first Sign off and gate2 post, read off the deck's items), `agentTimes` (agent rows by agent and slice), `medianGate` (Gate 1 press to gate2 post) |
