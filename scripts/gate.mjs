@@ -29,6 +29,7 @@ import { rebuildLedgers } from './ledgers.mjs';
 import { RUNE_TARGET_MAX, boundTarget, holdBuild, runeTargetDir, staleRoot } from './rune-target.mjs';
 import { CARGO_DEFERRED, FULL_TRIGGERS, TEST_GLOB, scopeLine, selectTests } from './select-tests.mjs';
 import { costTable } from './test-cost.mjs';
+import { CAPS_ONLY } from './raise-caps.mjs';
 
 export const MAX_CONCURRENCY = 4;
 export const CHILD_HEAP_MB = 512;
@@ -230,10 +231,12 @@ const POLL_MS = 1_000;
  *   Its parts: S1 407 / 396 for own-edits.test.mjs and the 78 / 75 not split by file, S7 128 / 127, S4 100 / 87, S2 275 / 255, S5 216 / 45, S6 2 / 0, S8 2 / 0 (S7, S2, S5, S6 and S8 are not in yet),
  *   and this merge 128 / 126: own-edits.test.mjs 407 / 396 to 535 / 522, the personal-text check on each of its landings and two tests more.
  *   One full run of the merge (0e962890), this machine, under 21257 / 19009: 7397 pass, 0 fail. Its count was not kept, since a green `pilot test` removes its log.
+ * 2026-12-26, landing-fixes S2 merged on 38d03d2b, this machine: one full run read `spawns 21151 (node 1523, git 19078, other 550)`, 7424 pass, 0 fail, over 19068 git.
+ *   Then the parts not in yet, each file's own count and not a full run: S5 216 / 45, S6 2 / 0, S8 2 / 0, S9 45 / 43. The ceilings are 21151+265+12+9 / 19078+88+12+6 (A4, S7).
  */
-export const SPAWN_CEILING = 21320;
+export const SPAWN_CEILING = 21437;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 19068;
+export const GIT_CEILING = 19184;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
@@ -596,7 +599,9 @@ function writerLines(log) {
  * With `homeStore` it is red too when that file's stat changed and `deckPid()` names no deck.
  * With `homeStore` and `which` it runs `cargoStep`'s steps after the suite, in that window, red when one fails,
  * given the selection, holding the shared target with `hold` and bounding it with `bound` first.
- * With `--cost` (cheap-suite S1; L4) it adds the cost reporter and prints the cost table last, its status unchanged.
+ * With `--cost` (cheap-suite S1; L4) it adds the cost reporter and prints the cost table after its lines, its status unchanged.
+ * Red for a passed ceiling and nothing else, it prints `CAPS_ONLY` last, once everything here has ended (landing-fixes
+ * A3): a landing raises a cap on that line. A gate inside the gate never prints it, since no landing runs one.
  */
 export function runGate(args, { syntax = () => undefined, ledgers = () => [], cwd = ROOT, spawn = spawnSync, slot = takeSlot, read = processTable, spawns, ceiling = SPAWN_CEILING, gitCeiling = GIT_CEILING, select = selectTests, homeStore, deckPid = deckPidNow, which, platform = hostPlatform(), bound = boundTarget, stale = staleRoot, hold = holdBuild, ...rest } = {}) {
   if (!syntaxClean(syntax, cwd)) return 1;
@@ -636,6 +641,8 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
   // and names `selected` for its suite (R9), so a gate its tests start takes no slot either.
   const held = selection?.files || named ? { slot: process.env.PILOT_GATE_SLOT || 'selected', release() {} } : slot({ cwd, env: process.env });
   let scratch;
+  let status;
+  let capsOnly;
   try {
     if (spawns === undefined || homeStore !== undefined || cost) scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-gate-spawns-'));
     const file = spawns ?? path.join(scratch, 'spawns.txt');
@@ -674,11 +681,16 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
     const written = guard ? writerLines(guard.log) : [];
     process.stdout.write(`${[...after.lines, ...counted, ...(home ? [home.line] : []), ...written].join('\n')}\n`);
     if (costFile) process.stdout.write(costLines(costFile, count.owners));
-    return after.red || counted.length > 1 || home?.red || written.length > 0 || rune !== 0 ? 1 : (run.status ?? 1);
+    const over = counted.length > 1;
+    const beside = after.red || home?.red || written.length > 0 || rune !== 0 ? 1 : (run.status ?? 1);
+    status = over ? 1 : beside;
+    capsOnly = over && beside === 0 && !process.env.PILOT_GATE_HOME_STORE;
   } finally {
     held.release();
     if (scratch) fs.rmSync(scratch, { recursive: true, force: true });
   }
+  if (capsOnly) process.stdout.write(`${CAPS_ONLY}\n`);
+  return status;
 }
 
 /**

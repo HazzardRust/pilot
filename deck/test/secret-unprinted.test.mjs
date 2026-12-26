@@ -95,12 +95,22 @@ test('no output carries the secret', async (t) => {
   for (const [name, text] of Object.entries(outputs)) assert.ok(!text.includes(secret), `${name} holds the secret`);
 });
 
+/** The text of `file`, or '' when it is gone since the list was made: SQLite deletes its journals while the deck runs. */
+function textOf(file) {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    if (err.code === 'ENOENT') return '';
+    throw err;
+  }
+}
+
 test('only the two files hold it', async (t) => {
   const deck = scratch(t);
   const secret = readSecret(deck.dir);
   await post(deck.url, bearer(deck.dir));
   await post(deck.url, {});
 
-  const holders = filesUnder(deck.dir).filter((file) => fs.readFileSync(path.join(deck.dir, file), 'utf8').includes(secret));
+  const holders = filesUnder(deck.dir).filter((file) => textOf(path.join(deck.dir, file)).includes(secret));
   assert.deepEqual(holders.sort(), [path.basename(openFile(deck.dir)), path.basename(secretFile(deck.dir))].sort());
 });

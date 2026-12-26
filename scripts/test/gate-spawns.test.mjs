@@ -10,6 +10,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { gateRun, scratch, spawnFile } from './lib/gate-output.mjs';
+
 const { spawnCount } = await import('../count-spawns.mjs');
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const GATE = pathToFileURL(path.join(HERE, '..', 'gate.mjs')).href;
@@ -61,15 +63,6 @@ test('over the ceiling is red', (t) => {
   assert.match(run.stdout, /^spawns over 2(;|$)/m);
   assert.equal(run.status, 1);
 });
-
-/** A spawn file in a fresh directory holding `lines`. */
-function spawnFile(t, lines) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-spawns-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const file = path.join(dir, 'spawns.txt');
-  fs.writeFileSync(file, lines.map((line) => `${line}\n`).join(''));
-  return file;
-}
 
 test('spawnCount splits each owner by kind', (t) => {
   const file = spawnFile(t, [
@@ -166,6 +159,61 @@ test('a run over either ceiling is red', async (t) => {
   assert.match(edge.out, new RegExp(`^spawns ${SPAWN_CEILING} \\(node ${node}, git ${GIT_CEILING}, other 0\\)$`, 'm'));
   assert.doesNotMatch(edge.out, /over/);
   assert.equal(edge.status, 0);
+});
+
+const CAPS_ONLY = 'gate: red only on the process caps';
+const CAPS = { ceiling: 40, gitCeiling: 20 };
+
+test('a gate red on its caps alone says so, last', (t) => {
+  for (const [over, sizes] of [['all', { git: 5, node: 36 }], ['git', { git: 21 }], ['both', { git: 41 }]]) {
+    const { out, status } = gateRun(t, { ...CAPS, ...sizes });
+    assert.equal(status, 1, over);
+    assert.equal(out.trimEnd().split('\n').at(-1), CAPS_ONLY, over);
+  }
+  const under = gateRun(t, { ...CAPS, git: 20, node: 20 });
+  assert.equal(under.status, 0);
+  assert.ok(!under.out.includes(CAPS_ONLY));
+});
+
+test('a gate over its caps and red for another cause never says so', (t) => {
+  const dir = scratch(t);
+  const store = path.join(dir, 'deck.json');
+  const leftover = { pid: 10, ppid: 7, name: 'node.exe', command: `node ${dir.replaceAll('\\', '/')}/deck/daemon.mjs --leash 7`, ageS: 1 };
+  const reads = [[], [leftover]];
+  const over = { ...CAPS, git: 41 };
+  const rune = { homeStore: store, which: () => 'cargo.exe', platform: 'win32', bound: () => ({ wiped: false }), stale() {}, hold: () => ({ release() {} }) };
+  const causes = {
+    'a failed test': { run: { status: 1 } },
+    'a suite that was killed': { run: { status: null, signal: 'SIGKILL' } },
+    'a suite that did not start': { run: { status: null, error: new Error('ENOENT') } },
+    'a leftover process': { cwd: dir, read: () => (reads.length > 1 ? reads.shift() : reads[0]), graceMs: 0, kill: () => () => {} },
+    'an unread process table': { read: () => { throw new Error('no table'); } },
+    'a changed home store': { homeStore: store, read: () => { fs.appendFileSync(store, 'x'); return []; } },
+    'a red Rune step': { ...rune, cargo: { status: 101 } },
+    'a Rune step that did not start': { ...rune, cargo: { status: null, error: new Error('ENOENT') } },
+  };
+  for (const [cause, options] of Object.entries(causes)) {
+    const { out, status } = gateRun(t, { ...over, ...options });
+    assert.match(out, /^spawns over 40/m, cause);
+    assert.equal(status, 1, cause);
+    assert.ok(!out.includes(CAPS_ONLY), cause);
+  }
+  assert.ok(gateRun(t, { ...over, ...rune, cargo: { status: 0 } }).out.endsWith(`${CAPS_ONLY}\n`), 'the same gate with its Rune steps green');
+});
+
+test('a gate that crashes as it ends, or runs inside another, never says it is red on its caps alone', (t) => {
+  const printed = [];
+  const crash = () => {
+    throw new Error('EPERM');
+  };
+  assert.throws(() => gateRun(t, { ...CAPS, git: 41, slot: () => ({ slot: 1, release: crash }), out: printed }), /EPERM/);
+  assert.match(printed.join(''), /^spawns over 40/m);
+  assert.ok(!printed.join('').includes(CAPS_ONLY));
+
+  const { out, status } = gateRun(t, { ...CAPS, git: 41, nested: true });
+  assert.equal(status, 1);
+  assert.match(out, /^spawns over 40/m);
+  assert.ok(!out.includes(CAPS_ONLY));
 });
 
 test("a test's node child inherits its owner", (t) => {
