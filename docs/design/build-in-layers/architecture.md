@@ -107,6 +107,7 @@ Read at f1eaf935. Measured 2026-12-24 on this machine, read only.
 - **L9** Faults found are review, QA and user finds that were fixed. The pilot.
 - **L10** The deck names each part for what it is, "1 layer" or "3 slices", on the web deck, in Rune and in the closing report; plans already signed keep "slices". The user, itm_ee4f2e7bbd3a (was A2). Rejected: "slices" for all until the user decides on them.
 - **L11** A plan skips QA only when it expects at most 300 changed lines; one with no size keeps the old count rule. The user, itm_cbeab374b888 (was A1). Trades away: work that grows past its estimate still skips QA. Rejected: keep 1 or 2 parts; never skip.
+  overtaken: ADR 0301 (self-right, 0e10e1cd) removed QA skipping, so every ticket gets QA, and E4 and the "short path" in E5 drop with it. Assumed 2026-12-26, pending the user's answer.
 - **L12** No other ticket is merged into this one. The user, itm_eb926009937b (was A3). Trades away: whichever of this and itm_87c9c9ac87af lands second takes in the other's wording. Rejected: merging it, which waits on a 10-slice ticket.
 
 ## 6. Assumed decisions
