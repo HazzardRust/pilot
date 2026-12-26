@@ -67,7 +67,7 @@ function renderRunStatus(run, index, name) {
   const table = rows.length
     ? [
         '<table class="slices">',
-        '<thead><tr><th>Slice</th><th>State</th><th>Yours</th></tr></thead>',
+        '<thead><tr><th>Part</th><th>State</th><th>Yours</th></tr></thead>',
         `<tbody>${rows.map((row) => renderSliceRow(run, row, index)).join('')}</tbody>`,
         '</table>',
       ].join('')

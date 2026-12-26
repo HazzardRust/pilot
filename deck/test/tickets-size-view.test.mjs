@@ -28,13 +28,18 @@ const rowOf = (items, id) =>
 
 test('an unsigned ticket reads sized at Gate 1', () => {
   const row = rowOf([aTicket('itm_0000000000r1', 'red', { sliceCount: 6 })], 'itm_0000000000r1');
-  assert.equal(row.slices, null);
+  assert.equal(row.parts, null);
   assert.equal(row.size, 'sized at Gate 1');
 });
 
 test('a signed plan shows its count', () => {
   const plan = { sliceCount: 1, artefact: 'docs/design/x/architecture.md', gate1: 'itm_0000000000a1' };
   const row = rowOf([aTicket('itm_0000000000r2', 'red', { plan, sliceCount: 6 })], 'itm_0000000000r2');
-  assert.equal(row.slices, 1);
+  assert.equal(row.parts, '1 slice');
   assert.equal(row.size, null);
+});
+
+test('a plan signed with layers names its layers', () => {
+  const plan = { sliceCount: 3, size: 1200, layers: 2, artefact: 'docs/design/x/architecture.md', gate1: 'itm_0000000000a1' };
+  assert.equal(rowOf([aTicket('itm_0000000000r3', 'red', { plan })], 'itm_0000000000r3').parts, '2 layers, 1 slice');
 });

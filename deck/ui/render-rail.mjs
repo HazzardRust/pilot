@@ -29,6 +29,7 @@ import {
   ticketQueueOf,
 } from '../items.mjs';
 import { laneOf, runnableYellowOf } from '../lanes.mjs';
+import { partsWords } from '../../scripts/plan-size.mjs';
 import { yoursIndex } from '../status.mjs';
 import { tabFor } from '../tabs.mjs';
 import { SIZED_AT_GATE_1, ticketMarks } from '../view/ticket-marks.mjs';
@@ -91,20 +92,20 @@ export function ticketLabelOf(item, state, items) {
 }
 
 /**
- * A planned ticket's slice count, never minutes (ticket-states spec 7 as amended at Gate 2),
+ * A planned ticket's parts, never minutes (ticket-states spec 7 as amended at Gate 2),
  * and its artefact, a private one's version beside it, linked to the gate1 that carries it.
  */
 function renderPlan({ plan }) {
   return (
-    renderSlices(plan.sliceCount) +
+    renderParts(plan) +
     `<a class="artefact" href="/thread/${encodeURIComponent(plan.gate1)}">${escapeHtml(plan.artefact)}${plan.planVersion ? ` at ${escapeHtml(plan.planVersion.slice(0, 7))}` : ''}</a>`
   );
 }
 
-/** A ticket's size: the signed plan's slice count, or `unsized` before it; a stored count is never drawn. */
-function renderSlices(count, unsized = SIZED_AT_GATE_1) {
-  if (!Number.isInteger(count)) return `<span class="ticket-slices">${unsized}</span>`;
-  return `<span class="ticket-slices">${count} slice${count === 1 ? '' : 's'}</span>`;
+/** A ticket's size: the signed plan's layers and slices, or `unsized` before it; a stored count is never drawn. */
+function renderParts(plan, unsized = SIZED_AT_GATE_1) {
+  if (!Number.isInteger(plan?.sliceCount)) return `<span class="ticket-slices">${unsized}</span>`;
+  return `<span class="ticket-slices">${partsWords(plan)}</span>`;
 }
 
 /** How many questions wait on a ticket, and how many of them block it (ticket-states spec 17, S18): nothing at none. */
@@ -147,7 +148,7 @@ function renderTicketRow(item, index, count, isHead, isInHand, back, items, isCo
     // A signed plan sent back to planning (never-stuck §9 item 1): the mark, its why on hover.
     `${item.recut && state === 'red' ? `<span class="recut" title="${escapeHtml(String(item.recut.why ?? ''))}">re-cut</span>` : ''}` +
     renderQuestionCount(asked) +
-    `${item.plan ? renderPlan(item) : renderSlices(null, size)}` +
+    `${item.plan ? renderPlan(item) : renderParts(null, size)}` +
     renderControls(renderMoveForm(item, index, count, back, locked), swap === 'pending' ? '' : renderSwitchForm(item, swap, back)) +
     (swap === 'pending' ? renderSwitchForm(item, swap, back) : '') +
     renderPreviews(item, items) +
@@ -541,7 +542,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
       name: scope.name,
       status:
         (tab ? renderStatusSelector(scope, items, ticket) : '') +
-        (ticket && !record ? '<p class="empty">no slice table yet</p>' : '') +
+        (ticket && !record ? '<p class="empty">no parts table yet</p>' : '') +
         shown.map((run) => renderRunStatus(run, yours, head) + renderRunGraph(run, head)).join(''),
       agents: renderAgents(scope.agents),
     };

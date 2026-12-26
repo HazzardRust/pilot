@@ -124,6 +124,6 @@ test("a ticket id that is no held lane's is ignored and never echoed", async (t)
 test('a planning ticket with no record says so', () => {
   const { red, items, tab } = threeHeld();
   const panel = panelOf(renderStrips(tab, [tab], items, { ticket: red.id }));
-  assert.match(panel, /<p class="empty">no slice table yet<\/p>/);
+  assert.match(panel, /<p class="empty">no parts table yet<\/p>/);
   assert.doesNotMatch(panel, /<table class="slices">/, "and no other ticket's table in its place");
 });

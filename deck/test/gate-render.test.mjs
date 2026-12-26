@@ -32,20 +32,20 @@ const GATE2 = { pr: 'https://github.com/HazzardRust/pilot/pull/250', sha: '03058
 const post = (kind, fields) => {
   const evidence = withTicket(fields, REPO, kind === KIND_GATE1 ? 'red' : 'yellow');
   const walk = evidence.walkthrough && postItem({ kind: KIND_WALKTHROUGH, title: 'Try it', body: 'Step one.', repo: REPO, ticket: evidence.ticket });
-  return postItem({ kind, title: `A ${kind}`, body: 'The evidence.\nBase: pilot', repo: REPO, ...evidence, ...(walk ? { walkthrough: walk.id } : {}) });
+  return postItem({ kind, title: `A ${kind}`, body: 'The evidence.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, ...evidence, ...(walk ? { walkthrough: walk.id } : {}) });
 };
 const detailOf = (page) => page.match(/<dl class="detail">.*?<\/dl>/s)?.[0] ?? '';
 const labelsIn = (detail) => [...detail.matchAll(/<dt>([^<]*)<\/dt>/g)].map((match) => match[1]);
 const buttonsIn = (html) => [...html.matchAll(/name="choice" value="([^"]*)"(?![^>]*>Confirm<)/g)].map((match) => match[1]);
 const threadOf = (item) => renderThreadPage(item, listItems(), []);
 
-test("a gate1 card's detail lists artefact, sha, locked, slices, slice count, branch, surface and ticket as dt/dd pairs", (t) => {
+test("a gate1 card's detail lists artefact, sha, locked, parts, part count, branch, surface and ticket as dt/dd pairs", (t) => {
   tempDeck(t);
   const gate = post(KIND_GATE1, GATE1);
   const page = threadOf(gate);
   const detail = detailOf(page);
-  assert.deepEqual(labelsIn(detail), ['Artefact', 'SHA', 'Locked', 'Slices', 'Slice count', 'Branch', 'Surface', 'Ticket'], 'fields in SPECS order');
-  assert.match(detail, /<dt>Slice count<\/dt><dd>3<\/dd>/);
+  assert.deepEqual(labelsIn(detail), ['Artefact', 'SHA', 'Locked', 'Parts', 'Part count', 'Branch', 'Surface', 'Ticket'], 'fields in SPECS order');
+  assert.match(detail, /<dt>Part count<\/dt><dd>3<\/dd>/);
   assert.match(detail, /<dd><code>feat\/x<\/code><\/dd>/);
   assert.match(detail, /<dd><code>docs\/design\/thread-kinds\/architecture\.md<\/code><\/dd>/);
   assert.match(detail, /<dd><code>31efcb0<\/code><\/dd>/);
@@ -214,7 +214,7 @@ test('a closed gate1 lists nothing it waits on, its question still open (QA N1)'
   tempDeck(t);
   const gate = post(KIND_GATE1, GATE1);
   plainOn(gate.ticket, 'Which store?', 'A');
-  const revised = postItem({ kind: KIND_GATE1, title: 'Revised', body: 'The evidence.\nBase: pilot', repo: REPO, ...GATE1, sliceCount: 3, branch: 'feat/x', surface: false, ticket: gate.ticket });
+  const revised = postItem({ kind: KIND_GATE1, title: 'Revised', body: 'The evidence.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, ...GATE1, sliceCount: 3, branch: 'feat/x', surface: false, ticket: gate.ticket });
   const stale = listItems().find((each) => each.id === gate.id);
   assert.equal(stale.resolution, `superseded by ${revised.id}`);
   assert.ok(!renderThreadPage(stale, listItems(), []).includes('class="asked"'), 'page');

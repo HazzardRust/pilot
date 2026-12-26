@@ -24,7 +24,7 @@ export function statusView(reads, query = {}) {
   if (tab) return tableOf(tab, reads.items, asked);
   // An empty `run` is the page's `/?run=`, the overview; only a run naming no tab has nothing.
   if (run !== null && run !== '') return { tickets: [], rows: [] };
-  // A tab with a held ticket but no record still has a section on the page ("no slice table yet").
+  // A tab with a held ticket but no record still has a section on the page ("no parts table yet").
   const groups = tabs
     .map((each) => ({ each, table: tableOf(each, reads.items, null) }))
     .filter(({ each, table }) => table.rows.length > 0 || heldTicketsOf(each, reads.items).length > 0)
@@ -78,7 +78,7 @@ function tableOf(tab, items, asked) {
     held.length < 2
       ? []
       : held.map(({ stage, ticket }) => ({ id: ticket.id, name: ticket.title, lane: stage, chosen: ticket.id === chosen.id }));
-  // A held ticket with no record: the page's "no slice table yet" (`renderStrips`), drawn by the window off `held`.
+  // A held ticket with no record: the page's "no parts table yet" (`renderStrips`), drawn by the window off `held`.
   if (rows.length === 0) return { tickets, rows, ...(chosen && !record && { held: true }) };
   // The heading `renderStrips` gives the table and its graph: the table's own feature, else the tab's name,
   // and when the newest run started (QA F1).
