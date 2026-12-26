@@ -1,7 +1,7 @@
 /**
  * deep-modules S1 (spec 1; L2-L4): a slice file's Tests lines are seam-first. Each names
  * one Interface symbol and the observable result through it, the file carries one
- * rewrite check, and it stays at or under 60 lines. Every test here goes through
+ * rewrite check, and it stays at or under 120 lines. Every test here goes through
  * `checkSlice` or the `check-slices` CLI, never through its parser.
  */
 import { test } from 'node:test';
@@ -45,10 +45,10 @@ test('a slice file without a rewrite check is refused', () => {
   assert.deepEqual(checkSlice(fixture('no-rewrite-check.md')).map(({ rule }) => rule), ['rewrite-check']);
 });
 
-test('a 61-line slice file is refused', () => {
+test('a 121-line slice file is refused', () => {
   assert.deepEqual(
     checkSlice(fixture('too-long.md')).map(({ line, rule }) => ({ line, rule })),
-    [{ line: 61, rule: 'length' }],
+    [{ line: 121, rule: 'length' }],
   );
 });
 
@@ -90,10 +90,10 @@ test('a fenced Misses does not count', () => {
   assert.deepEqual(rules(text).map(({ rule }) => rule), ['misses']);
 });
 
-test('a slice file of exactly 60 lines passes', () => {
+test('a slice file of exactly 120 lines passes', () => {
   const good = fixture('good.md').trimEnd().split(/\r?\n/);
-  const padded = [...good.slice(0, 3), ...Array(60 - good.length).fill('Notes.'), ...good.slice(3)];
-  assert.equal(padded.length, 60);
+  const padded = [...good.slice(0, 3), ...Array(120 - good.length).fill('Notes.'), ...good.slice(3)];
+  assert.equal(padded.length, 120);
   assert.deepEqual(checkSlice(padded.join('\n')), []);
 });
 
@@ -117,7 +117,7 @@ test('the CLI exits 1 and names each problem', () => {
     ['no-rewrite-check.md:', 'rewrite-check'],
     ['test-no-symbol.md:18', 'behaviour-symbol'],
     ['no-symbol.md:20', 'tests-shape'],
-    ['too-long.md:61', 'length'],
+    ['too-long.md:121', 'length'],
   ]) {
     assert.ok(
       lines.some((line) => line.includes(file) && line.includes(` ${rule} `)),
@@ -278,6 +278,89 @@ test('edge rows need no bar', () => {
     [{ line: 12, rule: 'spec-bar' }],
     'a §2 spec line with no bar is still flagged',
   );
+});
+
+/**
+ * build-in-layers S3 (spec 2, 3, 4, 9): a plan whose §8 states its size gives each split a reason. `rows` are the
+ * table's cells below; a null `size` is a plan signed before the size line.
+ */
+const HEAD = ['Slice', 'Title', 'Spec', 'Files owned', 'After', 'Why separate', 'Reviewers', 'File'];
+const layerPlan = (size, rows) => {
+  const table = [HEAD, HEAD.map(() => '---'), ...rows.map(([id, files, after, why]) => [id, 'a part', '1', files, after, why, '–', `[${id}](slices/${id}.md)`])];
+  const [spec] = edgePlan('A paused ticket shows within 5 seconds.').split('## 8. Slices');
+  return [`${spec}## 8. Slices`, '', ...(size === null ? [] : [`Expected size: ${size}`, '']), ...table.map((row) => `| ${row.join(' | ')} |`), ''].join('\n');
+};
+const SHELL = ['S1', '`web/shell.tsx`, `web/session.ts`', '–', 'shared part: the shell and session both pages use'];
+const LIST = ['S2', '`web/list/`, tests', 'S1 (`web/shell.tsx`)', 'too big: both pages in one go pass 800 lines'];
+const EDITOR = ['S3', '`web/editor/`, tests', 'S1 (`web/shell.tsx`)', 'Too big: the same'];
+const JOIN = ['S4', '`web/list/open.ts`, `web/editor/open.ts`', 'S2 (`openDraft`), S3 (`openDraft`)', 'join: the list opens the editor'];
+const TWO_PAGES = [SHELL, LIST, EDITOR, JOIN];
+const TWO_PAGES_SIZE = '1,600 changed lines in 2 layers and 2 slices';
+const but = (row, change) => Object.assign([...row], change);
+const splits = (size, rows) => checkSpec(layerPlan(size, rows)).filter(({ rule }) => rule.startsWith('split-'));
+const splitRules = (size, rows) => splits(size, rows).map(({ rule }) => rule);
+
+test('a split says why', () => {
+  assert.deepEqual(splits(TWO_PAGES_SIZE, TWO_PAGES), [], 'a good two-page plan');
+  assert.deepEqual(splits('640 changed lines in 1 layer', [but(SHELL, { 3: '' })]), [], 'one part needs no reason');
+  for (const why of ['', '–', 'it is a page', 'joined work', 'not too big']) {
+    const problems = splits(TWO_PAGES_SIZE, [SHELL, LIST, but(EDITOR, { 3: why }), JOIN]);
+    assert.deepEqual(problems.map(({ rule }) => rule), ['split-reason'], `"${why}"`);
+    assert.match(problems[0].message, /S3.*too big.*independent.*risky first.*shared part.*join/);
+  }
+  const noColumn = layerPlan(TWO_PAGES_SIZE, TWO_PAGES).replace('Why separate', 'Notes');
+  assert.deepEqual(checkSpec(noColumn).map(({ rule }) => rule), Array(4).fill('split-reason'), 'a table with no such column');
+});
+
+test('a shared part is waited for', () => {
+  const alone = splits('1,600 changed lines in 2 layers and 1 slice', [SHELL, but(LIST, { 2: '–' }), but(EDITOR, { 2: '–' })]);
+  assert.deepEqual(alone.map(({ rule }) => rule), ['split-shared']);
+  assert.match(alone[0].message, /S1/);
+  const oneBlocker = splits(TWO_PAGES_SIZE, [SHELL, LIST, EDITOR, but(JOIN, { 1: '`web/list/open.ts`', 2: 'S2 (`openDraft`, S3 later)' })]);
+  assert.deepEqual(oneBlocker.map(({ rule }) => rule), ['split-join'], 'a part named only inside a reason is no blocker');
+  assert.match(oneBlocker[0].message, /S4/);
+});
+
+test('side-by-side parts share no file', () => {
+  const same = splits(TWO_PAGES_SIZE, [SHELL, LIST, but(EDITOR, { 1: '`web/editor/`, `web/list/`' }), JOIN]);
+  assert.deepEqual(same.map(({ rule }) => rule), ['split-files']);
+  assert.match(same[0].message, /S2.*S3.*`web\/list\/`/);
+  for (const inside of ['web/list/row.tsx', './web/list/row.tsx', 'web\\list\\row.tsx']) {
+    const problems = splits(TWO_PAGES_SIZE, [SHELL, LIST, but(EDITOR, { 1: `\`${inside}\`` }), JOIN]);
+    assert.deepEqual(problems.map(({ rule }) => rule), ['split-files'], inside);
+    assert.ok(problems[0].message.includes(inside), problems[0].message);
+  }
+  assert.deepEqual(splitRules(TWO_PAGES_SIZE, [SHELL, LIST, but(EDITOR, { 1: '`web/list.css`, `web/listing/a.ts`' }), JOIN]), [], 'a longer name is another file');
+  const after = but(EDITOR, { 1: '`web/list/row.tsx`', 2: 'S2 (`web/list/row.tsx`)' });
+  assert.deepEqual(splitRules(TWO_PAGES_SIZE, [SHELL, LIST, after, but(JOIN, { 1: '`web/shell.tsx`' })]), [], 'one after the other, directly or through a third');
+});
+
+test('the counts agree', () => {
+  const pair = [SHELL, LIST];
+  assert.deepEqual(splits('900 changed lines in 1 layer and 1 slice', pair), []);
+  const problems = splits('900 changed lines in 2 layers', pair);
+  assert.deepEqual(problems.map(({ rule }) => rule), ['split-count']);
+  assert.match(problems[0].message, /1 layer, 1 slice/);
+  assert.deepEqual(splitRules('900 changed lines in 2 layers', [LIST]), ['split-count'], 'fewer parts than stated');
+  assert.deepEqual(splitRules('about 900 lines in 1 layer', [LIST]), ['split-count'], 'a size line nobody can read');
+  assert.deepEqual(splitRules('900 changed lines in 1 layer', []), ['split-count'], 'no part listed');
+});
+
+test('a plan the architect wrote is read as it stands', () => {
+  // §8 of the two-page plan the changed architect returned in S3's behaviour 6, unedited.
+  const [rest] = edgePlan('A paused ticket shows within 5 seconds.').split('## 8. Slices');
+  const written = rest + fs.readFileSync(path.join(ROOT, 'scripts/test/fixtures/spec/two-page-slices.md'), 'utf8');
+  const found = (markdown) => checkSpec(markdown).map(({ rule }) => rule);
+  assert.deepEqual(found(written), []);
+  assert.deepEqual(found(written.replace('`lib/csv.mjs`', '`lib/bookings.mjs`')), ['split-files']);
+  assert.deepEqual(found(written.replace('2 layers and 1 slice', '3 layers')), ['split-count']);
+});
+
+test('an old plan still passes', () => {
+  const rows = [but(SHELL, { 3: '' }), but(LIST, { 2: '–', 3: '' }), but(EDITOR, { 1: '`web/list/`', 3: '' })];
+  assert.deepEqual(splits(null, rows), []);
+  const quoted = layerPlan(null, rows).replace('## 8. Slices\n', '## 8. Slices\n\n```\nExpected size: 1 changed line in 1 layer\n```\n');
+  assert.deepEqual(checkSpec(quoted), [], 'a fenced size line states nothing');
 });
 
 test('an edge-case gap is named at its row', () => {

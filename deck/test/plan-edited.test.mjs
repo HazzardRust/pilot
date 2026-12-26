@@ -142,7 +142,7 @@ const reread = (id) => listItems().find((item) => item.id === id);
 const saidOn = (id) => reread(id).replies.filter((reply) => reply.event === EVENT.planChanged).map((reply) => reply.text);
 
 /** Signs a gate1 on `ticket` for `plan`, as the user does. */
-function signOff(repo, plan, ticket, body = 'The design.\nBase: pilot') {
+function signOff(repo, plan, ticket, body = 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 1 slice') {
   takeLive(ticket);
   const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body, repo, ...plan, locked: 1, slices: '| S1 |', sliceCount: 2, surface: false, ticket });
   addReply(gate.id, SIGN_OFF);
@@ -217,7 +217,7 @@ test('a plan signed again starts afresh, and one being re-cut is left alone', as
   await notePlanEdits(id);
   assert.deepEqual(saidOn(id), ['Plan changed since Sign off: S3'], 'the re-cut edits its plan on purpose');
 
-  signOff(work, { ...plan, planVersion: save() }, id, `Changed since ${plan.sha.slice(0, 7)}: §2, S3.\nBase: pilot`);
+  signOff(work, { ...plan, planVersion: save() }, id, `Changed since ${plan.sha.slice(0, 7)}: §2, S3.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 1 slice`);
   await notePlanEdits(id);
   assert.equal(saidOn(id).length, 1);
   write('slices/S3.md', slice('src/d.mjs'));

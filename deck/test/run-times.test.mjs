@@ -23,7 +23,7 @@ test('a Sign off press is the record\'s gate1At at its next status write, and a 
   const ticket = takeLive(postItem({ kind: KIND_TICKET, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
   const run = registerRun({ repo: REPO, pid: 4242 });
   setSlices(run.id, [], undefined, { slug: 'x', ticket: ticket.id });
-  const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...GATE1, ticket: ticket.id });
+  const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, ...GATE1, ticket: ticket.id });
   const press = (choice = SIGN_OFF) => fetch(`${base}/reply`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded', origin: base },
@@ -45,7 +45,7 @@ test('a Sign off pressed before the ticket has a record is on the record its fir
   const base = await deckOnAPort(t);
   const ticket = takeLive(postItem({ kind: KIND_TICKET, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
   const run = registerRun({ repo: REPO, pid: 4242 });
-  const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...GATE1, ticket: ticket.id });
+  const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, ...GATE1, ticket: ticket.id });
   const before = new Date().toISOString();
   const pressed = await fetch(`${base}/reply`, {
     method: 'POST',

@@ -60,7 +60,7 @@ fn the_table_and_selector_are_the_views() {
         "concluding · Ship the kettle",
         "S1 the yellow slice",
         "implementing",
-        "SLICE",
+        "PART",
         "STATE",
         "YOURS",
     ] {
@@ -377,7 +377,7 @@ fn the_held_ticket_says_so_on_its_deck_and_under_its_group() {
         });
         texts(&rt)
             .iter()
-            .filter(|t| *t == "no slice table yet")
+            .filter(|t| *t == "no parts table yet")
             .count()
     };
     assert_eq!(

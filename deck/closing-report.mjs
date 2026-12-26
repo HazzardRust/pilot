@@ -24,6 +24,7 @@ import { noteDeck, postItem, resolveItem } from './store-items.mjs';
 import { postSteps } from './store-steps.mjs';
 import { recordForTicket } from './store-runs.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
+import { partsWords } from '../scripts/plan-size.mjs';
 
 export { REPORT_DUE };
 
@@ -174,9 +175,10 @@ const mediaLines = (files) => (files.length === 0 ? [] : ['', 'Media:', ...files
  * The minimal closing report (spec 4): the landing SHA, land's main line, the caps its landings raised, the record's slices and
  * their PRs, the run's worktrees `left` on disk, and the record's friction ranked. Built from the record,
  * the gate2's landing and `left`; it asks nothing (report-shape, ADR 0148). `left` not a list is a git
- * that could not list (an Error says why): `none recorded`.
+ * that could not list (an Error says why): `none recorded`. A `plan` with layers heads its rows by what they are, the
+ * rows past its layers slices, a fix added later too (build-in-layers E6); one signed before layers says `Slices:`.
  */
-export function closingReportOf(record, gate, left, closes = [], blocked = blockedStepLines([])) {
+export function closingReportOf(record, gate, left, closes = [], blocked = blockedStepLines([]), plan = undefined) {
   const { sha } = gate?.landing ?? {};
   const name = record?.feature ?? record?.slug ?? 'the feature';
   const rows = (Array.isArray(record?.slices) ? record.slices : []).filter((row) => row?.slice !== record?.slug);
@@ -190,7 +192,7 @@ export function closingReportOf(record, gate, left, closes = [], blocked = block
     landLine === undefined ? 'main gets pilot: not printed by land' : said(landLine),
     ...capLines(gate),
     '',
-    'Slices:',
+    Number.isInteger(plan?.layers) ? `Built in ${partsWords({ sliceCount: rows.length, layers: plan.layers })}:` : 'Slices:',
     ...list(rows.map((row) => `${said(row.slice)}${row.pr ? ` (#${row.pr})` : ''}`), 'none recorded'),
     ...testRunsLine(record?.tests),
     ...mediaLines(files),
@@ -326,7 +328,7 @@ export function postFilled(fields, reads, within) {
   }
   // Filed under the gate2's repository, as the deck's own report was, never the poster's worktree.
   // The gate2's `files` (deck-media S8) are the deck's own field, never a poster's, and go in the post's own write (F4).
-  const filled = closingReportOf(record, gate, left, pilotClosesOf(deck.items, ticket, gate.repo), blockedStepsOf(ticket));
+  const filled = closingReportOf(record, gate, left, pilotClosesOf(deck.items, ticket, gate.repo), blockedStepsOf(ticket), deck.items.find((item) => item.id === ticket)?.plan);
   return postItem({ ...fields, repo: gate.repo, ...filled }, undefined, (_, report) => {
     within?.(deck, report);
     noteDeck(report.id, EVENT.reportDue, REPORT_DUE, deck);

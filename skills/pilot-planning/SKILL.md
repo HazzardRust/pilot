@@ -91,7 +91,7 @@ branch it creates (`design/<slug>`, in its own worktree), the
 run folder the artefact is written to (`pilot plan dir <slug>` prints it), any handoffs already made, the commit trailer, PR
 footer and known flaky tests it copies into `brief.md`, and the instruction to
 send progress to `main`. The brief names no size and no design of yours: the architect sizes the
-work from its own read of the code. It cuts slices of behaviours, each naming its evidence. It sends its proposed spec first, then posts each
+work from its own read of the code. It plans one layer unless a reason splits it, each part of behaviours naming their evidence. It sends its proposed spec first, then posts each
 stashed question itself, with `ticket`, and records the answer in the artefact.
 
 Trivial is the architect's call, never yours before it reads: its report's `trivial: yes|no — <n> lines,
@@ -157,8 +157,8 @@ Facts are not the user's to supply: send one to `pilot-explorer` and ask
 the rest of the frontier while it runs; only questions that depend on it
 wait. A default on the grilling skill's research list is research first,
 then recommend: a `pilot-explorer` research brief before its question goes up.
-A found issue is built in the run, an added slice within step 7's rails: the
-grilling skill's build-now rule.
+A found issue is built in the run, before Gate 1 as a spec line of the layer it touches and after it as an
+added slice within step 7's rails: the grilling skill's build-now rule.
 
 One standing question in every grilling:
 **what environment does QA run against?** A device, a cluster, a simulator,
@@ -178,7 +178,9 @@ it in the artefact.
 `gate1` with `ticket`, `artefact` (`plans/<slug>/architecture.md`), `sha`, `planVersion` (what
 `pilot plan save <slug>` prints; an old-style run keeps its own `artefact` and has none), `branch`, `locked` (a count), `slices`
 and `sliceCount`, `surface` true or false (true if a behaviour's evidence is a `look`), naming the width and longest stem and what it commits them to. Its
-body names every A‹n› beside its verdict, or the deck refuses it.
+body names every A‹n› beside its verdict and carries §8's size line, alone on its line, as
+`Expected size: 640 changed lines in 1 layer` (or `in 2 layers and 1 slice`), layers and slices adding up to `sliceCount`,
+or the deck refuses it. A plan of 2 or more parts says in the body why each is separate.
 The deck gives every gate and sign-off Sign off and Not yet, refusing options you
 write. A gate passes only on the user's Sign off press; typed approval gets a
 reply asking for it. Not yet keeps it open

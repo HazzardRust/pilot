@@ -54,16 +54,16 @@ test('a slug that is not a run slug is refused before any path is built', (t) =>
   for (const slug of ['../demo', 'Demo', 'demo/..']) {
     const { code, stdout, stderr } = analytics(t, [slug]);
     assert.equal(code, 1, slug);
-    assert.equal(stderr, 'usage: pilot analytics <slug>\n', slug);
+    assert.equal(stderr, 'usage: pilot analytics <slug> [--compare]\n', slug);
     assert.equal(stdout, '');
   }
 });
 
 test('any argument after the slug is refused with the usage, never ignored', (t) => {
-  for (const argv of [['demo', '--repo', '/tmp'], ['demo', 'extra']]) {
+  for (const argv of [['demo', '--repo', '/tmp'], ['demo', 'extra'], ['demo', '--compare', 'extra']]) {
     const { code, stdout, stderr } = analytics(t, argv);
     assert.equal(code, 1, argv.join(' '));
-    assert.equal(stderr, 'usage: pilot analytics <slug>\n', argv.join(' '));
+    assert.equal(stderr, 'usage: pilot analytics <slug> [--compare]\n', argv.join(' '));
     assert.equal(stdout, '');
   }
 });
