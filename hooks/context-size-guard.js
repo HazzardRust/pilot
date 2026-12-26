@@ -8,10 +8,9 @@
  * full the acting agent's context is. The lane says it to the agent; the status
  * line says it to the person watching.
  *
- * `rules/vertical-execution.md` already says a slice that cannot reach green
- * inside its context was mis-cut, and that pushing on into the degraded zone
- * hides the mis-cut. The trouble is that the only party who could act on that
- * is the agent whose judgement is already going. So the guard does not rely on
+ * `rules/vertical-execution.md` says a part that outgrows its agent is finished
+ * by a fresh one on the same branch. The trouble is that the only party who
+ * could act on that is the agent whose judgement is already going. So the guard does not rely on
  * it: at the hard mark — 260,000 tokens, the same flat count for a crew agent
  * and the pilot alike (2026-09-28, replacing the window-relative 35%/30% of
  * A3/L23) — the hook posts an item to the deck itself (A11) — `crew-handoff`

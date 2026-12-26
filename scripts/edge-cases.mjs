@@ -60,7 +60,7 @@ export function fenced(lines) {
 }
 
 /** A table line's cells, split on the pipes outside code spans and not escaped. */
-function cells(text) {
+export function cells(text) {
   const out = [''];
   let code = false;
   const body = text.trim().replace(/^\|/, '');

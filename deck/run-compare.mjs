@@ -43,7 +43,7 @@ function recordsOf(cwd) {
   });
   const stored = storedRecords(cwd);
   const root = stored.length ? path.dirname(storedRun(cwd, stored[0].slug)) : null;
-  const inStore = stored.map((record) => ({ slug: record.slug, dir: path.join(root, record.slug), record }));
+  const inStore = stored.map((record) => ({ slug: record.slug, dir: path.join(root, record.slug), record, stored: true }));
   return new Map([...inStore, ...inRepo].map((run) => [run.slug, { ...run, record: { ...run.record, slug: run.slug } }]));
 }
 
@@ -91,11 +91,15 @@ function lacksCount(lines) {
 /**
  * The faults fixed in a run's reviews, from its `Review:` rows, and those only its findings hold; null for a half
  * the run did not record: no row, or findings that are absent, in an older record's words, or not yet resolved.
- * `partial` when some of its reviews have no count.
+ * `partial` when some of its reviews have no count. A `stored` run's commits name their reviews and leave the counts
+ * to its record (`publicTrailers`), so one whose reviews the record also names lacks nothing.
  */
-function faultsOf(record, committed) {
+function faultsOf(record, committed, stored) {
   const recorded = Object.values(record.trailers ?? {}).flatMap((slice) => (Array.isArray(slice?.lines) ? [slice.lines] : []));
   const trailers = [...committed, ...recorded];
+  const named = new Set(recorded.flat());
+  const inRecord = (lines) => lines.filter((line) => line.startsWith('Reviewed-by: ')).every((line) => named.has(line));
+  const judged = stored ? [...recorded, ...committed.filter((lines) => !inRecord(lines))] : trailers;
   // A validator checks a finding its reviewer's row already counts.
   const rows = [...new Set(trailers.flat())].map(reviewRow).filter((one) => one && one.reviewer !== 'validator');
   const inRows = (reviewer) => sum(rows.filter((one) => one.reviewer === reviewer).map((one) => one.fixed));
@@ -105,7 +109,7 @@ function faultsOf(record, committed) {
   const fixed = Object.groupBy(resolved ? findings.filter((one) => isText(one.fixed)) : [], (one) => one.source);
   return {
     reviews: rows.length ? sum(rows.map((one) => one.fixed)) : null,
-    partial: trailers.some(lacksCount),
+    partial: judged.some(lacksCount),
     after: resolved ? sum(Object.entries(fixed).map(([source, found]) => Math.max(0, found.length - inRows(ROW_OF_SOURCE[source])))) : null,
   };
 }
@@ -125,14 +129,14 @@ function agentsOf(slug, { repo, projectsRoot }) {
 }
 
 /** A run's figures, each null when nothing recorded it, and its agents. */
-function figuresOf({ slug, record, commits }, sources) {
+function figuresOf({ slug, record, commits, stored = false }, sources) {
   const agents = agentsOf(slug, sources);
   return {
     size: commits?.lines || null,
     working: sum(agents.map((agent) => agent.durationMs)) || null,
     gates: gateSpans([record])[0] ?? null,
     output: sum(agents.flatMap((agent) => Object.values(agent.models)).map((tokens) => tokens.output)) || null,
-    faults: faultsOf(record, commits?.trailers ?? []),
+    faults: faultsOf(record, commits?.trailers ?? [], stored),
     agents,
   };
 }

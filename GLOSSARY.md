@@ -46,9 +46,17 @@ _Avoid_: Session, job, project
 The numbered behaviours a feature must deliver, each with the evidence that shows it done, agreed with the user before any design question and carried in the artefact.
 _Avoid_: Requirements, PRD, acceptance criteria, user stories
 
+**Layer**:
+A whole piece of work a person can use, built by one agent on one branch; a plan is one layer unless a split reason applies.
+_Avoid_: Tier, horizontal layer, phase
+
 **Slice**:
-One vertical cut of a design that a user can exercise end to end, implemented on one pushed branch and integrated into the integration branch by the pilot as one `feat(<slug>): S<n> <title>` commit with `Reviewed-by:` lines; it opens no PR.
-_Avoid_: Ticket, ticket, step
+A small part of a plan that serves its layers: what they share, a risky part proven first, their join, or a fix added later. A layer or a slice is one `S<n>` row, one pushed branch and one `feat(<slug>): S<n> <title>` commit with `Reviewed-by:` lines on the integration branch, and opens no PR; in a name such as slice file or slice scope the word covers both, as in plans signed before layers.
+_Avoid_: Ticket, step
+
+**Split reason**:
+Why a part of a plan is separate: `too big` or `independent` makes a layer; `risky first`, `shared part` or `join` makes a slice.
+_Avoid_: Cut reason
 
 **Integration branch**:
 `feat/<slug>`, the branch every slice is integrated into and the head of the one feature PR, which lands on the pilot branch at the Gate 2 Sign off press.
@@ -163,7 +171,7 @@ The fenced block in a slice file holding the seams that slice creates or changes
 _Avoid_: Contract, pseudo-code
 
 **Owning slice**:
-The one slice whose Interface block states a seam; a later slice names it as `S<n>'s <symbol>`.
+The one slice whose Interface block states a seam; any other slice names it as `S<n>'s <symbol>`.
 _Avoid_: Defining slice, source slice
 
 **Seam change**:
