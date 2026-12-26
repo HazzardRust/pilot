@@ -1,0 +1,502 @@
+{
+  "slug": "build-in-layers",
+  "feature": "Build in layers",
+  "ticket": "itm_70fd73309b49",
+  "branch": "feat/build-in-layers",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-build-in-layers",
+  "qa": {
+    "branch": "feat/build-in-layers",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-build-in-layers",
+    "url": "http://127.0.0.1:49675",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-6fmxGB",
+    "pid": 11492,
+    "command": "pilot deck --scratch --seed-store C:/Users/jrylk/AppData/Local/Temp/claude/bf0d3f8195aecfc7/d3ed8def-4a96-4d43-b5c5-964bfc69a4bb/scratchpad/sample.pilotstore"
+  },
+  "artefact": "docs/design/build-in-layers/architecture.md",
+  "slices": [
+    {
+      "slice": "S2 The closing report compares with past features",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/build-in-layers-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-build-in-layers-s2"
+    },
+    {
+      "slice": "S3 Plans are layers, and the crew builds them whole",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/build-in-layers-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-build-in-layers-s3"
+    },
+    {
+      "slice": "S1 A plan states its size, and the deck names its parts",
+      "state": "integrated",
+      "branch": "slice/build-in-layers-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-build-in-layers-s1"
+    },
+    {
+      "slice": "S4 package-lock.json is not a store file",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/build-in-layers-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-build-in-layers-s4"
+    }
+  ],
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "HIGH: a run in the run store never got a fault total, deck/run-compare.mjs:108",
+      "fixed": "3dd78ee"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "MEDIUM: the first behaviour's run on real data was not kept out of production, agents/pilot-implementer.md:72",
+      "fixed": "3dd78ee"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "HIGH and MEDIUM on that fix: reviews matched by words, so a lost one could look counted, deck/run-compare.mjs:101",
+      "fixed": "af0c0484"
+    }
+  ],
+  "next": "gate2 itm_32a0c04bd954 waits on the user's press, 533df25c, 0 behind base, no human steps. On the press the deck lands it; then Findings: on the report and tell the chat it landed (the user merges feat/run-facts after it). Not yet = small plans skip QA again, one added part. a9da687770a132ed1 finishes feat/merge-rules; landing-fixes held until it is in.",
+  "updatedAt": "2026-12-26T08:54:34.594Z",
+  "friction": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "The signed plan asked for a QA skip that self-right had already removed; two behaviours had to be dropped mid-slice",
+      "evidence": "0e10e1cd deleted isShortPath, ADR 0301 supersedes 0168, yet the replans after 88cc819 say unchanged"
+    },
+    {
+      "agent": "pilot",
+      "what": "a ticket the pilot closed by mistake can only be reopened by the user, and the deck refuses its questions until then",
+      "evidence": "deck_post refused: itm_70fd73309b49 is closed"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot deck --help prints no help and opens the user's own deck",
+      "evidence": "S1, 2026-12-26 15:13 local: printed the deck is up and an open line; pid 16104 and window 19444 unchanged since 22 December"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "`pilot deck --help` opens the user's live deck instead of printing help, second time in this run",
+      "evidence": "S1's implementer ran it at about 15:13 local on 26 December; co-pilot report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1 outgrew its agent at the context notice; a fresh one carries on, same branch and worktree",
+      "evidence": "238254 tokens, 92 tool calls, 14 min; wip 711ea310; 74 files, about 50 of them test files gaining the size line"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "No Chrome DevTools tools were offered, and headless Chrome hung on /open?key=, so no web picture",
+      "evidence": "S1 hand-over, behaviour 4"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "gate-reads.test.mjs fails when run alone with plain node --test, because it reads the real test ledger",
+      "evidence": "same 3 reds on base 2143ade2; the gate sets PILOT_GATE_HOME_STORE and they pass"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "A slice-scoped run fell back to the full suite after a one-word change in deck/items.mjs",
+      "evidence": "selection is 67248 characters of argv, over 24000; 17.22 min"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "The 800-line bar counts the final newline, so 799 by wc -l is the most that passes",
+      "evidence": "deck/store-items.mjs at 800 by wc -l failed 2 tests; now 799"
+    },
+    {
+      "agent": "pilot:pilot-problem-analyst",
+      "what": "`pilot worktrees remove` unregistered the tree but left its folder on disk",
+      "evidence": "1.5 GB `kept leftover`, deleted by path"
+    },
+    {
+      "agent": "pilot:pilot-problem-analyst",
+      "what": "first cargo test build of the Rune deck in a fresh worktree is slow",
+      "evidence": "ran past 3 minutes"
+    },
+    {
+      "agent": "pilot:pilot-problem-analyst",
+      "what": "`pilot tickets --open` prints far more than needed",
+      "evidence": "about 3,100 lines, mostly PR file lists"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "Integrating one slice ran the full suite, since the selection was too long, and left the slice branch on the remote",
+      "evidence": "selection is 64360 characters of argv, over 24000; kept slice/build-in-layers-s1: host failed: spawnSync gh ENOBUFS"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S2 outgrew its agent at the context notice before its gate and review; a fresh one carries on, same branch and worktree",
+      "evidence": "236238 tokens, 96 tool calls, 13 min; wip bbaf51dc; run-compare.mjs is 256 lines"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Plain pilot analytics counts other runs' agents whose briefs name this run's branch as a base",
+      "evidence": "deck-never-blocks: 2,968,475 output tokens against 1,662,747 by plan folder"
+    },
+    {
+      "agent": "pilot:pilot-opportunity-analyst",
+      "what": "nothing links an agent to its run",
+      "evidence": "matched by slug in briefs; a first co-pilot figure of 1.20M was withdrawn"
+    },
+    {
+      "agent": "pilot:pilot-opportunity-analyst",
+      "what": "its definition names TaskStop, which it does not have",
+      "evidence": "analyst's report"
+    },
+    {
+      "agent": "pilot",
+      "what": "moving a ticket to a place takes one call per step",
+      "evidence": "26 deck_ticket up calls for 3 tickets"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3 handed over at 57a6ab62, 5 of 8 behaviours done: reading the 14 prompt and doc files it owns, plus their tests, filled the context before the sample runs",
+      "evidence": "advisory at 227k while on the wording, 266158 tokens, 88 tool calls"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "The lint that caught S2's one regression runs only in the slice gate, which takes 5.7 min and prints nothing until it ends",
+      "evidence": "handed over as done on 53 of 53 tests; scripts/test/no-committed-plans.test.mjs red in the gate"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "The slice-scoped test selection missed a test that scans the deck's source, so S2 was integrated red",
+      "evidence": "deck/test/archive-coverage.test.mjs fails on package-lock.json in deck/run-compare.mjs; 1370 pass, 142 of 919 files selected; CI red at 8ec024b"
+    },
+    {
+      "agent": "pilot",
+      "what": "an analyst's refused cleanup is posted as a blocking item on the unrelated planning ticket, which stashes it and blocks its Gate 1 Sign off",
+      "evidence": "itm_83e0255c8543 on itm_c14dd90ed678, stashed 05:46"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "checkSpec stops early on a plan with no §2, so a test on a captured §8 passed without checking anything",
+      "evidence": "S3's first captured-plan test; fixed by putting it inside a full plan"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "integrate-pin and land-pin each have one red when run outside the gate, on the base too",
+      "evidence": "13ca1cd2: 26 git calls against 21, 35 against 30; cause not looked for"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "S3's slice gate missed a test that pins its own edited skill, so a 25-minute integration went red on one word",
+      "evidence": "58 of 919 files run, rest deferred, over 24000; seam-change.test.mjs:43; 7393 pass, 1 fail"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "secret-unprinted.test.mjs reads a temp file that is gone by then, red on Windows CI only; looks like a race, not shown",
+      "evidence": "79980647 gate (windows-latest): ENOENT machine.json.7832.tmp at line 104; ubuntu, macos and floor green"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "Four of the first six implementers' reports and three hand-overs filled the co-pilot's context before the reviews",
+      "evidence": "advisory at 225k tokens during S3's integration"
+    },
+    {
+      "agent": "pilot",
+      "what": "small tickets pay for the whole crew and wait for the single build lane",
+      "evidence": "links-open: 22 minutes and about 215,000 tokens to plan about 70 lines; build-in-layers waited about 42 hours from Gate 1 to its first builder"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a wording test failed a finished slice on one word",
+      "evidence": "seam-change.test.mjs:43 refuses verbatim in step 4; 7393 pass, 1 fail"
+    },
+    {
+      "kind": "drain",
+      "what": "crew instruction files and whole tickets read in the pilot to answer the user",
+      "size": 25000
+    },
+    {
+      "agent": "pilot",
+      "what": "A full merge test run was lost to the process limit alone: 7394 pass, 0 fail, 81 processes over",
+      "evidence": "20261226T061942613Z-slice-build-in-layers-s3.log; the red line shows only '0 fail'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "two prompt-cutting agents filled their context by reading every file before writing one",
+      "evidence": "one stopped at about 240k tokens with nothing written, the other at 266k unreviewed"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "tests that check sentences make a real loss hard to tell from a reworded line",
+      "evidence": "13 red tests, at least 4 pointing at something worth restoring"
+    },
+    {
+      "agent": "pilot",
+      "what": "pilot integrate --trailer replaces the recorded trailers instead of adding to them, so a Fixes line alone is refused",
+      "evidence": "S3: B1 has no --trailer Evidence, after the same call without it had read the record"
+    },
+    {
+      "agent": "pilot",
+      "what": "a merge refused for a red host tip waited for a whole CI run on the slice",
+      "evidence": "gate run 51913323432, about 31 min of Windows"
+    },
+    {
+      "kind": "drain",
+      "what": "read 34 chat messages whole to find what the user meant",
+      "size": 14000
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "context filled before the walkthrough was posted",
+      "evidence": "226k tokens; large diffs, full tool schemas and long outputs; a second QA agent was needed"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck/testUtils.mjs deletes PILOT_DECK_DIR on import without saying so",
+      "evidence": "two sample-store runs wrote to a temporary home instead of the folder set"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "no Chrome DevTools tools offered to QA",
+      "evidence": "headless Chrome driven by a hand-written script, shot2.mjs"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot test prints nothing until it ends, so a slow run looks like a dead one",
+      "evidence": "QA had to list processes to tell whether the full run was alive"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "a29d1927c5586d4adef429ed535775f8c40c0d1d",
+      "lines": [
+        "Evidence: B1 test: `a new Gate 1 states its size` green; its red was only a missing export; a scratch deck refused two posts with no size line, naming the form",
+        "Evidence: B2 test: `parts are named for what they are` green; its red was only a missing module",
+        "Evidence: B3 test: `fixes added later count as slices` red then green, the red as reported by the first implementer",
+        "Evidence: B4 look: one scratch deck, web and Rune, light and dark, each show `1 layer`, `2 layers, 1 slice` and, on the old plan, `3 slices`",
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:rust-reviewer: WARN",
+        "Review: pilot:typescript-reviewer af5583835153c368c 0/0/1/0/0 0 0 1 0",
+        "Review: pilot:rust-reviewer abcb78f8cbbe64624 0/0/1/0/0 0 0 1 0"
+      ]
+    },
+    "S2": {
+      "at": "d155979f3fcb0ea8fa51644865cab0d0e3946840",
+      "lines": [
+        "Evidence: B1 test: `a run stands beside past ones`, red then green by the predecessor's report, green on d155979f",
+        "Evidence: B2 test: `missing is never zero`, red then green by the predecessor's report, green on d155979f; `a run with a review whose count is not recorded has no fault total, and stays out of the median`, red seen (\"5 (2 in reviews, 3 after)\"), then green",
+        "Evidence: B3 test: `no similar feature is said`, red then green by the predecessor's report, green on d155979f",
+        "Evidence: B4 test: `the first five are counted`, red then green by the predecessor's report, green on d155979f",
+        "Evidence: B5 run: `analytics deck-never-blocks --compare` on the final code took 32 s (46 s on the wip code while the reviewer ran); gate span 24h 6m, faults 9 and 10, and builds per part match its run.json by hand",
+        "Reviewed-by: pilot:typescript-reviewer: BLOCK, its one HIGH fixed at d155979f, the fix read by the co-pilot and not by a reviewer",
+        "Review: pilot:typescript-reviewer a8e5d0df5c010f832 0/1/0/0/0 1 0 1 0",
+        "Review: validator a1d2ae9b132560a3a 0/1/0/0/0 1 0 0 0"
+      ]
+    },
+    "S3": {
+      "at": "3dd78ee50b5218a7262c07dd15d039d0070a0525",
+      "lines": [
+        "Evidence: B1 test: split-reason green; red then green by the first agent's report",
+        "Evidence: B2 test: split-shared and split-join green; red then green by the first agent's report",
+        "Evidence: B3 test: split-files green; it also names the shared file when I put one into the architect's real two-page plan; red by the first agent's report",
+        "Evidence: B4 test: split-count green; red then green by the first agent's report",
+        "Evidence: B5 test: an old plan gets no new problem, green; a guard, red only with the size-line condition removed",
+        "Evidence: B6 run: the changed architect planned 1 layer (370 lines), 1 layer (480), and 2 layers and 1 slice (2,250); in the last, S1 is the shared part, S2 and S3 come after it, no files in common, a reason each; all pass check-slices after one repair round",
+        "Evidence: B7 run: 580cb47 holds only the first behaviour, run against a copy of the app's data files with a server restart, 2.5 minutes before 4d5ac6f; the installed definition was loaded too",
+        "Evidence: B8 run: the first agent was stopped after 019e088; a fresh one added 6 commits on the same branch; pilot integrate made one commit, f560e75, 8 pass; the installed definition was loaded too",
+        "Reviewed-by: pilot:typescript-reviewer: BLOCK, its HIGH and the other findings fixed after it, the fixes read by the co-pilot and not by a reviewer",
+        "Review: pilot:typescript-reviewer a61f0d6907b669201 0/1/2/3/0 1 0 5 1",
+        "Review: validator ac9f5b2dc8ee87b64 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:bug-finder a3e7af5d19c5182f6 0/1/0/0/0 1 0 1 0",
+        "Review: pilot:security-reviewer a4f14ce224a1abece 0/0/1/0/0 0 0 1 0"
+      ]
+    },
+    "S4": {
+      "at": "0aa6ac254133038be77ee604bef3a41c7ca5f624",
+      "lines": [
+        "Evidence: B1 test: red before, store files with neither a kind's files nor a NEVER_SHOWN entry: package-lock.json; green after, every store file is viewed or never shown, 3 pass 0 fail",
+        "Fixes: gate (ubuntu-latest): deck/test/archive-coverage.test.mjs",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE deck/test/archive-coverage.test.mjs",
+        "Review: pilot:typescript-reviewer a19950388c538a46e 0/0/0/0/0 0 0 0 0"
+      ]
+    }
+  },
+  "gate1At": "2026-12-24T09:38:06.358Z",
+  "gate2At": "2026-12-26T08:54:14.866Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-26T04:06:40.000Z",
+      "end": "2026-12-26T04:20:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-26T04:21:30.000Z",
+      "end": "2026-12-26T04:46:50.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-26T05:09:00.000Z",
+      "end": "2026-12-26T05:19:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-26T05:09:00.000Z",
+      "end": "2026-12-26T05:10:45.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-26T05:17:47.000Z",
+      "end": "2026-12-26T05:27:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-26T05:20:21.000Z",
+      "end": "2026-12-26T05:35:40.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-26T05:28:00.000Z",
+      "end": "2026-12-26T05:48:15.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-26T05:48:00.000Z",
+      "end": "2026-12-26T05:50:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "cli",
+      "branch": "feat/build-in-layers",
+      "sha": "9b4328bc6f5c01be0c896a5841d1b51375c8ffb8",
+      "scope": "selected 144 of 876 test files since f1eaf93",
+      "exit": 0,
+      "minutes": 9.95,
+      "at": "2026-12-24T09:17:16.644Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/build-in-layers-s1",
+      "sha": "f8a61a7ec168636b49fd0e884c3cb189b2fd4643",
+      "scope": "selected 154 of 918 test files since da9c412; deferred: selection is 55632 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 3.17,
+      "at": "2026-12-26T04:27:23.562Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/build-in-layers-s1",
+      "sha": "a29d1927c5586d4adef429ed535775f8c40c0d1d",
+      "scope": "full suite: selection is 67248 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.22,
+      "at": "2026-12-26T04:45:12.321Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/build-in-layers",
+      "sha": "c9676efc1631ae6568888e6f8bbc9f695395def5",
+      "scope": "full suite: selection is 64360 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 19.16,
+      "at": "2026-12-26T05:06:02.467Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/build-in-layers-s2",
+      "sha": "bbaf51dcb1ce81f2b7ab21fb3fab2f680d1d93f0",
+      "scope": "selected 142 of 919 test files since 13ca1cd",
+      "exit": 1,
+      "minutes": 5.74,
+      "at": "2026-12-26T05:26:18.465Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/build-in-layers-s2",
+      "sha": "d155979f3fcb0ea8fa51644865cab0d0e3946840",
+      "scope": "selected 142 of 919 test files since 13ca1cd",
+      "exit": 0,
+      "minutes": 5.74,
+      "at": "2026-12-26T05:35:09.439Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/build-in-layers-s3",
+      "sha": "7de3190c7274334487fee1935c5e092b678294d1",
+      "scope": "selected 58 of 919 test files since 8ec024b; deferred: selection is 71954 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.43,
+      "at": "2026-12-26T05:45:20.089Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/build-in-layers-s3",
+      "sha": "b0a4d36e404611b2bbdf889b57021cc91d7f3866",
+      "scope": "selected 58 of 919 test files since 8ec024b; deferred: selection is 71954 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.59,
+      "at": "2026-12-26T05:47:10.023Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/build-in-layers-s4",
+      "sha": "8ec024bb941c524bbf49cc13f16561950c6c7f49",
+      "scope": "selected 51 of 919 test files since 8ec024b",
+      "exit": 0,
+      "minutes": 1.59,
+      "at": "2026-12-26T05:49:36.756Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/build-in-layers",
+      "sha": "79980647f847fcda49dab5791e7640ebfeed367e",
+      "scope": "full suite: selection is 68862 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 24.79,
+      "at": "2026-12-26T06:15:34.258Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/build-in-layers",
+      "sha": "db9448e141032b5484cdc3e7fef419a8a4bc81f6",
+      "scope": "full suite: selection is 68862 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 36.2,
+      "at": "2026-12-26T06:55:54.898Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/build-in-layers",
+      "sha": "db9448e141032b5484cdc3e7fef419a8a4bc81f6",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 29.95,
+      "at": "2026-12-26T08:04:56.625Z"
+    },
+    {
+      "where": "qa",
+      "branch": "feat/build-in-layers",
+      "sha": "533df25c46eb5bfce6164d6e442ffcbc9d326034",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 29.25,
+      "at": "2026-12-26T08:50:53.578Z"
+    }
+  ]
+}

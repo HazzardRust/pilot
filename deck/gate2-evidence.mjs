@@ -10,6 +10,7 @@ import { KIND_QUESTION, KIND_WALKTHROUGH, authorKind, sameRepo } from './items.m
 import { edgeCaseIds } from '../scripts/edge-cases.mjs';
 import { gitUnder } from '../scripts/pilot-branch.mjs';
 import { isPrivate, planRef } from '../scripts/plan-home.mjs';
+import { expectedSize, partsWords } from '../scripts/plan-size.mjs';
 import { NOTE_MAX_CHARS, publicNote } from '../scripts/pr-overview.mjs';
 
 /** Lines of `body` that start with `label`, leading space aside. */
@@ -217,6 +218,19 @@ export function baseGate1Gaps(records, ticket, body) {
   const named = /^[ \t]*Base:[ \t]*(\S+)[ \t]*$/m.exec(String(body))?.[1];
   if (named !== undefined && (typeof base !== 'string' || named === base)) return [];
   return [`a gate1 names its run's base: add \`Base: ${typeof base === 'string' ? base : '<base>'}\``];
+}
+
+/**
+ * What a gate1 on `ticket` owes about its size (build-in-layers spec 10, A5; E1-E3): a readable `Expected size:` body
+ * line whose layers and slices add up to its `sliceCount`.
+ */
+export function sizeGate1Gaps(ticket, { body, sliceCount }) {
+  if (!ticket) return [];
+  const size = expectedSize(body);
+  if (!size) return ['a gate1 states its size, at least 1 line and 1 layer: add `Expected size: 640 changed lines in 1 layer` (or `in 2 layers and 1 slice`), with this plan\'s own numbers'];
+  const parts = size.layers + size.slices;
+  if (parts === sliceCount) return [];
+  return [`a gate1's size adds up to its sliceCount: ${partsWords({ sliceCount: parts, layers: size.layers })} make ${parts}, and sliceCount is ${sliceCount}`];
 }
 
 /**

@@ -238,7 +238,7 @@ const SPECS = {
     options: false,
     fields: [SLICE_FIELD, REPO_FIELD, ...GATE1_FIELDS],
     buttons: [SIGN_OFF, NOT_YET],
-    note: 'Gate 1: Sign off approves the design and its slices, and the crew builds with you away. Not yet keeps it open.',
+    note: 'Gate 1: Sign off approves the design and its parts, and the crew builds with you away. Not yet keeps it open.',
   },
   [KIND_GATE2]: {
     options: false,

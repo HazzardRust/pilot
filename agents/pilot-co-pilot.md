@@ -89,6 +89,8 @@ Read steps 4 to 8: 4 and 5 in `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.m
 - On each crew report, send its friction row in one `deck_status` as
   `friction`: `[{ agent, what, evidence, size? }]`, the child's agent type as
   `agent`, so it reaches the record before your hand-back.
+- An implementer that hands over is yours to follow up: a fresh one carries on in its worktree and
+  branch, as step 4 says, with one `friction` row per hand-over. Never cut the rest into a new slice.
 - On a `qa refs:` line from QA, one `deck_status` sends its six fields as
   `qa`, `pid` a number, so a resumed QA finds its scratch deck.
 - Right after each `Agent(...)` spawn, `SendMessage` the child's agentId the
