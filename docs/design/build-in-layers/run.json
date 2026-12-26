@@ -1,0 +1,109 @@
+{
+  "slug": "build-in-layers",
+  "feature": "Build in layers",
+  "ticket": "itm_70fd73309b49",
+  "branch": "feat/build-in-layers",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-build-in-layers",
+  "artefact": "docs/design/build-in-layers/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 A plan's size decides QA, and the deck names its parts",
+      "state": "implementing",
+      "branch": "slice/build-in-layers-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-build-in-layers-s1"
+    },
+    {
+      "slice": "S2 The closing report compares with past features",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3 Plans are layers, and the crew builds them whole",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    }
+  ],
+  "next": "S1's implementer is live; on its report integrate S1, then S2 and S3. Assumed: no QA skip (ADR 0301 overturns L11), question with main. L7 overturned by the user: built before Picture first, whose trial won (A, 0 missing) and which lands second and carries the merge; list that at Gate 2 with the shared files of §8",
+  "updatedAt": "2026-12-26T04:08:31.526Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "worktree checkout progress and `pilot tickets` print far more than needed",
+      "evidence": "about 30 KB in one planning session"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "deck/items.mjs and deck/store-items.mjs sit at the 800-line bar, so a slice can only edit in place",
+      "evidence": "799 and 798 lines at f1eaf935"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "nothing links a builder to its slice's size",
+      "evidence": "transcripts matched to commits by hand to size a layer"
+    },
+    {
+      "agent": "pilot",
+      "what": "`pilot deck --help` prints no help: it runs `pilot deck` and opens a Rune window",
+      "evidence": "output was `The deck is up` and an open of pilot-deck exe"
+    },
+    {
+      "agent": "pilot",
+      "what": "a question's default and a co-pilot reminder both arrive worded as `a landing ended short`",
+      "evidence": "itm_8a447e78254b, itm_672517fa5a6d"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "the part count is written out separately in 6 places, two outside the web deck's drawing code",
+      "evidence": "architecture.md section 3, build-in-layers"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a new required Gate 1 line means editing about 65 test lines",
+      "evidence": "about 130 of S1's 500 lines, by estimate"
+    },
+    {
+      "agent": "pilot",
+      "what": "a fresh design worktree has no packages, so the plan's test run fails until npm ci, 3 minutes here",
+      "evidence": "20261224T085013968Z-test-cli.log: node_modules missing"
+    },
+    {
+      "agent": "pilot",
+      "what": "pilot test exits 1 when `claude plugin list --json` takes over 30 s, and pilot wait dies when the deck is slow",
+      "evidence": "CPU at 100% with 79 node processes; pilot wait exited twice"
+    },
+    {
+      "agent": "pilot",
+      "what": "a change to documents only selects many deck test files",
+      "evidence": "over 10 minutes under load for a diff of 7 docs files"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "The signed plan asked for a QA skip that self-right had already removed; two behaviours had to be dropped mid-slice",
+      "evidence": "0e10e1cd deleted isShortPath, ADR 0301 supersedes 0168, yet the replans after 88cc819 say unchanged"
+    }
+  ],
+  "gate1At": "2026-12-24T09:38:06.358Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-26T04:06:40.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "cli",
+      "branch": "feat/build-in-layers",
+      "sha": "9b4328bc6f5c01be0c896a5841d1b51375c8ffb8",
+      "scope": "selected 144 of 876 test files since f1eaf93",
+      "exit": 0,
+      "minutes": 9.95,
+      "at": "2026-12-24T09:17:16.644Z"
+    }
+  ]
+}
