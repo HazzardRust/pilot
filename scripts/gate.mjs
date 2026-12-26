@@ -223,10 +223,13 @@ const POLL_MS = 1_000;
  *   Cause: the review's fixes and their tests, each file's own count from 14a3a28c: personal 386 to 453, scratch-seed 26 to 94, push-personal 146 to 203, feature-pr-private 250 to 276,
  *   plan-move 371 to 377, private-run 200 to 202; store-plans fell 305 to 275. The ceilings are 19859+11+12+9 / 17837+11+12+6 (A4, S7).
  * 2026-12-26, private-run-files QA, spec 9's test: +93 / +91 over the line above, old-run.test.mjs's own count under `node scripts/gate.mjs <file>`. A sum, not a full-suite measurement.
+ * 2026-12-26, run-facts at b6a6d093, this machine: one full run read `spawns 20542 (node 1513, git 18521, other 508)`, 7432 pass, 0 fail, over 19984 / 17957.
+ *   small.test.mjs was 381 of it, all git, and is 294 with its repositories seeded; facts.test.mjs is 26 and send-fact.test.mjs 4. The rest is land-checks-record's
+ *   signed landing, build-in-layers' own tests (merged here before its re-pin) and drift, not told apart. The ceilings are 20542-87+12+9 / 18521-87+12+6 (A4, S7).
  */
-export const SPAWN_CEILING = 19984;
+export const SPAWN_CEILING = 20476;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 17957;
+export const GIT_CEILING = 18452;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

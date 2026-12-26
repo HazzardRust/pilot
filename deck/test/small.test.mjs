@@ -6,6 +6,7 @@
 
 import './no-open.mjs';
 import { gitFixture } from '../../scripts/test/lib/git-fixture.mjs';
+import { seed } from '../../scripts/test/lib/seed.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -100,30 +101,16 @@ test('protected work, a planned ticket and a waiting one are never small', (t) =
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const lines = (n) => Array.from({ length: n }, (_, i) => `line ${i}\n`).join('');
 
-/** A checkout on `pilot` with its origin, and a branch per size: `feat/<name>` holding `files`. */
+/** A clone of an origin holding `pilot` and a branch per size, `feat/<name>` holding `files`; `at` is each one's sha. */
 const repository = (t, branches) => gitFixture(t, `small-${Object.keys(branches).join('-')}`, (root) => {
+  const names = Object.keys(branches);
+  const { origin, sha } = seed(root, [
+    { branch: 'pilot', files: { 'app.js': 'first\n' }, message: 'first' },
+    ...names.map((name) => ({ branch: `feat/${name}`, from: 'pilot', files: branches[name], message: name })),
+  ]);
   const main = path.join(root, 'main');
-  fs.mkdirSync(main);
-  execFileSync('git', ['init', '-q', '--bare', '-b', 'pilot', path.join(root, 'origin.git')]);
-  git(main, 'init', '-q', '-b', 'pilot');
-  git(main, 'remote', 'add', 'origin', path.join(root, 'origin.git'));
-  fs.writeFileSync(path.join(main, 'app.js'), 'first\n');
-  git(main, 'add', 'app.js');
-  git(main, 'commit', '-q', '-m', 'first');
-  const at = {};
-  for (const [name, files] of Object.entries(branches)) {
-    git(main, 'switch', '-q', '-c', `feat/${name}`, 'pilot');
-    for (const [file, text] of Object.entries(files)) {
-      fs.mkdirSync(path.dirname(path.join(main, file)), { recursive: true });
-      fs.writeFileSync(path.join(main, file), text);
-      git(main, 'add', file);
-    }
-    git(main, 'commit', '-q', '-m', name);
-    at[name] = git(main, 'rev-parse', 'HEAD');
-  }
-  git(main, 'switch', '-q', 'pilot');
-  git(main, 'push', '-q', '--all', 'origin');
-  return { main, at };
+  git(root, 'clone', '-q', '-b', 'pilot', origin, main);
+  return { main, at: Object.fromEntries(names.map((name) => [name, sha[`feat/${name}`]])) };
 });
 
 const BODY = `Straight answer: yes.
