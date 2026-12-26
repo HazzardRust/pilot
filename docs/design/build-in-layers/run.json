@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S2 The closing report compares with past features",
-      "state": "pushed d155979",
+      "state": "failed gate: checks red at 8ec024b on ubuntu-latest: gate (ubuntu-latest)",
       "after": [
         "S1"
       ],
@@ -18,7 +18,7 @@
     },
     {
       "slice": "S3 Plans are layers, and the crew builds them whole",
-      "state": "implementing",
+      "state": "pushed b0a4d36",
       "after": [
         "S1"
       ],
@@ -30,10 +30,19 @@
       "state": "integrated",
       "branch": "slice/build-in-layers-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-build-in-layers-s1"
+    },
+    {
+      "slice": "S4 package-lock.json is not a store file",
+      "state": "pushed 0aa6ac2",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/build-in-layers-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-build-in-layers-s4"
     }
   ],
-  "next": "Integrate S2 (d155979f), S3's second implementer live (samples, gate, review); then the full CI wait, reviews and QA. For Gate 2: every ticket gets QA is assumed and changeable (itm_c6d4692b10d9, overtakes L11); L7 overturned by the user: Picture first lands second and carries the merge, §8's shared files",
-  "updatedAt": "2026-12-26T05:35:52.654Z",
+  "next": "Integrating S4 (0aa6ac25), then S3 (b0a4d36e); then the full CI wait, reviews and QA. For Gate 2: every ticket gets QA is assumed and changeable (itm_c6d4692b10d9, overtakes L11); L7 overturned by the user: Picture first lands second and carries the merge, §8's shared files. For the real ticket: watch that a layer commits as it goes (B7 put behaviours 2-11 in one commit)",
+  "updatedAt": "2026-12-26T05:50:11.944Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -184,6 +193,26 @@
       "agent": "pilot:pilot-implementer",
       "what": "The lint that caught S2's one regression runs only in the slice gate, which takes 5.7 min and prints nothing until it ends",
       "evidence": "handed over as done on 53 of 53 tests; scripts/test/no-committed-plans.test.mjs red in the gate"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "The slice-scoped test selection missed a test that scans the deck's source, so S2 was integrated red",
+      "evidence": "deck/test/archive-coverage.test.mjs fails on package-lock.json in deck/run-compare.mjs; 1370 pass, 142 of 919 files selected; CI red at 8ec024b"
+    },
+    {
+      "agent": "pilot",
+      "what": "an analyst's refused cleanup is posted as a blocking item on the unrelated planning ticket, which stashes it and blocks its Gate 1 Sign off",
+      "evidence": "itm_83e0255c8543 on itm_c14dd90ed678, stashed 05:46"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "checkSpec stops early on a plan with no §2, so a test on a captured §8 passed without checking anything",
+      "evidence": "S3's first captured-plan test; fixed by putting it inside a full plan"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "integrate-pin and land-pin each have one red when run outside the gate, on the base too",
+      "evidence": "13ca1cd2: 26 git calls against 21, 35 against 30; cause not looked for"
     }
   ],
   "trailers": {
@@ -211,6 +240,31 @@
         "Reviewed-by: pilot:typescript-reviewer: BLOCK, its one HIGH fixed at d155979f, the fix read by the co-pilot and not by a reviewer",
         "Review: pilot:typescript-reviewer a8e5d0df5c010f832 0/1/0/0/0 1 0 1 0",
         "Review: validator a1d2ae9b132560a3a 0/1/0/0/0 1 0 0 0"
+      ]
+    },
+    "S3": {
+      "at": "b0a4d36e404611b2bbdf889b57021cc91d7f3866",
+      "lines": [
+        "Evidence: B1 test: split-reason green; red then green by the first agent's report",
+        "Evidence: B2 test: split-shared and split-join green; red then green by the first agent's report",
+        "Evidence: B3 test: split-files green; it also names the shared file when I put one into the architect's real two-page plan; red by the first agent's report",
+        "Evidence: B4 test: split-count green; red then green by the first agent's report",
+        "Evidence: B5 test: an old plan gets no new problem, green; a guard, red only with the size-line condition removed",
+        "Evidence: B6 run: the changed architect planned 1 layer (370 lines), 1 layer (480), and 2 layers and 1 slice (2,250); in the last, S1 is the shared part, S2 and S3 come after it, no files in common, a reason each; all pass check-slices after one repair round",
+        "Evidence: B7 run: 580cb47 holds only the first behaviour, run against a copy of the app's data files with a server restart, 2.5 minutes before 4d5ac6f; the installed definition was loaded too",
+        "Evidence: B8 run: the first agent was stopped after 019e088; a fresh one added 6 commits on the same branch; pilot integrate made one commit, f560e75, 8 pass; the installed definition was loaded too",
+        "Reviewed-by: pilot:typescript-reviewer: BLOCK, its HIGH and the other findings fixed after it, the fixes read by the co-pilot and not by a reviewer",
+        "Review: pilot:typescript-reviewer a61f0d6907b669201 0/1/2/3/0 1 0 5 1",
+        "Review: validator ac9f5b2dc8ee87b64 0/1/0/0/0 1 0 0 0"
+      ]
+    },
+    "S4": {
+      "at": "0aa6ac254133038be77ee604bef3a41c7ca5f624",
+      "lines": [
+        "Evidence: B1 test: red before, store files with neither a kind's files nor a NEVER_SHOWN entry: package-lock.json; green after, every store file is viewed or never shown, 3 pass 0 fail",
+        "Fixes: gate (ubuntu-latest): deck/test/archive-coverage.test.mjs",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE deck/test/archive-coverage.test.mjs",
+        "Review: pilot:typescript-reviewer a19950388c538a46e 0/0/0/0/0 0 0 0 0"
       ]
     }
   },
@@ -255,7 +309,13 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S3",
-      "start": "2026-12-26T05:28:00.000Z"
+      "start": "2026-12-26T05:28:00.000Z",
+      "end": "2026-12-26T05:48:15.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-26T05:48:00.000Z"
     }
   ],
   "tests": [
@@ -312,6 +372,33 @@
       "exit": 0,
       "minutes": 5.74,
       "at": "2026-12-26T05:35:09.439Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/build-in-layers-s3",
+      "sha": "7de3190c7274334487fee1935c5e092b678294d1",
+      "scope": "selected 58 of 919 test files since 8ec024b; deferred: selection is 71954 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.43,
+      "at": "2026-12-26T05:45:20.089Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/build-in-layers-s3",
+      "sha": "b0a4d36e404611b2bbdf889b57021cc91d7f3866",
+      "scope": "selected 58 of 919 test files since 8ec024b; deferred: selection is 71954 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.59,
+      "at": "2026-12-26T05:47:10.023Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/build-in-layers-s4",
+      "sha": "8ec024bb941c524bbf49cc13f16561950c6c7f49",
+      "scope": "selected 51 of 919 test files since 8ec024b",
+      "exit": 0,
+      "minutes": 1.59,
+      "at": "2026-12-26T05:49:36.756Z"
     }
   ]
 }
