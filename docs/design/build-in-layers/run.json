@@ -5,6 +5,14 @@
   "branch": "feat/build-in-layers",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-build-in-layers",
+  "qa": {
+    "branch": "feat/build-in-layers",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-build-in-layers",
+    "url": "http://127.0.0.1:49675",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-6fmxGB",
+    "pid": 11492,
+    "command": "pilot deck --scratch --seed-store C:/Users/jrylk/AppData/Local/Temp/claude/bf0d3f8195aecfc7/d3ed8def-4a96-4d43-b5c5-964bfc69a4bb/scratchpad/sample.pilotstore"
+  },
   "artefact": "docs/design/build-in-layers/architecture.md",
   "slices": [
     {
@@ -18,7 +26,7 @@
     },
     {
       "slice": "S3 Plans are layers, and the crew builds them whole",
-      "state": "pushed 3dd78ee",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -53,46 +61,17 @@
       "decision": "kept",
       "what": "MEDIUM: the first behaviour's run on real data was not kept out of production, agents/pilot-implementer.md:72",
       "fixed": "3dd78ee"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "HIGH and MEDIUM on that fix: reviews matched by words, so a lost one could look counted, deck/run-compare.mjs:101",
+      "fixed": "af0c0484"
     }
   ],
-  "next": "pilot integrate S3 (3dd78ee5, CI green) RUNNING: check the feat tip before starting another. Then cherry-pick 327960d1, push, QA (no fundamentalist, user's yes), gate2. LIVE: feat/merge-rules, feat/half-the-rules-agents, -helpers, -skills; notes in Projects/pilot-half-rules-*-notes.md. USER: wording tests (land first), run-facts, links-open, short-prompts.",
-  "updatedAt": "2026-12-26T07:34:26.266Z",
+  "next": "gate2 itm_32a0c04bd954 waits on the user's press, 533df25c, 0 behind base, no human steps. On the press the deck lands it; then Findings: on the report and tell the chat it landed (the user merges feat/run-facts after it). Not yet = small plans skip QA again, one added part. a9da687770a132ed1 finishes feat/merge-rules; landing-fixes held until it is in.",
+  "updatedAt": "2026-12-26T08:54:34.594Z",
   "friction": [
-    {
-      "agent": "pilot",
-      "what": "`pilot deck --help` prints no help: it runs `pilot deck` and opens a Rune window",
-      "evidence": "output was `The deck is up` and an open of pilot-deck exe"
-    },
-    {
-      "agent": "pilot",
-      "what": "a question's default and a co-pilot reminder both arrive worded as `a landing ended short`",
-      "evidence": "itm_8a447e78254b, itm_672517fa5a6d"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "the part count is written out separately in 6 places, two outside the web deck's drawing code",
-      "evidence": "architecture.md section 3, build-in-layers"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "a new required Gate 1 line means editing about 65 test lines",
-      "evidence": "about 130 of S1's 500 lines, by estimate"
-    },
-    {
-      "agent": "pilot",
-      "what": "a fresh design worktree has no packages, so the plan's test run fails until npm ci, 3 minutes here",
-      "evidence": "20261224T085013968Z-test-cli.log: node_modules missing"
-    },
-    {
-      "agent": "pilot",
-      "what": "pilot test exits 1 when `claude plugin list --json` takes over 30 s, and pilot wait dies when the deck is slow",
-      "evidence": "CPU at 100% with 79 node processes; pilot wait exited twice"
-    },
-    {
-      "agent": "pilot",
-      "what": "a change to documents only selects many deck test files",
-      "evidence": "over 10 minutes under load for a diff of 7 docs files"
-    },
     {
       "agent": "pilot:pilot-implementer",
       "what": "The signed plan asked for a QA skip that self-right had already removed; two behaviours had to be dropped mid-slice",
@@ -257,6 +236,41 @@
       "agent": "pilot:pilot-implementer",
       "what": "tests that check sentences make a real loss hard to tell from a reworded line",
       "evidence": "13 red tests, at least 4 pointing at something worth restoring"
+    },
+    {
+      "agent": "pilot",
+      "what": "pilot integrate --trailer replaces the recorded trailers instead of adding to them, so a Fixes line alone is refused",
+      "evidence": "S3: B1 has no --trailer Evidence, after the same call without it had read the record"
+    },
+    {
+      "agent": "pilot",
+      "what": "a merge refused for a red host tip waited for a whole CI run on the slice",
+      "evidence": "gate run 51913323432, about 31 min of Windows"
+    },
+    {
+      "kind": "drain",
+      "what": "read 34 chat messages whole to find what the user meant",
+      "size": 14000
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "context filled before the walkthrough was posted",
+      "evidence": "226k tokens; large diffs, full tool schemas and long outputs; a second QA agent was needed"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck/testUtils.mjs deletes PILOT_DECK_DIR on import without saying so",
+      "evidence": "two sample-store runs wrote to a temporary home instead of the folder set"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "no Chrome DevTools tools offered to QA",
+      "evidence": "headless Chrome driven by a hand-written script, shot2.mjs"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot test prints nothing until it ends, so a slow run looks like a dead one",
+      "evidence": "QA had to list processes to tell whether the full run was alive"
     }
   ],
   "trailers": {
@@ -315,6 +329,7 @@
     }
   },
   "gate1At": "2026-12-24T09:38:06.358Z",
+  "gate2At": "2026-12-26T08:54:14.866Z",
   "agents": [
     {
       "agent": "pilot:pilot-implementer",
@@ -464,6 +479,24 @@
       "exit": 1,
       "minutes": 36.2,
       "at": "2026-12-26T06:55:54.898Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/build-in-layers",
+      "sha": "db9448e141032b5484cdc3e7fef419a8a4bc81f6",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 29.95,
+      "at": "2026-12-26T08:04:56.625Z"
+    },
+    {
+      "where": "qa",
+      "branch": "feat/build-in-layers",
+      "sha": "533df25c46eb5bfce6164d6e442ffcbc9d326034",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 29.25,
+      "at": "2026-12-26T08:50:53.578Z"
     }
   ]
 }
