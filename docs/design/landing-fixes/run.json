@@ -4,7 +4,7 @@
   "ticket": "itm_7c670d46a26d",
   "branch": "feat/landing-fixes",
   "base": "hazzardrust-pilot",
-  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-landing-fixes",
+  "worktree": "C:/Users/jrylk/Projects/pilot-feat-landing-fixes",
   "artefact": "docs/design/landing-fixes/architecture.md",
   "slices": [
     {
@@ -87,7 +87,7 @@
     },
     {
       "slice": "S11 Tests run only when what they check has changed",
-      "state": "pushed 4a24c21",
+      "state": "integrated",
       "after": [
         "S1",
         "S2",
@@ -106,48 +106,15 @@
   ],
   "findings": [
     {
-      "source": "reviewer",
+      "source": "qa",
       "decision": "kept",
-      "what": "S11 HIGH: a deleted script behind a hub got none of its tests at a merge",
-      "fixed": "322e0877"
-    },
-    {
-      "source": "reviewer",
-      "decision": "kept",
-      "what": "S11 MEDIUM: the same for a changed TypeScript module",
-      "fixed": "322e0877"
-    },
-    {
-      "source": "reviewer",
-      "decision": "kept",
-      "what": "S11 MEDIUM: a newer red run from another branch, differing only by the record, was passed over",
-      "fixed": "322e0877"
-    },
-    {
-      "source": "reviewer",
-      "decision": "kept",
-      "what": "S11 MEDIUM: a Windows run with no cargo counted as complete",
-      "fixed": "322e0877"
+      "what": "after a deck restart a small job's landing read as interrupted, so a second could start beside it",
+      "fixed": "7caaeecc"
     }
   ],
-  "next": "S11 pushed 4a24c212, full suite green, last 2 commits read by the pilot. Integrating it; then bug finder and security on the feature diff, ONE QA on PR #299 (no fundamentalist); gate2 (S7-S11 added, lines 3-6 overtaken). Then analyst S1 4939f80. itm_8c929098dec5 is the user's: no architect.",
-  "updatedAt": "2026-12-26T11:37:06.279Z",
+  "next": "USER ASLEEP. Their directive (chat itm_0bfcf27836de, 26 Dec 23:10): NO OTHER TICKETS, not itm_043ccddd6ef2 though the stop hook asks. No agent live. Only the user presses: merge #308, sign itm_bebffb523a5a (#299), merge #288, pilot update, restart. You: poll #308/#288 in background + pilot wait; on #308 merged watch Rune release 0.9.21 + pin, say in chat when #288 is green.",
+  "updatedAt": "2026-12-26T18:36:40.992Z",
   "friction": [
-    {
-      "agent": "pilot-co-pilot",
-      "what": "LIVE S7: one pilot:typescript-reviewer on 5fc77274..9e6f1b6b, asking by name whether any code change can pass as record-only, then integrate",
-      "evidence": "review a8b85f68014d888ca approved 5fc77274 only"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "LIVE S2 left: rebase onto the tip with S1 and S4, import CAPS_ONLY in scripts/test-cli.mjs from raise-caps.mjs, full suite with its counts. capRaise keeps its own stricter check. Integrated right after on the same tree, the ledger may reuse that run",
-      "evidence": "S2 report"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "LIVE S5 not started (stopped seconds in, no worktree). Its brief: skip gate.mjs's dated cap history; limited-run.mjs joins self-right-bar.mjs; a stopped run never reads as caps-only; never run the pilot land command in scratch, call main() instead",
-      "evidence": "this session"
-    },
     {
       "agent": "pilot-co-pilot",
       "what": "the computer was short of memory (0.8 of 31.7 GB free); full suites took 27 to 34 minutes and two timed hook tests failed in one, then passed alone",
@@ -332,6 +299,21 @@
       "agent": "pilot-implementer S11",
       "what": "pilot test deletes its log when green, so the skip count is lost",
       "evidence": "the builder hard-linked the log while it ran"
+    },
+    {
+      "agent": "pilot",
+      "what": "gh pr merge is refused in a live run, so an overnight release cannot reach the pilot branch without the user",
+      "evidence": "itm_a6ebb0367e3f"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "the deck refuses a gate2 one reason at a time, so a long body was posted three times",
+      "evidence": "deck/gate2-evidence.mjs"
+    },
+    {
+      "agent": "pilot",
+      "what": "the stop hook asks to start the next ticket every 50 minutes though the user said no other tickets; nothing can pause the lane",
+      "evidence": "itm_043ccddd6ef2, 6 times overnight"
     }
   ],
   "trailers": {
@@ -488,7 +470,12 @@
       ]
     }
   },
+  "principles": {
+    "ran": false,
+    "why": "the user put speed first on 26 December: one bug check, one security check and one QA instead"
+  },
   "gate1At": "2026-12-24T08:27:24.326Z",
+  "gate2At": "2026-12-26T13:40:37.264Z",
   "agents": [
     {
       "agent": "pilot-implementer",
@@ -918,6 +905,24 @@
       "exit": 0,
       "minutes": 24.17,
       "at": "2026-12-26T11:36:00.619Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/landing-fixes",
+      "sha": "5248b28d1594e892e9d599774248572462d7a485",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 24.69,
+      "at": "2026-12-26T12:03:00.258Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/landing-fixes",
+      "sha": "1e1df33a06ea01978b456d42b7473fdbc557eae7",
+      "scope": null,
+      "exit": 0,
+      "minutes": 19.44,
+      "at": "2026-12-26T13:11:14.905Z"
     }
   ]
 }
