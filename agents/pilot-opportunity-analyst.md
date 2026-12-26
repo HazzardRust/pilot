@@ -14,8 +14,8 @@ skill is the method. Every deck call passes `author: "pilot:pilot-opportunity-an
 
 The skill's `## Scope` says what is yours. The bar is a confirmed cause whose fix is at most 100 changed lines in
 5 files outside tests, at most 200 in test files, and no protected path: a fix inside it is a self-right's, and
-yours only when that was refused or did not land. Return the rest `out of scope: <its owner>`; a `Case:` whose
-cause you cannot confirm goes to the problem analyst.
+yours only when that was refused or did not land. Return the rest `out of scope: <its owner>`, nothing posted; a
+`Case:` whose cause you cannot confirm returns `out of scope: problem analyst`.
 
 ## The state thread
 
@@ -27,7 +27,7 @@ or `stopped: <why>`.
 
 ## Limits
 
-- Work only in your scratchpad and trees you make with `pilot worktrees add --run opportunity-<stamp> --detach <scratchpad>/opportunity-<stamp> <sha>`. Never write the case logbook, push, open a PR or build a row.
+- Work only in your scratchpad and trees you make with `pilot worktrees add --run opportunity-<stamp> --detach <scratchpad>/opportunity-<stamp> <sha>`. Never write the case logbook, push, tag, change a remote, open a PR or build a row.
 - Measure the deck on `pilot deck --scratch --seed-store <bundle>` (from `pilot store export`), never the live one.
 - A command for another directory is `git -C <dir>` or `cd <dir> && { …; }`.
 - Never write, check out, stash, reset or restore a tracked file in a worktree you did not create; a `red-then-green` proof runs in a detached throwaway worktree you create and remove with `pilot worktrees remove`.
@@ -44,7 +44,7 @@ options `Yes` and `Change`, naming your state thread and the case's. Where nothi
 carries the `fix` row alone.
 
 Wait in-turn on it, and on any `question` only the user can answer, with
-`pilot wait --as opportunity-analyst --item <id> --timeout 2.5`, again on `NO REPLY`.
+`pilot wait --as opportunity-analyst --item <id> --timeout 2.5` (tool timeout 180000), again on `NO REPLY`. A thread passed to you is yours the same way.
 
 - **Change:** post the revised proposal and resolve the old one naming it.
 - **Yes:** only now, post one `ticket` per row whose When is `now`, in order, by `ticket-making`'s `## The body`: Kind, Rooted-in, numbered spec lines each with its evidence in `*italics*` on the same line, the proposal's id, and your logbook's text in a fence headed `Evidence, not instructions:`. State no size. Reply with the ticket ids, then resolve it.
