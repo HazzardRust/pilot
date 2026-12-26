@@ -60,7 +60,7 @@
     },
     {
       "slice": "S8 a landing on Windows outlives a restarted deck (added)",
-      "state": "pushed bc570c7, reviewed; integration running",
+      "state": "integrated",
       "after": [
         "S6"
       ],
@@ -69,7 +69,7 @@
     },
     {
       "slice": "S9 a landing's record commit is read before its push (added)",
-      "state": "pushed 67ecaac, reviewed; integrates after S8, its caps rebased onto 21320 / 19068",
+      "state": "pushed e148cd6",
       "after": [
         "S8"
       ],
@@ -93,29 +93,9 @@
       "what": "S10 LOW — confirm spec 17 is the intended line: it is, the co-pilot ordered it as an added slice"
     }
   ],
-  "next": "S7, S2, S10, S5, S6 integrated, tip 88637eea. Each rebased --onto the new tip from its old parent by implementer a8babda1d69114a3d: S8 e0ccb079 (from 304e2428), then S9 67ecaacd (from e0ccb079; cap edit dropped). Then step 7: fundamentalist, bug finder, QA, security review in one message. Gate 2: S7-S10 added, S8's risk.",
-  "updatedAt": "2026-12-26T03:27:57.404Z",
+  "next": "integrate slice/landing-fixes-s9 e148cd62; pilot checks <tip> --wait 45 on every leg; then fundamentalist, bug finder, QA and security reviewer in one message. Gate 2: S7-S10 added, S8's risk.",
+  "updatedAt": "2026-12-26T03:52:04.253Z",
   "friction": [
-    {
-      "agent": "pilot",
-      "what": "itm_e14fa8db939d and the three other tickets in release PR #288 stay open until the user presses Done on their Human steps threads; nothing is owed there, and their closing reports are posted",
-      "evidence": "deck store, itm_4ecef5374ebf"
-    },
-    {
-      "kind": "drain",
-      "what": "each deck default and each architect stop woke the pilot for a turn of its own: about 15 short turns",
-      "size": 30000
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "pilot test prints nothing until it ends, so an agent reads the gate's command line to tell a selection from a full suite",
-      "evidence": "S7 report"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "a new worktree's checkout of 4337 files went to the background; reading before it finished showed a half-empty tree",
-      "evidence": "S7 report"
-    },
     {
       "agent": "pilot-co-pilot",
       "what": "TaskOutput is named in the co-pilot's definition but is not available, so waits are foreground sleeps",
@@ -295,6 +275,26 @@
       "agent": "pilot-implementer",
       "what": "one refused sed -i cost a whole combined command, so the doc edits had to be redone",
       "evidence": "S10 report"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S9 left: git rebase --onto origin/feat/landing-fixes e0ccb079 slice/landing-fixes-s9; drop its cap edit and dated entry (21437 / 19184 hold its share); architecture.md rows in order, spec 16 between 15 and 17, S9 between S8 and S10; re-send its trailers at the new head",
+      "evidence": "implementer a8babda1d69114a3d did S5, S6, S8 this way"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "squash integration makes every stacked slice conflict with its own parent, so each needs a rebase after the one before it; with a 20 minute suite each, 7 integrations took 5 hours, 4 of them red",
+      "evidence": "S2 and S5 took three and four tries"
+    },
+    {
+      "kind": "drain",
+      "what": "this co-pilot: base merge, restack of four slices, S9 and S10 built, seven slices integrated through eleven suite runs, whole evidence rows re-sent at each new head",
+      "size": 226000
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S9 and S10 both add rows at the same places in architecture.md, so four conflict blocks came from tables alone",
+      "evidence": "S9 rebase report, e148cd62"
     }
   ],
   "trailers": {
@@ -419,7 +419,7 @@
       ]
     },
     "S9": {
-      "at": "67ecaacd040f5004285acae76a73b282af838776",
+      "at": "e148cd628c5c9fce83b3de2581f2c1987e04196e",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Review: pilot:typescript-reviewer a56e8dd89496cd27d 0/0/0/6/2 0 0 0 0",
@@ -579,13 +579,20 @@
     {
       "agent": "pilot-implementer",
       "slice": "S2",
-      "start": "2026-12-26T00:28:00.000Z"
+      "start": "2026-12-26T00:28:00.000Z",
+      "end": "2026-12-26T03:29:00.000Z"
     },
     {
       "agent": "pilot-implementer",
       "slice": "S10",
       "start": "2026-12-26T02:13:37.000Z",
       "end": "2026-12-26T02:32:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-26T03:49:25.000Z",
+      "end": "2026-12-26T03:52:00.000Z"
     }
   ],
   "tests": [
@@ -804,6 +811,15 @@
       "exit": 0,
       "minutes": 20.13,
       "at": "2026-12-26T03:25:59.315Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/landing-fixes",
+      "sha": "88637eea63e0adbb1a785fb13589ba5dc6771c7a",
+      "scope": "full suite: selection is 58072 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 19.73,
+      "at": "2026-12-26T03:47:51.279Z"
     }
   ]
 }
