@@ -33,7 +33,6 @@ import { conflictLine, conflictPaths, mergeResolved } from './merge-generated.mj
 import { allocateAdr, placeholders } from './adr-allocate.mjs';
 import { ownEdits, removeWorktree } from './own-edits.mjs';
 import { assertPushClean, MAIN } from './personal.mjs';
-import { assertRaised, CAPS_ONLY, capRaise, raisedText, raiseLine } from './raise-caps.mjs';
 import { hostFor } from '../deck/host.mjs';
 
 export { removeWorktree };
@@ -65,12 +64,9 @@ const short = (sha) => sha.slice(0, 7);
  * A placeholder ADR in the tested commit is numbered once the suite is green, by `ownEdits` in a clean worktree, so
  * `dir` never holds a number (landing-fixes L3, L4). `afterGreen(dir)`, given for a main-cut run (audit-f14 L7),
  * replaces that allocation there: its `{ from, to }` is `adr`, and the HEAD it leaves is what is pushed.
- * `spent`, how far over each process cap the landing's earlier merges were, lets a run red on the caps alone go on, its
- * cap raised by `ownEdits` too (landing-fixes spec 3; `capRaise`); absent, that run is red as any other. The answer adds
- * `raised`, the caps this merge raised, and `spent` with them counted. A run past `limitMs` is stopped and named, and is
- * never read for its caps (landing-fixes L9).
+ * A run past `limitMs` is stopped and named (landing-fixes L9).
  */
-export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args), source, message, test, label: taken, keep, reuse = false, side = 'theirs', push = true, since, afterGreen, spent, limitMs = RUN_LIMIT_MS }) {
+export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args), source, message, test, label: taken, keep, reuse = false, side = 'theirs', push = true, since, afterGreen, limitMs = RUN_LIMIT_MS }) {
   if (!/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(String(source))) throw fail(`${JSON.stringify(source)} is not a full commit SHA`);
   let runs;
   let pilotTip;
@@ -88,7 +84,7 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
     throw fail(firstLine(err));
   }
   if (holdsIn(git, ['merge-base', '--is-ancestor', source, pilotTip])) {
-    return { sha: pilotTip, merged: false, line: `${pilot} already has ${taken}`, counts: null, adr: null, raised: [], spent };
+    return { sha: pilotTip, merged: false, line: `${pilot} already has ${taken}`, counts: null, adr: null };
   }
 
   const dir = keep ?? fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-sync-'));
@@ -119,7 +115,7 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
     if (!push) {
       // Prepared for the press: the landing reuses it, and tests and pushes it then.
       kept = true;
-      return { sha, merged: true, line: `prepared ${pilot} ${short(sha)} (${taken}) in ${dir}`, counts: null, adr: null, raised: [], spent };
+      return { sha, merged: true, line: `prepared ${pilot} ${short(sha)} (${taken}) in ${dir}`, counts: null, adr: null };
     }
     // The feature's placeholder ADR takes its number after the suite; sync's main merge numbers nothing. Read from
     // the tested commit, never the folder, and two are refused before a suite is spent on them.
@@ -155,22 +151,15 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
       const reason = `the test run of ${side === 'ours' ? taken.replace(/@\w+$/, '') : taken} ${run.late}; log ${run.log}`;
       throw Object.assign(fail(reason), { message: `NOT synced: ${reason}; ${pilot} not pushed`, log: run.log });
     }
-    const raise = run.status === 1 && spent !== undefined ? raiseOf(dir, sha, run.log, spent) : null;
-    if (run.status !== 0 && raise === null) throw Object.assign(fail(redLine(taken, run)), { log: run.log });
-    if (raise?.refused) throw Object.assign(fail(`${raise.refused}; log ${run.log}`), { log: run.log });
-    const raised = raise?.raises ?? [];
-    // Green, or red on the caps alone: pilot's own edits, on the tested commit and never in the folder the suite ran in (landing-fixes L3, L4).
+    if (run.status !== 0) throw Object.assign(fail(redLine(taken, run)), { log: run.log });
+    // Green: pilot's own edits, on the tested commit and never in the folder the suite ran in (landing-fixes L3, L4).
     let pushed = sha;
     let adr = null;
-    // The caps first: `afterGreen` pushes the feature's number, so nothing after it may refuse.
-    const edits = [];
-    if (raised.length) edits.push((clean) => raiseCaps(clean, raised, { since: pilotTip, tip: side === 'ours' ? taken : `${taken}@${short(source)}`, counts: run.counts }));
-    if (numbered) edits.push(afterGreen ?? ((clean) => allocateAdr(clean, { since: pilotTip })));
-    if (edits.length) {
+    if (numbered) {
       try {
-        const edited = ownEdits({ cwd, sha, edits });
+        const edited = ownEdits({ cwd, sha, edits: [afterGreen ?? ((clean) => allocateAdr(clean, { since: pilotTip }))] });
         pushed = edited.sha;
-        if (numbered) adr = edited.results.at(-1);
+        [adr] = edited.results;
         // The edits' own commit is one the check before the suite did not read: a commit hook may have written in it.
         if (runs !== null) assertPushClean(cwd, { git, remote: runs, known: [sha], tips: [pushed] });
       } catch (err) {
@@ -195,7 +184,7 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
     // The counts, then `; <scope>` when the run printed one, as integrate's line has them (R10).
     const summary = [run.counts, run.scope].filter(Boolean).join('; ');
     const line = `synced ${pilot} ${short(pushed)} (${taken})${summary ? `: ${summary}` : ''}`;
-    return { sha: pushed, merged: true, line, counts: run.counts, adr, raised, spent: raise?.spent ?? spent };
+    return { sha: pushed, merged: true, line, counts: run.counts, adr };
   } finally {
     if (!kept) {
       // On its own runner, not the injected one (whose argv a caller may audit for --force),
@@ -204,33 +193,6 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
       git.forget?.();
     }
   }
-}
-
-const GATE = 'scripts/gate.mjs';
-
-/** What `capRaise` answers for the red run whose output is `log`, on the caps of the tested commit `sha`, never the folder's; null with no gate there. */
-function raiseOf(dir, sha, log, spent) {
-  const output = fs.readFileSync(log, 'utf8');
-  if (!output.includes(CAPS_ONLY)) return null;
-  let gateText;
-  try {
-    gateText = gitAt(dir, 'show', `${sha}:${GATE}`);
-  } catch {
-    return null;
-  }
-  return capRaise(output, gateText, spent);
-}
-
-/** Makes `raises` in the clean worktree `dir`, amending its merge, once the edited gate parses and its caps read back (landing-fixes L5). */
-function raiseCaps(dir, raises, { since, tip, counts }) {
-  const file = path.join(dir, GATE);
-  const tests = gitAt(dir, 'diff', '--name-only', '-z', since, 'HEAD').split('\0').filter((name) => /\.test\.[cm]?[jt]s$/.test(name));
-  fs.writeFileSync(file, raisedText(fs.readFileSync(file, 'utf8'), raises, { date: new Date().toISOString().slice(0, 10), tip, counts, tests }));
-  assertRaised(fs.readFileSync(file, 'utf8'), raises);
-  const { status } = spawnSync(process.execPath, ['--check', file], { stdio: 'ignore', windowsHide: true });
-  if (status !== 0) throw new Error(`pilot's own edits broke a check: ${GATE} does not parse`);
-  gitAt(dir, 'add', '--', GATE);
-  gitAt(dir, 'commit', '-q', '--amend', '--no-edit');
 }
 
 /** The pilot branch `pilot`'s tip on the run remote as last fetched, or the local one under `none`: read from `git`'s one ref snapshot. */
@@ -410,7 +372,7 @@ export function sync({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args),
   }
   const reuse = fs.existsSync(keep) && resume({ cwd, dir: keep, pilotTip, source: mainTip, message, side: 'ours', refuse: stop, conflict });
   // Pilot writes the run records it carries; the default branch holds older copies (clean-landing L3).
-  return mergeIntoPilot({ cwd, git, source: mainTip, message, test, label, keep, reuse, side: 'ours', since: pilotTip, spent: { spawns: 0, git: 0 } });
+  return mergeIntoPilot({ cwd, git, source: mainTip, message, test, label, keep, reuse, side: 'ours', since: pilotTip });
 }
 
 /** `pilot sync`, no arguments: exit 0 synced or nothing new, 1 red or failed, 3 a conflict. */
@@ -445,8 +407,7 @@ export function main(argv) {
     } catch (err) {
       throw fail(`${firstLine(err)}${unchosen}`);
     }
-    const { line, raised = [] } = sync({ cwd, git });
-    process.stdout.write(`${[line, ...raised.map(raiseLine)].join('\n')}\n`);
+    process.stdout.write(`${sync({ cwd, git }).line}\n`);
     return 0;
   } catch (err) {
     process.stdout.write(`${err.message}\n`);

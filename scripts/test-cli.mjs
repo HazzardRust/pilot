@@ -6,12 +6,10 @@
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import fs from 'node:fs';
 
 import { hostFor } from '../deck/host.mjs';
 import { provenTree } from './checks.mjs';
 import { NO_TEST, runTests, testCommand } from './integrate.mjs';
-import { CAPS_ONLY } from './raise-caps.mjs';
 import { ledgerHome, reusableRun, worktreeTree } from './test-ledger.mjs';
 
 /** QA reuses CI's proof of the tip (L6, A3); false makes QA ledger-only. */
@@ -51,12 +49,6 @@ function ciProof(cwd, host, base) {
   } catch (err) {
     return { tree: null, line: `no ci proof: ${String(err?.message ?? err).split(/\r?\n/)[0]}` };
   }
-}
-
-/** Whether a red run's own gate printed `CAPS_ONLY` in `output`: one before the last `spawns` line is a nested gate's. */
-export function ownCapsRed(output) {
-  const lines = output.split(/\r?\n/);
-  return lines.lastIndexOf(CAPS_ONLY) > lines.findLastIndex((line) => line.startsWith('spawns '));
 }
 
 // `home` reaches `runTests` as given: inside the suite an unpassed one reads and writes no row (L8).
@@ -124,8 +116,6 @@ export function testCli(argv, { cwd = process.cwd(), home, host, print = console
   }
   const failing = run.failing.length ? `; failing: ${run.failing.slice(0, 3).join(', ')}` : '';
   print(`tests red: ${counts}${failing}; ${run.minutes} min; log ${run.log}`);
-  // Repeated here for the lander, which reads this output and cannot open the log.
-  if (ownCapsRed(fs.readFileSync(run.log, 'utf8'))) print(CAPS_ONLY);
   return typeof run.status === 'number' ? run.status : 1;
 }
 

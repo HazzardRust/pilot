@@ -29,7 +29,6 @@ import { rebuildLedgers } from './ledgers.mjs';
 import { RUNE_TARGET_MAX, boundTarget, holdBuild, runeTargetDir, staleRoot } from './rune-target.mjs';
 import { CARGO_DEFERRED, FULL_TRIGGERS, TEST_GLOB, scopeLine, selectTests } from './select-tests.mjs';
 import { costTable } from './test-cost.mjs';
-import { CAPS_ONLY } from './raise-caps.mjs';
 
 export const MAX_CONCURRENCY = 4;
 export const CHILD_HEAP_MB = 512;
@@ -203,9 +202,6 @@ const POLL_MS = 1_000;
  * 2026-12-25, deck-in-memory merged with hazzardrust-pilot 88cc819a (c4b30d33), this machine: one full run read `spawns 15964 (node 1414, git 14043, other 507)`, 7236 pass, 0 fail, over 15743.
  *   Cause: the 241 the three deck-in-memory lines above add to 15722, which is 15963; the 1 left has no cause shown.
  *   The ceilings are 15964+12+9 / 14043+12+6 (A4, S7).
- * 2026-12-26, landing-fixes S1 (4ac9f4cb) on 6bf524ff, this machine: one full run read `spawns 16449 (node 1417, git 14514, other 518)`, 7252 pass, 0 fail, over 15985 / 14061.
- *   Cause: own-edits.test.mjs, new, 407 / 396; the 78 / 75 left are not split by file. S4 (8c4ff198) then adds 100 / 87 and S7 (9e6f1b6b) 128 / 127, measured on their changed test files before and after.
- *   The ceilings are 16449+228+12+9 / 14514+214+12+6 (A4, S7): one full run plus a measured part, not a full run of the final tree.
  * 2026-12-25, private-run-files S1 and S7 merged with hazzardrust-pilot 88cc819a, this machine: one full run read `spawns 16365 (node 1175, git 14683, other 507)`, 7105 pass, 0 fail, over 15743 / 14064; one Rust deck test (retry_reconnects) red, green alone.
  *   Cause: the 434 / 428 and 212 / 212 of plan-home and store-plans above. The ceilings are 16365+12+9 / 14683+12+6 (A4, S7).
  * 2026-12-25, private-run-files S8: +537 / +518 over the line above, each file's own count under `node scripts/gate.mjs <file>`: plan-move 371 / 371, plan-move-tree 66 / 47,
@@ -598,9 +594,7 @@ function writerLines(log) {
  * With `homeStore` it is red too when that file's stat changed and `deckPid()` names no deck.
  * With `homeStore` and `which` it runs `cargoStep`'s steps after the suite, in that window, red when one fails,
  * given the selection, holding the shared target with `hold` and bounding it with `bound` first.
- * With `--cost` (cheap-suite S1; L4) it adds the cost reporter and prints the cost table after its lines, its status unchanged.
- * Red for a passed ceiling and nothing else, it prints `CAPS_ONLY` last, once everything here has ended (landing-fixes
- * A3): a landing raises a cap on that line. A gate inside the gate never prints it, since no landing runs one.
+ * With `--cost` (cheap-suite S1; L4) it adds the cost reporter and prints the cost table last, its status unchanged.
  */
 export function runGate(args, { syntax = () => undefined, ledgers = () => [], cwd = ROOT, spawn = spawnSync, slot = takeSlot, read = processTable, spawns, ceiling = SPAWN_CEILING, gitCeiling = GIT_CEILING, select = selectTests, homeStore, deckPid = deckPidNow, which, platform = hostPlatform(), bound = boundTarget, stale = staleRoot, hold = holdBuild, ...rest } = {}) {
   if (!syntaxClean(syntax, cwd)) return 1;
