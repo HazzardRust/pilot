@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2 a landing raises its own process cap",
-      "state": "pushed cd06d63, with S8's fix for an unrelated test's race; third integration running",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -36,7 +36,7 @@
     },
     {
       "slice": "S5 each test run of a landing has its own 30 minutes",
-      "state": "pushed 2c6a814, reviewed; integrates after S2",
+      "state": "fixing: on a busy computer it said a stopped run could not be stopped; it now waits 30 s, not 5",
       "after": [
         "S2"
       ],
@@ -75,38 +75,27 @@
       ],
       "branch": "slice/landing-fixes-s9",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-landing-fixes-s9"
+    },
+    {
+      "slice": "S10 a deck asked to exit while it starts still exits (added)",
+      "state": "pushed c89e490, reviewed; integration running",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/landing-fixes-s10",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-landing-fixes-s10"
     }
   ],
   "findings": [
     {
       "source": "reviewer",
       "decision": "dropped",
-      "what": "S9 PRE-EXISTING — personal.mjs skips finds under docs/design/<slug>/ for a run already published the old way, so run.json's own text is not judged there: private-run-files' shared rule, outside this ticket; named in the hand-back"
-    },
-    {
-      "source": "reviewer",
-      "decision": "dropped",
-      "what": "S9 PRE-EXISTING — with a run remote other than origin, land.mjs compares with the run remote but pushes the feature to origin: read, not reproduced, older than this ticket; named in the hand-back"
+      "what": "S10 LOW — confirm spec 17 is the intended line: it is, the co-pilot ordered it as an added slice"
     }
   ],
-  "next": "Integrating S2 cd06d630 on 38d03d2b. Then one at a time, each rebased --onto the new tip from its old parent by implementer a8babda1d69114a3d: S5 2c6a814e (from e84a84ee), S6 304e2428 (from 2c6a814e), S8 e0ccb079 (from 304e2428), S9 67ecaacd (from e0ccb079; its own cap edit dropped). Then step 7. Gate 2: S7, S8, S9 added, S8's risk.",
-  "updatedAt": "2026-12-26T00:51:41.318Z",
+  "next": "Integrating S10 c89e4905 on e418f79b. S5 fb39c1b5 gets a longer settle wait. Then one at a time, each rebased --onto the new tip from its old parent by implementer a8babda1d69114a3d: S5 (from e418f79b), S6 304e2428 (from 2c6a814e), S8 e0ccb079 (from 304e2428), S9 67ecaacd (from e0ccb079; cap edit dropped). Then step 7. Gate 2: S7-S10 added, S8's risk.",
+  "updatedAt": "2026-12-26T02:32:15.303Z",
   "friction": [
-    {
-      "agent": "pilot",
-      "what": "QUEUE after status-line-tabs, all signed: Self-right itm_820462de450e first (the user was told), then deck-in-memory, analyst-redesign, picture-first, explorer itm_7fbf0370e31f (sync it, then its record's next), private-run-files (S1 can start; S7 and S8 after it), landing-fixes (S3 and S4 can start, the rest after self-right lands)",
-      "evidence": "this session"
-    },
-    {
-      "agent": "pilot",
-      "what": "PLANNING: itm_70fd73309b49's test is answered: no real difference in looks, six agents wrote 2.3 times the tokens (itm_e26b3ace22b1). pilot plugins --declared exits 1 for this repository, but its list closed on the default Yes today (itm_d0af071b1fec) and has no project lines: do not post it again",
-      "evidence": "this session"
-    },
-    {
-      "agent": "pilot",
-      "what": "deck-in-memory: S5's implementer is told a refused save answers 400, not L9's 409",
-      "evidence": "deck/server-routes.mjs:786, its artefact section 3"
-    },
     {
       "agent": "pilot",
       "what": "itm_e14fa8db939d and the three other tickets in release PR #288 stay open until the user presses Done on their Human steps threads; nothing is owed there, and their closing reports are posted",
@@ -291,6 +280,21 @@
       "agent": "pilot-co-pilot",
       "what": "S2's 20 minute integration went red on 10 git processes over a summed cap, with no failed test: a cap summed from each file's own count misses what a shared code path adds in other tests",
       "evidence": "20261226T000720037Z-slice-landing-fixes-s2.log: git 19078 over 19068"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a second source-scan test (sync-calls) was missed by the named runs and cost S5 a 24 minute integration; no command runs just the tests that scan the whole tree",
+      "evidence": "20261226T012437918Z-slice-landing-fixes-s5.log"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "daemon-replace's exit test has hung to its 30 s limit in 9 saved suites since November, read as load each time; likely a dropped exit request during the deck's start, being built as S10",
+      "evidence": "20261226T015021201Z-slice-landing-fixes-s5.log; deck/daemon.mjs shutdown declared after an await"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "one refused sed -i cost a whole combined command, so the doc edits had to be redone",
+      "evidence": "S10 report"
     }
   ],
   "trailers": {
@@ -354,7 +358,7 @@
       ]
     },
     "S5": {
-      "at": "2c6a814e517d0c9291634807c23294f7ae8cb293",
+      "at": "fb39c1b54325d075cb0721084a0a9a941143ed2c",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Review: pilot:typescript-reviewer a63ee2c334d20145a 0/1/1/2/0 0 0 4 0",
@@ -421,6 +425,15 @@
         "Review: pilot:typescript-reviewer a56e8dd89496cd27d 0/0/0/6/2 0 0 0 0",
         "Evidence: B1 test: Red: exit 0, `landed feat/a on pilot`, with the hook's text in the pushed record commit. Green: exit 1, `synced pilot <sha> (main@<sha>)`, then `NOT landed: personal text in what it pushes: commit <sha>:<line> user folder…; feat/a not pushed`. The remote's branches hold only `Merge main into pilot`, `feat a`, `main`, `main moves` and `pilot`",
         "Evidence: B2 test: A clean record commit lands: `the landing merge carries the run record` passes. With no record commit there is no extra git: land-pin.test.mjs passes its 31 limit and counts 82 processes (78 git) before and after. Both tests existed already."
+      ]
+    },
+    "S10": {
+      "at": "c89e490547f5517ac1e4ca5d3e2d85f27d62d433",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a7b96b8816e4f3451 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: An exit request, and a signal, each sent while the start waits. Both timed out at 30 s before the fix. Both now exit 0 in about 0.4 s, with nothing answering the port, no `deck.pid` naming the deck and the store closed. With `closeStore` removed, both fail on `deck.db-wal`.",
+        "Evidence: B2 test: Existing tests pass: exit after the start, 409 for a caller not newer, 409 under a running landing (daemon-replace); a crash exits 1 (daemon-lifecycle)"
       ]
     }
   },
@@ -567,6 +580,12 @@
       "agent": "pilot-implementer",
       "slice": "S2",
       "start": "2026-12-26T00:28:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S10",
+      "start": "2026-12-26T02:13:37.000Z",
+      "end": "2026-12-26T02:32:00.000Z"
     }
   ],
   "tests": [
@@ -722,6 +741,42 @@
       "exit": 1,
       "minutes": 20.67,
       "at": "2026-12-26T00:50:26.159Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/landing-fixes",
+      "sha": "38d03d2b23eb3e0459e017defa4e74d397c4a608",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 27.85,
+      "at": "2026-12-26T01:19:42.568Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/landing-fixes",
+      "sha": "e418f79ba9e4188bc2df4bbc958491049fe5ec8b",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 23.84,
+      "at": "2026-12-26T01:48:28.383Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/landing-fixes",
+      "sha": "e418f79ba9e4188bc2df4bbc958491049fe5ec8b",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 20.88,
+      "at": "2026-12-26T02:11:13.969Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/landing-fixes",
+      "sha": "e418f79ba9e4188bc2df4bbc958491049fe5ec8b",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 18.72,
+      "at": "2026-12-26T02:31:46.874Z"
     }
   ]
 }
