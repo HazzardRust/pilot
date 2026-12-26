@@ -56,7 +56,6 @@ test('the landing merge carries the run record', (t) => {
 
 test('personal text a commit hook adds to the record commit is not pushed, main already merged', (t) => {
   const { origin, work } = repos(t, { ahead: true });
-  const feat = git(origin, 'rev-parse', 'feat/a');
   writeRecord(work);
   // On the record commit alone: the main step's merge runs the same hook.
   const hook = `#!/bin/sh\nread -r subject < "$1"\ncase "$subject" in *'run record') echo "from ${['C:', 'Users', 'marwick', 'notes'].join('/')}" >> "$1";; esac\n`;
@@ -68,7 +67,6 @@ test('personal text a commit hook adds to the record commit is not pushed, main 
   const made = git(work, 'rev-parse', 'HEAD');
   assert.match(out, /^synced pilot [0-9a-f]{7} .*\nNOT landed: personal text in what it pushes: commit [0-9a-f]{8}:\d+ user folder.*; feat\/a not pushed\n$/);
   assert.ok(out.includes(`commit ${made.slice(0, 8)}:`), 'the record commit is named');
-  assert.equal(git(origin, 'rev-parse', 'feat/a'), feat);
-  assert.equal(git(origin, 'log', '-1', '--format=%s', 'pilot^2'), 'main moves', 'pilot holds main and nothing of the feature');
-  assert.throws(() => git(origin, 'cat-file', '-e', made), 'the commit never reached origin');
+  // Every commit any branch of origin holds: main's merge is on pilot, the record commit is nowhere.
+  assert.deepEqual(git(origin, 'log', '--all', '--format=%s').split('\n').sort(), ['Merge main into pilot', 'feat a', 'main', 'main moves', 'pilot']);
 });
