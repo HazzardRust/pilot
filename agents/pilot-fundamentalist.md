@@ -146,9 +146,8 @@ findings, each with its fix and net lines:
   the `Rewrite check:` line the test breaks
 - a test tripping an anti-pattern in `${CLAUDE_PLUGIN_ROOT}/skills/test-design/SKILL.md`, by name
 
-A missing test is a finding only for a `test` behaviour, or for another
-kind that is deterministic logic (a parse, a computed value, a state change,
-an exit code, a refusal): prose and layout take other evidence. A
+A missing test is a finding only for a `test` behaviour, for a bug fix, or where
+`test-design`'s `## When to write a test` asks for one. A
 wording pin on text whose wording is the product (a sentence a hook injects, a token budget) is not a finding.
 
 ## The evidence pass: the runner's output, on changed lines only
@@ -171,8 +170,8 @@ such, and one that reads `not run: install failed (exit <n>)` as `install failed
 
 Read every surviving mutant before calling it a
 finding: an equivalent mutant (one no test could ever kill) is dropped with a
-word saying so; any other names an assertion the tests are missing. An
-uncovered changed line of logic is a finding; a coverage percentage is not.
+word saying so. Any other, and an uncovered changed line of logic, is a finding only
+where `test-design`'s `## When to write a test` asks for a test; a coverage percentage never is.
 
 ## The judgement pass: principles
 

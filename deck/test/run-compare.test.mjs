@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { main as analytics } from '../analytics.mjs';
+import { publicTrailers } from '../../scripts/trailers.mjs';
 import { compareRun } from '../run-compare.mjs';
 import { tempDeck } from '../testUtils.mjs';
 
@@ -251,6 +252,30 @@ test('a run kept in the run store is found, with its commits on the base the che
   assert.match(text, /^1 past feature of similar size\b.*: past-a \(100\)/m);
   assert.deepEqual(rowsOf(text).get('Size, changed lines'), ['100', '100', '1 of 1']);
   assert.match(text, /layer-built feature 1 of 5/);
+});
+
+test('a run in the run store has a fault total, its counts being in its record alone, unless a commit names a review the record lacks', (t) => {
+  const reviewed = 'Reviewed-by: pilot:typescript-reviewer: WARN';
+  const lines = [reviewed, review('a1', 2)];
+  const record = { findings: fixedBy('qa', 1), trailers: { S1: { at: 'abc', lines } } };
+  const rows = publicTrailers('store', lines);
+  const sources = fixture(t, [
+    { slug: 'counted', lines: 100, rows, record },
+    { slug: 'uncounted', lines: 100, rows: [...rows, 'Reviewed-by: pilot:rust-reviewer: WARN'], record },
+    { slug: 'same-words', lines: 100, rows: [...rows, reviewed], record },
+    { slug: 'in-repo', lines: 100, rows: [...lines, 'Review: validator v1 0/1/0/0/0 1 0 0 0', 'Reviewed-by: pilot:rust-reviewer: WARN'], record: { findings: record.findings } },
+  ]);
+  execFileSync('git', ['-C', sources.cwd, 'config', 'pilot.plans', 'fixture-key']);
+  for (const slug of ['counted', 'uncounted', 'same-words']) {
+    const from = path.join(sources.cwd, 'docs', 'design', slug);
+    write(path.join(process.env.PILOT_DECK_DIR, 'plans', 'fixture-key', slug, 'run.json'), fs.readFileSync(path.join(from, 'run.json'), 'utf8'));
+    fs.rmSync(from, { recursive: true });
+  }
+
+  assert.equal(rowsOf(compareRun('counted', sources)).get('Faults fixed')[0], '3 (2 in reviews, 1 after)');
+  for (const slug of ['uncounted', 'same-words', 'in-repo']) {
+    assert.equal(rowsOf(compareRun(slug, sources)).get('Faults fixed')[0], '2 in reviews, others not recorded, 1 after', slug);
+  }
 });
 
 test('the command prints the comparison, and refuses a run with no record by name', (t) => {

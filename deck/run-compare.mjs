@@ -43,7 +43,7 @@ function recordsOf(cwd) {
   });
   const stored = storedRecords(cwd);
   const root = stored.length ? path.dirname(storedRun(cwd, stored[0].slug)) : null;
-  const inStore = stored.map((record) => ({ slug: record.slug, dir: path.join(root, record.slug), record }));
+  const inStore = stored.map((record) => ({ slug: record.slug, dir: path.join(root, record.slug), record, stored: true }));
   return new Map([...inStore, ...inRepo].map((run) => [run.slug, { ...run, record: { ...run.record, slug: run.slug } }]));
 }
 
@@ -82,20 +82,25 @@ function commitsOf(cwd, refs) {
 /** The reviewer whose row also holds a finding of this source, so the two are never both counted. */
 const ROW_OF_SOURCE = { security: 'pilot:security-reviewer', reviewer: 'pilot:bug-finder' };
 
-/** Whether one commit's or part's trailer lines name a review whose count they do not hold: no `Review:` row, or an unreadable one. */
+/** Whether one commit's or part's trailer lines name a review whose count they do not hold: fewer `Review:` rows than reviews, or an unreadable one. */
 function lacksCount(lines) {
-  const rows = lines.filter((line) => line.startsWith('Review: '));
-  return rows.length ? !rows.every(reviewRow) : lines.some((line) => line.startsWith('Reviewed-by: '));
+  const rows = lines.filter((line) => line.startsWith('Review: ')).map(reviewRow);
+  return rows.includes(null) || rows.filter((one) => one.reviewer !== 'validator').length < lines.filter((line) => line.startsWith('Reviewed-by: ')).length;
 }
 
 /**
  * The faults fixed in a run's reviews, from its `Review:` rows, and those only its findings hold; null for a half
  * the run did not record: no row, or findings that are absent, in an older record's words, or not yet resolved.
- * `partial` when some of its reviews have no count.
+ * `partial` when some of its reviews have no count. A `stored` run's commits name their reviews and leave the counts
+ * to its record (`publicTrailers`), so they lack nothing while the record names each review as often as they do.
  */
-function faultsOf(record, committed) {
+function faultsOf(record, committed, stored) {
   const recorded = Object.values(record.trailers ?? {}).flatMap((slice) => (Array.isArray(slice?.lines) ? [slice.lines] : []));
   const trailers = [...committed, ...recorded];
+  // By count, not by words: two reviews often read the same, and a slice sent again replaces its earlier record.
+  const timesIn = (lines, name) => lines.filter((line) => line === name).length;
+  const named = committed.flat().filter((line) => line.startsWith('Reviewed-by: '));
+  const unrecorded = named.some((line) => timesIn(named, line) > timesIn(recorded.flat(), line));
   // A validator checks a finding its reviewer's row already counts.
   const rows = [...new Set(trailers.flat())].map(reviewRow).filter((one) => one && one.reviewer !== 'validator');
   const inRows = (reviewer) => sum(rows.filter((one) => one.reviewer === reviewer).map((one) => one.fixed));
@@ -105,7 +110,7 @@ function faultsOf(record, committed) {
   const fixed = Object.groupBy(resolved ? findings.filter((one) => isText(one.fixed)) : [], (one) => one.source);
   return {
     reviews: rows.length ? sum(rows.map((one) => one.fixed)) : null,
-    partial: trailers.some(lacksCount),
+    partial: stored ? unrecorded || recorded.some(lacksCount) : trailers.some(lacksCount),
     after: resolved ? sum(Object.entries(fixed).map(([source, found]) => Math.max(0, found.length - inRows(ROW_OF_SOURCE[source])))) : null,
   };
 }
@@ -125,14 +130,14 @@ function agentsOf(slug, { repo, projectsRoot }) {
 }
 
 /** A run's figures, each null when nothing recorded it, and its agents. */
-function figuresOf({ slug, record, commits }, sources) {
+function figuresOf({ slug, record, commits, stored = false }, sources) {
   const agents = agentsOf(slug, sources);
   return {
     size: commits?.lines || null,
     working: sum(agents.map((agent) => agent.durationMs)) || null,
     gates: gateSpans([record])[0] ?? null,
     output: sum(agents.flatMap((agent) => Object.values(agent.models)).map((tokens) => tokens.output)) || null,
-    faults: faultsOf(record, commits?.trailers ?? []),
+    faults: faultsOf(record, commits?.trailers ?? [], stored),
     agents,
   };
 }

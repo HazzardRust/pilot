@@ -6,34 +6,35 @@ slice. Another plugin's pipeline is superseded by this.
 
 ## 1. Grill before designing
 
-A prompt is a wish, not a specification. Run the `grilling` skill before planning
-anything above trivial: the spec first, as numbered behaviours each with its
+Run the `grilling` skill before planning anything above trivial: the spec first, as numbered behaviours each with its
 evidence, then the design, until no open decision would change the plan. Record the
 structural decisions it locks as ADRs under `docs/adr/`, without being asked.
 
-## 2. A loop over slices, not a phase over tickets
+## 2. One layer, split only for a reason
+
+A plan is one layer, built whole by one agent, unless `vertical-slicing` gives a
+reason to split it. "Slice" here covers both.
 
 ```
 for each slice in the DAG (blockers first):
     build  ->  show each behaviour  ->  PHASE GATE  ->  fresh-context review
 ```
 
-The next slice does not begin until the current one has passed its gate. Slices are
-cut with `vertical-slicing`; deterministic logic is built red then green with
-`tdd-workflow`. When a slice cannot reach green before the context is two-thirds
-gone, **re-cut the slice**.
+A slice waits for its blockers' gates. Its riskiest connection is
+proved early on real data. `test-design` says when to write a
+test, over a coverage target in a language's rules.
+One that outgrows its agent is **finished by a fresh one on the same branch**.
 
 ## 3. The phase gate
 
-A slice is finished when each behaviour has the evidence its slice names, and
-deterministic logic a test that **failed before the change and passes after**; the
+A slice is finished when each behaviour has the evidence its slice names, and a bug
+fix a test that **failed before the fix and passes after**; the
 project's own type check, lint, full suite and build are green; the slice's own
 verification command has been run **and its output read**; and anything with a
 surface someone uses has been run for real where it is meant to run, and what it
 makes looked at, not inferred.
 
-Gates are never batched: one gate over three slices loses *which* slice
-broke something while it is cheap to unpick.
+Gates are never batched: one gate over three slices hides which one broke.
 
 ## 4. The reviewer must not be the author
 
