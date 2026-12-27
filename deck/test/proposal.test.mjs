@@ -179,6 +179,7 @@ test('an empty claim is refused', () => {
     assert.equal(gapsOf([CHEAPEST, REDESIGN, ...lines]).length, 1, `${name}, beside a whole pair`);
   }
   assert.deepEqual(gapsOf([CHEAPEST, REDESIGN.replace('41 s → 6 s', 'not tried, over 30 minutes')]), [], 'not tried with its why');
+  for (const range of ['2-4', '2–4']) assert.deepEqual(gapsOf([CHEAPEST, REDESIGN.replace('cost 4', `cost ${range}`)]), [], `a cost of ${range}`);
 });
 
 test('an honest none fits is stored', () => {

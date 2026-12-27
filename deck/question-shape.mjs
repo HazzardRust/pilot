@@ -45,7 +45,7 @@ export const PAIR_SAMPLE = [
 ].join('\n');
 
 const MEASURED = '(?:not tried,[ \\t]*[^;\\s][^;]*|[^;]*[^;\\s][ \\t]*→[ \\t]*[^;\\s][^;]*)';
-const COSTED = `;[ \\t]*${MEASURED};[ \\t]*cost[ \\t]+\\d+[ \\t]+slices?\\.?$`;
+const COSTED = `;[ \\t]*${MEASURED};[ \\t]*cost[ \\t]+\\d+(?:[-–]\\d+)?[ \\t]+slices?\\.?$`;
 const CHEAPEST = new RegExp(`^Cheapest:[ \\t]*(?:trim|repair),[ \\t]*[^;\\s][^;]*${COSTED}`);
 const REDESIGN = new RegExp(`^Redesign:[ \\t]*handles [^;]*\\S like [^;]*\\S instead of [^;\\s][^;]*${COSTED}`);
 const NONE_FITS = /^Redesign:[ \t]*none fits,[ \t]*\S.* fails:[ \t]*\S/;

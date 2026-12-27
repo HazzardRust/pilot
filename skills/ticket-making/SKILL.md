@@ -124,8 +124,7 @@ First reply: Kind, Effect on count, and the four rows already ticketed.
 ```
 
 An analyst's proposal also carries one pair per cause, after the decision lines, and the deck refuses it without: the
-`Cheapest:` fix, labelled `trim` (the same design doing less) or `repair` (a fault in it corrected), and directly under
-it the `Redesign:`, which changes what holds or does the work.
+`Cheapest:` fix, labelled `trim` or `repair`, and directly under it the `Redesign:`.
 
 ```text
 Cheapest: trim, export only the rows changed today; 40 s → 12 s; cost 1 slices
