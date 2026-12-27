@@ -67,9 +67,9 @@ Read each when you reach it.
   child that uses the seam.
 - A signed interface name, behaviour or function is built as signed; `pilot integrate` refuses a slice that lacks one.
   Rename freely, with `Renamed: <old> -> <new>` on a line of the slice file outside any fence; a later slice may take
-  one, with `Moved: <name or F<n>> -> S<n>` and the part in that slice's file. Only the user drops one: ask `main`,
-  with "build it as signed" as the default, and have it built meanwhile. Write `Cut: <name or F<n>>, itm_<id>` only
-  once the user has answered that question on this ticket with a yes; a default the deck took is not one.
+  one, with `Moved: <name or F<n>> -> S<n>` and the part in that slice's file. Only the user drops one: ask `main`
+  for a question on this ticket with the options "Build it as signed" (recommended) and "Drop it", and have it built
+  meanwhile. Write `Cut: <name or F<n>>, itm_<id>` only once the user has picked "Drop it" there; typed text is no pick.
 
 **After each integration**
 

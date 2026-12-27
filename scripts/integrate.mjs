@@ -70,7 +70,7 @@ import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, publicTrailers, trailerRef
 export { git, TRAILER };
 
 /** What a slice file says of a signed part it no longer carries (`signed-parts.mjs`). */
-const WHERE_IT_WENT = '"Renamed: <old> -> <new>", "Moved: <part> -> S<n>", or "Cut: <part>, itm_<id>" once the user agreed to it there';
+const WHERE_IT_WENT = '"Renamed: <old> -> <new>", "Moved: <part> -> S<n>", or "Cut: <part>, itm_<id>" once the user picks "Drop it" there: ask it on this ticket with the options "Build it as signed" (recommended) and "Drop it"';
 
 /** A run record row's `S<n> <title>` as the slice merge's subject, `feat(<slug>): S<n> <title>`, the title lower-case first (A3). */
 export function sliceSubject(slug, row) {

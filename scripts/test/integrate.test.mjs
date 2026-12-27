@@ -22,10 +22,11 @@ import os from 'node:os';
 import path from 'node:path';
 
 const { integrate, main } = await import('../integrate.mjs');
+const { signedGaps } = await import('../signed-parts.mjs');
 const { installCommand } = await import('../install-packages.mjs');
 const { githubHost } = await import('../../deck/host-github.mjs');
 const { KIND_QUESTION, KIND_TICKET } = await import('../../deck/items.mjs');
-const { addReply, closeItem, reopenItem } = await import('../../deck/store.mjs');
+const { addReply, closeItem, reopenItem, resolveItem } = await import('../../deck/store.mjs');
 const { archiveOld } = await import('../../deck/store-archive.mjs');
 const { readDeck, writeDeck } = await import('../../deck/store-core.mjs');
 const { takeDefault } = await import('../../deck/store-defaults.mjs');
@@ -390,15 +391,15 @@ test("a dropped part stops the slice until the user's own answer, read at the ve
   const ticket = run.ticket({ artefact: 'plans/x/architecture.md', sha, planVersion: replanned, signed: { sha, planVersion: signed } });
   refused(/^NOT integrated slice\/a: S1 dropped the interface name `detail`: build it as signed; .*not pushed$/);
 
-  const asked = (more) => postStored({ kind: KIND_QUESTION, title: 'Drop detail?', body: 'x', repo: work, ticket, options: ['Yes', 'Build it as signed'], recommended: 'Build it as signed', postedAt: new Date(Date.now() - HOUR).toISOString(), ...more }).id;
+  const asked = (more) => postStored({ kind: KIND_QUESTION, title: 'Drop detail?', body: 'x', repo: work, ticket, options: ['Build it as signed', 'Drop it'], recommended: 'Build it as signed', postedAt: new Date(Date.now() - HOUR).toISOString(), ...more }).id;
   const naming = (id) => run.write({ 'slices/S1.md': cutSlice.replace('## Interface', `Cut: detail, ${id}\n\n## Interface`) });
   const timed = asked();
   naming(timed);
-  refused(/not a question on this ticket where the user agreed to it/);
+  refused(/not a question on this ticket where the user picked an option/);
   takeDefault(timed);
-  refused(/not a question on this ticket where the user agreed to it/);
+  refused(/not a question on this ticket where the user picked an option/);
   const elsewhere = asked({ ticket: 'itm_ffffffffffff' });
-  addReply(elsewhere, 'Yes');
+  addReply(elsewhere, 'Drop it');
   naming(elsewhere);
   refused(/not a question on this ticket/);
 
@@ -408,7 +409,7 @@ test("a dropped part stops the slice until the user's own answer, read at the ve
     press();
     refused(/not a question on this ticket/);
   }
-  addReply(answered, 'Yes');
+  addReply(answered, 'Drop it');
   // Closed long ago with its ticket, both are in the archive alone.
   const store = readDeck();
   for (const item of store.items) Object.assign(item, { resolvedAt: '2026-01-01T00:00:00.000Z', resolution: 'Done.', notice: false });
@@ -416,6 +417,57 @@ test("a dropped part stops the slice until the user's own answer, read at the ve
   assert.ok(archiveOld().moved.includes(answered));
   const done = slice();
   assert.equal(done.ok, true, done.line);
+});
+
+/** `allowed(...presses)`: whether a new question, after `presses` on it, lets run `x` cut `detail`; `more` changes the question. */
+function cutQuestion(t) {
+  const { work, at } = pictureRun(t);
+  const dir = path.join(work, 'docs', 'design', 'x');
+  const run = at(dir);
+  run.write({ 'slices/S1.md': signedSlice });
+  git(work, 'add', 'docs');
+  git(work, 'commit', '-qm', 'plan');
+  const sha = git(work, 'rev-parse', 'HEAD');
+  const ticket = run.ticket({ artefact: 'docs/design/x/architecture.md', sha, signed: { sha } });
+  return (presses, more) => {
+    const { id } = postStored({ kind: KIND_QUESTION, title: 'Drop detail?', body: 'x', repo: work, ticket, options: ['Build it as signed', 'Drop it'], recommended: 'Build it as signed', ...more });
+    for (const press of presses) press(id);
+    run.write({ 'slices/S1.md': cutSlice.replace('## Interface', `Cut: detail, ${id}\n\n## Interface`) });
+    return signedGaps({ cwd: work, found: { record: { ticket }, dir }, n: 'S1' }).length === 0;
+  };
+}
+const say = (text) => (id) => addReply(id, text);
+const resolve = (id) => resolveItem(id, 'Dropping it.');
+
+test('only a picked option that is not the recommended one allows a cut', (t) => {
+  const allowed = cutQuestion(t);
+  const image = { path: 'shot.png', name: 'shot.png' };
+  const refused = ['no', 'No, keep it', 'what does detail do?', 'build it as signed', 'Build it as signed', 'Teach me', 'Assume the default', 'Drop it?'];
+  assert.deepEqual(refused.filter((text) => allowed([say(text)])), []);
+  assert.equal(allowed([(id) => addReply(id, '', [image])]), false, 'a file with no words');
+  assert.equal(allowed([closeItem]), false, 'a Close');
+  assert.equal(allowed([say('Assume the default')], { blocking: true }), false, 'the default of a blocking question');
+  assert.equal(allowed([say('Build it as signed')], { recommended: undefined }), false, 'no recommended option');
+  assert.equal(allowed([say('Drop it')], { recommended: undefined }), false, 'no recommended option to turn down');
+  assert.equal(allowed([say('Drop it'), say('wait, keep it')]), false, 'typed after the pick');
+
+  assert.equal(allowed([say('Drop it')]), true);
+  assert.equal(allowed([say('Drop it\n\nNobody uses it.')]), true, 'with a note');
+});
+
+test('a reopened question allows no cut until it is answered again', (t) => {
+  const allowed = cutQuestion(t);
+  const drop = say('Drop it');
+  assert.equal(allowed([drop, closeItem]), true, 'closed by the user, the pick stands');
+  assert.equal(allowed([drop, resolve]), true, 'closed by the pilot, the pick stands');
+
+  assert.equal(allowed([drop, closeItem, reopenItem]), false, 'the user closed it and reopened it');
+  assert.equal(allowed([drop, resolve, reopenItem]), false, 'the user reopened the close of the pilot');
+  assert.equal(allowed([drop, closeItem, reopenItem, closeItem]), false, 'closed again by the user, unanswered');
+  assert.equal(allowed([drop, closeItem, reopenItem, resolve]), false, 'closed again by the pilot, unanswered');
+  assert.equal(allowed([drop, resolve, reopenItem, closeItem]), false, 'the pilot closed it, then the user, unanswered');
+
+  assert.equal(allowed([drop, closeItem, reopenItem, drop]), true, 'answered again');
 });
 
 test('a plan or a store that cannot be read stops the slice, and a plan signed before drops were checked does not', (t) => {

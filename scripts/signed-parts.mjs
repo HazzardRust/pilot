@@ -5,14 +5,14 @@
  *
  *   Renamed: <old> -> <new>            the new name stands in the Interface block or the Behaviours, for that one alone
  *   Moved: <name or F<n>> -> S<n>      a slice of §8 whose file carries it, and is held to it from then on
- *   Cut: <name or F<n>>, itm_<id>      a question on this ticket that the user answered, not with its default
+ *   Cut: <name or F<n>>, itm_<id>      a question on this ticket where the user picked an option over the recommended one
  *
  * Names are compared, not meaning (A12). `signedGaps` reads both plans and the deck for `pilot integrate`, and writes nothing.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { ASSUME_DEFAULT, CLOSED, KIND_QUESTION, REOPENED, TEACH_ME, chosenOf, messagesOf } from '../deck/items.mjs';
+import { CLOSED, CLOSED_BY_USER, CLOSED_WITH, KIND_QUESTION, chosenOf, messagesOf } from '../deck/items.mjs';
 import { archivedItem } from '../deck/store-archive.mjs';
 import { readDeck, readOnlyStore } from '../deck/store-core.mjs';
 import { planSlices, read } from './edge-cases.mjs';
@@ -83,7 +83,7 @@ const carries = (parts, part) => stands(parts, part) || parts.listed.includes(pa
 
 /** Why a reason line does not excuse its part, or '' when it does. */
 function refusalOf({ kind, part, to }, { was, is, now, n, answered }) {
-  if (kind === 'Cut') return answered(to) ? '' : `${to} is not a question on this ticket where the user agreed to it, over its default to build it as signed`;
+  if (kind === 'Cut') return answered(to) ? '' : `${to} is not a question on this ticket where the user picked an option over the recommended one`;
   if (kind === 'Moved') {
     if (to === n || !planSlices(read(now.architecture)).has(to)) return `${to} is not another slice in §8`;
     return carries(partsOf(now, to), part) ? '' : `${to}'s file does not carry it`;
@@ -125,13 +125,18 @@ export function droppedParts(signed, now, n, answered) {
 }
 
 /**
- * Whether the user's own last answer on a question turns down its default, which is to build the part as signed: a
- * Close or a `Teach me` answers nothing, and a Reopen takes back what was answered before it.
+ * Whether the user's last words on a question, a Close aside, pick an option of it that is not the recommended one, and
+ * stand. A Reopen takes the pick back. It stores no line of its own (`reopenItem`), so it shows as a close in the thread,
+ * `Closed.` or `Closed with:`, that is not the close the question has now.
  */
 function agreed(item) {
-  const pressed = (reply, ...options) => chosenOf({ options, replies: [reply] }) !== null;
-  const answer = messagesOf(item).findLast((reply) => reply?.from === 'user' && !pressed(reply, CLOSED, TEACH_ME));
-  return answer !== undefined && !pressed(answer, REOPENED, ASSUME_DEFAULT, item.recommended);
+  const { options, recommended, resolution } = item;
+  const said = messagesOf(item);
+  const at = said.findLastIndex((reply) => reply?.from === 'user' && reply.text !== CLOSED);
+  const picked = chosenOf({ options, replies: said.slice(at, at + 1) });
+  if (picked === null || !options.includes(recommended) || picked === recommended) return false;
+  const closes = said.slice(at + 1).filter(({ from, text }) => (from === 'user' ? text === CLOSED : text?.startsWith(CLOSED_WITH)));
+  return closes.length === (resolution === CLOSED_BY_USER ? 1 : 0);
 }
 
 /** `body`'s answer, or its failure named as `what` that cannot be read. */
