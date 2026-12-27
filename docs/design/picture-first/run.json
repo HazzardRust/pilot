@@ -88,7 +88,7 @@
     },
     {
       "slice": "S8",
-      "state": "failed gate: slice/picture-first-s8 merged red: 1443 pass, 0 fail; one Rune test, fixed in S10 first",
+      "state": "pushed cbe960dd, reviewed; integrating again",
       "after": [
         "S4",
         "S5",
@@ -96,7 +96,7 @@
       ],
       "branch": "slice/picture-first-s8",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s8",
-      "at": "2026-12-27T17:04:00.650Z",
+      "at": "2026-12-27T17:23:00.690Z",
       "sha": "cbe960dd3fa7a82593dd4bb7fa086e0319a4b7ec"
     },
     {
@@ -113,13 +113,13 @@
     },
     {
       "slice": "S10",
-      "state": "pushed 6677c571, reviewed; integrating",
+      "state": "integrated",
       "after": [
         "S5"
       ],
       "branch": "slice/picture-first-s10",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s10",
-      "at": "2026-12-27T17:13:16.442Z",
+      "at": "2026-12-27T17:23:00.690Z",
       "sha": "6677c571dc23340f82262a336795585e2a27e472"
     }
   ],
@@ -137,12 +137,12 @@
       "fixed": "0de29ecd"
     }
   ],
-  "next": "When S10 is pushed and reviewed: integrate it, then S8 again, S6, S7, S9, one large run at a time; then a full pilot test, pilot checks on every leg, then fundamentalist, bug finder, security, QA. READ FIRST C:/Users/jrylk/.claude/pilot/plans/pilot-72a2ee5c5fae/repo-tools/pilot-handover.md, last section.",
+  "next": "Integrate S8, then S6, S7, S9, one large run at a time; then a full pilot test, pilot checks on every leg, then fundamentalist, bug finder, security, QA. Gate 2 also lists S10, added: two timing tests. READ FIRST C:/Users/jrylk/.claude/pilot/plans/pilot-72a2ee5c5fae/repo-tools/pilot-handover.md, last section.",
   "note": {
-    "text": "S1 to S5 are integrated, CI green at f5d0fdf. S10, two tests that failed only by timing, is approved by both reviewers and is being integrated. S8 is run again after it.",
-    "at": "2026-12-27T17:13:16.445Z"
+    "text": "S1 to S5 and S10 are integrated, tip 4502ab9, 986 pass, 0 fail. S8 is being integrated again now that the Rune test is fixed. S6, S7 and S9 follow.",
+    "at": "2026-12-27T17:23:00.694Z"
   },
-  "updatedAt": "2026-12-27T17:16:19.468Z",
+  "updatedAt": "2026-12-27T17:23:00.694Z",
   "friction": [
     {
       "agent": "pilot-implementer",
@@ -1002,6 +1002,15 @@
       "exit": 1,
       "minutes": 10.06,
       "at": "2026-12-27T16:59:10.847Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/picture-first",
+      "sha": "f5d0fdf79496ca6e90b636442ac01763b6d68570",
+      "scope": "selected 98 of 866 test files since f5d0fdf; deferred: tests past a hub",
+      "exit": 0,
+      "minutes": 9.2,
+      "at": "2026-12-27T17:22:38.188Z"
     }
   ]
 }
