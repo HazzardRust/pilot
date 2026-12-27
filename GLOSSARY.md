@@ -46,9 +46,17 @@ _Avoid_: Session, job, project
 The numbered behaviours a feature must deliver, each with the evidence that shows it done, agreed with the user before any design question and carried in the artefact.
 _Avoid_: Requirements, PRD, acceptance criteria, user stories
 
+**Layer**:
+A whole piece of work a person can use, built by one agent on one branch; a plan is one layer unless a split reason applies.
+_Avoid_: Tier, horizontal layer, phase
+
 **Slice**:
-One vertical cut of a design that a user can exercise end to end, implemented on one pushed branch and integrated into the integration branch by the pilot as one `feat(<slug>): S<n> <title>` commit with `Reviewed-by:` lines; it opens no PR.
-_Avoid_: Ticket, ticket, step
+A small part of a plan that serves its layers: what they share, a risky part proven first, their join, or a fix added later. A layer or a slice is one `S<n>` row, one pushed branch and one `feat(<slug>): S<n> <title>` commit with `Reviewed-by:` lines on the integration branch, and opens no PR; in a name such as slice file or slice scope the word covers both, as in plans signed before layers.
+_Avoid_: Ticket, step
+
+**Split reason**:
+Why a part of a plan is separate: `too big` or `independent` makes a layer; `risky first`, `shared part` or `join` makes a slice.
+_Avoid_: Cut reason
 
 **Integration branch**:
 `feat/<slug>`, the branch every slice is integrated into and the head of the one feature PR, which lands on the pilot branch at the Gate 2 Sign off press.
@@ -103,11 +111,11 @@ A deviation from expected behaviour whose cause is unknown and that the user wan
 _Avoid_: Issue, incident, bug report
 
 **Confirmed cause**:
-The one difference whose change, in the analyst's experiment, makes the failing loop pass or moves the timing past its bar, and whose revert brings the deviation back; only a confirmed cause, or an opportunity rooted in one, becomes a proposal row.
+The one difference whose change, in the analyst's experiment, makes the failing loop pass or moves the timing past its bar, and whose revert brings the deviation back; only a confirmed cause starts a self-right or becomes a case, and an opportunity is rooted in one.
 _Avoid_: Root cause, likely cause, suspect
 
 **Case**:
-A finished problem analysis handed to the opportunity analyst: its state thread, logbook and confirmed causes, with the small-fix bar's numbers.
+What the opportunity analyst is handed: a finished problem analysis whose fix is past the self-right's bar, or the report of a self-right that ended without landing.
 _Avoid_: Ticket, incident, handoff
 
 **Opportunity**:
@@ -130,6 +138,30 @@ _Avoid_: Test plan, checklist, script
 The architecture document for a run: spec, design, locked and assumed decisions, slice DAG, verdicts, status table.
 _Avoid_: Plan, PRD
 
+**Run store**:
+Pilot's private folder of run files, `plans/` under the pilot folder: one local git repository per user repository, never pushed.
+_Avoid_: Plan store, private repository
+
+**Run folder**:
+One run's files in the run store: its artefact, slice files, brief, notes, principles report and run record.
+_Avoid_: Design folder, plan directory
+
+**Plan version**:
+The run store commit a plan was saved as; a gate1 and a signed plan name it `planVersion`, never `sha`.
+_Avoid_: Plan sha, revision
+
+**Code sha**:
+A commit in the user's own repository; the field is `sha`.
+_Avoid_: Plan version, artefact sha
+
+**Old-style run**:
+A run whose artefact is committed in the user's repository; its files stay there until it ends.
+_Avoid_: Legacy run, committed run
+
+**Personal text**:
+A user folder, a temp folder or a real email address, in a file, a commit message or PR text.
+_Avoid_: PII, secret, sensitive data
+
 **Slice file**:
 One slice's fields in a file of their own in the run's design folder, beside the artefact, which keeps the slice list; a brief passes its path.
 _Avoid_: Slice section, ticket
@@ -139,7 +171,7 @@ The fenced block in a slice file holding the seams that slice creates or changes
 _Avoid_: Contract, pseudo-code
 
 **Owning slice**:
-The one slice whose Interface block states a seam; a later slice names it as `S<n>'s <symbol>`.
+The one slice whose Interface block states a seam; any other slice names it as `S<n>'s <symbol>`.
 _Avoid_: Defining slice, source slice
 
 **Seam change**:
@@ -163,7 +195,7 @@ _Avoid_: Corner case, failure mode
 _Avoid_: Proof type, verification mode
 
 **Ledger row**:
-One line of the user's test ledger, written once a test process has exited, with its own exit and the exact tree and command it ran, stamped by the ledger with its writer's platform and node; a later run of that command on that tree takes a passing, complete row as its proof and starts no tests.
+One line of the user's test ledger, written once a test process has exited, with its own exit and the exact tree and command it ran, stamped by the ledger with its writer's platform and node; a later run on the same code, which only the run's own record may differ from, takes the newest row as its proof when it passed and covers what is asked, and starts no tests.
 _Avoid_: Test cache, test result, run record
 
 **Slice scope**:
@@ -227,27 +259,6 @@ The tree at the sha holds a GitHub Actions workflow file or a GitLab CI file.
 **Unread**:
 The host could not answer; never `green`.
 
-**Fix claim**:
-The trailer `Fixes: <check>: <proof>` a slice carries onto a feature tip whose checks failed; `pilot integrate` takes the slice only when the claim is proved by experiment or a host read, never by the claim.
-
-**Proof form**:
-One of four ways a Fix claim is proved: a test file, an edited test plus a Review stand-in, `suite`, `ci`. Every Fix refusal names all four.
-
-**Proof test**:
-The test file a Fix claim names: tracked at the tip, inside the path bounds, failing there and passing on the merge.
-
-**Proof command**:
-The argv a Proof test runs under: `pilot.fixproof` from local git config, split at whitespace, never a shell; unset, `node --test --`.
-
-**Suite proof**:
-`Fixes: <check>: suite`: the repository's full test command failing at the tip and passing on the merge, full and never reused.
-
-**CI proof**:
-`Fixes: <check>: ci`: the claimed check passed on the slice tip's own host checks, read only.
-
-**Review stand-in**:
-A `Reviewed-by:` verdict that names a file whole and does not start `block`, standing in where no experiment can: an edited Proof test, a changed CI file, a changed package manifest under a Suite proof.
-
 ### Slice review
 
 **Review contract**:
@@ -289,8 +300,18 @@ The status-table column naming the user's next action for a slice, rendered from
 _Avoid_: Action, todo
 
 **Store**:
-The deck's JSON on disk in the pilot's folder of the user's Claude home. The daemon is its only writer.
-_Avoid_: Database, state file
+The deck's threads and records on disk in the pilot's folder of the user's Claude home: a database beside a marker file. The daemon is its only writer.
+_Avoid_: State file
+
+**Marker**:
+The small JSON file left under the old store file's name once the store is a database: version 5, where the threads are, and the deck numbers. A file of that name that holds a real deck wins over the database.
+
+**Take-over**:
+Moving a JSON store file that holds a real deck into the database, at the daemon's start or the first save, never on a read.
+_Avoid_: Migration, which is a version upgrade of the JSON store file
+
+**Write-back**:
+`pilot store write-back`: the database written out as the version 4 JSON store file and its machine file, so the previous version opens it.
 
 **Owner (media)**:
 The ticket a media file belongs to, or the item itself when it has no ticket; its files sit in one folder of the store's media folder and go at its close unless kept.
@@ -516,7 +537,7 @@ The one deck-started `pilot-lander` process live in a repository: it lands every
 _Avoid_: Landing session, lander subagent, per-press lander
 
 **Summons**:
-The deck starting one headless, read-only `pilot-explorer` in a steps thread's repository on a user reply from its own page, handing it the reply once it runs. At most one per thread and two per deck.
+The deck starting one headless `pilot-explorer` in a steps thread's repository on a user reply from its own page, handing it the reply once it runs. It may run any command; common slips are blocked, a guard and not a lock (ADR 0300). At most one per thread and two per deck.
 _Avoid_: Launch, wake, spawn the explorer
 
 **Review walkthrough**:
@@ -614,8 +635,12 @@ The half-open interval `[from, to)` a line's tokens were counted over.
 _Avoid_: Period, bucket, tick
 
 **Store snapshot**:
-The deck's parsed store, deep-frozen and shared by the view and every parked wait; parsed again only when the file's identity changes.
+The deck's one frozen copy of the store in memory, shared by every reader; a save replaces it, sharing every unchanged thread.
 _Avoid_: Snapshot (the status line's usage state), cache
+
+**Draft**:
+The editable view `readDeck()` gives over the store snapshot; it copies only what is edited, and saving it writes only that.
+_Avoid_: Clone, transaction
 
 **View pool**:
 The deck's one worker thread that builds each `GET /api/view` request off the main thread, answering 503 when it stops or hangs.

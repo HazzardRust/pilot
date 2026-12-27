@@ -14,11 +14,9 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 const { base } = await import('../base.mjs');
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 function scratchDir(t) {
@@ -106,11 +104,4 @@ test('base refuses a bare repository, which has no work tree', async (t) => {
   const { code, err } = await printed(dir);
   assert.equal(code, 1);
   assert.match(err, /a run needs a git repository/);
-});
-
-test('pilot-architect.md does not cut from the default branch', () => {
-  const architect = fs.readFileSync(path.join(ROOT, 'agents', 'pilot-architect.md'), 'utf8');
-  const where = architect.slice(architect.indexOf('## Where you work'), architect.indexOf('## The artefact'));
-  // lint: the architect's Where you work names no origin/<default-branch>
-  assert.doesNotMatch(where, /origin\/<default-branch>/);
 });

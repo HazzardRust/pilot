@@ -12,12 +12,11 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 
 import { KIND_TICKET, messagesOf, stateOf } from '../items.mjs';
-import { DeckRefusal, addReply, listItems, mergeTicket, postItem, reopenItem, storeFile } from '../store.mjs';
-import { deckOnAPort, postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
+import { DeckRefusal, addReply, listItems, mergeTicket, postItem, reopenItem } from '../store.mjs';
+import { deckOnAPort, postStored, savesOf,shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.join('D:', 'work', 'pilot');
 
@@ -99,16 +98,7 @@ test('the merge is one store write', (t) => {
   const absorbed = aTicket('absorbed');
   takeLive(host.id);
 
-  const writes = [];
-  const rename = fs.renameSync;
-  t.mock.method(fs, 'renameSync', (from, to) => {
-    writes.push(to);
-    return rename(from, to);
-  });
-  mergeTicket(absorbed.id);
-  t.mock.restoreAll();
-
-  assert.equal(writes.filter((file) => path.resolve(file) === path.resolve(storeFile())).length, 1, 'one writeDeck');
+  assert.equal(savesOf(() => mergeTicket(absorbed.id)).saves, 1, 'one writeDeck');
 });
 
 test('a merged ticket is not reopened: the host already carries its words (N6, QA F2)', (t) => {

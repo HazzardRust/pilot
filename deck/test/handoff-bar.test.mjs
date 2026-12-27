@@ -25,13 +25,13 @@ import './no-open.mjs';
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { storeText } from '../store-text.mjs';
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 
-const { addPilotMessage, addReply, listItems, markDelivered, postItem, resolveItem, storeFile } =
+const { addPilotMessage, addReply, listItems, markDelivered, postItem, resolveItem, storeDir } =
   await import('../store.mjs');
 const { messagesOf, threadState } = await import('../items.mjs');
 const { browserCount, callTool } = await import('../server.mjs');
@@ -234,14 +234,14 @@ test('a polling deck_read writes nothing and never rewrites a hand-off', (t) => 
   const item = postItem(aQuestion());
   addReply(item.id, '4321');
   callTool('deck_read', { repo: REPO });
-  const afterTheHandOff = fs.readFileSync(storeFile());
+  const afterTheHandOff = storeText(storeDir());
   const { deliveredAt } = messagesOf(stored(item.id))[0];
   assert.match(deliveredAt, /^\d{4}-\d\d-\d\dT.*Z$/, 'the hand-off is recorded as a moment');
 
   callTool('deck_read', { repo: REPO });
 
   assert.deepEqual(
-    fs.readFileSync(storeFile()),
+    storeText(storeDir()),
     afterTheHandOff,
     'nothing new was handed over, so the store file is byte-identical',
   );
@@ -265,14 +265,14 @@ test('two sessions handed the same reply at once mark it once', (t) => {
   const handedToBoth = messagesOf(stored(item.id));
 
   assert.equal(markDelivered(handedToBoth), true, 'the first hand-off writes');
-  const afterTheFirst = fs.readFileSync(storeFile());
+  const afterTheFirst = storeText(storeDir());
 
   assert.equal(
     markDelivered(handedToBoth),
     false,
     'the second, holding the same copy from before the write, writes nothing',
   );
-  assert.deepEqual(fs.readFileSync(storeFile()), afterTheFirst, 'and the store file is untouched');
+  assert.deepEqual(storeText(storeDir()), afterTheFirst, 'and the store file is untouched');
 });
 
 test('a resolved thread whose reply was never handed over is not marked by a later read', (t) => {
@@ -280,7 +280,7 @@ test('a resolved thread whose reply was never handed over is not marked by a lat
   const item = postItem(aQuestion());
   addReply(item.id, '4321');
   resolveItem(item.id, 'we went with 4321');
-  const beforeTheRead = fs.readFileSync(storeFile());
+  const beforeTheRead = storeText(storeDir());
 
   callTool('deck_read', { repo: REPO });
 
@@ -290,7 +290,7 @@ test('a resolved thread whose reply was never handed over is not marked by a lat
     'the bar on a closed thread cannot move, so a reply on it is never marked',
   );
   assert.deepEqual(
-    fs.readFileSync(storeFile()),
+    storeText(storeDir()),
     beforeTheRead,
     'the store file is byte-identical after the read',
   );

@@ -92,8 +92,8 @@ export function postSteps({ ticket: ticketId, repo, title, steps }, unwritten) {
   refuseCredentials('these steps', `${title}\n${texts.join('\n')}`);
   const deck = unwritten ?? readDeck();
   const ticket = deck.items.find((each) => each?.id === ticketId);
-  if (ticket?.kind !== KIND_TICKET || stateOf(ticket) !== 'green') {
-    throw new DeckRefusal(`a steps thread's ticket is an open green ticket, and ${ticketId} is ${ticket?.kind === KIND_TICKET ? stateOf(ticket) : 'not a ticket here'}`);
+  if (ticket?.kind !== KIND_TICKET || !['green', 'small'].includes(stateOf(ticket))) {
+    throw new DeckRefusal(`a steps thread's ticket is an open green or small ticket, and ${ticketId} is ${ticket?.kind === KIND_TICKET ? stateOf(ticket) : 'not a ticket here'}`);
   }
   if (!sameRepo(ticket.repo, repo)) throw new DeckRefusal(`a steps thread's ticket is in its own directory, and ${ticket.id} is in another`);
   const twin = openStepsOn(deck.items, ticket.id);

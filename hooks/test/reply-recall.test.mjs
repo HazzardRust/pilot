@@ -19,13 +19,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
+import { storeText } from '../../deck/store-text.mjs';
 import { deckOnAPort } from '../../deck/testUtils.mjs';
 
 const require = createRequire(import.meta.url);
 const lane = require('../reply-recall.js');
 const deck = require('../lib/deck.js');
 const { bearer } = require('../lib/deck-secret.js');
-const { addReply, fallbackDue, listItems, postItem, storeFile } = await import('../../deck/store.mjs');
+const { addReply, fallbackDue, listItems, postItem, storeDir, storeFile } = await import('../../deck/store.mjs');
 
 const QA = 'pilot:pilot-qa';
 const ARCHITECT = 'pilot:pilot-architect';
@@ -105,7 +106,7 @@ async function laneSays(input) {
 /** Rewrites one stored thread's messages, as the store would hold a replayed sequence. */
 function storeReplies(id, replies) {
   const file = storeFile();
-  const stored = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const stored = JSON.parse(storeText(storeDir()));
   stored.items.find((item) => item.id === id).replies = replies;
   fs.writeFileSync(file, JSON.stringify(stored));
 }
@@ -232,7 +233,7 @@ test('the 4679 replay', async (t) => {
 /** Merges `patch` into one stored thread, as the store would hold it after the change. */
 function storeItem(id, patch) {
   const file = storeFile();
-  const stored = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const stored = JSON.parse(storeText(storeDir()));
   Object.assign(stored.items.find((item) => item.id === id), patch);
   fs.writeFileSync(file, JSON.stringify(stored));
 }

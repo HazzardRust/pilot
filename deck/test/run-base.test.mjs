@@ -14,7 +14,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { tempDeck } from '../testUtils.mjs';
-import { storeFile } from '../store-core.mjs';
+import { storeDir, storeFile } from '../store-core.mjs';
+import { storeText } from '../store-text.mjs';
 
 const { recordFor, registerRun } = await import('../store.mjs');
 const { callTool } = await import('../server.mjs');
@@ -49,7 +50,7 @@ test('a record already stored with base main reads back unchanged after a status
   status(run, { base: 'pilot', next: 'first' });
 
   // Seeded by file, as a record written before the refusal holds it (L3): no write path can make it now.
-  const deck = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+  const deck = JSON.parse(storeText(storeDir()));
   deck.records.find((entry) => entry.record.slug === 'run-base').record.base = 'main';
   fs.writeFileSync(storeFile(), JSON.stringify(deck), 'utf8');
 

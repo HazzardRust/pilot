@@ -9,7 +9,7 @@ use serde::Deserialize;
 use super::notifications::{keep, open_thread};
 use crate::app::State;
 use crate::prefs::Prefs;
-use crate::theme::{self, space};
+use crate::theme::{self, size, space};
 
 #[derive(Debug, Default)]
 pub struct Local;
@@ -83,7 +83,13 @@ pub fn draw(v: &serde_json::Value, prefs: &Prefs, cx: &mut Cx<State>) -> El {
         .child(theme::rule(theme::Rule::Group, dark).key("reports-hide-all-rule"));
     for (i, one) in listed.into_iter().enumerate() {
         let (open, hidden) = (one.id.clone(), one.id.clone());
-        let mut line = theme::list_row(row())
+        // A list row's height as its least, as the notifications' row, so a wrapped title grows it.
+        let mut line = row()
+            .w_full()
+            .min_h(size::row)
+            .pl(space::s3)
+            .pr(space::s4)
+            .items_center()
             .key(format!("report-{}", one.id))
             .gap(space::within)
             .child(
@@ -91,7 +97,10 @@ pub fn draw(v: &serde_json::Value, prefs: &Prefs, cx: &mut Cx<State>) -> El {
                     .font(type_::BODY)
                     .color(t.text)
                     .role("link")
-                    .truncate()
+                    // Never cut: the line ends in what changed and the commit (spec 7).
+                    .wrap()
+                    .shrink()
+                    .min_w(0.0)
                     .on_press(move |s: &mut State| open_thread(s, &open)),
             );
         // deck.css `.reports-list .open`: the word just after the title, in the waiting colour.

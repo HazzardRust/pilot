@@ -59,6 +59,7 @@ class Element {
     };
   }
   get name() { return this.attrs.name ?? ''; }
+  set name(value) { this.attrs.name = value; }
   get tagName() { return this.tag.toUpperCase(); }
   get href() { return this.attrs.href ?? ''; }
   get isConnected() { let top = this; while (top.parent) top = top.parent; return top === this.document.root; }

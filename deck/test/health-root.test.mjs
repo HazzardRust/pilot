@@ -17,7 +17,8 @@ import { healthOf } from '../health.mjs';
 import { probeDeck } from '../probe.mjs';
 import { isCheckout } from '../spawn-root.mjs';
 import { statusLines } from '../status-command.mjs';
-import { postItem, storeFile } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { postItem, storeDir } from '../store.mjs';
 import { tempDeck } from '../testUtils.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -51,13 +52,14 @@ test("health names the daemon's root", (t) => {
 });
 
 test("health carries the store's size", (t) => {
-  tempDeck(t);
+  const dir = tempDeck(t);
   postItem({ kind: 'question', title: 'one', body: 'b', author: 'test' });
   postItem({ kind: 'question', title: 'two', body: 'b', author: 'test' });
-  const onDisk = fs.readFileSync(storeFile());
+  const files = fs.readdirSync(dir).filter((name) => /^deck\.(json|db|db-wal|db-shm)$/.test(name));
   const { store } = healthOf();
-  assert.equal(store.bytes, onDisk.length, "deck.json's size in bytes");
-  assert.equal(store.items, JSON.parse(onDisk.toString('utf8')).items.length, "deck.json's item count");
+  assert.equal(files.length, 4, 'the marker, the database, its log and its shared memory');
+  assert.equal(store.bytes, files.reduce((sum, name) => sum + fs.statSync(path.join(dir, name)).size, 0), "the store's size in bytes");
+  assert.equal(store.items, JSON.parse(storeText(storeDir())).items.length, "the store's item count");
   assert.ok(store.items >= 2);
 });
 

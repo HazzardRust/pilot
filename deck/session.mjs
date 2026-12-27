@@ -49,6 +49,8 @@ export const PARENT_MARKERS = Object.freeze([
   'PILOT_DECK_NO_RUN',
   // The lander's (standing-lander S5): only its start spec sets it, so a daemon that inherited it hands it to no one.
   'PILOT_LANDER',
+  // A self-right agent's, for the same reason (self-right S5).
+  'PILOT_SELF_RIGHT_AGENT',
 ]);
 const DROPPED = new Set(PARENT_MARKERS);
 

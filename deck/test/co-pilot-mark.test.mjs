@@ -14,7 +14,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { KIND_TICKET } from '../items.mjs';
-import { deckLanes, listItems, registerRun, setCoPilot, storeFile } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { deckLanes, listItems, registerRun, setCoPilot, storeDir, storeFile } from '../store.mjs';
 import { tabsOf } from '../tabs.mjs';
 import { renderHomePage } from '../ui/render.mjs';
 import { postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
@@ -36,7 +37,7 @@ const yellowFold = (html) => html.match(/<details class="ticket-queue" data-queu
 
 /** Rewrite a stored ticket's fields in place, as a later write would leave it, without touching `co-pilots`. */
 const restate = (id, fields) => {
-  const deck = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+  const deck = JSON.parse(storeText(storeDir()));
   Object.assign(deck.items.find((item) => item.id === id), fields);
   fs.writeFileSync(storeFile(), JSON.stringify(deck), 'utf8');
 };

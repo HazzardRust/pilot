@@ -13,15 +13,17 @@ import path from 'node:path';
 import { SHARE_ENV, Worker } from 'node:worker_threads';
 
 import { bearer } from '../../hooks/lib/deck-secret.js';
+import { storeText, textKey } from '../store-text.mjs';
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 
 const { heldWaits, listAgents } = await import('../agents.mjs');
-const { storeFile } = await import('../store-core.mjs');
+const { storeDir, storeFile } = await import('../store-core.mjs');
 const { createViewPool, useViewPool, viewJson, ViewUnavailable } = await import('../view-pool.mjs');
 
 const EXIT_ENTRY = new URL('./fixtures/view-worker-exit.mjs', import.meta.url);
 const HANG_ENTRY = new URL('./fixtures/view-worker-hang.mjs', import.meta.url);
 const ANSWER_ENTRY = new URL('./fixtures/view-worker-answer.mjs', import.meta.url);
+const LOAD_ENTRY = new URL('./fixtures/view-worker-load.mjs', import.meta.url);
 const STORE_CORE = new URL('../store-core.mjs', import.meta.url).href;
 const HOME = { screen: 'home', run: null, all: false, ticket: null, id: null };
 const roster = () => ({ agents: listAgents(), held: heldWaits() });
@@ -50,6 +52,47 @@ test('a worker that dies mid-build costs one 503', async (t) => {
   assert.equal(view.screen, 'home', 'the next job is built on a fresh worker');
 });
 
+/** A pool whose worker takes `load` ms to say ready, or never does; `setLoad` is for the next worker it starts. */
+function loadingPool(t, load, limits) {
+  tempDeck(t);
+  const setLoad = (ms) => (process.env.VIEW_LOAD_MS = String(ms));
+  setLoad(load);
+  t.after(() => delete process.env.VIEW_LOAD_MS);
+  const pool = createViewPool({ entry: LOAD_ENTRY, ...limits });
+  t.after(() => pool.close());
+  return { pool, setLoad };
+}
+
+test('a slow load is not a failed view', async (t) => {
+  const { pool } = loadingPool(t, 400, { timeoutMs: 200 });
+
+  const started = performance.now();
+  assert.equal(await pool.build(HOME, roster()), 'built');
+  assert.ok(performance.now() - started >= 390, 'the job waited through two time limits of loading');
+});
+
+test('a load that never ends still ends', async (t) => {
+  const { pool, setLoad } = loadingPool(t, 'never', { timeoutMs: 50, loadMs: 300 });
+
+  const { ms, err } = await timedRejection(pool.build(HOME, roster()));
+  assert.ok(err instanceof ViewUnavailable, `the job answers ViewUnavailable, not ${err}`);
+  assert.match(err.message, /300 ms/);
+  assert.ok(ms >= 290 && ms < 5000, `at the 300 ms the load may take, not ${Math.round(ms)} ms`);
+
+  setLoad(0);
+  assert.equal(await pool.build(HOME, roster()), 'built', 'the next job is built on a fresh worker');
+});
+
+test('a main thread held past the limit reads the answer that waits', async (t) => {
+  const { pool } = loadingPool(t, 0, { timeoutMs: 200 });
+  assert.equal(await pool.build(HOME, roster()), 'built'); // so the worker is ready
+
+  await new Promise((resolve) => setImmediate(resolve)); // out of the worker's own message, as a request is
+  const view = pool.build(HOME, roster());
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500); // main's own work, as the worker answers
+  assert.equal(await view, 'built', 'the worker answered in time, so it is not cut off');
+});
+
 test('a hung worker is cut off at the timeout', async (t) => {
   const dir = tempDeck(t);
   const mark = path.join(dir, 'hang-beat');
@@ -61,7 +104,8 @@ test('a hung worker is cut off at the timeout', async (t) => {
   const { ms, err } = await timedRejection(pool.build({ ...HOME, id: 'hang' }, roster()));
   assert.ok(err instanceof ViewUnavailable, `the job answers ViewUnavailable, not ${err}`);
   // A Node timer can fire a fraction of a millisecond before performance.now() reads the full delay.
-  assert.ok(ms >= 190 && ms < 1000, `at the 200 ms timeout and by 1 s, not ${Math.round(ms)} ms`);
+  // The worker's load comes first and is not the job's, so the bound is only well under the default 10 s.
+  assert.ok(ms >= 190 && ms < 5000, `at the 200 ms timeout after its load, not ${Math.round(ms)} ms`);
 
   // The recovery build gets its own pool at the default timeout: a fresh worker's start-up is not the 200 ms under test.
   const recovery = createViewPool({ entry: HANG_ENTRY });
@@ -146,27 +190,26 @@ function readOnlyRead() {
 }
 
 test('the worker never writes the store', async (t) => {
-  await t.test('a store that needs its migration', async (inner) => {
+  await t.test('a store of an older version is read, and left to the take-over', async (inner) => {
     tempDeck(inner);
     const v3 = `${JSON.stringify({ version: 3, items: [], runs: [], seq: 0 }, null, 2)}\n`;
     fs.writeFileSync(storeFile(), v3);
 
-    assert.equal(await readOnlyRead(), 'StoreNeedsWriter');
-    assert.equal(fs.readFileSync(storeFile(), 'utf8'), v3, 'the store is byte-identical');
-    assert.deepEqual(fs.readdirSync(path.dirname(storeFile())).filter((name) => name.startsWith('deck.v3')), [], 'no backup was written');
-
+    assert.equal(await readOnlyRead(), 'read');
     const view = JSON.parse(await viewJson(HOME));
-    assert.equal(view.screen, 'home', 'the view answers once main has migrated');
-    assert.equal(JSON.parse(fs.readFileSync(storeFile(), 'utf8')).version, 4, 'main did the migration');
+    assert.equal(view.screen, 'home');
+    assert.equal(storeText(storeDir()), v3, 'the store is byte-identical');
+    assert.deepEqual(fs.readdirSync(path.dirname(storeFile())).filter((name) => /^deck\.(v3|db)/.test(name)), [], 'no backup and no database was written');
   });
 
   await t.test('a corrupt store with a backup to recover from', async (inner) => {
     tempDeck(inner);
     fs.writeFileSync(`${storeFile()}.bak`, `${JSON.stringify({ version: 4, items: [], runs: [], seq: 0 })}\n`);
     fs.writeFileSync(storeFile(), '{ not json');
+    const key = textKey(storeDir());
 
     assert.equal(await readOnlyRead(), 'StoreNeedsWriter');
-    assert.equal(fs.readFileSync(storeFile(), 'utf8'), '{ not json', 'the store is byte-identical');
+    assert.equal(textKey(storeDir()), key, 'the store is untouched');
 
     const view = JSON.parse(await viewJson(HOME));
     assert.equal(view.screen, 'home', 'the view answers once main has recovered');

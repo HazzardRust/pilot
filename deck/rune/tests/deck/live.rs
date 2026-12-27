@@ -3,6 +3,8 @@
 
 use crate::support;
 
+use std::io::{BufRead, BufReader, Write};
+use std::net::TcpListener;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc;
@@ -234,31 +236,56 @@ fn press(rt: &mut Runtime<State>, key: &str) {
     rt.frame(1.0 / 60.0);
 }
 
+/// A port that refuses every request with a 503 at once, and when each `/events` connect reached it. A
+/// closed port will not do: Windows takes 2 s to refuse one, which hides when the reader sleeps.
+fn refusing_deck() -> (u16, mpsc::Receiver<Instant>) {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("a free port");
+    let port = listener.local_addr().expect("its address").port();
+    let (reached, connects) = mpsc::channel();
+    std::thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let at = Instant::now();
+            let head: Vec<String> = BufReader::new(&stream)
+                .lines()
+                .map_while(Result::ok)
+                .take_while(|line| !line.is_empty())
+                .collect();
+            if head.first().is_some_and(|line| line.contains("/events")) {
+                let _ = reached.send(at);
+            }
+            let _ = stream.write_all(
+                b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            );
+        }
+    });
+    (port, connects)
+}
+
 #[test]
 fn retry_reconnects_without_waiting_out_the_backoff() {
     let keys = Keys::new("retry");
-    let deck = Scratch::start();
-    keys.take(&deck);
-    let port = deck.port;
+    std::fs::write(keys.0.join("deck.secret"), "a".repeat(64)).expect("a secret");
+    let (port, connects) = refusing_deck();
     let mut rt = window(keys.dir(), port);
-
-    drop(deck);
     frame_until(&mut rt, "deck not running", |rt| rt.state.down);
-    // Let the reader settle into its longest wait: 250 + 500 + 1000 ms of failures, then 2 s sleeps.
-    let settle = Instant::now();
-    while settle.elapsed() < Duration::from_millis(2000) {
-        rt.frame(1.0 / 60.0);
-        std::thread::sleep(Duration::from_millis(5));
+    // One refused connect per backoff: after the last of these the reader sleeps its longest wait.
+    let mut slept_from = Instant::now();
+    for _ in live::BACKOFF {
+        slept_from = connects.recv_timeout(BUDGET).expect("a connect");
     }
 
-    let back = Scratch::start_on(Some(port));
-    keys.take(&back);
-    // The deck is back but the reader sleeps; the window offers Retry and pressing it reconnects now.
     press(&mut rt, "retry");
-    let took = frame_until(&mut rt, "the view back after Retry", |rt| !rt.state.down);
+
+    let next = connects
+        .recv_timeout(BUDGET)
+        .expect("a connect after Retry");
+    // Timed connect to connect, so neither a daemon's start nor its first view counts (S11): with the
+    // sleep left whole, the next connect cannot come before the backoff has passed.
+    let took = next - slept_from;
+    let longest = live::BACKOFF[live::BACKOFF.len() - 1];
     eprintln!("retry reconnects: {took:?}");
     assert!(
-        took < Duration::from_millis(1000),
+        took < longest,
         "Retry waited {took:?}, the backoff's length"
     );
 }

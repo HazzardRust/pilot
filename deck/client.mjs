@@ -399,10 +399,10 @@ export async function waitForReply(args, pollMs = MAX_POLL_MS, onEmptyPoll) {
     // The daemon's "stop listening: <reason>" is the whole answer, not a page to poll past.
     if (result.content[0].text.startsWith('stop listening:')) return result;
     const payload = JSON.parse(result.content[0].text);
-    // The lander's page (standing-lander S4) has no replies: it is news on its idle end, a settle, or a press past `sent`.
+    // The lander's page (standing-lander S4) has no replies: it is news on its idle end, a settle, a reply, or a press past `sent`.
     if (Array.isArray(payload?.due)) {
       if (ours && Number.isInteger(payload.seq)) cursors.set(kind, Math.max(sent, payload.seq));
-      if (payload.end !== undefined || payload.settled?.length > 0 || payload.seq > sent || Date.now() >= deadline) return result;
+      if (payload.end !== undefined || payload.settled?.length > 0 || payload.replied?.length > 0 || payload.seq > sent || Date.now() >= deadline) return result;
       polls += 1;
       onEmptyPoll?.(polls);
       continue;

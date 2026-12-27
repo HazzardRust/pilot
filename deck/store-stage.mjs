@@ -44,6 +44,7 @@ export function enterStage(deck, ticket, state, place = 'tail') {
  * concluding walkthrough's id, kept as `concludedBy` while the ticket stays green (a gate2 passes none).
  */
 export function concludeOn(deck, ticket, by) {
+  if (stateOf(ticket) === 'small') return; // a small job takes no lane, the concluding one included (small.mjs)
   enterStage(deck, ticket, 'green');
   if (by !== undefined) ticket.concludedBy = by;
   releaseIn(deck, ticket.repo, ticket.id);

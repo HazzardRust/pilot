@@ -21,6 +21,7 @@ mod history;
 mod hover;
 mod layout;
 mod left_panes;
+mod links;
 mod live;
 #[cfg(windows)]
 mod log;

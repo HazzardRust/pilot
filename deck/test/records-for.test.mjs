@@ -10,9 +10,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { repoKey } from '../items.mjs';
+import { storeText } from '../store-text.mjs';
 import { tempDeck } from '../testUtils.mjs';
 
-const { recordsFor, storeFile } = await import('../store.mjs');
+const { recordsFor, storeDir, storeFile } = await import('../store.mjs');
 
 const MINE = path.join('D:', 'work', 'pilot');
 const THEIRS = path.join('D:', 'work', 'other');
@@ -25,11 +26,11 @@ test('recordsFor returns every slug of one repository and none of another', (t) 
     records: [entry(MINE, 'first'), entry(THEIRS, 'elsewhere'), entry(MINE, 'second')],
   };
   fs.writeFileSync(storeFile(), `${JSON.stringify(deck)}\n`);
-  const before = fs.readFileSync(storeFile(), 'utf8');
+  const before = storeText(storeDir());
 
   assert.deepEqual(recordsFor(MINE).map((record) => record.slug), ['first', 'second'], 'oldest first');
   assert.deepEqual(recordsFor(THEIRS).map((record) => record.slug), ['elsewhere']);
-  assert.equal(fs.readFileSync(storeFile(), 'utf8'), before, 'reading writes nothing');
+  assert.equal(storeText(storeDir()), before, 'reading writes nothing');
 });
 
 test('recordsFor with no store file is [] and creates none', (t) => {

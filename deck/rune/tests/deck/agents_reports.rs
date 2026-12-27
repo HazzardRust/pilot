@@ -14,6 +14,7 @@ use pilot_deck::client::{Query, View};
 use pilot_deck::live::{self, Feed};
 use pilot_deck::prefs::Prefs;
 use pilot_deck::regions;
+use pilot_deck::theme::size;
 use rune::{Cx, El, Env, Runtime, col};
 use serde_json::{Value, json};
 use support::{Scratch, secret};
@@ -366,6 +367,64 @@ fn the_hide_all_outlives_a_restart() {
         );
     }
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// self-right S12: at the default side width a closing report's title wraps rather than being cut, so
+/// what changed and the commit are read; a short one is one row as before.
+#[test]
+fn a_long_report_title_is_shown_whole_at_the_default_side_width() {
+    let long = "Self-right fixed gate (ubuntu-latest): the lander test now waits for both polls before it reads them (48d9daa)";
+    let regions = json!({ "reports": { "reports": [
+        { "id": "itm_0000000000r1", "title": "Short", "href": "/thread/itm_0000000000r1", "at": null, "open": true },
+        { "id": "itm_0000000000r2", "title": long, "href": "/thread/itm_0000000000r2", "at": null, "open": true },
+    ] } });
+    let state = State {
+        view: View {
+            screen: "home".into(),
+            seq: 1,
+            regions: regions.as_object().expect("an object of regions").clone(),
+        },
+        ..State::default()
+    };
+    let width = size::side_default;
+    let mut rt = Runtime::new(state, panels, (width, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    let titled = |words: &str| {
+        rt.elements()
+            .into_iter()
+            .find(|e| e.text.as_deref() == Some(words))
+            .unwrap_or_else(|| panic!("{words} is drawn"))
+            .rect
+    };
+    let rect = |key: &str| {
+        rt.elements()
+            .into_iter()
+            .find(|e| e.key.as_deref() == Some(key))
+            .unwrap_or_else(|| panic!("{key} is drawn"))
+            .rect
+    };
+
+    let (short, whole) = (titled("Short"), titled(long));
+    assert!(
+        whole[3] >= 2.0 * short[3],
+        "the long title wraps: {whole:?} against one line {short:?}"
+    );
+    let row = rect("report-itm_0000000000r2");
+    assert!(
+        whole[1] >= row[1] - 0.5 && whole[1] + whole[3] <= row[1] + row[3] + 0.5,
+        "the row holds every line: {whole:?} in {row:?}"
+    );
+    let (open, hide) = (
+        rect("report-itm_0000000000r2-open"),
+        rect("report-itm_0000000000r2-hide"),
+    );
+    assert!(whole[0] + whole[2] <= open[0] + 0.5, "title before open");
+    assert!(open[0] + open[2] <= hide[0] + 0.5, "open before the ×");
+    assert!(
+        hide[2] > 0.0 && hide[0] + hide[2] <= width + 0.5,
+        "{hide:?}"
+    );
+    assert_eq!(rect("report-itm_0000000000r1")[3], size::row);
 }
 
 #[test]

@@ -1,6 +1,6 @@
 ---
 name: problem-analysis
-description: Take a deep problem, a deviation from expected behaviour whose cause is unknown and that the user wants solved (a bug, a slowness, a recurring failure, a process that keeps going wrong), from appraisal through a specification, confirmed causes and a decided fix to one proposal of tickets. Use when a deviation with an unknown cause needs solving; not for fact lookups, new features, fixes whose cause is already known, or a repository health sweep.
+description: Take a deep problem, a deviation from expected behaviour whose cause is unknown and that the user wants solved (a bug, a slowness, a recurring failure, a process that keeps going wrong), from appraisal through a specification, confirmed causes and a decided fix to a self-right or a case. Use when a deviation with an unknown cause needs solving; not for fact lookups, new features, fixes whose cause is already known, or a repository health sweep.
 metadata:
   origin: hazzard
   aimed-at: Opus
@@ -10,8 +10,8 @@ metadata:
 # Problem analysis
 
 A problem is specified before anyone guesses at it, a cause is confirmed by experiment before
-anyone proposes a fix for it, and the fix is decided over alternatives before it becomes a
-ticket. The steps run in the order of their headings below. Every rule names its source in
+anyone proposes a fix for it, and the fix is decided over alternatives before it is handed
+on. The steps run in the order of their headings below. Every rule names its source in
 brackets, and each source is a line of `## Sources`; `(pilot)` marks a bound of this package's
 own, which no method source grounds.
 
@@ -23,16 +23,16 @@ own, which no method source grounds.
   fact lookup goes to the explorer; a new feature with no deviation goes to grilling and the
   architect; a fix whose cause is known is a decision, not a problem, and goes straight to a
   ticket; a repository health sweep goes to the auditor.
-- **Out**: the fix itself. Implementing and validating it is the ticket's run, so this method
-  stops at the proposal (KT, which separates problem analysis from carrying out the decision).
+- **Out**: the fix itself. Implementing and validating it is the self-right's or the ticket's run,
+  so this method stops at the handover (KT, which separates problem analysis from carrying out the decision).
 
 ## Logbook
 
 - Keep the logbook as a file at the path your brief names, written as you go, never
   reconstructed afterwards (Zeller 2009 ch. 6 §6.5; Agans rule 6).
 - Each entry's stamp is the clock's UTC time when it is written, read from the clock
-  (`date -u +%H:%M:%SZ`), the entries in write order, never rounded, dated ahead or dated back;
-  the bar's minutes are read from them (pilot).
+  (`date -u +%H:%M:%SZ`), the entries in write order, never rounded, dated ahead or dated back
+  (pilot).
 - One entry per line: `<ISO time> · <step> · <command or change> · <output or verdict>`. The
   output is quoted as it came back, not summarised (Agans rule 6; Agans rule 3).
 - A value that looks like a key, token or password is written `<redacted>` and the entry says
@@ -113,7 +113,7 @@ own, which no method source grounds.
 - The before value of a confirmed cause is the loop's verdict or measurement with the cause
   present; record it, quoted, with the experiment's diff (Agans rule 9).
 - A concern with no confirmed cause stops here: its ranked causes and what was tried go to
-  your addressee, and it gets no proposal row (KT, which acts only on a verified true cause;
+  your addressee, and it goes on neither route of `## Propose` (KT, which acts only on a verified true cause;
   Agans rule 3).
 - Only when a concern ends with no confirmed cause after the normal steps (a second failed pass
   through `## Causes`, or this no-cause end), the `no cause:` message also carries a strategies
@@ -134,33 +134,31 @@ own, which no method source grounds.
   MUST it fails; the rest are scored against the WANTs (KT decision analysis).
 - Write the chosen fix and each rejected one with why. Then write the chosen fix's risks: what
   could go wrong if it is adopted (KT decision analysis).
+- Estimate the chosen fix from the experiment's diff: the lines it adds and removes and the files
+  it touches outside tests, the lines in test files, and each path it touches (pilot).
 
 ## Potential problems
 
-- For each proposed ticket, name at least one risk and the trigger that would set it off, and
+- For each chosen fix, name at least one risk and the trigger that would set it off, and
   the action that prevents it or the action ready if it happens (KT potential problem analysis).
-- The ticket carries the after bar: the before's command green, or its measurement past a
+- The fix carries the after bar: the before's command green, or its measurement past a
   stated bar; its fixer builds it red then green with `diagnosing-bugs` (Agans rule 9; Beck
   2002).
 
 ## Propose
 
-- First weigh the small-fix bar (pilot): with at least one confirmed cause, the case is handed
-  over when the chosen fixes total more than 3 slices by `## Decide`'s estimates, or the logbook
-  spans more than 30 minutes from its first entry to now, or `## Causes` ran a second pass.
-  Over the bar, post no proposal: your addressee gets `case:` with the state thread, the
-  logbook's path, the confirmed causes and those three numbers, and the case is widened past the
-  fix by another analyst. Under it, propose as below.
-- Refuse any row whose cause has no `## Confirm` entry with its experiment diff and its before
-  value in the logbook; a ranked guess is never a row (Zeller 2009 ch. 12; Agans rule 3).
-- Post one proposal for the problem, one row per concern with a confirmed cause, each concern
-  separately fixable (KT situation appraisal).
-- Each row gives the cause, an IS / IS NOT summary, the chosen fix, the rejected fixes, a risk
-  with its trigger, the before value, the after bar and an estimate (KT; Agans rule 9), in the
-  table after the question and decision lines `ticket-making`'s `## The proposal` orders.
-- The proposal's form, its Found column and what happens on Yes are `ticket-making`'s; follow
-  its `## Check first` and `## The proposal`, and the logbook's text goes into each ticket body
-  (pilot).
+- The chosen fix goes on by one of two routes, and neither is a ticket or a question to the user.
+  Weigh `## Decide`'s estimate against the bar your agent file states, the chosen fixes of every
+  confirmed cause counted together as one (pilot):
+  - **Inside it**: a self-right, which an agent fixes and the deck lands. Write the problem file
+    and start it as your agent file says.
+  - **Past it**: a case, which another analyst widens past the fix. Your addressee gets `case:`
+    with the state thread, the logbook's path, the confirmed causes and the estimate.
+- An estimate you cannot make from the experiment's diff is past the bar (pilot).
+- Neither route takes a cause with no `## Confirm` entry, its experiment diff and its before value
+  in the logbook; a ranked guess is never handed on as a cause (Zeller 2009 ch. 12; Agans rule 3).
+- Both carry, for each cause, an IS / IS NOT summary, the experiment's diff, the chosen fix, the
+  rejected fixes, a risk with its trigger, the before value and the after bar (KT; Agans rule 9).
 
 ## Cleanup
 

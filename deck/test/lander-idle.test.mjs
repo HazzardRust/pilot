@@ -24,6 +24,7 @@ import { callTool, runTool } from '../server-tools.mjs';
 import { announceChange } from '../server-wait.mjs';
 import { readLander, writeLander } from '../store-landers.mjs';
 import { repliesSince } from '../store-runs.mjs';
+import { storeText } from '../store-text.mjs';
 import { addReply, beginLanding, listItems, postItem, settleLanding } from '../store.mjs';
 import { deckOnAPort, tempDeck, withTicket } from '../testUtils.mjs';
 
@@ -152,7 +153,7 @@ test("the lander's wait wakes on a press in its repo with the new due id, and sa
   const since = repliesSince(0, Infinity).seq;
 
   const quiet = await asLander(repo, since, 20);
-  assert.deepEqual(quiet, { due: [first.id], settled: [], seq: since }, 'nothing happened: no end, the seq unmoved');
+  assert.deepEqual(quiet, { due: [first.id], settled: [], replied: [], seq: since }, 'nothing happened: no end, the seq unmoved');
 
   const parked = asLander(repo, since, 1000);
   const second = aSigned(repo);
@@ -258,7 +259,7 @@ test('a message with no stamp is no news to an idle-ended lander', (t) => {
   const gate = aSigned(repo);
   const { calls, deps } = aSpawn(t);
   writeLander(repo, { pid: 4100, startedAt: iso(Date.now() - 60 * MIN), lastMoveAt: iso(Date.now() - 56 * MIN), moveless: 0, idleAt: iso(Date.now() + MIN) });
-  const doc = JSON.parse(fs.readFileSync(path.join(process.env.PILOT_DECK_DIR, 'deck.json'), 'utf8'));
+  const doc = JSON.parse(storeText(process.env.PILOT_DECK_DIR));
   const item = doc.items.find((one) => one.id === gate.id);
   item.replies.push({ from: 'user', text: 'unstamped' });
   fs.writeFileSync(path.join(process.env.PILOT_DECK_DIR, 'deck.json'), JSON.stringify(doc));

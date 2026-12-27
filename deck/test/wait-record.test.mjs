@@ -16,9 +16,10 @@ import path from 'node:path';
 
 import { deckOnAPort, postStored, tempDeck } from '../testUtils.mjs';
 import { KIND_REPORT } from '../items.mjs';
+import { storeText } from '../store-text.mjs';
 
 const { forgetAgents } = await import('../agents.mjs');
-const { currentSeq, fallbackDue, repliesSince, storeFile } = await import('../store.mjs');
+const { currentSeq, fallbackDue, repliesSince, storeDir, storeFile } = await import('../store.mjs');
 const { wait } = await import('../wait.mjs');
 const { callTool } = await import('../server.mjs');
 
@@ -30,7 +31,7 @@ const question = () => postStored({ kind: 'question', title: 'Which?', body: 'A 
 /** A user reply written straight into the store file, the way a deck before ADR 0148 kept one. */
 function plant(id, text) {
   const file = storeFile();
-  const deck = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const deck = JSON.parse(storeText(storeDir()));
   deck.seq = (Number.isInteger(deck.seq) ? deck.seq : 0) + 1;
   deck.items.find((item) => item.id === id).replies.push({ from: 'user', text, repliedAt: new Date().toISOString(), seq: deck.seq });
   fs.writeFileSync(file, JSON.stringify(deck), 'utf8');
@@ -84,7 +85,7 @@ test("deck_read hands a pilot no user reply on a report, and stamps none deliver
   assert.deepEqual(shown(closing.id), [], 'the report is read without the user reply');
   assert.deepEqual(shown(asked.id), ['B'], "a question's reply is still handed over");
 
-  const stored = JSON.parse(fs.readFileSync(storeFile(), 'utf8')).items.find((item) => item.id === closing.id);
+  const stored = JSON.parse(storeText(storeDir())).items.find((item) => item.id === closing.id);
   assert.equal(stored.replies[0].deliveredAt, undefined, 'nothing marks it delivered');
   assert.equal(stored.replies[0].text, 'please also fix the header', 'and the store is not rewritten (L5)');
 });

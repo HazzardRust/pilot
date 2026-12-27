@@ -25,16 +25,16 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { storeText } from '../store-text.mjs';
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 
 const { ROSTER_WINDOW_MS, MAX_AGENTS, forgetAgents, listAgents, noteAgent, sweepAgents, watchAgents } =
   await import('../agents.mjs');
 const { browserCount } = await import('../server.mjs');
-const { listDeckNumbers, listItems, listRuns, registerRun, storeFile } = await import(
+const { listDeckNumbers, listItems, listRuns, registerRun, storeDir } = await import(
   '../store.mjs'
 );
 const { repoKey } = await import('../runs.mjs');
@@ -359,7 +359,7 @@ test('the roster is never written to the store (L7)', async (t) => {
 
   await heartbeat(base, anAgent());
 
-  const written = fs.readFileSync(storeFile(), 'utf8');
+  const written = storeText(storeDir());
   assert.doesNotMatch(written, /a1f78b7c83/, 'the agent id is nowhere in deck.json');
   assert.doesNotMatch(written, /pilot-implementer/, 'and neither is what it is');
 });

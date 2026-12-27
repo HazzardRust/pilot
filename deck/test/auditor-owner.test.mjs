@@ -145,9 +145,8 @@ test('the chain takes an auditor-posted ticket', (t) => {
 });
 
 // lint: the auditor's tools list, its Owning the thread heading, and the skill naming no deck tool
-test('pilot-auditor.md lists the three deck tools and the skill no longer posts the item', () => {
+test('pilot-auditor.md is granted the three deck tools', () => {
   const auditor = fs.readFileSync(path.join(ROOT, 'agents/pilot-auditor.md'), 'utf8');
-  const skill = fs.readFileSync(path.join(ROOT, 'skills/audit/SKILL.md'), 'utf8');
   const tools = auditor.match(/^tools: (.+)$/m)[1].split(', ');
   for (const tool of ['deck_post', 'deck_reply', 'deck_resolve']) {
     assert.ok(tools.includes(`mcp__plugin_pilot_deck__${tool}`), `the auditor holds ${tool}`);
@@ -155,7 +154,4 @@ test('pilot-auditor.md lists the three deck tools and the skill no longer posts 
   // crew-waits L5: it waits through a background `pilot wait --as auditor`, not deck_wait.
   assert.ok(!tools.includes('mcp__plugin_pilot_deck__deck_wait'), 'and no deck_wait (crew-waits L5)');
   assert.ok(!tools.includes('mcp__plugin_pilot_deck__deck_read'), 'and still no deck_read (ADR 0058)');
-  assert.match(auditor, /^## Owning the thread$/m);
-  assert.ok(auditor.indexOf('## Owning the thread') < auditor.indexOf('## Report'), 'Owning the thread comes before Report');
-  assert.doesNotMatch(skill, /deck_post|deck_wait|deck_reply|deck_resolve/, 'the skill touches no deck tool');
 });

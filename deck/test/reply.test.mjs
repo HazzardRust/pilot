@@ -52,6 +52,8 @@ const aForm = (action, { fields = [], boxes = [] } = {}) => ({
   submitted: 0,
   added: [],
   getAttribute: (name) => (name === 'action' ? action : null),
+  // No row around it: `move.mjs` says a refusal on the ticket's `li`, or else on the form.
+  closest: () => null,
   // The item this form answers, which is how the script remembers the answer it
   // sent under the id it sent it on (spec 18). Answered from the form's own
   // fields, so a form built without an `id` has none to give — the same as the

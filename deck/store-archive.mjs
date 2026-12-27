@@ -162,7 +162,8 @@ export function archiveOld({ now = new Date(), writeLive = writeDeck } = {}) {
     atomicWriteFileSync(file, `${JSON.stringify(monthTo({ items }, roots()), null, 2)}\n`);
   }
 
-  writeLive({ ...deck, items: deck.items.filter(stays) });
+  deck.items = deck.items.filter(stays);
+  writeLive(deck);
   return { moved: leaving.map((item) => item.id) };
 }
 

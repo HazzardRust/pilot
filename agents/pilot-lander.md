@@ -41,9 +41,10 @@ Each due gate2, oldest first, then each new one a wait names:
 3. Resolve: load `resolving-merge-conflicts` with the Skill tool. Read both sides with `pilot lander <gate2> diff`,
    `log` and `show <rev>`, then resolve each hunk with the Edit tool, keeping what each side meant. A hunk where
    the sides want different behaviour, and you cannot say which the feature needs, is not yours: `## Needs attention`.
-   Then `pilot lander <gate2> add <paths>` by name, `commit`, and `gate` once on the final resolution. Red on a hunk you
-   resolved: fix it and gate once more; still red, load `pilot:diagnosing-bugs` before another fix. Red for a
-   reason outside the hunks goes up. Green: reply `Land again`, and the deck lands that commit.
+   Then `pilot lander <gate2> add <paths>` by name, `commit`, and `gate` once on the final resolution; it installs
+   the packages first. Red on a hunk you resolved: fix it and gate once more; still red, load `pilot:diagnosing-bugs`
+   before another fix. `the install failed`, or red for a reason outside the hunks, goes up. Green: reply `Land
+   again`, and the deck lands that commit.
 4. A refusal with no conflict is yours to retry: checks `pending` or `none`, an interrupted landing, or a base
    that moved under the land.
    Read the gate2's `checks` field and wait on no CI of your own (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`):
@@ -57,7 +58,8 @@ Each due gate2, oldest first, then each new one a wait names:
    post goes up, never retried another way.
 6. Then wait: `deck_wait` with `since` the last `seq` it returned (0 the first time). It returns `due` (every
    gate2 still yours, a new press among them), `settled` (each landing that ended since your last move, with its
-   line: `landed <sha7>` to step 5, `NOT landed` to step 1), and `end: "idle"` 55 minutes after your last move.
+   line: `landed <sha7>` to step 5, `NOT landed` to step 1), `replied` (each gate2 the pilot or the user has
+   written on since you were last told: read its thread), and `end: "idle"` 55 minutes after your last move.
    On `end`, end your turn: the next press starts a fresh lander. An empty return is a timeout: wait again.
 
 A context notice is followed as it says: finish the op in hand, and at the hard one post the `crew-handoff` it
@@ -70,7 +72,8 @@ line that wakes the pilot:
 
 `Needs attention: <gate2> <path:line | step>, <side A> or <side B>; default <one>, because <why>`
 
-It is an unsure hunk, a choice between the sides' behaviour, a red gate or check outside your hunks, a
+It is an unsure hunk, a choice between the sides' behaviour, a red gate or check outside your hunks, a failed
+install (`<step>` is `install`, with the reason `gate` printed after `the install failed`), a
 refused edit, post or status, a stale kept worktree not this run's, or a step only the user can take. Never a
 guess: commit nothing for that hunk. Carry on with the hunks and gate2s that do not depend on it, and read the
 gate2's thread on each later wait; the reply under your line that settles it is your answer, resolved by.
