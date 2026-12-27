@@ -171,6 +171,8 @@ test('nothing is committed as a run record', async (t) => {
 /** A deck that answers `pilot handoff`'s two calls with `record`. */
 async function stubDeck(t, record) {
   const server = http.createServer((request, response) => {
+    // The test hands off twice in one process: the second would reuse a connection this stub has closed.
+    response.setHeader('connection', 'close');
     request.resume().on('end', () => response.end(JSON.stringify(request.method === 'GET' ? { record } : { content: [{ type: 'text', text: 'Posted itm_0123456789ab to the deck.' }] })));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
