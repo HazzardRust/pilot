@@ -86,6 +86,7 @@ function freshAnswer(repo, ticket) {
     ...idleRecordOf(items, repo, coPilot),
     digests: digestsOf(items, repo, owed),
     openThreads: { ids: openWindow(items.filter((item) => item.repo === repo && item.kind !== KIND_CHAT), 20).items.map((item) => item.id) },
+    starts: [],
   }));
 }
 
