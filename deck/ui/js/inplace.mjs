@@ -15,7 +15,7 @@
  */
 
 import { forEach } from './dom.mjs';
-import { dropFiles, sentFiles, uploading } from './media.mjs';
+import { dropFiles, pasteFiles, sentFiles, uploading } from './media.mjs';
 
 /**
  * The form posted for real, the submitter carried as a hidden field because
@@ -105,6 +105,13 @@ export function install(env, refresh, settle) {
     if (!form) return;
     event.preventDefault(); // this first drag's drop is allowed; the form's own listeners take every one after
     dropFiles(form);
+  });
+  // A paste takes the same way (paste-files S1), and may come before any drag; what it does not take is the box's own.
+  document.addEventListener('paste', function (event) {
+    var form = event.target && typeof event.target.closest === 'function' ? event.target.closest('form[action="/reply"]') : null;
+    if (!form) return;
+    dropFiles(form);
+    if (pasteFiles(form, event.clipboardData)) event.preventDefault();
   });
 
   document.addEventListener('submit', function (event) {

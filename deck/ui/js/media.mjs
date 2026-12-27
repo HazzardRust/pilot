@@ -11,6 +11,10 @@
  * form (`deck/test/media-drop.test.mjs`). Names are only ever set as text, never as markup.
  */
 
+/** Pasted text over this many bytes of UTF-8 becomes a file: the size up to which an agent gets a text file whole (`media-lines.mjs`). */
+export var LONG_TEXT = 4096;
+/** The deck's largest file (`media-limits.mjs`): one over it is refused here, before any of it is sent. */
+export var MAX_BYTES = 52428800;
 var MAX_FILES = 4;
 var FOLDER = "Folders can't be attached; drop the files inside.";
 var TOO_MANY = 'A reply takes at most 4 files.';
@@ -216,6 +220,7 @@ function take(state, transfer) {
     var held = state.chips.filter(function (chip) {
       return chip.state !== 'refused';
     }).length;
+    if (file.size > MAX_BYTES) return refuse(state, file.name, file.size, file.name + ' is ' + sizeLabel(file.size) + '. Files can be at most ' + sizeLabel(MAX_BYTES) + '.');
     // A fifth is not uploaded at all; the note says why (E3).
     if (held >= MAX_FILES) {
       state.note.textContent = TOO_MANY;
@@ -225,6 +230,40 @@ function take(state, transfer) {
     chip.file = file;
     send(state, chip);
   });
+}
+
+/** `<stem>-<n><ext>`, n the first number no chip of the box uses (paste-files A7). */
+function pastedName(state, stem, ext) {
+  var n = 1;
+  var used = function (chip) {
+    return chip.name === stem + '-' + n + ext;
+  };
+  while (state.chips.some(used)) n += 1;
+  return stem + '-' + n + ext;
+}
+
+/**
+ * A paste into a reply box (paste-files spec 1-3), on a form `dropFiles` made ready. True when it took the paste, which
+ * the caller then keeps from the box. Copied files go the drop's way. A copied picture has no name of its own, and every
+ * browser calls it `image.png`: beside text (copied cells) the text wins (A5), unless that text is the file's own name,
+ * as macOS writes it. Text over LONG_TEXT becomes a file.
+ */
+export function pasteFiles(form, transfer) {
+  var state = stateOf(form);
+  if (!state || !transfer) return false;
+  var view = state.document.defaultView;
+  var copied = droppedOf(transfer);
+  var text = transfer.getData('text/plain');
+  var picture = copied.length === 1 && copied[0].file && copied[0].file.name === 'image.png' ? copied[0].file : null;
+
+  if (copied.length && !(picture && text && text !== picture.name)) {
+    var named = picture && !text;
+    take(state, named ? { files: [new view.File([picture], pastedName(state, 'pasted-image', '.png'), { type: picture.type, lastModified: picture.lastModified })] } : transfer);
+    return true;
+  }
+  if (!text || new view.Blob([text]).size <= LONG_TEXT) return false;
+  take(state, { files: [new view.File([text], pastedName(state, 'pasted-text', '.txt'), { type: 'text/plain' })] });
+  return true;
 }
 
 /*

@@ -1,0 +1,146 @@
+/**
+ * paste-files S1 (§2.1 E1 E4 E5 E6 E8 E11): what a paste into a web reply box attaches, through `pasteFiles` on a
+ * stand-in form, and that the page's two limits are the deck's own. What a browser puts in a copy is the slice's live look.
+ */
+
+import './no-open.mjs';
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+
+import { KINDS, LIMITS } from '../media-limits.mjs';
+import { mediaLines } from '../media-lines.mjs';
+import { ingest } from '../media-store.mjs';
+import { postStored, tempDeck } from '../testUtils.mjs';
+import { LONG_TEXT, MAX_BYTES, dropFiles, pasteFiles } from '../ui/js/media.mjs';
+
+/** The least element `media.mjs` touches. */
+const anElement = () => ({
+  children: [], listeners: {}, parentNode: null, textContent: '', value: '',
+  get firstChild() { return this.children[0] ?? null; },
+  appendChild(child) { child.parentNode = this; this.children.push(child); return child; },
+  insertBefore(child) { return this.appendChild(child); },
+  removeChild(child) { this.children.splice(this.children.indexOf(child), 1); child.parentNode = null; },
+  setAttribute() {},
+  removeAttribute() {},
+  hasAttribute: () => false,
+  addEventListener(type, run) { this.listeners[type] = run; },
+});
+
+/** A reply form taking files, on a deck that takes every upload; `calls` is what reached it. */
+function aBox() {
+  const calls = [];
+  const fetch = async (url, { method, headers, body }) => {
+    calls.push({ url, method, headers, body });
+    return { status: 201, json: async () => ({ id: `med_${calls.length}` }) };
+  };
+  const form = anElement();
+  form.ownerDocument = { createElement: anElement, defaultView: { fetch, AbortController, File, Blob } };
+  const id = { value: 'itm_0123456789ab' };
+  form.querySelector = (selector) => (selector === 'input[name="id"]' ? id : null);
+  form.querySelectorAll = () => [];
+  dropFiles(form);
+  return { form, calls };
+}
+
+const aFile = (name, body = 'x', type = 'image/png') => new File([body], name, { type, lastModified: 1 });
+/** A file that says it is `size` bytes, holding none of them. */
+const sized = (name, size) => Object.defineProperty(aFile(name), 'size', { value: size });
+/** What a paste event carries: files as items, and text beside them. */
+const copy = (files, text = '') => ({
+  types: [...(text ? ['text/plain'] : []), ...(files.length ? ['Files'] : [])],
+  items: [...(text ? [{ kind: 'string', type: 'text/plain', getAsFile: () => null }] : []), ...files.map((file) => ({ kind: 'file', type: file.type, getAsFile: () => file }))],
+  getData: (type) => (type === 'text/plain' ? text : ''),
+});
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+const chipsOf = (form) => form.deckMedia.chips.map((chip) => ({ name: chip.name, size: chip.size, state: chip.state, why: chip.why.textContent }));
+const names = (form) => form.deckMedia.chips.map((chip) => chip.name);
+
+test('a pasted file makes the same upload and chip as the same file dropped', async () => {
+  const file = aFile('report.txt', 'words', 'text/plain');
+  const dropped = aBox();
+  dropped.form.listeners.drop({ preventDefault() {}, dataTransfer: copy([file]) });
+  const pasted = aBox();
+
+  assert.equal(pasteFiles(pasted.form, copy([file])), true);
+
+  await settled();
+  assert.equal(pasted.calls.length, 1);
+  assert.equal(pasted.calls[0].body, file);
+  assert.deepEqual(pasted.calls, dropped.calls);
+  assert.deepEqual(chipsOf(pasted.form), chipsOf(dropped.form));
+  assert.equal(pasted.form.deckMedia.field.value, 'med_1');
+});
+
+test('text wins over a lone picture, never over copied files; an empty copy is nothing (E1, E11)', () => {
+  const cells = aBox();
+  assert.equal(pasteFiles(cells.form, copy([aFile('image.png')], 'a\tb')), false);
+  assert.equal(pasteFiles(cells.form, copy([])), false);
+  assert.deepEqual(names(cells.form), []);
+
+  const files = aBox();
+  assert.equal(pasteFiles(files.form, copy([aFile('photo.png')], 'photo.png')), true);
+  assert.equal(pasteFiles(files.form, copy([aFile('image.png')], 'image.png')), true, 'macOS: the text is the name of the file');
+  assert.equal(pasteFiles(files.form, copy([aFile('a.png'), aFile('b.png')], 'a.png\nb.png')), true);
+  assert.deepEqual(names(files.form), ['photo.png', 'image.png', 'a.png', 'b.png']);
+});
+
+test('text over 4,096 bytes of UTF-8 becomes a file holding it exactly (E8)', async () => {
+  const { form, calls } = aBox();
+  const whole = 'é'.repeat(2048);
+  assert.equal(pasteFiles(form, copy([], whole)), false);
+  assert.deepEqual(names(form), []);
+
+  const long = `${whole.slice(0, -1)}\r\nx`; // 4,097 bytes, with a line break to keep
+  assert.equal(pasteFiles(form, copy([], long)), true);
+  assert.equal(calls.length, 1);
+  assert.equal(new URL(calls[0].url, 'http://deck').searchParams.get('name'), 'pasted-text-1.txt');
+  assert.equal(calls[0].body.size, 4097);
+  assert.equal(await calls[0].body.text(), long);
+
+  assert.equal(pasteFiles(form, copy([aFile('image.png')], long)), true, 'many copied cells');
+  assert.deepEqual(names(form), ['pasted-text-1.txt', 'pasted-text-2.txt']);
+});
+
+test('pasted pictures are numbered, and a number is free again once its chip is removed (E6)', () => {
+  const { form } = aBox();
+  for (let n = 0; n < 2; n += 1) assert.equal(pasteFiles(form, copy([aFile('image.png')])), true);
+  assert.deepEqual(names(form), ['pasted-image-1.png', 'pasted-image-2.png']);
+
+  form.deckMedia.chips[0].actions.children.find((button) => button.textContent === 'Remove').listeners.click();
+  pasteFiles(form, copy([aFile('image.png')]));
+  pasteFiles(form, copy([aFile('holiday.png')]));
+  assert.deepEqual(names(form), ['pasted-image-2.png', 'pasted-image-1.png', 'holiday.png']);
+});
+
+test('one byte over 50 MB, the same file again and a fifth file are never uploaded (E4, E5)', () => {
+  const { form, calls } = aBox();
+  pasteFiles(form, copy([sized('edge.zip', MAX_BYTES)]));
+  pasteFiles(form, copy([sized('big.zip', MAX_BYTES + 1)]));
+  pasteFiles(form, copy([sized('edge.zip', MAX_BYTES)]));
+  assert.deepEqual(chipsOf(form).slice(1).map(({ state, why }) => ({ state, why })), [
+    { state: 'refused', why: 'big.zip is 50 MB. Files can be at most 50 MB.' },
+    { state: 'refused', why: 'edge.zip is already attached.' },
+  ]);
+
+  pasteFiles(form, copy([aFile('b.png'), aFile('c.png'), aFile('d.png'), aFile('e.png')]));
+  assert.equal(form.deckMedia.note.textContent, 'A reply takes at most 4 files.');
+  assert.equal(pasteFiles(form, copy([], 'x'.repeat(4097))), true, 'a fifth long text is kept out of the box too (A11)');
+  assert.deepEqual(calls.map((call) => new URL(call.url, 'http://deck').searchParams.get('name')), ['edge.zip', 'b.png', 'c.png', 'd.png']);
+});
+
+test("the page's limits are the deck's: the text an agent gets whole, and the largest kind", async (t) => {
+  const dir = tempDeck(t);
+  const owner = postStored({ kind: 'question', title: 'What does the log say?', body: 'Look.' }).id;
+  const lines = async (size) => {
+    const source = path.join(dir, `${size}.txt`);
+    fs.writeFileSync(source, 'a'.repeat(size));
+    return mediaLines([await ingest(owner, { path: source, name: 'notes.txt' }, 'user')]);
+  };
+  assert.ok((await lines(LONG_TEXT)).includes('a'.repeat(LONG_TEXT)), 'whole');
+  assert.match(await lines(LONG_TEXT + 1), /first 20 lines/);
+
+  assert.equal(MAX_BYTES, Math.max(...Object.values(KINDS).map(({ kind }) => LIMITS[kind])));
+});
