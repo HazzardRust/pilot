@@ -342,6 +342,7 @@ test('a capture that is stopped, or writes nothing, fails with its reason', asyn
 test('a capture waits for what the page loads, and says when it could not', async () => {
   const request = (emit, requestId, type = 'Fetch') => emit('Network.requestWillBeSent', { requestId, type, frameId: 'main' });
   const loaded = (emit) => emit('Page.loadEventFired');
+  const stall = () => { for (const end = Date.now() + 400; Date.now() < end;); };
   // Each page, whether it is shown whole, and whether it is said to be unfinished.
   const pages = {
     'an answer after 3 s': [(emit, show) => { request(emit, 'a'); loaded(emit); setTimeout(() => { show(); emit('Network.loadingFinished', { requestId: 'a' }); }, 3_000); }, false],
@@ -363,7 +364,14 @@ test('a capture waits for what the page loads, and says when it could not', asyn
     'requests that keep coming': [(emit, show) => {
       loaded(emit);
       show();
-      const again = setInterval(() => { request(emit, 'a'); setTimeout(() => emit('Network.loadingFinished', { requestId: 'a' }), 10); }, 110);
+      let count = 0;
+      const again = setInterval(() => {
+        // Answered at once, so that none is open when the time runs out.
+        request(emit, 'a');
+        emit('Network.loadingFinished', { requestId: 'a' });
+        // The stall starts between two requests, so the next look at the page is due before the next request is read.
+        if ((count += 1) === 45) setTimeout(stall, 50);
+      }, 110);
       setTimeout(() => clearInterval(again), 9_000);
     }, true],
     'a load that never ends': [(emit, show) => show(), true],
