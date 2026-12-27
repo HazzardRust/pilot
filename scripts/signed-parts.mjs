@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { CLOSED, CLOSED_BY_USER, CLOSED_WITH, KIND_QUESTION, chosenOf, messagesOf } from '../deck/items.mjs';
+import { CLOSED, CLOSED_BY_USER, CLOSED_WITH, DROP_IT, KIND_QUESTION, chosenOf, messagesOf } from '../deck/items.mjs';
 import { archivedItem } from '../deck/store-archive.mjs';
 import { readDeck, readOnlyStore } from '../deck/store-core.mjs';
 import { planSlices, read } from './edge-cases.mjs';
@@ -36,9 +36,6 @@ const SEAM_HEADING = /^#{2,6}\s+(?:seams?|interface)\b/i;
 const BEHAVIOUR = /^\s*\d+[.)]\s+`([^`]+)`/;
 const REASON = /^\s*(?:[-*]\s+)?(Renamed|Moved|Cut):\s*(.+?)\s*$/;
 const REASON_SHAPE = { Renamed: /^(.+?)\s*(?:->|→)\s*(.+)$/, Moved: /^(.+?)\s*(?:->|→)\s*(S\d+\w*)$/, Cut: /^(.+),\s*(itm_\w+)$/ };
-
-/** The one option of a question that allows a cut. */
-export const DROP_IT = 'Drop it';
 
 /** A name as a line or a behaviour gives it: no backticks, single spaces, no closing `?` or `()`. */
 const plain = (name) => name.replaceAll('`', '').replace(/\s+/g, ' ').trim().replace(/(?:\?|\(\))$/, '');

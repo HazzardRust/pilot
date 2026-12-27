@@ -29,7 +29,7 @@ import path from 'node:path';
 import { setAlertSwitch } from './alert-switch.mjs';
 import { AgentRefusal, holdCrewSeen, isAgentType, listAgents, noteAgent } from './agents.mjs';
 import { fillLanes } from './chain.mjs';
-import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_STEPS, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
+import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, KIND_STEPS, SIGN_OFF, chosenOf, isGate, ownerOf, pageOnly } from './items.mjs';
 import { summonExplorer } from './explorer-summons.mjs';
 import { ensureLander, ensureLanderSoon } from './lander.mjs';
 import { startLanding } from './landing.mjs';
@@ -72,7 +72,6 @@ import { pauseRoute } from './pause-route.mjs';
 import { writeTurn } from './write-line.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
 import { failedReason, traceRows } from './trace.mjs';
-import { DROP_IT } from '../scripts/signed-parts.mjs';
 
 // --- routes ----------------------------------------------------------------
 
@@ -250,16 +249,13 @@ async function route(request, response, open, start, land, exit, guard, summon) 
     // and a question may carry an option spelled the same way (`replyFrom`). An archived one's refusal lands on its page.
     const answered = deckSnapshot().items.find((candidate) => candidate.id === id) ?? archivedItem(id);
     const text = replyFrom(form, answered?.kind);
-    // A gate's Sign off is the press that passes it (merge-first L12), so it is the page's alone,
+    // A gate's Sign off and a question's `Drop it` are the page's alone (`pageOnly`),
     // as the gate's Dismiss is: an absent Origin, which `isTrustedOrigin` lets through for curl, is refused.
     const chosen = chosenOf({ options: answered?.options, replies: [{ from: 'user', text }] });
     const pressed = chosen === SIGN_OFF;
-    if (isGate(answered?.kind) && pressed && !fromOwnPage(request)) {
-      return send(response, 403, 'text/plain; charset=utf-8', "a gate's Sign off is only taken from the deck's own page\n");
-    }
-    // A question's `Drop it` lets a slice lose a signed part (picture-first spec 10), so it is the page's alone too.
-    if (answered?.kind === KIND_QUESTION && chosen === DROP_IT && !fromOwnPage(request)) {
-      return send(response, 403, 'text/plain; charset=utf-8', `a question's "${DROP_IT}" is only taken from the deck's own page\n`);
+    const guarded = pageOnly(answered?.kind, chosen);
+    if (guarded && !fromOwnPage(request)) {
+      return send(response, 403, 'text/plain; charset=utf-8', `${guarded} is only taken from the deck's own page\n`);
     }
     try {
       addReply(id, text, filesOfForm(form, answered));
