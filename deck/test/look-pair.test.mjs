@@ -32,13 +32,15 @@ function png(file, width, height) {
   return file;
 }
 
-/** Runs `pair` on `images`; returns its result, what it wrote on stderr, and each start's window and page. */
+/** Runs `pair` on `images`, start n leaving the nth of `shots` (the last one from then on, null for no picture); returns its result, what it wrote on stderr, and each start's window and page. */
 async function run(images, out, shots = [DRAWN]) {
   const starts = [];
   const spawn = (command, args) => {
     const value = (flag) => args.find((arg) => arg.startsWith(`--${flag}=`)).slice(flag.length + 3);
     starts.push({ window: value('window-size').split(',').map(Number), page: readFileSync(fileURLToPath(args.at(-1)), 'utf8') });
-    copyFileSync(shots[Math.min(starts.length, shots.length) - 1], value('screenshot'));
+    if (starts.length > 4) throw new Error('pair keeps starting browsers');
+    const shot = shots[Math.min(starts.length, shots.length) - 1];
+    if (shot) copyFileSync(shot, value('screenshot'));
     return { status: 0 };
   };
   const before = process.env.PILOT_LOOK_BROWSER;
@@ -112,13 +114,28 @@ test('a picture handed in is never overwritten by the pair', async () => {
   assert.deepEqual(readFileSync(b), before);
 });
 
-test('a pair over 5 MB is drawn again smaller', async () => {
-  const dir = folder();
+/** A drawn picture over 5 MB in `dir`; returns its path. */
+function largePicture(dir) {
   const large = join(dir, 'large.png');
   writeFileSync(large, Buffer.concat([readFileSync(DRAWN), Buffer.alloc(6_000_000)]));
+  return large;
+}
+
+test('a pair over 5 MB is drawn again smaller', async () => {
+  const dir = folder();
   const images = [png(join(dir, 'a.png'), 1280, 800), png(join(dir, 'b.png'), 1280, 800)];
-  const { status, starts } = await run(images, join(dir, 'out.png'), [large, DRAWN]);
+  const { status, starts } = await run(images, join(dir, 'out.png'), [largePicture(dir), DRAWN]);
   assert.equal(status, 0);
   assert.equal(starts.length, 2);
   assert.ok(drawnAt(starts[1].page)[0][1] < 800);
+});
+
+test('a second draw that writes nothing fails, and leaves no picture', async () => {
+  const dir = folder();
+  const out = join(dir, 'out.png');
+  const images = [png(join(dir, 'a.png'), 1280, 800), png(join(dir, 'b.png'), 1280, 800)];
+  const { status, starts } = await run(images, out, [largePicture(dir), null]);
+  assert.equal(status, 1);
+  assert.equal(starts.length, 2);
+  assert.equal(existsSync(out), false);
 });
