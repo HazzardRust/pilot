@@ -1,6 +1,7 @@
 /**
  * What the deck takes and how much (deck-media S2, A2, A13): the kind a file is, read from its first bytes and never from
  * its name or `Content-Type` (spec 11), the limits per kind, owner and folder, and the plain sentence each refusal says.
+ * Any bytes are taken: what the deck cannot show is the `file` kind, stored as it came and only ever downloaded (ADR NNNN).
  * MP4 length comes from the `mvhd` box, read in place, so no ffmpeg or ffprobe runs (the slice's prohibition).
  */
 
@@ -17,6 +18,7 @@ export const LIMITS = Object.freeze({
   audio: 50 * MB,
   text: 5 * MB,
   video: 50 * MB,
+  file: 50 * MB,
   recording: Object.freeze({ ms: 30_000, bytes: 10 * MB, perTicket: 3 }),
   perReply: 4,
   perOwner: 200 * MB,
@@ -26,9 +28,8 @@ export const LIMITS = Object.freeze({
 /** How many first bytes the sniff reads: a text file is UTF-8 with no NUL in these. */
 export const HEAD_BYTES = 64 * 1024;
 
-const PLURAL = { image: 'Images', audio: 'Audio', text: 'Text files', video: 'Videos' };
+const PLURAL = { image: 'Images', audio: 'Audio', text: 'Text files', video: 'Videos', file: 'Files' };
 const KIND_NAMES = { png: 'a PNG', jpg: 'a JPEG', jpeg: 'a JPEG', gif: 'a GIF', webp: 'a WebP', mp3: 'an MP3', wav: 'a WAV', m4a: 'an M4A', ogg: 'an OGG', mp4: 'an MP4' };
-const ALLOWED = 'PNG, JPEG, GIF, WebP, MP3, WAV, M4A, OGG, MP4, text';
 
 /** Each extension the deck stores, its served type and its kind: the one table (the store's layout takes its names). */
 export const KINDS = Object.freeze({
@@ -42,17 +43,26 @@ export const KINDS = Object.freeze({
   ogg: { type: 'audio/ogg', kind: 'audio' },
   mp4: { type: 'video/mp4', kind: 'video' },
   txt: { type: 'text/plain; charset=utf-8', kind: 'text' },
+  // Download-only: never an extension a double click would start, whatever the file was called.
+  pdf: { type: 'application/pdf', kind: 'file' },
+  zip: { type: 'application/zip', kind: 'file' },
+  bin: { type: 'application/octet-stream', kind: 'file' },
 });
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+/** A ZIP's first entry, or the end record an empty one opens with; a DOCX is one too. */
+const ZIP_MAGIC = new Set(['PK\x03\x04', 'PK\x05\x06']);
 const ascii = (head, at, length) => head.toString('latin1', at, at + length);
 // ISO base media brands: audio-only M4A against the video brands browsers and encoders write. Any other `ftyp` (HEIC,
 // QuickTime, 3GP) is not a kind the deck shows.
 const AUDIO_BRANDS = new Set(['M4A ', 'M4B ']);
 const VIDEO_BRANDS = new Set(['isom', 'iso2', 'iso4', 'iso5', 'iso6', 'mp41', 'mp42', 'avc1', 'M4V ', 'dash', 'mmp4', 'MSNV']);
 
-/** An MPEG audio frame header: 11 sync bits, a version that is not reserved, a layer that is not reserved (AAC's ADTS has layer 0). */
-const mpegFrame = (head) => head.length >= 3 && head[0] === 0xff && (head[1] & 0xe0) === 0xe0 && (head[1] & 0x18) !== 0x08 && (head[1] & 0x06) !== 0 && (head[2] & 0xf0) !== 0xf0;
+/**
+ * An MPEG audio frame header: 11 sync bits, a version that is not reserved, a layer that is not reserved (AAC's ADTS has
+ * layer 0). `FF FE` is left out: it opens UTF-16 text, and as a frame it could only be Layer I, which is no MP3.
+ */
+const mpegFrame = (head) => head.length >= 3 && head[1] !== 0xfe && head[0] === 0xff && (head[1] & 0xe0) === 0xe0 && (head[1] & 0x18) !== 0x08 && (head[1] & 0x06) !== 0 && (head[2] & 0xf0) !== 0xf0;
 
 /** An ID3v2 tag: "ID3", a major version of 2 to 4 and a syncsafe size, so a text file opening "ID3 notes" stays text. */
 const id3 = (head) => head.length >= 10 && ascii(head, 0, 3) === 'ID3' && head[3] >= 2 && head[3] <= 4 && head.subarray(6, 10).every((byte) => byte < 0x80);
@@ -68,10 +78,12 @@ function sniffExt(head) {
     const brand = ascii(head, 8, 4);
     if (AUDIO_BRANDS.has(brand)) return 'm4a';
     if (VIDEO_BRANDS.has(brand)) return 'mp4';
-    return null;
+    return 'bin';
   }
   if (id3(head) || mpegFrame(head)) return 'mp3';
-  return isText(head) ? 'txt' : null;
+  if (ascii(head, 0, 5) === '%PDF-') return 'pdf'; // before text: a PDF's first 64 KB can be all ASCII
+  if (ZIP_MAGIC.has(ascii(head, 0, 4))) return 'zip';
+  return isText(head) ? 'txt' : 'bin';
 }
 
 /** UTF-8 with no NUL. A multibyte character cut by the end of the head is not a fault (`stream: true`). */
@@ -85,10 +97,10 @@ function isText(head) {
   }
 }
 
-/** The kind the first bytes say (up to `HEAD_BYTES` of them), or null when they are no kind the deck shows. */
+/** The kind the first bytes say (up to `HEAD_BYTES` of them); bytes the deck cannot show are the `file` kind. */
 export function sniff(head) {
   const ext = sniffExt(head);
-  return ext ? { ext, ...KINDS[ext] } : null;
+  return { ext, ...KINDS[ext] };
 }
 
 /** The binary kind a file name claims (`a PNG` for `shot.png`), or undefined; a claimed kind its bytes deny is E10. */
@@ -99,14 +111,12 @@ export function claimedKind(name) {
 
 /**
  * The refusal a file's kind and size earn, as `{ status, said }`, or null when it may be taken. `found` is `sniff`'s
- * answer; `claimed` is `claimedKind(name)`. A name claiming a binary kind on bytes that are text or nothing is E10, so a
- * `.png` holding HTML never becomes a text file.
+ * answer; `claimed` is `claimedKind(name)`. A name claiming a kind the deck shows, on bytes that are text or only a
+ * download, is E10, so a `.png` holding HTML or a program is never taken.
  */
 export function limitRefusal(name, bytes, found, claimed) {
-  if (!found || (claimed && found.kind === 'text')) {
-    return claimed
-      ? { status: 415, said: `${name} is not ${claimed}: its contents are not a kind the deck shows.` }
-      : { status: 415, said: `${name} can't be attached. Allowed: ${ALLOWED}.` };
+  if (claimed && (found.kind === 'text' || found.kind === 'file')) {
+    return { status: 415, said: `${name} is not ${claimed}: its contents are not a kind the deck shows.` };
   }
   const most = LIMITS[found.kind];
   if (bytes > most) return { status: 413, said: `${name} is ${sizeLabel(bytes)}. ${PLURAL[found.kind]} can be at most ${sizeLabel(most)}.` };

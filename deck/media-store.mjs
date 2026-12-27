@@ -123,6 +123,8 @@ export async function ingest(owner, source, by) {
     const judge = (head) => {
       found = sniff(head);
       refuse(limitRefusal(name, length, found, claimedKind(name)));
+      // Only the user can attach a download-only file, so an agent never hands them a program it fetched (ADR NNNN).
+      if (agent && found.kind === 'file') throw new MediaRefusal(415, `${name} can't be attached by an agent. Allowed: PNG, JPEG, GIF, WebP, MP4, text.`);
       // An agent's audio or video is a recording: its kind and size are judged here, its length and count at commit.
       if (agent && found.kind !== 'image' && found.kind !== 'text') refuse(recordingRefusal(name, length, found, 0, 0));
     };
