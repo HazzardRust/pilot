@@ -6,9 +6,11 @@
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { json } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 
 import { bearer } from '../hooks/lib/deck-secret.js';
@@ -45,11 +47,21 @@ function freePort(port) {
   });
 }
 
-/** The pid `/api/health` reports at `url`, or null while nothing answers there. */
-async function healthPid(url, timeoutMs = 1000) {
+/**
+ * The pid `/api/health` reports on `port`, or null while nothing answers there. Asked on a connection of its own, never
+ * `fetch`'s pool: a pooled one the deck closed while this process was blocked fails the next request at once.
+ */
+async function healthPid(port, timeoutMs = 1000) {
+  // `http.get` would read a missing port as 80.
+  if (!Number.isInteger(port)) return null;
   try {
-    const response = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(timeoutMs) });
-    return response.ok ? (await response.json()).pid : null;
+    const response = await new Promise((resolve, reject) => {
+      const options = { host: DECK_HOST, port, path: '/api/health', agent: false, signal: AbortSignal.timeout(timeoutMs) };
+      http.get(options, resolve).on('error', reject);
+    });
+    if (response.statusCode === 200) return (await json(response)).pid;
+    response.resume();
+    return null;
   } catch {
     return null;
   }
@@ -175,7 +187,7 @@ async function startAt(chosen, seed) {
   while (exited === null && Date.now() < deadline) {
     await sleep(START_INTERVAL_MS);
     // Up once it answers as our pid and has written its open file, which it does just after (deck-token A2).
-    if ((await healthPid(url)) === daemon.pid && fs.existsSync(openFile(dir))) {
+    if ((await healthPid(chosen)) === daemon.pid && fs.existsSync(openFile(dir))) {
       const file = registryFile(daemon.pid);
       try {
         // Our daemon holds this pid now, so a file already there is a dead deck's: remove the path
@@ -215,7 +227,7 @@ export async function stopScratch(pid) {
   }
   // Only a dir startScratch would have made: a planted registry must not aim the rm elsewhere.
   if (entry?.pid !== pid || !isScratchDir(entry?.dir) || Number(entry.port) === DECK_PORT) throw refused;
-  if ((await healthPid(`http://${DECK_HOST}:${entry.port}`, STOP_HEALTH_TIMEOUT_MS)) !== pid) throw refused;
+  if ((await healthPid(entry.port, STOP_HEALTH_TIMEOUT_MS)) !== pid) throw refused;
   await end(pid, entry.dir);
   fs.rmSync(registryFile(pid), { force: true });
 }

@@ -95,6 +95,35 @@ test('a deck slow to answer its health is still stopped', async (t) => {
   assert.equal(fs.existsSync(dir), false);
 });
 
+test('a deck that closed the connection a blocked caller left idle is still stopped', async (t) => {
+  const pid = sleeper(t);
+  // Its own process, so it closes the idle connection while this one is blocked, as a deck does during synchronous git.
+  const deck = spawn(process.execPath, ['-e', `
+    const server = require('node:http').createServer((req, res) => res.end(JSON.stringify({ pid: ${pid} })));
+    server.keepAliveTimeout = 3000;
+    server.listen(0, '127.0.0.1', () => console.log(server.address().port));
+  `], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
+  t.after(() => deck.kill());
+  const port = Number(await new Promise((resolve) => deck.stdout.once('data', resolve)));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-scratch-idle-'));
+  fs.writeFileSync(registryFile(pid), JSON.stringify({ pid, port, dir }));
+  t.after(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(registryFile(pid), { force: true });
+  });
+  // As a caller of a real deck does: polled while it started, asked once more, then blocked with no timer turn between.
+  // A connection used only once does not show it.
+  const ask = async () => (await fetch(`http://127.0.0.1:${port}/`)).json();
+  for (let poll = 0; poll < 3; poll += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await ask();
+  }
+  await ask();
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4500);
+  await stopScratch(pid);
+  assert.equal(alive(pid), false);
+});
+
 test('a deck it cannot register is not left running', async (t) => {
   let entry;
   mock.method(fs, 'writeFileSync', (file, data) => {
