@@ -1,6 +1,6 @@
 ---
 name: pilot-walkthrough
-description: The rule for the review walkthrough QA posts - what a step is, what is left running first, how an address is explained and the shape of each step. Read by path from agents/pilot-qa.md just before the walkthrough is posted; not for a wizard stage.
+description: The rule for the review walkthrough QA posts - what a step is, what is left running first, how an address is explained, how a screen is shown beside its picture and the shape of each step. Read by path from agents/pilot-qa.md just before the walkthrough is posted; not for a wizard stage.
 disable-model-invocation: true
 metadata:
   origin: hazzard
@@ -30,6 +30,15 @@ A file you attach can save the user a step; it never saves them a judgement.
 - Attach them with `files` on the walkthrough post, so they stay on the Gate 2 thread: absolute paths in your worktree or scratchpad.
 - Before you capture, clear the screen of secrets: no token, key, `.env` value, URL-bar token or signed-in account the user did not ask to see. Crop or retake a screenshot, retake a recording, rather than post one. Read any file you attach for the same before you attach it: the deck refuses secret-sounding names and text files that hold a credential, but never reads a picture or a recording.
 - A text file the user would read is attached whole; you read a big one by range (`offset`, `limit`), never whole into your context.
+
+## Pairs
+
+The user judges a finished screen from one image and one line, with no extra question. A walkthrough on a plan signed with pictures shows, for each screen its Gate 1 pictured, the picture beside the build; a plan with none, or signed before pictures were owed, shows no pair.
+
+- Capture the build at the tip the checks table names, in the state, mode and part of the screen the picture shows, cropping empty space off both alike, since the deck shows an image small; then join them, picture first: `pilot look pair <reference.png> <build.png> --out <screen>.png`. Each file's name is its label, so name them for the user: `today.png`, `built.png`.
+- Attach the images with `files`, in the order of their lines. A post takes 4: past four screens, put two in one image, `<reference> <build> <reference> <build>`, and name that image on both lines.
+- After the overview, one line per screen, each its own paragraph: `Differs: <screen>: <file.png>: <what still differs or is missing, or nothing>`, the screen as the Gate 1 named it. These lines do not count towards the body's 10.
+- Say what differs in the user's words, missing functions first, and only what the image or the running screen shows. Write `nothing` only after you looked for a difference and found none. Post no separate list and no question about them: the user answers on the walkthrough.
 
 ## Shape
 

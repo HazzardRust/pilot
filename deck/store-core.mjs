@@ -243,7 +243,7 @@ function requireText(field, value, mostChars) {
     throw new DeckRefusal(
       field === 'slice'
         ? `that ${field} is longer than a cell of the deck's table (${mostChars} characters). Name the slice the way your status table names it.`
-        : `that ${field} is longer than the deck takes (${mostChars} characters).`,
+        : `that ${field} is ${value.trim().length} characters, longer than the deck takes (${mostChars} characters).`,
     );
   }
   return value;
