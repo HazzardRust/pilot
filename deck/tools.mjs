@@ -183,8 +183,10 @@ export const TOOLS = [
         },
         longer: { type: 'string', description: `${kindsWith('longer')} only: why its body needs over ${MAX_WALKTHROUGH_BODY_LINES} lines` },
         dir: { type: 'string', description: `${kindsWith('dir')} only: absolute; steps' cwd or a ticket's worktree` },
-        shell: { type: 'string', description: `${kindsWith('shell')} only: its commands' shell` },
-        ticket: { type: 'string', description: `${kindsWith('ticket')} only: its ticket` },
+        shell: { type: 'string', description: `${kindsWith('shell')} only` },
+        ticket: { type: 'string', description: `${kindsWith('ticket')} only` },
+        // Who a fresh pilot starts on it (ADR NNNN): a wrong one's refusal names those it may be, unspent here (prompt pins).
+        defaultAgent: { type: 'string' },
         artefact: { type: 'string' },
         locked: { type: 'integer', minimum: 0 },
         slices: { type: 'string' },

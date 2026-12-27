@@ -2,13 +2,17 @@
  * Who may pass a thread, and to whom (thread-transfer §3, A1, A2; ADR 0041 A3, A4).
  *
  * The one copy of the pass rule: `addPilotMessage` refuses with its text, and the fallback
- * note asks `passesTo` whether a pass back is offered. A thread passes only to a kind in `PASS_KINDS`; a chat or a user thread
+ * note asks `passesTo` whether a pass is offered. A thread passes only to a kind in `PASS_KINDS`; a chat or a user thread
  * is always the pilot's; only the owner passes, or the pilot taking a thread from another
  * owner; and beyond pilot and qa only a question or a report passes (A2), so a gate, a
  * walkthrough, a signoff, a handoff or a lesson stays with the kinds that answer for it.
  */
 
-import { KIND_CHAT, KIND_QUESTION, KIND_REPORT, KIND_USER, PASS_KINDS, messagesOf, ownerOf } from './items.mjs';
+import { DeckRefusal } from './deck-refusal.mjs';
+import {
+  HELPER_KINDS, KIND_CHAT, KIND_QUESTION, KIND_REPORT, KIND_STEPS, KIND_USER, KIND_WALKTHROUGH, OWNER_KINDS, PASS_KINDS, PILOTS_OWN,
+  isOpen, isRecord, messagesOf, newestSaidFirst, ownerOf, sameRepo, stateOf,
+} from './items.mjs';
 
 /** The thread kinds a pass may carry beyond pilot and qa (A2). */
 const PASS_THREAD_KINDS = Object.freeze([KIND_QUESTION, KIND_REPORT]);
@@ -44,4 +48,60 @@ export function passRefusal(item, writer, to) {
     return `item ${item.id} is a ${item.kind}: only a question or a report passes beyond ${TAKES_ANY.join(', ')}`;
   }
   return null;
+}
+
+/**
+ * The agent a thread defaults to when a session starts fresh (ADR NNNN): the one stored at post, else, for a thread
+ * stored before there was one, the same rule read now. It says who to start and locks nothing: `ownerOf` still says
+ * whose the replies are, and `passRefusal` who may take the thread.
+ */
+export function defaultAgentOf(item, items) {
+  if (PILOTS_OWN.includes(item.kind)) return 'pilot';
+  if (OWNER_KINDS.includes(item.defaultAgent)) return item.defaultAgent;
+  if (item.kind === KIND_WALKTHROUGH && item.ticket) return 'qa';
+  const ticket = item.kind === KIND_QUESTION && item.ticket ? items.find(({ id }) => id === item.ticket) : undefined;
+  if (ticket && stateOf(ticket) === 'red') return 'architect';
+  return OWNER_KINDS.includes(item.author) ? item.author : 'pilot';
+}
+
+/** Whether `agent` could write on `item` once started: it owns it, may be passed it, or helps on the pilot's own. */
+const mayHold = (agent, item) =>
+  agent === ownerOf(item) || (!PILOTS_OWN.includes(item.kind) && (passesTo(agent, item.kind) || (HELPER_KINDS.includes(agent) && ownerOf(item) === 'pilot')));
+
+/** The default agent to store on a new `item`: `named` by its poster, else the rule's. Throws on a name that could never hold it. */
+export function defaultAgentAtPost(item, named, items) {
+  if (named === undefined) return defaultAgentOf(item, items);
+  if (OWNER_KINDS.includes(named) && mayHold(named, item)) return named;
+  throw new DeckRefusal(`defaultAgent must be an agent that can hold a ${item.kind}: ${OWNER_KINDS.filter((kind) => mayHold(kind, item)).join(', ')}`);
+}
+
+/**
+ * The open threads of `repo` a fresh pilot starts an agent on, newest first: `{ id, agent, pass }`, `pass` when the thread
+ * is another's and goes over with `to:`. Left out: a record, a steps thread (the deck starts its explorer) and one whose
+ * agent `isLive`.
+ */
+export function agentsToStart(items, repo, isLive) {
+  return items
+    .filter((item) => isOpen(item) && sameRepo(item.repo, repo) && !isRecord(item) && item.kind !== KIND_STEPS)
+    .sort(newestSaidFirst)
+    .map((item) => ({ item, agent: defaultAgentOf(item, items) }))
+    .filter(({ item, agent }) => agent !== 'pilot' && mayHold(agent, item) && !isLive(agent))
+    .map(({ item, agent }) => ({ id: item.id, agent, pass: ownerOf(item) !== agent && passesTo(agent, item.kind) }));
+}
+
+/**
+ * What a reply handed over by the fallback says beside its text (ADR 0045), so the pilot knows it holds another kind's
+ * thread: which agent to message, or start when none answers, and how the thread goes over. Every path that hands the pilot one prints this as
+ * given. `unheard`: the owner was busy, and never picked the reply up. A kind that cannot be handed the thread is not named to start.
+ */
+export function fallbackNote({ itemId, kind, owner }, unheard) {
+  const passed = passesTo(owner, kind);
+  const start = passed || (HELPER_KINDS.includes(owner) && kind !== KIND_STEPS)
+    ? `SendMessage ${itemId} to your running pilot:pilot-${owner} agent first, and start one on it only when none answers` +
+      (passed ? `; pass it the thread with deck_reply and to: "${owner}"` : '') +
+      '; answer it yourself only when that agent cannot be started.'
+    : null;
+  if (unheard) return `unheard by ${owner}` + (start ? `: ${start}` : '');
+  return `This was ${owner}'s thread, and ${owner} did not pick this reply up in time, so the deck has handed the thread to you: ` +
+    (start ?? `answer it; a thread cannot be passed back to ${owner}.`);
 }
