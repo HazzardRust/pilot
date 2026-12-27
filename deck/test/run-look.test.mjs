@@ -98,11 +98,12 @@ async function deckHolding(t, items, { coPilot = null, released = false, recordS
     });
   });
   if (late) {
-    // A deck still starting: its port refuses until `late.afterMs`, then this deck answers on it.
-    process.env.PILOT_DECK_PORT = String(late.port);
-    const timer = setTimeout(() => server.listen(late.port, '127.0.0.1'), late.afterMs);
-    t.after(() => new Promise((resolve) => { clearTimeout(timer); server.closeAllConnections(); server.close(() => resolve()); }));
-    return calls;
+    // A deck still starting: a request is refused, as fetch words it, until `late.afterMs`. The server holds its port
+    // throughout, since a port freed until then can be taken by another test process.
+    const up = performance.now() + late.afterMs;
+    const real = globalThis.fetch;
+    t.mock.method(globalThis, 'fetch', (...args) =>
+      performance.now() < up ? Promise.reject(new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } })) : real(...args));
   }
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }));
@@ -253,7 +254,7 @@ test('a start with no co-pilot to release, or no deck, still reports in', async 
 // session-start-deck-wait S1: the start races the deck's own start, so a refused release waits for it (spec 2, 5).
 test("the look's start waits for a deck that comes up 2 s in, and releases once", async (t) => {
   const claims = scratchHome(t);
-  const calls = await deckHolding(t, [], { released: true, late: { port: await deadPort(), afterMs: 2000 } });
+  const calls = await deckHolding(t, [], { released: true, late: { afterMs: 2000 } });
 
   const outcome = await look('start', { repo: OURS }, session);
 
