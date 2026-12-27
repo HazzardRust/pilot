@@ -179,6 +179,32 @@ test('a tool call waits for one ensure-then-register, however many arrive at onc
   );
 });
 
+test('a register the deck stored but answered too late still gives the waiting calls their repository', async (t) => {
+  pointAt(t, new URL(await deckOnAPort(t)).port);
+  const client = await freshClient();
+  const realFetch = globalThis.fetch;
+  let registers = 0;
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (!String(url).endsWith('/api/runs') || (registers += 1) > 1) return realFetch(url, init);
+    await realFetch(url, { ...init, signal: undefined }); // the deck stores the run
+    const late = AbortSignal.timeout(1);
+    await sleep(50);
+    return realFetch(url, { ...init, signal: late }); // and the client's deadline has passed: fetch's own error
+  });
+
+  await Promise.all([
+    client.callDeckTool('deck_post', { kind: 'question', title: 'Which port?', body: 'first' }),
+    client.callDeckTool('deck_post', { kind: 'question', title: 'Which store?', body: 'second' }),
+  ]);
+
+  assert.equal(listRuns().length, 1, 'asked again, it is still one run');
+  assert.deepEqual(
+    listItems().filter((item) => item.kind !== 'chat').map((item) => item.repo),
+    [process.cwd(), process.cwd()],
+    'neither item was posted without the session repository',
+  );
+});
+
 // --- the two fetches that used to have no deadline -------------------------
 
 test(
