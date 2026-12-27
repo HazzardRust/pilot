@@ -12,15 +12,19 @@
  * carries those measurements.
  */
 
+import './no-open.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { registered } from '../testUtils.mjs';
+import { postStored, registered, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
 const { renderHomePage, renderThreadPage } = await import('../ui/render.mjs');
-const { repoKey } = await import('../items.mjs');
+const { KIND_GATE2, KIND_TICKET, SIGN_OFF, repoKey } = await import('../items.mjs');
+const { closeItem, postItem, postSteps, registerRun } = await import('../store.mjs');
+const { readDeck } = await import('../view/reads.mjs');
+const { threadView } = await import('../view/thread.mjs');
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const uiFile = (name) => fs.readFileSync(path.join(HERE, '..', 'ui', name), 'utf8');
@@ -298,5 +302,43 @@ test('under Open a settled thread shows no position and its arrows go to open th
   const html = pageIn(false)(settled, [first, settled, second]);
 
   assert.equal(positionOf(html), undefined);
-  assert.deepEqual([stepsOf(html).prev, stepsOf(html).next], [threadHref(second), threadHref(first)]);
+  assert.deepEqual([stepsOf(html).prev, stepsOf(html).next], [threadHref(first), threadHref(second)]);
 });
+
+/** Eight open threads in the order the arrows walk them, newest first; `nth` (0-based) is a steps thread when `steps`. */
+async function eightOpen(nth, steps) {
+  registerRun({ repo: MINE, pid: process.pid });
+  const order = [];
+  for (let place = 7; place >= 0; place -= 1) {
+    order.unshift(steps && place === nth ? stepsThread().id : postItem({ kind: 'question', title: `q${place}`, body: 'A or B', repo: MINE, author: '' }).id);
+    await new Promise((resolve) => setTimeout(resolve, 3)); // the walk sorts by the millisecond
+  }
+  return order;
+}
+
+/** A landed ticket's human steps, which the user closes with Done. */
+function stepsThread() {
+  const ticket = postStored({ kind: KIND_TICKET, title: 'land it', body: shapedTicketBody('land it'), repo: MINE, state: 'green' });
+  const at = new Date().toISOString();
+  postStored({
+    kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo: MINE, ticket: ticket.id, resolution: 'landed abc1234', resolvedAt: at,
+    replies: [{ from: 'user', text: SIGN_OFF, repliedAt: at }], landing: { state: 'landed', sha: 'abc1234def' },
+  });
+  return postSteps({ ticket: ticket.id, repo: MINE, title: 'Human steps', steps: [{ text: 'Merge it.' }] });
+}
+
+const walkOf = (id) => threadView(readDeck(), { id }).nav;
+
+for (const [nth, steps] of [[0, false], [4, false], [7, false], [4, true]]) {
+  test(`a thread just closed keeps its neighbours: ${nth + 1} of 8${steps ? ', a steps thread closed by Done' : ''}`, async (t) => {
+    tempDeck(t);
+    const order = await eightOpen(nth, steps);
+    assert.equal(walkOf(order[nth]).position, `${nth + 1}/8`);
+
+    closeItem(order[nth]);
+
+    const { prev, next, position } = walkOf(order[nth]);
+    assert.ok(!position, 'a closed thread has no place to count');
+    assert.deepEqual([prev?.id, next?.id], [order.at(nth - 1), order[(nth + 1) % 8]], 'the open threads beside it, or round to the other end');
+  });
+}
