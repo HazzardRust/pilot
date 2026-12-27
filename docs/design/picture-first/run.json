@@ -75,7 +75,7 @@
     },
     {
       "slice": "S7",
-      "state": "pushed 75694d08, reviewed; integrating",
+      "state": "integrated",
       "after": [
         "S3",
         "S4",
@@ -83,7 +83,7 @@
       ],
       "branch": "slice/picture-first-s7",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s7",
-      "at": "2026-12-27T17:41:14.783Z",
+      "at": "2026-12-27T17:57:23.050Z",
       "sha": "75694d08ad8dc9b29a73e84220c2df29c08e49f4"
     },
     {
@@ -101,14 +101,14 @@
     },
     {
       "slice": "S9",
-      "state": "pushed e8f2e6df, reviewed",
+      "state": "pushed e8f2e6df, reviewed; integrating",
       "after": [
         "S4",
         "S8"
       ],
       "branch": "slice/picture-first-s9",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s9",
-      "at": "2026-12-27T15:49:24.006Z",
+      "at": "2026-12-27T17:57:23.050Z",
       "sha": "e8f2e6dfd30885e8b5f43013ffd4fdf7beb9bfbe"
     },
     {
@@ -137,12 +137,12 @@
       "fixed": "0de29ecd"
     }
   ],
-  "next": "Integrate S7, then S9; then a full pilot test, pilot checks on every leg, then fundamentalist, bug finder, security, QA. Gate 2 also lists S10, added: two timing tests. READ FIRST C:/Users/jrylk/.claude/pilot/plans/pilot-72a2ee5c5fae/repo-tools/pilot-handover.md, last section.",
+  "next": "Integrate S9; then a full pilot test, pilot checks on every leg, then fundamentalist, bug finder, security, QA in one message. Gate 2 also lists S10, added: two timing tests. READ FIRST C:/Users/jrylk/.claude/pilot/plans/pilot-72a2ee5c5fae/repo-tools/pilot-handover.md, last section.",
   "note": {
-    "text": "S1 to S6, S8 and S10 are integrated, tip 6c0892b, 1517 pass, 0 fail; CI green at f437a52. S7 is being integrated; S9 is the last one.",
-    "at": "2026-12-27T17:41:14.786Z"
+    "text": "S1 to S8 and S10 are integrated, tip 247ab05, 2753 pass, 0 fail; CI green at 6c0892b. S9, the last slice, is being integrated.",
+    "at": "2026-12-27T17:57:23.077Z"
   },
-  "updatedAt": "2026-12-27T17:41:14.786Z",
+  "updatedAt": "2026-12-27T17:57:23.077Z",
   "friction": [
     {
       "agent": "pilot-implementer",
@@ -1029,6 +1029,15 @@
       "exit": 0,
       "minutes": 7.17,
       "at": "2026-12-27T17:40:52.597Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/picture-first",
+      "sha": "6c0892bd6986eecad9dfb869db3f37ee04c46262",
+      "scope": "selected 276 of 867 test files since 6c0892b; deferred: tests past a hub",
+      "exit": 0,
+      "minutes": 15.63,
+      "at": "2026-12-27T17:56:57.661Z"
     }
   ]
 }
