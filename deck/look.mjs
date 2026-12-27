@@ -4,23 +4,37 @@
  * A surface's `surface.json` names its token file, its ruleset, its screens by start-up route,
  * and how to open one. `snap` captures a screen by starting one process from an argv, never a
  * shell line and never input sent to a window (L5, L7): `web` starts a headless Chromium found on
- * the machine with a temporary profile, and `command` runs the file's argv template with only
- * `{route}`, `{mode}` and `{out}` substituted, each as one whole argv element's text.
+ * the machine with a temporary profile on a page file, `running` starts the same browser on a page
+ * this machine already serves, with every other address shut off (ADR NNNN), and `command` runs the file's argv template with only
+ * `{route}`, `{mode}` and `{out}` substituted, each as one whole argv element's text. A picture that
+ * is under 2% drawn is refused, whichever kind took it.
  */
 
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
 import { hostPlatform } from '../hooks/lib/platform.js';
+import { drawnShare } from './png.mjs';
 
 const MODES = ['light', 'dark'];
 const USAGE = 'usage: pilot look snap <surface.json> <screen> [--mode light|dark] [--out <png>]\n'
+  + '                       [--at <url>] [--sign-in <file.html>]\n'
   + '       pilot look apply <export.json> <surface.json>\n'
   + '       pilot look shape <surface.json>\n';
+const LOOPBACK = ['127.0.0.1', 'localhost', '[::1]'];
+/** Under this share of drawn cells a picture is empty (A6): empty pages measured 0.7% at most, real ones 14% at least. */
+const MIN_DRAWN = 0.02;
+/** How long a capture of a running page may take: its status check, its sign-in and its picture together (spec 2). */
+const RUNNING_LIMIT_MS = 10_000;
+/** How long a sign-in file has to forward to the page it signs in to, before its browser is closed. */
+const SIGN_IN_WAIT_MS = 4_000;
 const PLAYGROUND = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'ui-design', 'playground');
 const TOKENS_JS = join(PLAYGROUND, 'tokens.js');
 
@@ -104,13 +118,17 @@ export function readSurface(file) {
   };
   const open = raw.open;
   if (open?.kind === 'web') return { ...surface, open: { kind: 'web', page: insidePath('open.page', open.page, dir, root) } };
+  if (open?.kind === 'running') {
+    if (open.url !== undefined && typeof open.url !== 'string') throw new Error('open.url: not a string');
+    return { ...surface, open: { kind: 'running', ...(open.url !== undefined && { url: open.url }) } };
+  }
   if (open?.kind === 'command') {
     if (!Array.isArray(open.argv) || !open.argv.length || !open.argv.every((a) => typeof a === 'string' && a !== '')) {
       throw new Error('open.argv: not a non-empty array of strings');
     }
     return { ...surface, open: { kind: 'command', argv: [...open.argv] } };
   }
-  throw new Error('open: kind is neither web nor command');
+  throw new Error('open: kind is not web, running or command');
 }
 
 /** Where Chromium-family browsers install, per platform; `PILOT_LOOK_BROWSER` names any other. */
@@ -142,64 +160,245 @@ function findBrowser(env = process.env, platform = hostPlatform()) {
   return found[0];
 }
 
-/** The web adapter: one headless browser on the page at `route`, a throwaway profile, removed after. */
-function snapWeb(surface, route, mode, out, spawn) {
+/**
+ * `text`, with `route` resolved on it, as a URL on this machine. Throws unless it is http or https to
+ * 127.0.0.1, localhost or [::1] with no user name, and unless the route stays on the same origin.
+ */
+export function localUrl(text, route = '') {
+  const only = 'only this machine\'s own are taken: http://127.0.0.1, localhost or [::1]';
+  let base;
+  try {
+    base = new URL(text);
+  } catch {
+    throw new Error(`${text} is not an address; ${only}`);
+  }
+  // The address itself is left out here, since it may hold a password.
+  if (base.username || base.password) throw new Error(`the address holds a user name; ${only}`);
+  if (!['http:', 'https:'].includes(base.protocol) || !LOOPBACK.includes(base.hostname)) throw new Error(`${text} is refused; ${only}`);
+  let url;
+  try {
+    url = new URL(route, base);
+  } catch {
+    throw new Error(`screen route ${route}: not a path on ${base.origin}`);
+  }
+  if (url.origin !== base.origin || url.username || url.password) throw new Error(`screen route ${route}: leaves ${base.origin}`);
+  return url;
+}
+
+/** The sign-in page's resolved path; throws unless it is an existing `.html` file on this machine. */
+function signInPath(file) {
+  // Told from the text first: only looking at a `\\host\share` path already signs in to that host.
+  const network = (path) => /^[\\/]{2}/.test(path);
+  if (network(file) || network(resolve(file))) throw new Error(`--sign-in: ${file} is a network path; name a file on this machine`);
+  if (!existsSync(file)) throw new Error(`--sign-in: ${file} does not exist`);
+  const path = realpathSync.native(file);
+  if (network(path)) throw new Error(`--sign-in: ${file} leads to a network path; name a file on this machine`);
+  if (!path.toLowerCase().endsWith('.html')) throw new Error(`--sign-in: ${file} is not an .html file`);
+  return path;
+}
+
+/** The HTTP status `url` answers with, following no redirect and using no proxy; rejects when nothing answers in `limitMs`. */
+function statusOf(url, limitMs) {
+  return new Promise((done, fail) => {
+    const request = (url.protocol === 'https:' ? https : http).get(url, { agent: false }, (response) => {
+      clearTimeout(timer);
+      response.destroy();
+      done(response.statusCode);
+    });
+    const timer = setTimeout(() => request.destroy(new Error(`no answer in ${Math.round(limitMs / 1000)} s`)), limitMs);
+    request.on('error', (error) => { clearTimeout(timer); fail(error); });
+  });
+}
+
+/**
+ * Opens `page` in the browser started from `args`, waits until it has forwarded off its own file and loaded,
+ * then closes the browser so that it saves its cookies. Driven over the debugging pipe, which opens no
+ * port: `--screenshot` exits at the file's own load, before the forward, and lost the sign-in 3 times in 5.
+ * Resolves like `spawnSync`, to `{ status }` or `{ error }`, the browser stopped at `limitMs`.
+ */
+async function openSignIn(browser, args, page, limitMs) {
+  const child = spawn(browser, [...args, '--remote-debugging-pipe'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
+  const ended = new Promise((done) => {
+    child.on('error', (error) => done({ error }));
+    child.on('exit', (status) => done({ status }));
+  });
+  let late = false;
+  const limit = setTimeout(() => { late = true; child.kill(); }, limitMs);
+  const [toBrowser, fromBrowser] = [child.stdio[3], child.stdio[4]];
+  // A browser that dies breaks both pipes; `ended` is what reports it.
+  toBrowser?.on('error', () => {});
+  fromBrowser?.on('error', () => {});
+  const waiting = new Map();
+  let text = '';
+  fromBrowser?.setEncoding('utf8').on('data', (chunk) => {
+    const messages = (text + chunk).split('\0');
+    text = messages.pop();
+    for (const { id, result, error } of messages.map((m) => JSON.parse(m))) {
+      waiting.get(id)?.(error ? { refused: error.message } : result);
+      waiting.delete(id);
+    }
+  });
+  let last = 0;
+  const send = (method, params = {}, sessionId = undefined) => new Promise((done) => {
+    waiting.set(last += 1, done);
+    toBrowser.write(`${JSON.stringify({ id: last, method, params, sessionId })}\0`);
+  });
+  const drive = async () => {
+    const { targetId } = await send('Target.createTarget', { url: page });
+    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+    const expression = "location.protocol.startsWith('http') && document.readyState === 'complete'";
+    for (const until = Date.now() + SIGN_IN_WAIT_MS; Date.now() < until; await sleep(50)) {
+      // Refused while the page changes under it; the next turn asks again.
+      if ((await send('Runtime.evaluate', { expression }, sessionId)).result?.value) break;
+    }
+    await send('Browser.close');
+  };
+  if (child.pid) drive();
+  const result = await ended;
+  clearTimeout(limit);
+  return late ? { error: Object.assign(new Error('the sign-in took too long'), { code: 'ETIMEDOUT' }) } : result;
+}
+
+/** Runs `use` on a new throwaway browser profile and deletes it after, saying on `err` when it cannot. */
+async function withProfile(err, use) {
+  const profile = mkdtempSync(join(tmpdir(), 'pilot-look-'));
+  try {
+    return await use(profile);
+  } finally {
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    } catch (error) {
+      err.write(`pilot look: the browser profile ${profile} is still there (${error.code}); delete it, since it can hold a sign-in\n`);
+    }
+  }
+}
+
+/**
+ * The argv of one headless browser. No request leaves the machine: each goes to a
+ * closed loopback proxy, no name resolves, and WebRTC takes no direct UDP path. `last` is what differs, the page included.
+ */
+function browserArgs({ profile, mode, bypass = '', resolve: names = '', last }) {
+  return [
+    '--headless',
+    '--disable-gpu',
+    '--hide-scrollbars',
+    '--no-first-run',
+    '--no-default-browser-check',
+    `--user-data-dir=${profile}`,
+    '--proxy-server=127.0.0.1:9',
+    `--proxy-bypass-list=<-loopback>${bypass}`,
+    `--host-resolver-rules=MAP * ~NOTFOUND${names}`,
+    '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+    '--window-size=1280,800',
+    // Both modes are set, since a headless browser otherwise takes the system theme (0 dark, 1 light).
+    ...(mode === 'dark' ? ['--force-dark-mode', '--blink-settings=preferredColorScheme=0'] : ['--blink-settings=preferredColorScheme=1']),
+    ...last,
+  ];
+}
+
+/** The web adapter: one headless browser on the page file at `route`. */
+function snapWeb({ surface, route, mode, out, spawn, err }) {
   if (route !== '' && !route.startsWith('#') && !route.startsWith('?')) {
     throw new Error(`screen route ${route}: a web route is a query (?…) or a fragment (#…) on the page`);
   }
   const browser = findBrowser();
-  const profile = mkdtempSync(join(tmpdir(), 'pilot-look-'));
+  // The fixture reads its token file from file://; only this throwaway profile is allowed to.
+  const last = ['--allow-file-access-from-files', '--virtual-time-budget=5000', `--screenshot=${out}`, `${pathToFileURL(surface.open.page).href}${route}`];
+  return withProfile(err, (profile) => spawn(browser, browserArgs({ profile, mode, last }), { stdio: 'ignore', timeout: 60_000, windowsHide: true }));
+}
+
+/**
+ * The running adapter: one headless browser on a page this machine serves, after the sign-in file, when
+ * there is one, was opened in the same profile. With a sign-in only the connection is checked, since the
+ * page refuses until then. `--virtual-time-budget` never ends on a page with an open event stream.
+ */
+async function snapRunning({ surface, route, mode, out, spawn, err, at, signIn, openFirst }) {
+  const address = at ?? surface.open.url;
+  if (address === undefined) throw new Error('no address: pass --at <url>, or set open.url in the surface.json');
+  const url = localUrl(address, route);
+  const signInFile = signIn === undefined ? null : signInPath(signIn);
+  const browser = findBrowser();
+  const until = Date.now() + RUNNING_LIMIT_MS;
+  // At least 1, since `spawnSync` reads 0 as no limit at all.
+  const left = () => Math.max(1, until - Date.now());
+  let answered;
   try {
-    const args = [
-      '--headless',
-      '--disable-gpu',
-      '--hide-scrollbars',
-      '--no-first-run',
-      '--no-default-browser-check',
-      `--user-data-dir=${profile}`,
-      // The fixture reads its token file from file://; only this throwaway profile is allowed to.
-      '--allow-file-access-from-files',
-      // No network, so a page that can read local files cannot send them anywhere: every request
-      // goes to a closed loopback proxy, no name resolves, and WebRTC takes no direct UDP path.
-      '--proxy-server=127.0.0.1:9',
-      '--proxy-bypass-list=<-loopback>',
-      '--host-resolver-rules=MAP * ~NOTFOUND',
-      '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
-      '--virtual-time-budget=5000',
-      '--window-size=1280,800',
-      `--screenshot=${out}`,
-      // Both modes are set, since a headless browser otherwise takes the system theme (0 dark, 1 light).
-      ...(mode === 'dark' ? ['--force-dark-mode', '--blink-settings=preferredColorScheme=0'] : ['--blink-settings=preferredColorScheme=1']),
-      `${pathToFileURL(surface.open.page).href}${route}`,
-    ];
-    return spawn(browser, args, { stdio: 'ignore', timeout: 60_000, windowsHide: true });
-  } finally {
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    answered = await statusOf(url, left());
+  } catch (error) {
+    return { error: new Error(`${url.origin} did not answer (${error.code ?? error.message}); start the app, then run this again`) };
   }
+  if (!signInFile && answered >= 400) return { error: new Error(`${url.href} answered ${answered}; no picture was taken`) };
+  return withProfile(err, async (profile) => {
+    const args = (last) => browserArgs({
+      profile,
+      mode,
+      bypass: LOOPBACK.map((host) => `;${host}`).join(''),
+      // A resolver rule names an IPv6 address bare, where the bypass list wants its brackets.
+      resolve: LOOPBACK.map((host) => `, EXCLUDE ${host.replace(/[[\]]/g, '')}`).join(''),
+      last,
+    });
+    if (signInFile) {
+      const signedIn = await openFirst(browser, args([]), pathToFileURL(signInFile).href, left());
+      if (signedIn.error || signedIn.status !== 0) return signedIn;
+    }
+    return spawn(browser, args(['--timeout=4000', `--screenshot=${out}`, url.href]), { stdio: 'ignore', timeout: left(), windowsHide: true });
+  });
 }
 
 /** The command adapter: the argv template with `{route}`, `{mode}` and `{out}` replaced, run with no shell. */
-function snapCommand(surface, route, mode, out, spawn) {
+function snapCommand({ surface, route, mode, out, spawn }) {
   const values = { route, mode, out };
   const [command, ...args] = surface.open.argv.map((a) => a.replace(/\{(route|mode|out)\}/g, (_, key) => values[key]));
   return spawn(command, args, { cwd: surface.dir, stdio: 'inherit', timeout: 300_000, windowsHide: true });
 }
 
+const ADAPTERS = { web: snapWeb, running: snapRunning, command: snapCommand };
+
+/** Why the picture at `out` is refused, or null; a PNG shape that cannot be checked is only said on `err`. */
+function emptyPicture(out, err) {
+  let share;
+  try {
+    share = drawnShare(out);
+  } catch (error) {
+    return error.message;
+  }
+  if (share === null) {
+    err.write(`pilot look: ${out} was not checked for an empty page, since its kind of PNG cannot be read; look at it\n`);
+    return null;
+  }
+  if (share >= MIN_DRAWN) return null;
+  return `the page did not draw: ${(share * 100).toFixed(2)}% of the picture holds anything, under ${MIN_DRAWN * 100}%; check the address and the sign-in file`;
+}
+
 /**
- * Captures `screen` of `surface` in `mode` to `out` by starting one process. Throws, starting
- * nothing, on an unknown screen or mode; `status` is the process's exit code, 1 when it did not start.
+ * Captures `screen` of `surface` in `mode` to `out`. Rejects, starting nothing, on a bad screen, mode,
+ * address or sign-in file. Otherwise `status` is 0 with a drawn picture at `out`, or not 0 with none
+ * there and the reason on `err`. `at` overrides a running surface's address; `signIn` is a local page
+ * opened first.
  */
-export function snap(surface, screen, mode, out, spawn = spawnSync) {
+export async function snap(surface, screen, mode, out, { at, signIn, spawn = spawnSync, openFirst = openSignIn, err = process.stderr } = {}) {
   if (!Object.hasOwn(surface.screens, screen)) {
     throw new Error(`no screen ${screen}; this surface has ${Object.keys(surface.screens).join(', ')}`);
   }
   if (!MODES.includes(mode)) throw new Error(`no mode ${mode}; use light or dark`);
+  if (surface.open.kind !== 'running' && (at !== undefined || signIn !== undefined)) {
+    throw new Error(`--at and --sign-in are for a running page; this surface is opened by ${surface.open.kind}`);
+  }
   const target = resolve(out);
   // An earlier capture left at `out` would pass for this one when the process writes nothing.
   rmSync(target, { force: true });
-  const run = surface.open.kind === 'web' ? snapWeb : snapCommand;
-  const result = run(surface, surface.screens[screen], mode, target, spawn);
-  return { status: result.error || result.status === null ? 1 : result.status, out: target };
+  const result = await ADAPTERS[surface.open.kind]({ surface, route: surface.screens[screen], mode, out: target, spawn, err, at, signIn, openFirst });
+  const refuse = (reason, status = 1) => {
+    rmSync(target, { force: true });
+    err.write(`pilot look: ${reason}\n`);
+    return { status, out: target };
+  };
+  if (result.error?.code === 'ETIMEDOUT') return refuse('the capture took too long and was stopped; run it again');
+  if (result.error) return refuse(result.error.message);
+  if (result.status !== 0) return refuse(`the capture exited ${result.status}`, result.status ?? 1);
+  if (!existsSync(target)) return refuse(`the capture wrote no ${target}`);
+  const reason = emptyPicture(target, err);
+  return reason ? refuse(reason) : { status: 0, out: target };
 }
 
 /** The playground page's URL with `surface`'s preview page as its `?preview=`; throws when the surface names none. */
@@ -222,7 +421,7 @@ function shape(surface, spawnBrowser = spawn) {
 }
 
 /**
- * `pilot look snap <surface.json> <screen> [--mode m] [--out f]`: 0 with the PNG written, 1 failed, 2 bad args.
+ * `pilot look snap <surface.json> <screen> [--mode m] [--out f] [--at url] [--sign-in f]`: a promise of 0 with the PNG written, 1 failed, 2 bad args.
  * `pilot look shape <surface.json>`: 0 with the browser started and the token file to import printed, 1 failed, 2 bad args.
  * `pilot look apply <export.json> <surface.json>`: 0 with the changed paths printed, 1 refused or failed, 2 bad args.
  */
@@ -266,7 +465,7 @@ export function look(argv, { spawn = spawnSync, spawnBrowser, out: stdout = proc
     }
   }
   const [verb, file, screen, ...rest] = argv;
-  const flags = { '--mode': 'light', '--out': null };
+  const flags = { '--mode': 'light', '--out': undefined, '--at': undefined, '--sign-in': undefined };
   for (let i = 0; i < rest.length; i += 2) {
     if (!Object.hasOwn(flags, rest[i]) || rest[i + 1] === undefined) {
       stderr.write(USAGE);
@@ -278,13 +477,16 @@ export function look(argv, { spawn = spawnSync, spawnBrowser, out: stdout = proc
     stderr.write(USAGE);
     return 2;
   }
+  return runSnap(file, screen, flags, { spawn, stdout, stderr });
+}
+
+/** `look`'s snap: the exit code, with the picture's path on `stdout` or the reason there is none on `stderr`. */
+async function runSnap(file, screen, flags, { spawn, stdout, stderr }) {
   const mode = flags['--mode'];
   try {
-    const { status, out } = snap(readSurface(file), screen, mode, flags['--out'] ?? `${screen}-${mode}.png`, spawn);
-    if (status !== 0 || !existsSync(out)) {
-      stderr.write(`pilot look: the capture exited ${status}${existsSync(out) ? '' : ` and wrote no ${out}`}\n`);
-      return 1;
-    }
+    const options = { at: flags['--at'], signIn: flags['--sign-in'], spawn, err: stderr };
+    const { status, out } = await snap(readSurface(file), screen, mode, flags['--out'] ?? `${screen}-${mode}.png`, options);
+    if (status !== 0) return 1;
     stdout.write(`${out}\n`);
     return 0;
   } catch (error) {
