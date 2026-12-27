@@ -28,24 +28,24 @@
     },
     {
       "slice": "S3",
-      "state": "pushed b73489d5, reviewed; integrating",
+      "state": "integrated",
       "after": [
         "S2"
       ],
       "branch": "slice/picture-first-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s3",
-      "at": "2026-12-27T16:45:21.560Z",
+      "at": "2026-12-27T16:49:02.041Z",
       "sha": "b73489d5b7672ca910ed84d855e5ff9f4198e49f"
     },
     {
       "slice": "S4",
-      "state": "failed gate: checks red at dd5fb34 on ubuntu-latest: gate (ubuntu-latest); integrated, fix in S10",
+      "state": "integrated",
       "after": [
         "S1"
       ],
       "branch": "slice/picture-first-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s4",
-      "at": "2026-12-27T16:45:21.560Z",
+      "at": "2026-12-27T16:58:24.908Z",
       "sha": "acda3f74a1ff6dc5ff9260420cd36982c880e126"
     },
     {
@@ -88,14 +88,15 @@
     },
     {
       "slice": "S8",
-      "state": "pushed cbe960dd, reviewed",
+      "state": "failed gate: slice/picture-first-s8 merged red: 1443 pass, 0 fail; one Rune test, fixed in S10 first",
       "after": [
         "S4",
-        "S5"
+        "S5",
+        "S10"
       ],
       "branch": "slice/picture-first-s8",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s8",
-      "at": "2026-12-27T15:49:24.006Z",
+      "at": "2026-12-27T17:04:00.650Z",
       "sha": "cbe960dd3fa7a82593dd4bb7fa086e0319a4b7ec"
     },
     {
@@ -112,13 +113,14 @@
     },
     {
       "slice": "S10",
-      "state": "implementing",
+      "state": "pushed 6677c571, reviewed; integrating",
       "after": [
         "S5"
       ],
       "branch": "slice/picture-first-s10",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s10",
-      "at": "2026-12-27T16:45:21.560Z"
+      "at": "2026-12-27T17:13:16.442Z",
+      "sha": "6677c571dc23340f82262a336795585e2a27e472"
     }
   ],
   "findings": [
@@ -135,28 +137,13 @@
       "fixed": "0de29ecd"
     }
   ],
-  "next": "Integrate S3, then S8, S6, S7, S9, and S10 (added: Fixes the red check at dd5fb34, limited-run.test.mjs:39) when reviewed, one large run at a time; then a full pilot test, pilot checks on every leg, then fundamentalist, bug finder, security, QA. READ FIRST C:/Users/jrylk/.claude/pilot/plans/pilot-72a2ee5c5fae/repo-tools/pilot-handover.md, last section.",
+  "next": "When S10 is pushed and reviewed: integrate it, then S8 again, S6, S7, S9, one large run at a time; then a full pilot test, pilot checks on every leg, then fundamentalist, bug finder, security, QA. READ FIRST C:/Users/jrylk/.claude/pilot/plans/pilot-72a2ee5c5fae/repo-tools/pilot-handover.md, last section.",
   "note": {
-    "text": "S1, S2, S4 and S5 are integrated, tip 53ffb5f, 1317 pass, 0 fail. CI on S4's commit failed one test this feature does not touch: it checks too early that a killed process is gone. Added slice S10 fixes that test. S3 is being integrated.",
-    "at": "2026-12-27T16:45:21.567Z"
+    "text": "S1 to S5 are integrated, CI green at f5d0fdf. S10, two tests that failed only by timing, is approved by both reviewers and is being integrated. S8 is run again after it.",
+    "at": "2026-12-27T17:13:16.445Z"
   },
-  "updatedAt": "2026-12-27T16:45:21.567Z",
+  "updatedAt": "2026-12-27T17:16:19.468Z",
   "friction": [
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "the web deck's checkout banner prints a local path, which cost one full retake of the trial pictures",
-      "evidence": "S1 count report"
-    },
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "pasting the trial brief and hand-off into each successor's spawn, and waiting out six builders, used most of one co-pilot context on one slice",
-      "evidence": "226k tokens, S1 only"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "`pilot deck --help` starts the real deck; a trial build's Rune program ran briefly against the user's deck, no harm found",
-      "evidence": "04:15:44 local 2026-12-25; live deck pid 16104 unchanged"
-    },
     {
       "agent": "pilot-implementer",
       "what": "five of six builder agents stopped at their context limit on two one-screen builds",
@@ -341,6 +328,21 @@
       "agent": "pilot:pilot-implementer",
       "what": "S6: the plan put pictures under docs/design without naming the guard test that forbids that path, and no brief named the agent list's size limit; both were found only by a red large run",
       "evidence": "no-committed-plans.test.mjs and start-text.test.mjs, 1376 pass, 3 fail at 14619843"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot checks printed red for a CI run that the next slice's push had cancelled, though no test had failed; the log had to be read to tell them apart",
+      "evidence": "checks red at 53ffb5f; Gate run 52139337977, all four jobs cancelled, 'The operation was canceled'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S10: a test file run by itself needs PILOT_BRANCH=pilot as well as PILOT_GATE_HOME_STORE, or two landing tests fail falsely",
+      "evidence": "limited-run.test.mjs in the reviewer's shell: 6 pass, 2 fail, 'no pilot branch name'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S10: the brief asked for lint and a type check, and this repository has neither",
+      "evidence": "S10's report"
     }
   ],
   "trailers": {
@@ -469,6 +471,20 @@
         "Evidence: B4 test: a move is taken when the later slice carries the part; refused when its file does not, or the slice is not in §8",
         "Evidence: B5 test: only \"Drop it\", picked over a recommended other option, allows a cut; typed text, Close, Teach me, a third option and a reopened question do not",
         "Evidence: B6 run: real command, scratch repository and store, at dabcb81f: a dropped field exits 1 with HEAD unmoved and no merge left; a timer-closed question exits 1; the user's yes exits 0, also from the archive; a plan with no plan.signed exits 0"
+      ]
+    },
+    "S10": {
+      "at": "6677c571dc23340f82262a336795585e2a27e472",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a6d73dec48c490940 0/0/0/0/1 0 0 0 1",
+        "Review: pilot:rust-reviewer aa143d209e108ba4e 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: throwaway copy with an extra process ending by itself 3 s after the stop, added to the pid list: old check red \"Missing expected exception: 32804 is gone\", new green. The CI race itself was not reproduced on Windows.",
+        "Evidence: B2 test: same, with a process outliving the bound: new check red \"still running: 6204\".",
+        "Evidence: B3 test: old fixed wait cut to miss the answer: red \"the deck left the other row out\" / \"the deck kept only the kind's rows\". New test under the same cut: green. A search or kind that keeps the row: red \"... not within 5 s\". Unchanged: green.",
+        "Fixes: gate (ubuntu-latest): scripts/test/limited-run.test.mjs",
+        "Fixes: slice/picture-first-s8 merged red: 1443 pass, 0 fail: deck/rune/tests/deck/archive_filter.rs"
       ]
     }
   },
@@ -808,14 +824,22 @@
       "agent": "implementer",
       "slice": "S10",
       "start": "2026-12-27T16:42:07.611Z",
-      "end": "2026-12-27T16:44:59.005Z",
+      "end": "2026-12-27T17:13:10.288Z",
       "id": "aa573f380b0ba8c55"
     },
     {
       "agent": "typescript-reviewer",
       "slice": "S10",
       "start": "2026-12-27T16:44:49.723Z",
-      "id": "a6d73dec48c490940"
+      "id": "a6d73dec48c490940",
+      "end": "2026-12-27T16:45:59.385Z"
+    },
+    {
+      "agent": "rust-reviewer",
+      "slice": "S10",
+      "start": "2026-12-27T17:10:14.908Z",
+      "id": "aa143d209e108ba4e",
+      "end": "2026-12-27T17:10:46.926Z"
     }
   ],
   "tests": [
@@ -960,6 +984,24 @@
       "exit": 0,
       "minutes": 9.59,
       "at": "2026-12-27T16:41:23.285Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/picture-first",
+      "sha": "53ffb5ff00e1af8e6184bee1d7a7885ca5e609c9",
+      "scope": "selected 109 of 866 test files since 53ffb5f; deferred: tests past a hub",
+      "exit": 0,
+      "minutes": 6.56,
+      "at": "2026-12-27T16:48:37.856Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/picture-first",
+      "sha": "f5d0fdf79496ca6e90b636442ac01763b6d68570",
+      "scope": "selected 159 of 867 test files since f5d0fdf; deferred: tests past a hub",
+      "exit": 1,
+      "minutes": 10.06,
+      "at": "2026-12-27T16:59:10.847Z"
     }
   ]
 }
