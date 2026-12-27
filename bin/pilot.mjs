@@ -292,6 +292,9 @@ const usage = () => `pilot — the deck for piloted runs
                  capture a surface's screen, opened by its start-up route, to a PNG (default <screen>-<mode>.png);
                  sends no input, and refuses a page that did not draw. --at names a page running on
                  this machine, --sign-in a local page opened first to sign in
+  pilot look pair <png> <png> [<png>] [<png>] [--out <png>]
+                 join 2 to 4 captures side by side at one height, each under its file name, in one PNG of
+                 at most 5 MB (default pair.png)
   pilot look apply <export.json> <surface.json>
                  lay a playground export onto the surface's token file, only the changed leaves
   pilot look shape <surface.json>
