@@ -124,9 +124,9 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
       `a question with a recommended default carries a Research: line (grilling, ADR 0119); missing: ${unresearched.join(', ')}`,
     );
   }
-  // A proposal opens with its question, the decisions next, the table after (analyst-proposal-shape spec 4, A1).
-  const unasked = kind === KIND_QUESTION ? proposalShapeGaps(body, { proposal: given.proposal }) : [];
-  if (unasked.length > 0) throw new DeckRefusal(`a proposal opens with its question: ticket-making's The proposal; missing: ${unasked.join(', ')}`);
+  // A proposal opens with its question, the decisions next, the table after (analyst-proposal-shape spec 4, A1); an analyst's shows a redesign beside each cheapest fix (analyst-redesign L3).
+  const unasked = kind === KIND_QUESTION ? proposalShapeGaps(body, { proposal: given.proposal, author }) : [];
+  if (unasked.length > 0) throw new DeckRefusal(`a proposal opens with its question, and an analyst's shows a redesign: ticket-making's The proposal; missing: ${unasked.join(', ')}`);
   // A stamped poster's blocking question names its costly class, or it is posted plain (blocking-bar spec 1, L2).
   const unbarred = barGaps(body, { kind, blocking: given.blocking, title, author });
   if (unbarred.length > 0) throw new DeckRefusal(`a blocking question states its bar; missing: ${unbarred.join(', ')}`);

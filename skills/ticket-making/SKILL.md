@@ -123,6 +123,19 @@ From itm_c7105a46dd02 · extra reading:
 First reply: Kind, Effect on count, and the four rows already ticketed.
 ```
 
+An analyst's proposal also carries one pair per cause, after the decision lines, and the deck refuses it without: the
+`Cheapest:` fix, labelled `trim` (the same design doing less) or `repair` (a fault in it corrected), and directly under
+it the `Redesign:`, which changes what holds or does the work.
+
+```text
+Cheapest: trim, export only the rows changed today; 40 s → 12 s; cost 1 slices
+Redesign: handles an export like one appended log instead of a fresh file each time; 40 s → 2 s; cost 3 slices
+```
+
+- `not tried, <why>` may stand for the before → after in either line.
+- When no redesign makes sense, the second line is `Redesign: none fits, <shape looked at> fails: <fact>`.
+- With 3 or more causes the pairs stay in the body, then `Table: first reply`, and the table goes there.
+
 Re-cut first: a row holding one small job is merged into a same-surface row before the table
 goes up, unless no row shares its surface or it starts with third-party code or a credential
 and so stands alone. Nothing is posted before the user's yes. Not a ticket to show the format,
