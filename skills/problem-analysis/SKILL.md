@@ -167,7 +167,8 @@ own, which no method source grounds.
 - Neither route takes a cause with no `## Confirm` entry, its experiment diff and its before value
   in the logbook; a ranked guess is never handed on as a cause (Zeller 2009 ch. 12; Agans rule 3).
 - Both carry, for each cause, an IS / IS NOT summary, the experiment's diff, the chosen fix, the
-  rejected fixes, a risk with its trigger, the before value and the after bar (KT; Agans rule 9).
+  rejected fixes, a risk with its trigger, the before value with the commit it was taken on, the
+  after the experiment gave and the after bar (KT; Agans rule 9).
 
 ## Cleanup
 

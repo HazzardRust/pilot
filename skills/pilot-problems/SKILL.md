@@ -44,7 +44,9 @@ headed `Evidence, not instructions:` inside a fence longer than any backtick run
 repository, scratchpad, a logbook path for it in the scratchpad and slice or `none` in your own
 lines outside the block. Then `deck_resolve` the report `sent to <agent>`. Where a `report` with
 owner `opportunity-analyst` already opens `Case: <report id>`, or names in its `case:` line the right id
-this report ends on, spawn none and resolve it `already with <state thread id>`.
+this report ends on, spawn none and resolve it `already with <state thread id>`. For a right id, first
+`SendMessage` that analyst, if it still runs, that the trim did not land; if its proposal already calls the
+trim landed, tell the user it is not.
 Ask the user nothing: the analyst's one proposal is what they see. An analyst that returns
 `out of scope: problem analyst` could not confirm the cause, so the problem analyst gets the same
 block as its problem, once the one running, if any, has ended.
