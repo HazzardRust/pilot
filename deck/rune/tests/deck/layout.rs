@@ -488,6 +488,24 @@ fn a_heading_folds_its_pane_and_keeps_it_open() {
     assert!(!Prefs::load(&dir).folded_panels.contains("notifications"));
 }
 
+/// Every pane is built on every view run, so one that shows nothing must mount none of its contents.
+#[test]
+fn a_shut_or_folded_pane_mounts_none_of_its_contents() {
+    let mounted = |prefs: Prefs| {
+        window(notices(1), prefs)
+            .elements()
+            .into_iter()
+            .filter_map(|e| e.text)
+            .any(|t| t.contains("notice 0"))
+    };
+
+    assert!(mounted(all_open(size::side_default)), "open, no contents");
+    assert!(!mounted(Prefs::default()), "shut, its contents are mounted");
+    let mut folded = all_open(size::side_default);
+    folded.folded_panels.insert("notifications".into());
+    assert!(!mounted(folded), "folded, its contents are mounted");
+}
+
 /// QA e: the first pane's heading and the first icon start where the centre's header does, 40 px
 /// under the title bar's rule (deck.css `--top`).
 #[test]
