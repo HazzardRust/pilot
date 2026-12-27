@@ -478,6 +478,8 @@ fn pane(
         .child(
             col()
                 .w_full()
+                // Never under its contents, and as tall as a body dragged taller, so what grows fills it.
+                .grow(1.0)
                 .padding(space::pad)
                 // The pane's inset is taken off the sides, so the contents keep their place.
                 .px(space::pad - theme::RING_ROOM)

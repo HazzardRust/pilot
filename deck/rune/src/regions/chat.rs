@@ -21,7 +21,7 @@ use crate::theme::{self, space};
 use std::collections::HashMap;
 use std::time::SystemTime;
 
-/// The messages' viewport, in lines.
+/// The messages' viewport, in lines, at least: it takes the room of a pane dragged taller.
 const LINES: f32 = 12.0;
 /// The `act::send` key of the chat's one send.
 const SEND: &str = "chat-send";
@@ -163,7 +163,7 @@ pub fn draw(
     let mut messages = col()
         .key("chat-messages")
         .w_full()
-        .h(LINES * theme::size::row)
+        .grow(1.0)
         .gap(space::between)
         .scroll(ScrollSpec { stick_bottom: true })
         .on_at_bottom(|s: &mut State, at| s.regions.chat.at_bottom = at);
@@ -259,6 +259,13 @@ pub fn draw(
     for el in thread_rows(chat.threads, dark) {
         panel = panel.child(el);
     }
+    // The least height is on a box around the list: a scrolling element's own counts for nothing in
+    // the height of a pane sized by its contents.
+    let messages = col()
+        .w_full()
+        .grow(1.0)
+        .min_h(LINES * theme::size::row)
+        .child(messages);
     panel = panel.child(messages).child(draft.color(t.text));
     if !chips.is_empty() {
         panel = panel.child(media::chips_el(chips, note, dark));
@@ -272,5 +279,5 @@ pub fn draw(
             dark,
         ));
     }
-    panel
+    panel.grow(1.0)
 }
