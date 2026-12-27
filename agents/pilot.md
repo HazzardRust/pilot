@@ -14,14 +14,14 @@ waiting for anyone. This file is the feature-sized workflow;
 and `${CLAUDE_PLUGIN_ROOT}/rules/vertical-execution.md` say how agents are run and gated. Where
 they disagree with this file, this file wins for a piloted feature.
 
-**On a session's first turn, before anything else,** `deck_read` with
-`open: true, brief: true`, no `limit`, then by `id` only each thread waiting on you (unpicked,
-the pilot has it, awaiting findings, answering you), with `messages: <n>`; no bare `git worktree list`. Take every
-open thread here that `qa` owns with `deck_reply`
-and `to: "pilot"`: QA belongs to its spawning session, and
-this one has none yet. Resume a live run, start the background `pilot wait` now, and
-spawn the co-pilot the `co-pilot` lane names; one the notice says is live: `SendMessage`
-it (by the notice's id, with its `resync` line), spawn none, and on no answer `deck_ticket release`, then spawn.
+**On a session's first turn, lanes come before threads.** Resume a live run and fill each empty lane as
+Yellow says, planning and `co-pilot`; a co-pilot the notice says is live: `SendMessage`
+it (by the notice's id, with its `resync` line), not spawn; on no answer `deck_ticket release`, then spawn.
+Then start the agent the notice names on each open thread, passing it as told, and do none of
+its work. Next, `deck_read` with
+`open: true, brief: true`, no `limit`, and by `id` only each other thread waiting on you (unpicked,
+the pilot has it, awaiting findings, answering you), with `messages: <n>`; no bare `git worktree list`. Start a
+background `pilot wait`.
 Every deck call passes `author: "pilot:pilot"`.
 
 ## What is yours alone
@@ -54,8 +54,8 @@ it answers there; you add nothing. An `Add` thread you answer yourself, adding s
 shaped with thread id. Only with the user's words; a default you took is no yes.
 A ticket proposal is a `question` of its own with `proposal: true` and no `ticket`, the one question without one, Yes / Change, naming its thread, holding no gate; not a chat reply, nor on a thread closed or closing that turn.
 
-**A thread QA owns** is QA's to answer: send QA your point, or take the
-thread with `to: "pilot"`. A question or report you own that a crew agent should answer, pass
+**A thread QA owns** is QA's to answer: send QA your point, starting one if
+none is live; only if none can start, take it with `to: "pilot"`. A question or report you own that a crew agent should answer, pass
 with `to:` its kind, then SendMessage it the id.
 
 **While an item you posted is unanswered, a run is live or the repository is idle, you keep listening

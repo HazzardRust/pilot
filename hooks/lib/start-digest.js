@@ -63,4 +63,29 @@ function servedOpenThreads(served) {
   return { openThreads: served.ids.slice(), openThreadsLeftOut: { count: left.count, ids: left.ids.slice(0, MAX_IDS) } };
 }
 
-module.exports = { digestNotice: digestNotice, withDigests: withDigests, servedOpenThreads: servedOpenThreads };
+/** The crew kinds the deck may name to start: said outside every fence, so no other word passes. */
+const START_KINDS = ['qa', 'teacher', 'auditor', 'architect', 'problem-analyst', 'opportunity-analyst', 'explorer'];
+
+/** The open threads a fresh pilot starts an agent on, from `/api/record`'s `starts` (`[{ id, agent, pass }]`), or null for none. */
+function startsNotice(served) {
+  const rows = (Array.isArray(served) ? served : []).filter((s) => s && isId(s.id) && START_KINDS.includes(s.agent));
+  if (rows.length === 0) return null;
+  return 'Agents to start: each open thread below is a crew agent\'s, and none of that kind is live. If you are the pilot: ' +
+    'fill your empty lanes first, then start the agent named on each thread, one agent per kind and ticket and within ' +
+    'your budget, briefed with the thread\'s id. Do none of its work yourself, and answer such a thread only when its ' +
+    'agent cannot be started. One you still have live gets a `SendMessage` instead.\n' +
+    rows.slice(0, MAX_IDS).map((s) => s.id + ': start pilot:pilot-' + s.agent +
+      (s.pass === true ? ', then pass it the thread: `deck_reply` with `to: "' + s.agent + '"`' : '')).join('\n') +
+    (rows.length > MAX_IDS ? '\n(' + (rows.length - MAX_IDS) + ' more: `deck_read` with `open: true`)' : '');
+}
+
+/** `result` with the agents to start appended, or that block alone; not on a compaction, whose session goes on. */
+function withStarts(result, served, payloadFor, source) {
+  const said = source === 'compact' ? null : startsNotice(served);
+  if (!said) return result;
+  if (!result) return { claimed: [], payload: payloadFor('↩ Naming the agents to start on this directory\'s open threads.', said) };
+  result.payload.hookSpecificOutput.additionalContext += '\n\n' + said;
+  return result;
+}
+
+module.exports = { withStarts: withStarts, digestNotice: digestNotice, withDigests: withDigests, servedOpenThreads: servedOpenThreads };

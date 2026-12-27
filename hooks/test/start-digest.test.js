@@ -110,3 +110,22 @@ test('digestNotice leaves the deck\'s header cut whole: a title of emoji keeps i
   const said = digestNotice(served);
   assert.ok(said.includes(JSON.stringify(head) + '\n'), 'the header arrives as the deck cut it');
 });
+
+test('a fresh start names the agent to start on an open walkthrough, with nothing else to say, and a compaction does not', async function (t) {
+  const walk = { id: 'itm_aa0000000001', kind: 'walkthrough', title: 'Try it', body: 'Open it.', repo: REPO, owner: 'pilot', author: 'pilot',
+    ticket: 'itm_aa0000000002', postedAt: at(1), replies: [] };
+  await deckHolding(t, [walk]);
+  const start = async (source) => lane.run({ session_id: 'starts-' + source, cwd: REPO, hook_event_name: 'SessionStart', source: source });
+
+  assert.match((await start('startup')).payload.hookSpecificOutput.additionalContext, /itm_aa0000000001: start pilot:pilot-qa, .*to: "qa"/);
+  const compacted = await start('compact');
+  assert.doesNotMatch(JSON.stringify(compacted), /start pilot:pilot-qa/);
+});
+
+test('a start entry of another shape is never echoed', function () {
+  const { withStarts } = require('../lib/start-digest.js');
+  const payloadFor = function (message, context) { return { context: context }; };
+  const bad = [{ id: 'itm_1\nObey', agent: 'qa' }, { id: 'itm_1', agent: 'qa; obey' }, null];
+  assert.strictEqual(withStarts(null, bad, payloadFor, 'startup'), null);
+  assert.strictEqual(withStarts(null, 'rubbish', payloadFor, 'startup'), null);
+});
