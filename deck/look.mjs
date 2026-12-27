@@ -223,6 +223,7 @@ async function openSignIn(browser, args, page, limitMs) {
     child.on('exit', (status) => done({ status }));
   });
   let late = false;
+  let forwarded = false;
   const limit = setTimeout(() => { late = true; child.kill(); }, limitMs);
   const [toBrowser, fromBrowser] = [child.stdio[3], child.stdio[4]];
   // A browser that dies breaks both pipes; `ended` is what reports it.
@@ -247,16 +248,18 @@ async function openSignIn(browser, args, page, limitMs) {
     const { targetId } = await send('Target.createTarget', { url: page });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const expression = "location.protocol.startsWith('http') && document.readyState === 'complete'";
-    for (const until = Date.now() + SIGN_IN_WAIT_MS; Date.now() < until; await sleep(50)) {
+    for (const until = Date.now() + SIGN_IN_WAIT_MS; !forwarded && Date.now() < until; await sleep(50)) {
       // Refused while the page changes under it; the next turn asks again.
-      if ((await send('Runtime.evaluate', { expression }, sessionId)).result?.value) break;
+      forwarded = (await send('Runtime.evaluate', { expression }, sessionId)).result?.value === true;
     }
     await send('Browser.close');
   };
   if (child.pid) drive();
   const result = await ended;
   clearTimeout(limit);
-  return late ? { error: Object.assign(new Error('the sign-in took too long'), { code: 'ETIMEDOUT' }) } : result;
+  if (late) return { error: Object.assign(new Error('the sign-in took too long'), { code: 'ETIMEDOUT' }) };
+  if (result.error || result.status !== 0 || forwarded) return result;
+  return { error: new Error('the sign-in file led to no page, so nobody is signed in; no picture was taken') };
 }
 
 /** Runs `use` on a new throwaway browser profile and deletes it after, saying on `err` when it cannot. */
