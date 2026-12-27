@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 
 use pilot_deck::app::State;
-use pilot_deck::regions::media::{Chip, ChipState};
+use pilot_deck::regions::media::{Chip, ChipState, Source};
 use pilot_deck::regions::queue::{Card, card as drawn_card, card_close};
 use pilot_deck::regions::reply::{Drafts, Local, switch};
 use rune::{Cx, El, Env, Runtime};
@@ -85,7 +85,7 @@ fn a_file_not_sent_is_warned_of_and_a_refused_one_is_not() {
         open.chips.push(Chip {
             key: 1,
             item: "itm_user".into(),
-            path: "shot.png".into(),
+            source: Source::Path("shot.png".into()),
             name: "shot.png".into(),
             size: None,
             state,

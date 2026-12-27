@@ -33,6 +33,10 @@ pub const MAX_FILES: usize = 4;
 pub const FOLDER: &str = "Folders can't be attached; drop the files inside.";
 /// §2a E3.
 pub const TOO_MANY: &str = "A reply takes at most 4 files.";
+/// The longest text, in bytes of UTF-8, a paste puts in the box; a longer one becomes a file (paste-files spec 3).
+pub const LONG_TEXT: usize = 4096;
+/// The largest file of any kind the deck takes: one over it is refused from its size, unread (paste-files spec 7).
+pub const MAX_BYTES: u64 = 52_428_800;
 /// A file's caption, and a clip's controls under it: fixed, so words in their place move nothing (spec 21).
 const CAPTION_H: f32 = space::s6;
 const CONTROLS_H: f32 = space::s7;
@@ -100,6 +104,15 @@ pub enum ChipState {
     },
 }
 
+/// Where a chip's bytes are, kept so Retry sends the same ones.
+#[derive(Debug, Clone)]
+pub enum Source {
+    /// A file dropped or copied, read as it uploads.
+    Path(PathBuf),
+    /// A pasted picture or long text, which has no file.
+    Bytes(Arc<[u8]>),
+}
+
 /// One file of a reply box or the chat's: name, size and state (§4 Chip).
 #[derive(Debug, Clone)]
 pub struct Chip {
@@ -107,7 +120,7 @@ pub struct Chip {
     pub key: u64,
     /// The thread it is uploaded to.
     pub item: String,
-    pub path: PathBuf,
+    pub source: Source,
     pub name: String,
     pub size: Option<u64>,
     pub state: ChipState,
@@ -726,23 +739,26 @@ fn fetch(cache: &mut MediaCache, file: Descriptor, deck: Option<Arc<Client>>, wa
     );
 }
 
-/// Uploads `chip`'s file on a thread of its own: the read and the post both happen there.
+/// Uploads what `chip` holds on a thread of its own: a file's read and the post both happen there.
 fn upload(to: &Sender<Uploaded>, chip: &Chip, deck: Option<Arc<Client>>, wake: Option<Waker>) {
-    let (key, item, name, path) = (
+    let (key, item, name, source) = (
         chip.key,
         chip.item.clone(),
         chip.name.clone(),
-        chip.path.clone(),
+        chip.source.clone(),
     );
     let failed = |why| (key, Err(Refusal::Stopped(why)));
     on_thread("pilot-deck-upload", to, wake, failed, move || {
-        let answer = std::fs::read(&path)
-            .map_err(|err| Refusal::Stopped(format!("{name} could not be read: {err}")))
-            .and_then(|bytes| {
-                deck_of(deck)
-                    .map_err(|err| Refusal::Stopped(err.to_string()))?
-                    .upload(&item, &name, bytes)
-            });
+        let bytes = match source {
+            Source::Path(path) => std::fs::read(&path)
+                .map_err(|err| Refusal::Stopped(format!("{name} could not be read: {err}"))),
+            Source::Bytes(bytes) => Ok(bytes.to_vec()),
+        };
+        let answer = bytes.and_then(|bytes| {
+            deck_of(deck)
+                .map_err(|err| Refusal::Stopped(err.to_string()))?
+                .upload(&item, &name, bytes)
+        });
         (key, answer)
     });
 }
@@ -751,51 +767,111 @@ fn upload(to: &Sender<Uploaded>, chip: &Chip, deck: Option<Arc<Client>>, wake: O
 static NEXT_CHIP: AtomicU64 = AtomicU64::new(1);
 
 /// Files dropped on `item`'s box, whose chips and note `held_in` names (spec 1): each gets a chip and uploads
-/// at once. A folder (E5) and a file already attached (E18) get a red chip, and a fifth (E3) the box's note; none
-/// of them is uploaded. Every other limit is the deck's, said on the chip in its own words (E1, E10).
+/// at once. A folder (E5), a file already attached (E18) and one over `MAX_BYTES` get a red chip, and a fifth (E3)
+/// the box's note; none of them is read or uploaded. Every other limit is the deck's, said on the chip in its own
+/// words (E1, E10).
 pub fn drop_files(
     s: &mut State,
     item: &str,
     paths: &[PathBuf],
     held_in: impl FnOnce(&mut Locals) -> (&mut Vec<Chip>, &mut Option<String>),
 ) {
-    let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
-    let answers = s.regions.media.uploaded.0.clone();
-    let (chips, note) = held_in(&mut s.regions);
-    *note = None;
-    for path in paths {
+    let files = paths.iter().map(|path| {
         let name = path
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_else(|| path.display().to_string());
-        let meta = std::fs::metadata(path).ok();
-        let mut chip = Chip {
-            key: NEXT_CHIP.fetch_add(1, Ordering::Relaxed),
-            item: item.to_string(),
-            path: path.clone(),
-            name: name.clone(),
-            size: meta
-                .as_ref()
-                .filter(|meta| meta.is_file())
-                .map(|meta| meta.len()),
-            state: ChipState::Uploading,
+        (name, Source::Path(path.clone()))
+    });
+    attach(s, item, files.collect(), held_in);
+}
+
+/// A paste into `item`'s box (paste-files spec 1, 3): true when it was taken as chips, on the drop's own path; false
+/// leaves the field to paste its text. Copied files win, since a system may put their names beside them as text;
+/// then text, a chip only when longer than `LONG_TEXT`; then a picture, which copied cells carry beside their text.
+pub fn paste(
+    s: &mut State,
+    item: &str,
+    content: &rune::ClipboardContent,
+    held_in: impl FnOnce(&mut Locals) -> (&mut Vec<Chip>, &mut Option<String>),
+) -> bool {
+    if !content.files().is_empty() {
+        drop_files(s, item, content.files(), held_in);
+        return true;
+    }
+    let (name, bytes) = match (content.text(), content.image()) {
+        ("", Some(image)) => ("pasted-image-#.png", image.png()),
+        (text, _) if text.len() > LONG_TEXT => ("pasted-text-#.txt", text.as_bytes()),
+        _ => return false,
+    };
+    let file = (name.to_string(), Source::Bytes(bytes.into()));
+    attach(s, item, vec![file], held_in);
+    true
+}
+
+/// `files` by name and source onto `item`'s box: a chip or the box's note each, and the upload. A `#` in the name of
+/// one held as bytes becomes the first number no chip of the box uses.
+fn attach(
+    s: &mut State,
+    item: &str,
+    files: Vec<(String, Source)>,
+    held_in: impl FnOnce(&mut Locals) -> (&mut Vec<Chip>, &mut Option<String>),
+) {
+    let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
+    let answers = s.regions.media.uploaded.0.clone();
+    let (chips, note) = held_in(&mut s.regions);
+    *note = None;
+    for (mut name, source) in files {
+        let mut is_dir = false;
+        let size = match &source {
+            Source::Path(path) => {
+                let meta = std::fs::metadata(path).ok();
+                is_dir = meta.as_ref().is_some_and(|meta| meta.is_dir());
+                meta.filter(|meta| meta.is_file()).map(|meta| meta.len())
+            }
+            Source::Bytes(bytes) => {
+                let used = |name: &String| chips_of(chips, item).any(|held| held.name == *name);
+                name = (1..)
+                    .map(|n: usize| name.replace('#', &n.to_string()))
+                    .find(|name| !used(name))
+                    .expect("a box holds fewer chips than there are numbers");
+                Some(bytes.len() as u64)
+            }
+        };
+        let is_held = |held: &Chip| match (&held.source, &source) {
+            (Source::Path(held_path), Source::Path(path)) => held.held() && held_path == path,
+            _ => false,
         };
         let refuse = |said: String| ChipState::Refused { said, retry: false };
-        if meta.as_ref().is_some_and(|meta| meta.is_dir()) {
-            chip.state = refuse(FOLDER.to_string());
-        } else if chips_of(chips, item).any(|held| held.held() && held.path == *path) {
-            chip.state = refuse(format!("{name} is already attached."));
+        let state = if is_dir {
+            refuse(FOLDER.to_string())
+        } else if chips_of(chips, item).any(is_held) {
+            refuse(format!("{name} is already attached."))
+        } else if let Some(size) = size.filter(|size| *size > MAX_BYTES) {
+            let (size, most) = (size_label(size), size_label(MAX_BYTES));
+            refuse(format!("{name} is {size}. Files can be at most {most}."))
         } else if chips_of(chips, item).filter(|held| held.held()).count() >= MAX_FILES {
             *note = Some(TOO_MANY.to_string());
             continue;
         } else {
+            ChipState::Uploading
+        };
+        let chip = Chip {
+            key: NEXT_CHIP.fetch_add(1, Ordering::Relaxed),
+            item: item.to_string(),
+            source,
+            name,
+            size,
+            state,
+        };
+        if chip.state == ChipState::Uploading {
             upload(&answers, &chip, deck.clone(), wake.clone());
         }
         chips.push(chip);
     }
 }
 
-/// Retry on a chip that stopped (E7): it uploads again from its file.
+/// Retry on a chip that stopped (E7): it uploads again from its source.
 pub fn retry(s: &mut State, key: u64) {
     let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
     let answers = s.regions.media.uploaded.0.clone();

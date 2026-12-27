@@ -208,7 +208,7 @@ pub fn draw(
 
     // The page's `<textarea rows="3">` and its Send button: three lines tall to start, growing past
     // them as the reply box does; Ctrl+Enter sends, Enter breaks the line, as in the reply box (S5).
-    let (to, drop_at) = (id.clone(), id.clone());
+    let (to, drop_at, paste_at) = (id.clone(), id.clone(), id.clone());
     let chips: Vec<&Chip> = chips_of(&local.chips, &id).collect();
     let note = local.notes.get(&id).and_then(|note| note.as_deref());
     let (taken, flying) = media::uploads(chips.iter().copied());
@@ -227,6 +227,14 @@ pub fn draw(
         .on_input_key(move |s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx| {
             send_chord(s, ev, tx, |s| send(s, &id))
         })
+        .on_input_paste(
+            move |s: &mut State, content: &rune::ClipboardContent, _: &mut Tx| {
+                media::paste(s, &paste_at, content, |r| {
+                    let note = r.chat.notes.entry(paste_at.clone()).or_default();
+                    (&mut r.chat.chips, note)
+                })
+            },
+        )
         .on_submit(|s: &mut State, _: &mut Tx| s.regions.chat.draft.insert("\n"))
         .wrap_anywhere()
         .min_h(3.0 * line_height(type_::BODY) + 2.0 * space::pad)

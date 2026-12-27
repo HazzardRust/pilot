@@ -755,6 +755,12 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             send_chord(s, ev, tx, |s| send_now(s, &id))
         }
     };
+    // A paste into any field of the box attaches what the clipboard holds of files, a long text or a lone picture.
+    let pasted = |id: String| {
+        move |s: &mut State, content: &rune::ClipboardContent, _: &mut Tx| {
+            media::paste(s, &id, content, |r| (&mut r.reply.chips, &mut r.reply.note))
+        }
+    };
     let mut fixed = row()
         .key("reply-fixed")
         .gap(space::pad)
@@ -842,6 +848,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                 .placeholder("Reply to the pilot.", k.quiet)
                 .on_edit(|s: &mut State| &mut s.regions.reply.draft)
                 .on_input_key(chord(typed_at.clone()))
+                .on_input_paste(pasted(typed_at.clone()))
                 // Plain Return makes a line, as Shift+Return does; Reply is pressed or Ctrl+Return
                 // typed (the user, 2026-11-24: "just normal enter"; rune's `text_input` doc).
                 .on_submit(|s: &mut State, _: &mut Tx| s.regions.reply.draft.insert("\n"))
@@ -900,6 +907,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                     .key(cell_key(t, r, c))
                     .label(format!("Table cell, row {}, column {}", r + 1, c + 1))
                     .on_edit(move |s: &mut State| s.regions.reply.part(t, Some((r, c))))
+                    .on_input_paste(pasted(typed_at.clone()))
                     .on_input_key(move |s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx| {
                         // Ctrl+Return sends from a cell too; plain Return still steps (S5).
                         if send_chord(s, ev, tx, |s| send_now(s, &cell_at)) {
@@ -985,6 +993,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                 .label("Reply, after the table")
                 .on_edit(move |s: &mut State| s.regions.reply.part(t, None))
                 .on_input_key(chord(typed_at.clone()))
+                .on_input_paste(pasted(typed_at.clone()))
                 .on_submit(move |s: &mut State, _: &mut Tx| {
                     s.regions.reply.part(t, None).insert("\n")
                 })
