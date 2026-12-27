@@ -18,7 +18,7 @@
  */
 
 import { MAX_HUMAN_STEP_CHARS } from './items-bounds.mjs';
-import { KINDS, MAX_OPTIONS, MAX_SCREENS, OWNER_KINDS, PASS_KINDS, POSTABLE_KINDS, extraFieldsFor } from './items.mjs';
+import { KINDS, MAX_OPTIONS, MAX_SCREENS, PASS_KINDS, POSTABLE_KINDS, extraFieldsFor } from './items.mjs';
 import { MAX_SLICES, MAX_SLICE_CHARS, MAX_STATE_CHARS } from './status.mjs';
 import { MAX_WALKTHROUGH_BODY_LINES } from './walkthrough-shape.mjs';
 
@@ -183,9 +183,10 @@ export const TOOLS = [
         },
         longer: { type: 'string', description: `${kindsWith('longer')} only: why its body needs over ${MAX_WALKTHROUGH_BODY_LINES} lines` },
         dir: { type: 'string', description: `${kindsWith('dir')} only: absolute; steps' cwd or a ticket's worktree` },
-        shell: { type: 'string', description: `${kindsWith('shell')} only: its commands' shell` },
-        ticket: { type: 'string', description: `${kindsWith('ticket')} only: its ticket` },
-        defaultAgent: { enum: OWNER_KINDS, description: 'who a fresh pilot starts on it; left out: qa on a ticketed walkthrough, architect on a planning ticket\'s question, else you' },
+        shell: { type: 'string', description: `${kindsWith('shell')} only` },
+        ticket: { type: 'string', description: `${kindsWith('ticket')} only` },
+        // Who a fresh pilot starts on it (ADR NNNN): a wrong one's refusal names those it may be, unspent here (prompt pins).
+        defaultAgent: { type: 'string' },
         artefact: { type: 'string' },
         locked: { type: 'integer', minimum: 0 },
         slices: { type: 'string' },
