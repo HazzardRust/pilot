@@ -498,7 +498,10 @@ fn pane(
         body = body.h(space::s0).inert().a11y_hidden();
     } else if let Some(&h) = s.prefs.pane_heights.get(name) {
         // Dragged to a height (QA j): the body takes what the heading leaves and scrolls.
-        pane = pane.h(h);
+        // Rounded up to a 64th: a height a rounding error short of the contents leaves the body room
+        // to scroll that shows nothing, and it takes the side area's wheel. A whole point would move
+        // the border off the pointer.
+        pane = pane.h((h * 64.0).ceil() / 64.0);
         body = body.grow(1.0).min_h(space::s0).scroll(ScrollSpec {
             stick_bottom: false,
         });
