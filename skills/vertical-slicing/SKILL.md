@@ -62,7 +62,7 @@ folder counts as its files. A plan signed without the size line is built as sign
 
 ## Anatomy of a slice
 
-Every part, layer or slice, names twelve things, and they live together in its own
+Every part, layer or slice, names thirteen things, and they live together in its own
 file, `slices/S<n>.md` beside the design, at most 120 lines, so a brief passes a path
 instead of a pasted section and `architecture.md` keeps only the list. Each field
 earns its place by removing a decision the implementing agent would otherwise make
@@ -77,6 +77,7 @@ badly and silently.
 | **Files owned** | One line per file, as `` `<path>`: <role, one line> `` (`(new)` marks a created file), so two parts built at once cannot collide and scope creep is visible as an unlisted file. |
 | **Interface** | A fenced block with the seams this part creates or changes — signatures, types, routes, CLI flags, hook payloads, or for a prompt file its headings and field names — as they stand after it, and the shapes crossing them, or a ubiquitous-language term that names one. |
 | **Behaviours** | What a user can watch happen, in order, each as `` <k>. `<name>` (<kind>): <evidence> ``, the kind being the evidence it takes: `test`, `run`, `look` or `read`. The first proves the riskiest connection on real data, and is proved early. Mark `test` only where a break would be costly and easy to miss (`pilot:test-design`); otherwise `run` or `look`. A `test` line reads `` `<Interface symbol>` → <observable result> `` with the symbol in this part's Interface block and brings one `Rewrite check:` line, what stays true if the implementation were replaced. Every part has one `Misses:` line, what the behaviours cannot catch and who reads it instead. `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-slices.mjs" <path>` checks the shape. |
+| **Look lines** | Owed in the header by a part with a `look` behaviour, so the builder works from what the user approved and not from words: `Picture: <screen>: ../pictures/<file>.png`, one line per changed screen, relative to the slice file; `Fonts: <what>`; `Colour means: <what>`. Where there is nothing to picture, `Picture: none, <why>` stands in for all three. `check-slices` refuses a missing line, a bare `none` and a picture that is not there. |
 | **Expected behaviour** | States in user terms what a person can do, see or observe once this part lands that they could not before. A layer with no answer is cut wrong: join it to the part it serves. |
 | **Verification commands** | Gives the exact commands whose output proves the part works, so "done" is a command result rather than a feeling. |
 | **Evidence required** | Says what must be produced and seen: test output, a command's output, a plan's diff, a plot, a screenshot, a browser flow exercised live. Evidence is what survives the agent forgetting. |
@@ -97,6 +98,9 @@ A worked layer, the editor from the table above, filled in as its own `slices/S3
 Feature `learnhub` · delivers spec 2, 4 · source: `../architecture.md` §2, §4 · after: S1 (`lib/session.ts`)
 Reviewers: `pilot:typescript-reviewer`, `pilot:database-reviewer`
 Model: opus — the RLS policy design is a choice left open.
+Picture: editor: ../pictures/editor.png
+Fonts: the app's sans for the controls, its serif for the draft
+Colour means: amber is unsaved, green is saved; nothing else is coloured
 
 ## Files owned
 

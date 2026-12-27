@@ -12,6 +12,7 @@
  * `Model: sonnet — <reason>` or `Model: opus — <reason>` (cheaper-crew L2). The model is left
  * to the slice's precision (leaner-runs spec 7, ADR 0281); no rule reads the Reviewers line, and
  * security is reviewed once per feature (cloudflare-security-audit spec 8).
+ * With a `look` behaviour it also carries the look lines (rule `look-picture`; picture-first spec 5, A5).
  *
  * Usage: node scripts/check-slices.mjs <path>...
  *   A directory means its *.md files; a SKILL.md means its ````markdown worked example(s).
@@ -38,6 +39,10 @@ const AFTER_FIELD = /·\s*after:\s*(.*?)\s*(?:·|$)/;
 const REASONED = /^S\d+\w*\s+\(.*\S.*\)$/;
 const NONE = new Set(['', '–', '-', '—']);
 const MODEL_LINE = /^Model: (?:sonnet|opus) — \S/;
+
+/** One changed screen's picture, relative to the slice file; the screen's name may hold a colon. */
+const PICTURE = /^\S.*:\s+(\.\.\/pictures\/[^/\\]+\.png)$/;
+const NO_PICTURE = /^none\b/;
 
 /** The lines of a `## <name>` section, with their 1-based line numbers; a fenced `## ` line does not end it. */
 function section(lines, inFence, name) {
@@ -102,12 +107,38 @@ export function behavioursOf(text) {
 }
 
 /**
+ * What the header's look lines lack, for a slice with a `look` behaviour: a `Picture:` line per changed
+ * screen, `Fonts:` and `Colour means:`. `Picture: none, <why>` alone owes no other line (A5). Without
+ * `exists`, no picture is looked up.
+ */
+function lookProblems(header, exists) {
+  const valued = (label) => header.filter(({ text }) => text.startsWith(`${label}:`))
+    .map(({ line, text }) => ({ line, value: text.slice(label.length + 1).trim() }));
+  const pictures = valued('Picture');
+  const problems = pictures.flatMap(({ line, value }) => {
+    const file = PICTURE.exec(value)?.[1];
+    if (file) return !exists || exists(file) ? [] : [{ line, message: `there is no picture at \`${file}\`, read from the slice file's folder` }];
+    if (!NO_PICTURE.test(value)) return [{ line, message: 'does not read "Picture: <screen>: ../pictures/<file>.png" or "Picture: none, <why>"' }];
+    return /^none,\s*\S/.test(value) ? [] : [{ line, message: '"Picture: none" owes a reason; write "Picture: none, <why>", or name a picture' }];
+  });
+  const owe = (shape) => problems.push({ line: 1, message: `a slice with a \`look\` behaviour needs a "${shape}" line above the first ## section` });
+  if (pictures.length === 0) owe('Picture: <screen>: ../pictures/<file>.png');
+  if (pictures.length === 0 || pictures.some(({ value }) => !NO_PICTURE.test(value) || PICTURE.test(value))) {
+    for (const [label, shape] of [['Fonts', 'Fonts: <what>'], ['Colour means', 'Colour means: <what>']]) {
+      if (!valued(label).some(({ value }) => value)) owe(shape);
+    }
+  }
+  return problems;
+}
+
+/**
  * Problems with one slice file's text; [] when it is seam-first. A `## Behaviours` section takes
  * the place of `## Tests` (spec-first L1): each line names a kind (rule `behaviour-kind`), a `test`
  * line names its Interface symbol (`behaviour-symbol`), and `Rewrite check:` is needed only beside a
- * `test` line. The old `## Tests` shape stays valid (L5).
+ * `test` line. The old `## Tests` shape stays valid (L5). `exists` says whether a picture's path,
+ * as the slice writes it, is there.
  */
-export function checkSlice(text) {
+export function checkSlice(text, { exists } = {}) {
   const { lines, inFence, behaviours } = parse(text);
   const problems = [];
   const problem = (line, rule, message) => problems.push({ line, rule, message });
@@ -120,12 +151,14 @@ export function checkSlice(text) {
   };
   const items = listed ? listed.body.filter(({ text: t }) => TEST_ITEM.test(t)) : [];
   let seamTested = true;
+  let looked = false;
 
   if (behaviours) {
     const shape = '`<name>` (test|run|look|read): <evidence>';
     if (items.length === 0) problem(behaviours.line, 'behaviour-kind', `no numbered Behaviours lines reading ${shape}`);
     const read = items.map(behaviourAt);
     seamTested = read.some((b) => b?.kind === 'test');
+    looked = read.some((b) => b?.kind === 'look');
     items.forEach(({ line }, i) => {
       const behaviour = read[i];
       if (!behaviour) problem(line, 'behaviour-kind', `does not read ${shape}`);
@@ -171,6 +204,11 @@ export function checkSlice(text) {
   const model = headerLines.findIndex((t, i) => !inFence[i] && MODEL_LINE.test(t));
   if (model === -1) {
     problem(1, 'model-line', 'the header has no "Model: sonnet|opus — <reason>" line above the first ## section');
+  }
+
+  if (looked) {
+    const header = headerLines.map((t, i) => ({ line: i + 1, text: t })).filter((_, i) => !inFence[i]);
+    for (const { line, message } of lookProblems(header, exists)) problem(line, 'look-picture', message);
   }
 
   if (lines.length > MAX_LINES) {
@@ -362,7 +400,10 @@ function slicesAt(target) {
   }
   const text = fs.readFileSync(target, 'utf8');
   if (path.basename(target) === 'architecture.md') return [{ file: target, offset: 0, text, check: checkSpec }];
-  if (path.basename(target) !== 'SKILL.md') return [{ file: target, offset: 0, text, check: checkSlice }];
+  if (path.basename(target) !== 'SKILL.md') {
+    const exists = (picture) => fs.existsSync(path.resolve(path.dirname(target), picture));
+    return [{ file: target, offset: 0, text, check: checkSlice, options: { exists } }];
+  }
   const examples = [...text.matchAll(/^````markdown\r?\n([\s\S]*?)\r?\n````/gm)].map((match) => ({
     file: target,
     offset: text.slice(0, match.index).split('\n').length,
@@ -389,8 +430,8 @@ function main(argv) {
     console.error(`no slice files in ${argv.join(', ')}`);
     process.exit(2);
   }
-  const failures = slices.flatMap(({ file, offset, text, check }) =>
-    check(text).map(({ line, rule, message }) => `${file}:${offset + line} ${rule} ${message}`),
+  const failures = slices.flatMap(({ file, offset, text, check, options }) =>
+    check(text, options).map(({ line, rule, message }) => `${file}:${offset + line} ${rule} ${message}`),
   );
   if (failures.length) {
     for (const failure of failures) console.log(failure);
