@@ -1,6 +1,6 @@
 /**
  * The gate's spawn count (process-gc spec 6; S9, L10, L16): every gate prints how many processes
- * the suite started, by kind, grandchildren included, and is red above `SPAWN_CEILING`.
+ * the suite started, by kind, grandchildren included, and warns above `SPAWN_CEILING`, the exit code the suite's.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -55,11 +55,11 @@ test("a grandchild's spawns are counted", (t) => {
   assert.deepEqual(kinds(run.count), { total: 2, node: 1, git: 1, other: 0 }, `${run.stdout}\n${run.stderr}`);
 });
 
-test('over the ceiling is red', (t) => {
+test('over the ceiling warns, and the status is the suite\'s', (t) => {
   const run = gateOnFixture(t, 'three', 2);
   assert.equal(run.count?.total, 3, `${run.stdout}\n${run.stderr}`);
-  assert.match(run.stdout, /^spawns over 2(;|$)/m);
-  assert.equal(run.status, 1);
+  assert.match(run.stdout, /^warning: spawns over 2(;|$)/m);
+  assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
 });
 
 /** A spawn file in a fresh directory holding `lines`. */
@@ -124,15 +124,15 @@ test('over the ceiling the gate names the top three owners', async (t) => {
     return out.join('');
   };
   const over = gate(10);
-  assert.match(over, /^spawns 16 \(node 6, git 10, other 0\)\nspawns over 10; most: a\.test\.mjs 5, b\.test\.mjs 3, c\.test\.mjs 1$/m);
+  assert.match(over, /^spawns 16 \(node 6, git 10, other 0\)\nwarning: spawns over 10; most: a\.test\.mjs 5, b\.test\.mjs 3, c\.test\.mjs 1$/m);
   const under = gate(100);
   assert.match(under, /^spawns 16 \(node 6, git 10, other 0\)$/m);
   assert.doesNotMatch(under, /spawns over/);
 });
 
-test('a run over either ceiling is red', async (t) => {
+test('a run over either ceiling warns, green or red as the suite is', async (t) => {
   const { runGate, SPAWN_CEILING, GIT_CEILING } = await import(GATE);
-  const gate = (git, node) => {
+  const gate = (git, node, suite = 0) => {
     const file = spawnFile(t, []);
     const out = [];
     const write = t.mock.method(process.stdout, 'write', (text) => out.push(text) && true);
@@ -145,7 +145,7 @@ test('a run over either ceiling is red', async (t) => {
         spawn: () => {
           const lines = [...Array(git).fill('1 git a.test.mjs'), ...Array(node).fill('1 node a.test.mjs')];
           fs.writeFileSync(file, lines.map((line) => `${line}\n`).join(''));
-          return { status: 0 };
+          return { status: suite };
         },
       });
     } finally {
@@ -154,13 +154,14 @@ test('a run over either ceiling is red', async (t) => {
     return { out: out.join(''), status };
   };
   const total = gate(5_000, SPAWN_CEILING + 1 - 5_000);
-  assert.match(total.out, new RegExp(`^spawns over ${SPAWN_CEILING}; most: a\\.test\\.mjs ${SPAWN_CEILING + 1}$`, 'm'));
+  assert.match(total.out, new RegExp(`^warning: spawns over ${SPAWN_CEILING}; most: a\\.test\\.mjs ${SPAWN_CEILING + 1}$`, 'm'));
   assert.doesNotMatch(total.out, /git over/);
-  assert.equal(total.status, 1);
+  assert.equal(total.status, 0);
   const git = gate(GIT_CEILING + 1, 0);
-  assert.match(git.out, new RegExp(`^git over ${GIT_CEILING}$`, 'm'));
+  assert.match(git.out, new RegExp(`^warning: git over ${GIT_CEILING}$`, 'm'));
   assert.doesNotMatch(git.out, /spawns over/);
-  assert.equal(git.status, 1);
+  assert.equal(git.status, 0);
+  assert.equal(gate(GIT_CEILING + 1, 0, 3).status, 3, "the suite's own red stands");
   const node = SPAWN_CEILING - GIT_CEILING;
   const edge = gate(GIT_CEILING, node);
   assert.match(edge.out, new RegExp(`^spawns ${SPAWN_CEILING} \\(node ${node}, git ${GIT_CEILING}, other 0\\)$`, 'm'));

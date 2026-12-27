@@ -108,8 +108,8 @@ test('a Sign off press on a gate2 spawns node <bin>/pilot.mjs land with the reco
   assert.equal(options.cwd, worktree);
   assert.equal(options.shell, false);
   assert.equal(options.windowsHide, true);
-  // Its own process group off Windows, so a timeout can kill the whole tree by the group (F4).
-  assert.equal(options.detached, process.platform !== 'win32');
+  // Its own process group off Windows, so a timeout can kill the whole tree by the group (F4); on Windows it outlives the deck.
+  assert.equal(options.detached, true);
   assert.ok(!Object.keys(options.env).some((name) => name.toUpperCase() === 'CLAUDECODE'), "the parent session's markers are dropped");
 });
 

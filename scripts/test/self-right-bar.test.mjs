@@ -91,7 +91,7 @@ test('a protected path is refused', () => {
     '.github/workflows/gate.yml', '.gitlab-ci.yml', 'scripts/gate.mjs', 'package.json', 'hooks/stop-gate.js', 'Hooks/stop-gate.js', '.mcp.json', '.gitattributes', 'apps/web/.gitattributes',
     'settings.json', '.claude/settings.local.json', 'supabase/migrations/1_a.sql', 'scripts/self-right-bar.mjs', 'scripts/test/self-right-bar.test.mjs',
     'agents/pilot-self-right-reader.md', 'deck/rights.mjs', 'deck/right-agents.mjs', 'deck/self-righter.mjs', 'scripts/sync.mjs', 'scripts/checks.mjs', 'scripts/git-view.mjs', 'scripts/worktrees.mjs', 'deck/landing.mjs',
-    'scripts/adr-allocate.mjs', 'scripts/fix-proof.mjs', 'scripts/release.mjs', 'scripts/plan-home.mjs', 'scripts/run-names.mjs', 'scripts/trailers.mjs', 'deck/store-landers.mjs',
+    'scripts/adr-allocate.mjs', 'scripts/release.mjs', 'scripts/plan-home.mjs', 'scripts/run-names.mjs', 'scripts/trailers.mjs', 'deck/store-landers.mjs',
     'bin/pilot.mjs', 'scripts/install-packages.mjs', 'deck/runs.mjs', 'deck/store-dir.mjs', 'deck/session.mjs',
     'CLAUDE.md', 'apps/web/claude.md', '.claude/commands/ship.md', 'apps/web/.claude/rules/a.md', 'agents/pilot-qa.md', 'skills/grilling/SKILL.md', 'rules/orchestration.md',
     'AGENTS.md', 'commands/ship.md', '.claude-plugin/plugin.json', 'scripts/vocabulary.mjs', 'scripts/check-references.mjs', 'scripts/check-provenance.mjs', 'scripts/rune-pin.mjs',

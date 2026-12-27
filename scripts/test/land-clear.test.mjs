@@ -124,8 +124,9 @@ test('a landing keeps its qa and feat worktrees', (t) => {
     `removed ${as.slice}`,
     `kept concluding ${as.feat}`,
     `kept concluding ${as.qa}`,
-  ].sort(), 'the branch and clear lines come first');
-  assert.match(landed, /^[0-9a-f]{7}\nno ci proof: 0 gate jobs, fewer than 3\nmain gets pilot: #900 \(opened\)\n$/);
+    'tests run: no green run of this code; no ci proof: 0 gate jobs, fewer than 3',
+  ].sort(), 'the branch, test and clear lines come first');
+  assert.match(landed, /^[0-9a-f]{7}\nmain gets pilot: #900 \(opened\)\n$/);
   assert.ok(fs.existsSync(dir('feat')) && fs.existsSync(dir('qa')), 'both directories exist');
   assert.deepEqual(listed().map((p) => path.basename(p)).sort(), ['feat', 'other', 'qa', 'work'], "the slice and design worktrees are gone; another run's stays");
   assert.deepEqual(branches(work), ['feat/s', 'main', 'qa/s', 'slice/other-s1']);
@@ -172,7 +173,7 @@ test('a prune that throws is one line, and the landing still exits 0', (t) => {
   const said = landFrom(dir('feat'), gh, losing);
 
   assert.equal(said.code, 0, said.out);
-  assert.match(said.out, /^deleted: design\/s, slice\/s-s1\nNOT removed the worktrees of s: for-each-ref failed\nlanded feat\/s on pilot at /);
+  assert.match(said.out, /^deleted: design\/s, slice\/s-s1\ntests run: .*\nNOT removed the worktrees of s: for-each-ref failed\nlanded feat\/s on pilot at /);
   const [merged, feat] = git(origin, 'rev-parse', 'pilot^2', 'feat/s').split('\n');
   assert.equal(merged, feat, 'landed');
   assert.deepEqual(listed(), before, 'nothing removed');

@@ -85,8 +85,9 @@ test('a tested plan posts', (t) => {
   const ledger = home(t);
   const printed = [];
   assert.equal(testCli(['--as', 'pilot-architect', '--since', 'origin/pilot'], { cwd: work, home: ledger, print: (line) => printed.push(line) }), 0, printed.join('\n'));
-  assert.equal(assertTested(work, sha, { base: 'pilot', home: ledger, timeout: GIT_SLOW_MS }), undefined);
-  assert.match(postGate1(work, sha, ledger).content[0].text, /^Posted itm_/);
+  const line = `tests reused: pilot-architect ${sha.slice(0, 7)} (same code)`;
+  assert.equal(assertTested(work, sha, { base: 'pilot', home: ledger, timeout: GIT_SLOW_MS }), line);
+  assert.match(postGate1(work, sha, ledger).content[0].text, new RegExp(`^Posted itm_.* ${line.replace(/[()]/g, '\\$&')}\\.$`));
   assert.equal(gate1s().length, 1);
 });
 
@@ -110,7 +111,7 @@ test('a full run proves a repo whose package.json has no selection', (t) => {
   const ledger = home(t);
   assert.throws(() => assertTested(work, sha, { base: 'pilot', home: ledger, timeout: GIT_SLOW_MS }), refused('no green test run'));
   assert.equal(testCli(['--since', 'origin/pilot'], { cwd: work, home: ledger, print: () => {} }), 0);
-  assert.equal(assertTested(work, sha, { base: 'pilot', home: ledger, timeout: GIT_SLOW_MS }), undefined);
+  assert.match(assertTested(work, sha, { base: 'pilot', home: ledger, timeout: GIT_SLOW_MS }), /^tests reused: cli /);
 });
 
 test("a repo's own pilot.test is the command its run is asked for", (t) => {
@@ -119,7 +120,7 @@ test("a repo's own pilot.test is the command its run is asked for", (t) => {
   const ledger = home(t);
   assert.throws(() => assertTested(work, sha, { base: 'pilot', home: ledger, timeout: GIT_SLOW_MS }), refused('no green test run'));
   assert.equal(testCli(['--since', 'origin/pilot'], { cwd: work, home: ledger, print: () => {} }), 0);
-  assert.equal(assertTested(work, sha, { base: 'pilot', home: ledger, timeout: GIT_SLOW_MS }), undefined);
+  assert.match(assertTested(work, sha, { base: 'pilot', home: ledger, timeout: GIT_SLOW_MS }), /^tests reused: cli /);
 });
 
 test('a sha the repo does not hold is refused by name', (t) => {

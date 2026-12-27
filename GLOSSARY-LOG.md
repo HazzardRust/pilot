@@ -130,3 +130,10 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-24 | deck-in-memory | added | Draft |
 | 2026-12-24 | self-right | changed | Case |
 | 2026-12-24 | self-right | changed | Confirmed cause |
+| 2026-12-26 | merge-rules | removed | Fix claim |
+| 2026-12-26 | merge-rules | removed | Proof form |
+| 2026-12-26 | merge-rules | removed | Proof test |
+| 2026-12-26 | merge-rules | removed | Proof command |
+| 2026-12-26 | merge-rules | removed | Suite proof |
+| 2026-12-26 | merge-rules | removed | CI proof |
+| 2026-12-26 | merge-rules | removed | Review stand-in |

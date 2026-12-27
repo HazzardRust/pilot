@@ -226,6 +226,27 @@ export async function main() {
     process.exitCode = 1;
     return;
   }
+  const pidFile = path.join(storeDir(), 'deck.pid');
+  const pidLine = `${process.pid} ${server.address().port}`;
+  const dropPidFile = () => {
+    try {
+      if (fs.readFileSync(pidFile, 'utf8') === pidLine) fs.rmSync(pidFile);
+    } catch {
+      /* gone, or unreadable: a deck.pid whose port no longer answers its pid is ignored by restore */
+    }
+  };
+  // Before the first await below: an exit request or a signal can come while the rest of the start waits (landing-fixes spec 17).
+  // Parked `deck_wait` requests hold their connections open, so a plain close would sit here
+  // until every one of them timed out. They are all long polls with nothing to lose: cut them and go.
+  const shutdown = () => {
+    server.closeAllConnections();
+    server.close(() => {
+      dropPidFile();
+      closeStore(storeDir()); // its log is moved into it, so the directory holds one whole file
+      process.exit(0);
+    });
+  };
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, shutdown);
   // Before the first request is read, and with the port ours, so no other deck serves this store: a real `deck.json`
   // moves into the database, and the database stays open (deck-in-memory L5). A store it refuses is said on every page.
   try {
@@ -248,8 +269,6 @@ export async function main() {
   // Names this deck and its port in its store dir, so `pilot store restore` asks that port (store-durability
   // spec 9). Here and not in `startDaemon`, whose in-process test servers serve no store dir of their own.
   // Before anything below writes the store; and never over a line whose port answers another live deck.
-  const pidFile = path.join(storeDir(), 'deck.pid');
-  const pidLine = `${process.pid} ${server.address().port}`;
   try {
     const other = await storePid({ dir: storeDir() });
     if (Number.isInteger(other) && other !== process.pid) {
@@ -266,13 +285,6 @@ export async function main() {
   } catch (err) {
     console.error(`[deck] ${pidFile} could not be written; restore sees this deck only on its port:`, err.message);
   }
-  const dropPidFile = () => {
-    try {
-      if (fs.readFileSync(pidFile, 'utf8') === pidLine) fs.rmSync(pidFile);
-    } catch {
-      /* gone, or unreadable: a deck.pid whose port no longer answers its pid is ignored by restore */
-    }
-  };
 
   // Here and not in `startDaemon`, which the suite calls: a test daemon must never tick (L1).
   startLoopSampler();
@@ -346,17 +358,6 @@ export async function main() {
   // The start's archive pass writes behind the requests already in line: a reply among them may reopen a thread it would move.
   void turn('archive').then(archive);
 
-  // Parked `deck_wait` requests hold their connections open, so a plain close would sit here
-  // until every one of them timed out. They are all long polls with nothing to lose: cut them and go.
-  const shutdown = () => {
-    server.closeAllConnections();
-    server.close(() => {
-      dropPidFile();
-      closeStore(storeDir()); // its log is moved into it, so the directory holds one whole file
-      process.exit(0);
-    });
-  };
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, shutdown);
   // Every deck but the user's dies with its starter (L1, L2).
   if (leash) {
     console.error(`[deck] leashed to pid ${leash.pid} and ${leash.paths.join(', ')}`);

@@ -26,8 +26,8 @@ export const RUNE_HOLD_WAIT_MS = 30 * 60_000;
  * `sleep`, `say` and `alive` pass to `takeSlot`.
  */
 export function holdBuild(dir, { cwd, wait = RUNE_HOLD_WAIT_MS, ...seams } = {}) {
-  // `env: {}`: the gate's own PILOT_GATE_SLOT is its suite slot, which must not read as this lock already held.
-  return takeSlot({ ...seams, dir: `${dir}-lock`, slots: 1, cwd, env: {}, wait, label: 'rune deck: waiting for the shared build' });
+  // Only the clock, so no limit counts the wait: the gate's own PILOT_GATE_SLOT is its suite slot, which must not read as this lock already held.
+  return takeSlot({ ...seams, dir: `${dir}-lock`, slots: 1, cwd, env: { PILOT_CLOCK: process.env.PILOT_CLOCK }, wait, label: 'rune deck: waiting for the shared build' });
 }
 
 /**

@@ -10,7 +10,7 @@ import { edgeCaseGaps } from '../scripts/edge-cases.mjs';
 import { gitUnder, isPilotName, pilotBranch, pilotLineage } from '../scripts/pilot-branch.mjs';
 import { isPrivate, planRef } from '../scripts/plan-home.mjs';
 import { runRef, runRemote, shortRef } from '../scripts/remotes.mjs';
-import { ledgerHome, reusableRun } from '../scripts/test-ledger.mjs';
+import { ledgerHome, testsFor } from '../scripts/test-ledger.mjs';
 import { assumedIds, unverdicted, verdictsOf } from '../scripts/verdicts.mjs';
 import { checkGit } from './gate2-base.mjs';
 import { SHA_FIELD } from './items-bounds.mjs';
@@ -143,12 +143,12 @@ export function assertVerdicts(repo, { sha: given, planVersion, artefact, body }
 }
 
 /**
- * Refuses a gate1 whose `sha`'s tree has no green, complete ledger row (`reusableRun`) since `base`'s
+ * Refuses a gate1 whose `sha`'s tree has no green, complete ledger row (`testsFor`, the exact tree) since `base`'s
  * sha, for the command `pilot test --since` runs there, read off the package.json at `sha`, never the
  * working one, else the repo's own `pilot.test` (red-tip-fix spec 5; L8). It passes a `repo` that is not
  * git, a `sha` not shaped as one (the store refuses it), a sha with no test command, and no ledger
  * (`ledgerHome(home)` null, inside the suite; L9). Git runs with no shell, `core.fsmonitor` off,
- * under one deadline of `timeout` ms; the ledger is only read.
+ * under one deadline of `timeout` ms; the ledger is only read. Answers the line saying which run it stands on.
  */
 export function assertTested(repo, given, { base, home, timeout = LINEAGE_MS } = {}) {
   if (typeof repo !== 'string' || !path.isAbsolute(repo) || repoOf(repo) === null) return;
@@ -179,7 +179,8 @@ export function assertTested(repo, given, { base, home, timeout = LINEAGE_MS } =
   if (!tree) throw new DeckRefusal(`a gate1's sha ${sha.slice(0, 7)} names no commit in ${repo}; post the sha of the design tip`);
   if (command === undefined) return;
   if (!since) throw new DeckRefusal(`a gate1 needs the ${base} base: ${repo} has no ${upstream}; git fetch and post again`);
-  if (reusableRun({ tree, since, home: ledger, command })) return;
+  const { reused, line } = testsFor({ cwd: repo, tree, since, home: ledger, command });
+  if (reused) return line;
   throw new DeckRefusal(`a gate1's sha ${sha.slice(0, 7)} has no green test run of its tree since ${base}; run pilot test --since ${upstream} in the design worktree and post again`);
 }
 
