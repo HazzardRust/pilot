@@ -11,6 +11,7 @@ mod archive_filter;
 mod archive_lag;
 mod centre;
 mod chat;
+mod chat_pane;
 mod copy_code;
 mod download;
 mod empty;
