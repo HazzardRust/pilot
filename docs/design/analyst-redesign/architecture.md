@@ -114,6 +114,7 @@ The first three go in `GLOSSARY.md`.
 - **L7** QA runs the changed method on the slow-deck case, on a copy of the store and a separate test deck, and compares its proposal with the one today's rules gave (user, itm_8dad1e9b3f39). S1 saves the case as `slow-deck-case.md` beside this file: causes, commands, before values, the commit and the store's size, with 0 lines of thread text or titles. Source: the logbook `deck-slow-logbook.md`, or, if the scratchpad was cleared, the copy its ticket carries.
 - **L8** A redesign try never counts towards the 30-minute rule (user, "Leave the try out", itm_d2d9b5cd7db4). It holds with no rule of its own: self-right, which lands first, removes that rule, and the analyst it applied to no longer tries.
 - **L9** "my best description for what the oppurtunity analyst should be is the non-linear thinker" (user, chat, 23 December 08:42Z). It is that analyst's role only; the problem analyst keeps its step-by-step method, which is what proves a cause. Rejected: the phrase alone, which changes nothing it does.
+- **L10** The better score picks the default (A1), but a fix that only hides the symptom is never the default; leaner-runs spec 13's sentence stays word for word (user, "Never the default", itm_77afbe84675c).
 - ADR: `docs/adr/NNNN-analyst-redesign.md`.
 
 ## 6. Assumed decisions
