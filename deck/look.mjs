@@ -38,6 +38,12 @@ const MIN_DRAWN = 0.02;
 const RUNNING_LIMIT_MS = 10_000;
 /** How long a sign-in file has to forward to the page it signs in to, before its browser is closed. */
 const SIGN_IN_WAIT_MS = 4_000;
+/** How long after its load a running page is watched at least: what arrives up to 3 s after load is in the picture (spec 2). */
+const SETTLE_MS = 3_250;
+/** How long no request may be open before the page counts as done, so that what the last answer led to is drawn, or asked for. */
+const QUIET_MS = 250;
+/** What is kept of a capture's time for taking the picture and closing the browser. */
+const PICTURE_MS = 2_500;
 /** The height a pair keeps when a picture is taller, so that one small picture does not shrink the rest past reading. */
 const PAIR_HEIGHT = 800;
 /** The pixels a pair starts from at most: four 2560x1600 captures. */
@@ -222,31 +228,31 @@ function statusOf(url, limitMs) {
 }
 
 /**
- * Opens `page` in the browser started from `args`, waits until it has forwarded off its own file and loaded,
- * then closes the browser so that it saves its cookies. Driven over the debugging pipe, which opens no
- * port: `--screenshot` exits at the file's own load, before the forward, and lost the sign-in 3 times in 5.
- * Resolves like `spawnSync`, to `{ status }` or `{ error }`, the browser stopped at `limitMs`.
+ * Runs `steps` on the browser started from `args`, then closes it. Driven over the debugging pipe, which opens no
+ * port. `steps` gets `send`, which resolves to a command's result or `{ refused }`, and `listen`, which names the one
+ * reader of events. Resolves like `spawnSync`, to `{ status }` or `{ error }`, the browser stopped at `limitMs`.
  */
-async function openSignIn(browser, args, page, limitMs) {
-  const child = spawn(browser, [...args, '--remote-debugging-pipe'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
+async function driveBrowser(browser, args, limitMs, steps, start = spawn) {
+  const child = start(browser, [...args, '--remote-debugging-pipe'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
   const ended = new Promise((done) => {
     child.on('error', (error) => done({ error }));
     child.on('exit', (status) => done({ status }));
   });
-  let late = false;
-  // The HTTP status of the page the file forwarded to, 0 until one has loaded and its status can be read.
-  let answered = 0;
-  const limit = setTimeout(() => { late = true; child.kill(); }, limitMs);
+  let stopped;
+  const stop = (error) => { stopped ??= error; child.kill(); };
+  const limit = setTimeout(() => stop(Object.assign(new Error('the browser took too long'), { code: 'ETIMEDOUT' })), limitMs);
   const [toBrowser, fromBrowser] = [child.stdio[3], child.stdio[4]];
   // A browser that dies breaks both pipes; `ended` is what reports it.
   toBrowser?.on('error', () => {});
   fromBrowser?.on('error', () => {});
   const waiting = new Map();
+  let onEvent = () => {};
   let text = '';
   fromBrowser?.setEncoding('utf8').on('data', (chunk) => {
     const messages = (text + chunk).split('\0');
     text = messages.pop();
-    for (const { id, result, error } of messages.map((m) => JSON.parse(m))) {
+    for (const { id, result, error, method, params } of messages.map((m) => JSON.parse(m))) {
+      if (method) onEvent(method, params);
       waiting.get(id)?.(error ? { refused: error.message } : result);
       waiting.delete(id);
     }
@@ -256,24 +262,84 @@ async function openSignIn(browser, args, page, limitMs) {
     waiting.set(last += 1, done);
     toBrowser.write(`${JSON.stringify({ id: last, method, params, sessionId })}\0`);
   });
-  const drive = async () => {
-    const { targetId } = await send('Target.createTarget', { url: page });
-    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+  if (child.pid) steps(send, (reader) => { onEvent = reader; }).then(() => send('Browser.close')).catch(stop);
+  const result = await ended;
+  clearTimeout(limit);
+  return stopped ? { error: stopped } : result;
+}
+
+/** Opens a tab on `url` and resolves to a `send` that speaks to it. */
+async function openTab(send, url) {
+  const { targetId } = await send('Target.createTarget', { url });
+  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+  return (method, params) => send(method, params, sessionId);
+}
+
+/**
+ * Opens `page` in the browser started from `args`, waits until it has forwarded off its own file and loaded,
+ * then closes the browser so that it saves its cookies: `--screenshot` exits at the file's own load, before the
+ * forward, and lost the sign-in 3 times in 5. Resolves as `driveBrowser` does.
+ */
+async function openSignIn(browser, args, page, limitMs) {
+  // The HTTP status of the page the file forwarded to, 0 until one has loaded and its status can be read.
+  let answered = 0;
+  const result = await driveBrowser(browser, args, limitMs, async (send) => {
+    const tab = await openTab(send, page);
     const expression = "location.protocol.startsWith('http') && document.readyState === 'complete'"
       + " ? performance.getEntriesByType('navigation')[0]?.responseStatus : 0";
     for (const until = Date.now() + SIGN_IN_WAIT_MS; !answered && Date.now() < until; await sleep(50)) {
       // Refused while the page changes under it; the next turn asks again.
-      answered = (await send('Runtime.evaluate', { expression }, sessionId)).result?.value ?? 0;
+      answered = (await tab('Runtime.evaluate', { expression })).result?.value ?? 0;
     }
-    await send('Browser.close');
-  };
-  if (child.pid) drive();
-  const result = await ended;
-  clearTimeout(limit);
-  if (late) return { error: Object.assign(new Error('the sign-in took too long'), { code: 'ETIMEDOUT' }) };
+  });
   if (result.error || result.status !== 0) return result;
   if (answered >= 400) return { error: new Error(`the page the sign-in file led to answered ${answered}; no picture was taken`) };
   if (!answered) return { error: new Error(`the sign-in file led to no page that loaded with a readable status in ${SIGN_IN_WAIT_MS / 1000} s; no picture was taken`) };
+  return result;
+}
+
+/**
+ * Photographs `url` to `out` in the browser started from `args`: once SETTLE_MS have passed since its load and no
+ * request is open, or when the time runs out. An event stream never ends, so it does not count as open. Resolves as
+ * `driveBrowser` does; a page still loading at the end is photographed as it is and said on `err`.
+ */
+async function takePicture(browser, args, url, out, limitMs, { start, err }) {
+  const until = Date.now() + limitMs - PICTURE_MS;
+  let unfinished = false;
+  const result = await driveBrowser(browser, args, limitMs, async (send, listen) => {
+    const tab = await openTab(send, 'about:blank');
+    // Each open request, with the frame that made it.
+    const open = new Map();
+    let loadedAt = Infinity;
+    let quietSince = 0;
+    const close = (id) => { if (open.delete(id)) quietSince = Date.now(); };
+    listen((method, { requestId, type, response, frameId }) => {
+      if (method === 'Network.requestWillBeSent' && type !== 'EventSource') open.set(requestId, frameId);
+      if (method === 'Network.loadingFinished' || method === 'Network.loadingFailed') close(requestId);
+      if (method === 'Network.responseReceived' && response.mimeType === 'text/event-stream') close(requestId);
+      // A removed frame, or one of another host, which moves to a process of its own, reports no end here.
+      if (method === 'Page.frameDetached') for (const [id, frame] of open) if (frame === frameId) close(id);
+      if (method === 'Page.loadEventFired') loadedAt = Date.now();
+      // An open alert stops the page, its picture included.
+      if (method === 'Page.javascriptDialogOpening') tab('Page.handleJavaScriptDialog', { accept: false });
+    });
+    // The window size alone counts the browser's own bars in, and drew the page at 1264x705.
+    const [width, height] = [1280, 800];
+    await tab('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 0, mobile: false });
+    await tab('Network.enable');
+    await tab('Page.enable');
+    const { errorText } = await tab('Page.navigate', { url });
+    if (errorText) throw new Error(`${url} did not open (${errorText}); no picture was taken`);
+    const settled = () => Date.now() - loadedAt >= SETTLE_MS;
+    while (!(settled() && !open.size && Date.now() - quietSince >= QUIET_MS) && Date.now() < until) await sleep(50);
+    unfinished = !settled() || open.size > 0;
+    const { data, refused } = await tab('Page.captureScreenshot', { format: 'png' });
+    if (!data) throw new Error(`the browser took no picture (${refused})`);
+    writeFileSync(out, Buffer.from(data, 'base64'));
+  }, start);
+  if (unfinished && result.status === 0) {
+    err.write(`pilot look: ${url} was still loading when the time ran out, so ${out} can lack what came later; look at it\n`);
+  }
   return result;
 }
 
@@ -328,16 +394,16 @@ function snapWeb({ surface, route, mode, out, spawn, err }) {
 /**
  * The running adapter: one headless browser on a page this machine serves, after the sign-in file, when
  * there is one, was opened in the same profile. With a sign-in only the connection is checked, since the
- * page refuses until then. `--virtual-time-budget` never ends on a page with an open event stream.
+ * page refuses until then. `--virtual-time-budget` never ends on a page with an open event stream, and
+ * `--timeout` only bounds the load: its picture lacked all that the page fetched after.
  */
-async function snapRunning({ surface, route, mode, out, spawn, err, at, signIn, openFirst }) {
+async function snapRunning({ surface, route, mode, out, err, at, signIn, openFirst, start }) {
   const address = at ?? surface.open.url;
   if (address === undefined) throw new Error('no address: pass --at <url>, or set open.url in the surface.json');
   const url = localUrl(address, route);
   const signInFile = signIn === undefined ? null : signInPath(signIn);
   const browser = findBrowser();
   const until = Date.now() + RUNNING_LIMIT_MS;
-  // At least 1, since `spawnSync` reads 0 as no limit at all.
   const left = () => Math.max(1, until - Date.now());
   let answered;
   try {
@@ -359,7 +425,7 @@ async function snapRunning({ surface, route, mode, out, spawn, err, at, signIn, 
       const signedIn = await openFirst(browser, args([]), pathToFileURL(signInFile).href, left());
       if (signedIn.error || signedIn.status !== 0) return signedIn;
     }
-    return spawn(browser, args(['--timeout=4000', `--screenshot=${out}`, url.href]), { stdio: 'ignore', timeout: left(), windowsHide: true });
+    return takePicture(browser, args([]), url.href, out, left(), { start, err });
   });
 }
 
@@ -394,7 +460,7 @@ function emptyPicture(out, err) {
  * there and the reason on `err`. `at` overrides a running surface's address; `signIn` is a local page
  * opened first.
  */
-export async function snap(surface, screen, mode, out, { at, signIn, spawn = spawnSync, openFirst = openSignIn, err = process.stderr } = {}) {
+export async function snap(surface, screen, mode, out, { at, signIn, spawn = spawnSync, openFirst = openSignIn, spawnBrowser: start, err = process.stderr } = {}) {
   if (!Object.hasOwn(surface.screens, screen)) {
     throw new Error(`no screen ${screen}; this surface has ${Object.keys(surface.screens).join(', ')}`);
   }
@@ -405,7 +471,7 @@ export async function snap(surface, screen, mode, out, { at, signIn, spawn = spa
   const target = resolve(out);
   // An earlier capture left at `out` would pass for this one when the process writes nothing.
   rmSync(target, { force: true });
-  return checked(await ADAPTERS[surface.open.kind]({ surface, route: surface.screens[screen], mode, out: target, spawn, err, at, signIn, openFirst }), target, err);
+  return checked(await ADAPTERS[surface.open.kind]({ surface, route: surface.screens[screen], mode, out: target, spawn, err, at, signIn, openFirst, start }), target, err);
 }
 
 /** The `{ status, out }` of a capture that ended with `result`: 0 with a drawn picture at `target`, or not 0 with none there and the reason on `err`. */
@@ -587,7 +653,7 @@ export function look(argv, { spawn = spawnSync, spawnBrowser, out: stdout = proc
     stderr.write(USAGE);
     return 2;
   }
-  const options = { at: flags['--at'], signIn: flags['--sign-in'], spawn, err: stderr };
+  const options = { at: flags['--at'], signIn: flags['--sign-in'], spawn, spawnBrowser, err: stderr };
   const mode = flags['--mode'];
   return printPicture(() => snap(readSurface(file), screen, mode, flags['--out'] ?? `${screen}-${mode}.png`, options), { stdout, stderr });
 }
