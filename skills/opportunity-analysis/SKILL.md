@@ -84,7 +84,7 @@ marks a bound of this package's own, which no method source grounds.
   the before and the after, then score again with the after. One that breaks or runs over is
   written `not tried, <why>` and keeps its score (pilot).
 - The case's chosen fix is a candidate like the rest: the highest score after the try is the
-  cause's default (KT decision analysis).
+  cause's default, but never one that only hides the symptom (KT decision analysis; pilot).
 
 ## Further
 
@@ -141,8 +141,7 @@ marks a bound of this package's own, which no method source grounds.
 - Each cause has its pair in the body, in `ticket-making`'s form, even where `## Rank` says
   `never`. Its first line is the cheapest `trim` or `repair` that meets the MUSTs; with none it is
   `trim, leave it as it is; <before> → <before>; cost 0 slices`. The decision line above names the
-  default, the higher WANTs score of `## Candidates` and never the better value over cost; a landed
-  trim that wins reads `default: leave it as landed` (pilot).
+  default by `## Candidates`' WANTs scores, never by value over cost; a landed trim that wins reads `default: leave it as landed` (pilot).
 - Post one proposal per case, all kinds in one table: one `fix` row per confirmed cause, its
   default, Kind `fix · <label>` (an idea: `option · <label>`), then
   the `further`, `latent` and `extension` rows ranked by `## Rank`, every rung of `## Further`

@@ -106,7 +106,7 @@ is backed out before the next.
 
 Where you widen the case: Design the mechanism, not the symptom. When a request names a symptom
 (too many, too slow, too costly), find what produces it and design that. A plan that only suppresses the
-symptom is named a patch and offered as the cheaper alternative with its cost; the scores pick the default.
+symptom is named a patch and offered as the cheaper alternative with its cost, never as the default.
 
 ## Asking the user
 

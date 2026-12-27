@@ -154,7 +154,7 @@ own, which no method source grounds.
 
 ## Propose
 
-- The chosen fix goes on by these routes, and neither is a ticket or a question to the user.
+- The chosen fix goes on by one or both of two routes, and neither is a ticket or a question to the user.
   Weigh `## Decide`'s estimate against the bar your agent file states, the chosen fixes of every
   confirmed cause counted together as one (pilot):
   - **Inside it**: a self-right, which an agent fixes and the deck lands. Write the problem file
