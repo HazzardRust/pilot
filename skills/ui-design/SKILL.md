@@ -49,6 +49,7 @@ The worked web example is `fixtures/surface-web/`.
 
    The capture starts one process with the screen already open; it never moves the mouse, sends a key or takes a
    picture of the user's screen. Exit 0 prints the PNG's path; 1 names what failed; 2 is a usage error.
+   Make the folder `--out` names first: a missing one fails as "the capture wrote no" picture.
 3. Where the slice names a `Picture:`, join it to your capture of the same screen, the picture first, and
    look. A picture that holds both modes takes both captures after it:
 
