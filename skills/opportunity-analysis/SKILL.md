@@ -131,7 +131,7 @@ marks a bound of this package's own, which no method source grounds.
 
 - Each row carries its value, its cost as a range and its rank by value over cost; the highest
   first (Reinertsen 2009; McConnell 2006).
-- This orders the rows. It never drops a cause's pair or picks its default (pilot).
+- The rank never drops a cause's pair or picks its default (pilot).
 - Each row carries the risk of acting and the risk of not acting, and its owner (KT-POL).
 - A row off the constraint `## Latent` named ranks below every row on it, whatever its own
   figures, and a `further` rung off it turns `never` with that reason (Goldratt 1986).
