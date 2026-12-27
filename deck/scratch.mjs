@@ -24,6 +24,8 @@ const START_TIMEOUT_MS = 10_000;
 // A real store (1464 items) took 6 s to answer on an idle machine and over 10 s under a test run (S3's live check).
 const SEEDED_START_TIMEOUT_MS = 30_000;
 const START_INTERVAL_MS = 100;
+// `--stop` asks once, so a deck busy on a loaded machine gets far longer than a start poll, which asks again.
+const STOP_HEALTH_TIMEOUT_MS = 10_000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -44,9 +46,9 @@ function freePort(port) {
 }
 
 /** The pid `/api/health` reports at `url`, or null while nothing answers there. */
-async function healthPid(url) {
+async function healthPid(url, timeoutMs = 1000) {
   try {
-    const response = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(1000) });
+    const response = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(timeoutMs) });
     return response.ok ? (await response.json()).pid : null;
   } catch {
     return null;
@@ -214,7 +216,7 @@ export async function stopScratch(pid) {
   }
   // Only a dir startScratch would have made: a planted registry must not aim the rm elsewhere.
   if (entry?.pid !== pid || !isScratchDir(entry?.dir) || Number(entry.port) === DECK_PORT) throw refused;
-  if ((await healthPid(`http://${DECK_HOST}:${entry.port}`)) !== pid) throw refused;
+  if ((await healthPid(`http://${DECK_HOST}:${entry.port}`, STOP_HEALTH_TIMEOUT_MS)) !== pid) throw refused;
   await end(pid, entry.dir);
   fs.rmSync(registryFile(pid), { force: true });
 }
