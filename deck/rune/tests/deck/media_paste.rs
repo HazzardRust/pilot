@@ -23,10 +23,13 @@ use serde_json::json;
 const ITEM: &str = "itm_0123456789ab";
 const CHAT: &str = "itm_ba9876543210";
 
+/// One upload: its item, its name and its bytes.
+type Upload = (String, String, Vec<u8>);
+
 /// A stand-in deck that keeps each upload's item, name and bytes, and refuses it, or, while `down`, hangs up unanswered.
 struct Deck {
     dir: PathBuf,
-    got: Arc<Mutex<Vec<(String, String, Vec<u8>)>>>,
+    got: Arc<Mutex<Vec<Upload>>>,
     down: Arc<AtomicBool>,
     state: State,
 }
