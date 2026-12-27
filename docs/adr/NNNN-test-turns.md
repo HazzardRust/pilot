@@ -4,7 +4,7 @@ date: 2026-12-27
 tags: [gate, landing, tests]
 supersedes: []
 superseded_by: []
-paths: [scripts/gate-slots.mjs, scripts/gate.mjs, scripts/limited-run.mjs, scripts/sync.mjs, scripts/integrate.mjs]
+paths: [scripts/gate-slots.mjs, scripts/gate.mjs, scripts/limited-run.mjs, scripts/sync.mjs, scripts/integrate.mjs, scripts/test-ledger.mjs, scripts/select-tests.mjs]
 ---
 # Big test runs take turns, and a landing goes first
 
@@ -15,6 +15,10 @@ landing goes first, then first come, first served.
 Two gates could run at once before (process-gc spec 5), and no selection took a slot (ADR 0166 L9); this amends both. It
 also amends ADR 0309, which gave each test run of a landing 30 minutes: one is now stopped after 10 minutes with no new
 output, or after 90 in all.
+
+A landing stopped at the 90 with no failed test read says nothing about the code, so an older run or CI's proof decides
+the next try. One that showed a failed test, or was stopped for being quiet, stays red. This amends ADR 0309 L11 and L12.
+Every selection but a slice's is written with short paths, as a merge's was (merge-rules L6), so fewer go over the limit.
 
 **Why**: two landings on one day were stopped at 30 minutes, the second with 6,511 tests passed and none failed. Of
 runs of the whole suite over 10 minutes, 28 of 67 were red beside another such run and 26 of 83 alone.
