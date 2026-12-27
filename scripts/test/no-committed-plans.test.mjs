@@ -12,7 +12,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const SHIPPED = ['agents', 'skills', 'hooks', 'deck', 'scripts', 'bin'];
 const SKIPPED = new Set(['test', 'tests', 'node_modules', 'target']);
 
-/** The files that may still name `docs/design`: each does something for an old-style run that a new one does not need. */
+/**
+ * The files that may still name `docs/design`: each does something for an old-style run that a new one does not need,
+ * or, screen-plan.md alone, has the reference pictures committed there.
+ */
 const OLD_RUN_READERS = [
   'bin/pilot.mjs', // help: what `plan dir`, `save` and `move` do with an old-style run
   'deck/analytics.mjs', // reads the committed record first, then the run folder's
@@ -38,6 +41,7 @@ const OLD_RUN_READERS = [
   'scripts/vocabulary.mjs', // F10: a committed record is not prose
   'scripts/worktree-remove.mjs', // F10: a changed committed record is not unsaved work
   'scripts/worktrees.mjs', // where an old-style run's record is
+  'skills/ui-design/screen-plan.md', // picture-first A4: the user has reference pictures committed, the plan itself is not
 ];
 
 // As a path or a glob, in a pattern with its slash escaped, and as parts joined.
