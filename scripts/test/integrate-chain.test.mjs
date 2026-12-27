@@ -150,7 +150,7 @@ test('deck_status keeps base', (t) => {
   const run = registerRun({ repo, pid: process.pid });
   assert.equal(TOOLS.find((tool) => tool.name === 'deck_status').inputSchema.properties.base.type, 'string');
 
-  callTool('deck_status', { run: run.id, slug: 'm', branch: 'feat/m', base: 'feat/n', worktree, slices: [] });
+  callTool('deck_status', { run: run.id, slug: 'm', branch: 'feat/m', base: 'feat/n', artefact: 'docs/design/m/architecture.md', worktree, slices: [] });
 
   assert.equal(recordFor(repo).base, 'feat/n');
   assert.deepEqual(Object.keys(recordFor(repo)).slice(0, 3), ['slug', 'branch', 'base'], 'stored after branch, in RECORD_ORDER');

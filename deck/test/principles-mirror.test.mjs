@@ -38,7 +38,7 @@ test('the report is written beside run.json', (t) => {
   const { run, worktree } = fixture(t);
   const report = '## Verdicts\n\n| check | result |\n|---|---|\n| diff coverage | 91% |\n\nNo trailing newline, a `$1` and a \\ kept as sent';
 
-  callTool('deck_status', { run: run.id, slug: 'x', slices: [], worktree, principles: { ran: true, at: SHA, report } });
+  callTool('deck_status', { run: run.id, slug: 'x', artefact: 'docs/design/x/architecture.md', slices: [], worktree, principles: { ran: true, at: SHA, report } });
 
   const dir = path.join(worktree, 'docs', 'design', 'x');
   assert.equal(fs.readFileSync(path.join(dir, 'principles.md'), 'utf8'), `# Principles review of x at ${SHA}\n\n${report}\n`);
@@ -48,8 +48,8 @@ test('the report is written beside run.json', (t) => {
 test('a not-run pass leaves no file, even after an earlier pass wrote one', (t) => {
   const { run, worktree } = fixture(t);
 
-  callTool('deck_status', { run: run.id, slug: 'x', slices: [], worktree, principles: { ran: true, at: SHA, report: 'an earlier pass' } });
-  callTool('deck_status', { run: run.id, slug: 'x', slices: [], worktree, principles: { ran: false, why: 'the user abandoned step 7' } });
+  callTool('deck_status', { run: run.id, slug: 'x', artefact: 'docs/design/x/architecture.md', slices: [], worktree, principles: { ran: true, at: SHA, report: 'an earlier pass' } });
+  callTool('deck_status', { run: run.id, slug: 'x', artefact: 'docs/design/x/architecture.md', slices: [], worktree, principles: { ran: false, why: 'the user abandoned step 7' } });
 
   const dir = path.join(worktree, 'docs', 'design', 'x');
   assert.ok(fs.existsSync(path.join(dir, 'run.json')), 'run.json is still written');

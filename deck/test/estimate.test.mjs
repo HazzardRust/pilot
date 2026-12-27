@@ -7,13 +7,13 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 
 import { KIND_GATE1, KIND_TICKET, NOT_YET, SIGN_OFF } from '../items.mjs';
-import { DeckRefusal, addReply, listItems, postItem, resolveItem, storeFile } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { DeckRefusal, addReply, listItems, postItem, resolveItem, storeDir } from '../store.mjs';
 import { renderHomePage } from '../ui/render.mjs';
-import { postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
+import { asFile, postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.join('D:', 'work', 'pilot');
 const GATE1 = {
@@ -27,7 +27,7 @@ const GATE1 = {
 };
 const reread = (id) => listItems().find((item) => item.id === id);
 const aTicket = () => takeLive(postItem({ kind: KIND_TICKET, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
-const aGate1 = (ticket, fields = GATE1) => postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...fields, ticket });
+const aGate1 = (ticket, fields = GATE1) => postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 10 slices', repo: REPO, ...fields, ticket });
 
 test('signing a gate1 writes the plan with slug and slice count and no estimate', (t) => {
   tempDeck(t);
@@ -41,6 +41,7 @@ test('signing a gate1 writes the plan with slug and slice count and no estimate'
     sha: '0305827',
     slug: 'ticket-states',
     sliceCount: 11,
+    layers: 1,
     gate1: gate.id,
     surface: false,
   });
@@ -57,14 +58,19 @@ test('a gate1 with no Sign off refuses its resolve and writes no plan', (t) => {
 
 test('a stored plan with estimate reads back without it, idempotently', (t) => {
   tempDeck(t);
-  const plan = { ...GATE1, slug: 'ticket-states', estimate: 330, gate1: 'itm_abc123' };
+  const plan = { ...GATE1, slug: 'ticket-states', gate1: 'itm_abc123' };
   const stored = postStored({ kind: KIND_TICKET, title: 'Apple', body: shapedTicketBody(), repo: REPO, state: 'yellow', plan });
-  // postStored writes a store from before grant stamps, so its plan reads granted (never-stuck QA-F1).
-  const { estimate: _, ...without } = { ...plan, grantedAt: 'legacy' };
-  assert.deepEqual(stored.plan, without);
+  asFile((deck) => {
+    deck.items.find((item) => item.id === stored.id).plan.estimate = 330;
+    delete deck.grantsStamped;
+  });
+  assert.equal(storeText(storeDir()).includes('"estimate"'), true, 'the store holds one');
+  // A store from before grant stamps, so its plan reads granted (never-stuck QA-F1).
+  const without = { ...plan, grantedAt: 'legacy' };
+  assert.deepEqual(reread(stored.id).plan, without);
   assert.deepEqual(reread(stored.id).plan, without, 'a second read changes nothing');
   aTicket();
-  assert.equal(fs.readFileSync(storeFile(), 'utf8').includes('"estimate"'), false, 'gone from the file after the next write');
+  assert.equal(storeText(storeDir()).includes('"estimate"'), false, 'gone from the store after the next write');
 });
 
 test('items.mjs exports no minutesPerSlice', async () => {

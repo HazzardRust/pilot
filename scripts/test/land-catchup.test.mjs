@@ -88,7 +88,7 @@ test("a worktree one commit behind origin lands with origin's commit", (t) => {
   const said = mainSays([], { cwd: work, git: gitIn(work), host });
 
   assert.equal(said.code, 0, said.out);
-  assert.match(said.out, /^caught up 1 commits from origin\/feat\/a\nlanded feat\/a on pilot at [0-9a-f]{7}\n/);
+  assert.match(said.out, /^caught up 1 commits from origin\/feat\/a\ntests run: no green run of this code.*\nlanded feat\/a on pilot at [0-9a-f]{7}\n/);
   assert.equal(git(origin, 'rev-parse', 'pilot^2'), fixed, "pilot holds origin's tip");
   assert.equal(git(work, 'rev-parse', 'HEAD'), fixed, 'the worktree is at origin');
 
@@ -194,7 +194,7 @@ test('no origin branch yet lands as today', (t) => {
   assert.deepEqual(catchUp({ cwd: work, git: gitIn(work), head: 'feat/a' }), { moved: 0 });
   const said = mainSays([], { cwd: work, git: gitIn(work), host });
   assert.equal(said.code, 0, said.out);
-  assert.match(said.out, /^landed feat\/a on pilot/);
+  assert.match(said.out, /^tests run: no green run of this code.*\nlanded feat\/a on pilot/);
   const [originFeat, secondParent] = git(origin, 'rev-parse', 'feat/a', 'pilot^2').split('\n');
   assert.equal(originFeat, tip, 'the first push creates it');
   assert.equal(secondParent, tip);
@@ -208,7 +208,7 @@ test('pilot land --test is a usage error', (t) => {
 
   for (const argv of [['--test', command], ['--test'], ['now']]) {
     const said = mainSays(argv, { cwd: work, git: gitIn(work), host });
-    assert.deepEqual(said, { code: 1, out: '', err: 'usage: pilot land\n' }, argv.join(' '));
+    assert.deepEqual(said, { code: 1, out: '', err: 'usage: pilot land [--signed <sha>]\n' }, argv.join(' '));
   }
   assert.ok(!fs.existsSync(ran), 'the command never runs');
   assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'nothing caught up');

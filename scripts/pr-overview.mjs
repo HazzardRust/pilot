@@ -149,8 +149,37 @@ export function builtLine(record) {
   return `Built so far: ${built} of ${slices.length} parts.`;
 }
 
+/** `overview` under its heading, then the built line. */
+export const overviewSection = (overview, record) => `## Overview\n\n${overview}\n\n${builtLine(record)}`;
+
 /** `## Overview`, the artefact's text, then the built line; null when the artefact has no overview. */
 export function overviewBlock(markdown, record) {
   const text = overviewOf(markdown);
-  return text === null ? null : `## Overview\n\n${text}\n\n${builtLine(record)}`;
+  return text === null ? null : overviewSection(text, record);
+}
+
+/**
+ * Why `text` from a private plan is not for other people (private-run-files spec 11): an internal id, a path or a
+ * sha, a text past `PLAIN_MAX_CHARS`, or a heading, which an unclosed fence leaves in when it runs an overview
+ * on into the rest of the plan. Null when it may be published. Refused whole, never cut down.
+ */
+export function publicGap(text) {
+  if (/^#{1,6} /m.test(text)) return 'a heading, or a code fence left open that runs on into the next section';
+  if (text.includes('\\')) return 'a backslash, as in a Windows path';
+  return plainProblems(text, []).find(({ rule }) => rule !== 'plain-sentences')?.message ?? null;
+}
+
+/** The longest note at the head of QA's comment, the part other people read. */
+export const NOTE_MAX_CHARS = 600;
+
+/**
+ * What of QA's comment on a private run is published (private-run-files A1, E17): its lines above the first table,
+ * a line with a `|` in it, or above an edge case row written as a line, `E<n>`. Null when there are none, when they
+ * are longer than `NOTE_MAX_CHARS`, or when they hold what `publicGap` refuses.
+ */
+export function publicNote(comment) {
+  const lines = String(comment ?? '').split(/\r?\n/);
+  const end = lines.findIndex((line) => line.includes('|') || /^\s*E\d+\b/.test(line));
+  const note = lines.slice(0, end === -1 ? lines.length : end).join('\n').trim();
+  return note === '' || note.length > NOTE_MAX_CHARS || publicGap(note) !== null ? null : note;
 }

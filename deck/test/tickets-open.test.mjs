@@ -15,9 +15,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { ghStub } from '../../scripts/gh-stub.mjs';
+import { storeText } from '../store-text.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, takeLive } from '../testUtils.mjs';
 
-const { postItem, resolveItem, storeFile } = await import('../store.mjs');
+const { postItem, resolveItem, storeDir, storeFile } = await import('../store.mjs');
 const { repoKey } = await import('../items.mjs');
 const { tickets } = await import('../tickets.mjs');
 const { githubHost } = await import('../host-github.mjs');
@@ -123,11 +124,11 @@ test('plain pilot tickets prints what it printed before', async (t) => {
   takeLive(ticket('the live one').id);
   ticket('parked', { state: 'yellow' });
 
-  const before = fs.readFileSync(storeFile(), 'utf8');
+  const before = storeText(storeDir());
   const plain = await (await fetch(`${base}/api/tickets?repo=${encodeURIComponent(ALPHA)}`)).json();
   assert.equal(plain.open, undefined, 'no open list without open=1');
   await fetch(`${base}/api/tickets?repo=${encodeURIComponent(ALPHA)}&open=1`);
-  assert.equal(fs.readFileSync(storeFile(), 'utf8'), before, 'neither read writes the store');
+  assert.equal(storeText(storeDir()), before, 'neither read writes the store');
   const calls = [];
   const { code, text } = await printed(base, { host: fakeGh(calls), git: fakeGit(calls) });
   assert.equal(code, 0);

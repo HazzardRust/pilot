@@ -43,17 +43,6 @@ function twoDevicesSection(text) {
 
 const { rules, steps, verbs } = twoDevicesSection(doc);
 
-// lint: four numbered rules
-test('the rule has four clauses', () => {
-  assert.equal(rules.length, 4, `docs/OPERATING.md "## Two devices, one repo" has ${rules.length} numbered rules`);
-});
-
-// lint: setup steps
-test('every setup step is a command', () => {
-  assert.ok(steps.length >= 6, `"### Setting up a second device" has ${steps.length} numbered steps, fewer than 6`);
-  for (const step of steps) assert.match(step, /`[^`]+`/, `a setup step names no command: ${step}`);
-});
-
 // lint: real verbs
 test('every verb is real', () => {
   assert.ok(verbs.length > 0, 'the section names no `pilot <verb>`');

@@ -67,7 +67,9 @@ test('a hundred passes print under 10 KB on green', () => {
 });
 
 test('a timed-out test is named and counted as cancelled, as the spec reporter counts it', () => {
-  const source = `${header}test('hangs', { timeout: 300 }, async (t) => { await t.test('child', () => new Promise(() => {})); });`;
+  // The child holds a timer, as a hung test holds a handle: with none, Node 22.13 finds the event loop empty
+  // and cancels both before the 300 ms timeout can fire.
+  const source = `${header}test('hangs', { timeout: 300 }, async (t) => { await t.test('child', () => new Promise((resolve) => setTimeout(resolve, 2000))); });`;
   const quiet = run(source);
   const full = run(source, '--test-reporter=spec');
   assert.ok(failingNames(quiet).includes('hangs'));

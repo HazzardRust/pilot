@@ -118,7 +118,7 @@ test('delivers is accepted and not stored', (t) => {
   tempDeck(t);
   const run = registerRun({ repo: path.join('D:', 'work', 'pilot'), pid: process.pid });
   const { slices } = setSlices(run.id, [{ slice: 'S1', delivers: ['spec 1'] }]);
-  assert.deepEqual(slices, [{ slice: 'S1', state: '' }]);
+  assert.deepEqual(slices.map(({ at, ...row }) => row), [{ slice: 'S1', state: '' }]);
 });
 
 test('a credential that only appears in an after is refused, not written down (A6)', (t) => {

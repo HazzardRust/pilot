@@ -6,13 +6,14 @@
  */
 
 import {
-  KIND_HANDOFF, KIND_TICKET, LANE_STATES, coPilotStateOf, isAnswered, isBlocking, isOpen, isShortPath, liveTicketOf, nextTicketOf,
+  KIND_HANDOFF, KIND_TICKET, LANE_STATES, coPilotStateOf, isAnswered, isBlocking, isOpen, liveTicketOf, nextTicketOf,
   sameRepo, stateOf, switchOf, ticketQueueOf, unansweredBlockers,
 } from './items.mjs';
 import { crewSeenAt } from './agents.mjs';
 import { successorDue } from './crew-handoff.mjs';
 import { pauseOf } from './deck-pause.mjs';
 import { isLiveCoPilot, readDeck, storedCoPilot, switchesOf } from './store-core.mjs';
+import { activeSmallOf } from './small.mjs';
 import { defaultable } from './store-defaults.mjs';
 
 /** How long the co-pilot's held ticket waits on an unanswered blocking question before the deck pauses it (blocked-yellow-yields spec 5, L4). */
@@ -70,7 +71,7 @@ export const BLOCKED_LIST = new RegExp(`^${BLOCKED_PAIR}(; ${BLOCKED_PAIR}){0,${
  */
 const ID = String.raw`itm_\w{1,40}`;
 const SKIPPED = `${ID} (blocked on ${ID}|orphaned|draining)`;
-const NEXT = `next ${ID}( \\(short path\\))?`;
+const NEXT = `next ${ID}`;
 export const LANE_LINES = [
   ['planning', new RegExp(`^planning: (empty( → next ${ID}( \\(re-cut\\))?)?|${ID})$`)],
   ['concluding', new RegExp(`^concluding: (empty( → next ${ID})?|${ID})$`)],
@@ -138,13 +139,12 @@ export function lanesFrom(items, repo, { switching, coPilot, crewSeenAt, now = D
   const queued = coPilotStateOf(items, repo, held, switching) === 'queued';
   const runnable = queued ? runnableYellowOf(items, repo)[0] : undefined;
   const planned = paused ? undefined : runnable;
-  const short = planned ? isShortPath(planned) : false;
   // A released co-pilot's ticket that `successorDue` passes is owed a successor ahead of any other next (the re-brief
   // names it); one that is itself the next runnable reads `next` as before, and a blocked one is skipped like any other.
   const successor = queued && coPilot?.live === false && coPilot.ticket !== planned?.id && successorDue(items, coPilot.ticket, repo)
     ? items.find((item) => item?.id === coPilot.ticket)
     : undefined;
-  const plannedLine = planned ? `next ${planned.id}${short ? ' (short path)' : ''}` : '';
+  const plannedLine = planned ? `next ${planned.id}` : '';
   // No yellow ticket runnable (spec 2; never-stuck spec 9): each skipped one named with why, and nothing refused.
   const skipped = queued && !runnable
     ? ticketQueueOf(items, repo, 'yellow').filter((ticket) => ticket !== successor).slice(0, MAX_BLOCKED).map((ticket) => ({ id: ticket.id, why: skipReasonOf(items, ticket) }))
@@ -158,13 +158,14 @@ export function lanesFrom(items, repo, { switching, coPilot, crewSeenAt, now = D
   const line = (name, lane) => (lane.next ? `${name}: empty → next ${lane.next.id}${name === 'planning' ? recut(lane) : ''}` : hand(lane) ? `${name}: ${hand(lane)}` : `${name}: empty`);
   const clause = (name, lane) =>
     lane.next ? `${name}: empty, next ${lane.next.id}` : lane.ticket ? `${name}: ${lane.ticket.id} live` : lane.pending ? `${name}: ${lane.pending}` : `${name}: empty`;
+  const small = activeSmallOf(items, repo);
   const idle = [['concluding', concluding], ['planning', planning]].find(([, lane]) => lane.next);
   const refusal = idle
     ? `${idle[0]} lane empty; ${idle[1].next.id} is queued — deck_ticket take it first`
     : successor
       ? `yellow lane empty; ${successor.id} is released — deck_ticket co-pilot it and spawn its successor first`
       : planned
-      ? `yellow lane empty; ${planned.id} is ${short ? 'short path — deck_ticket co-pilot it and spawn its implementer' : 'planned — deck_ticket co-pilot it first'}`
+      ? `yellow lane empty; ${planned.id} is planned — deck_ticket co-pilot it first`
       : idleRefusal(items, repo, held, crewSeenAt, now);
   return {
     planning: line('planning', planning),
@@ -177,6 +178,8 @@ export function lanesFrom(items, repo, { switching, coPilot, crewSeenAt, now = D
     yellowClause: held ? `Yellow: held by ${held}` : successor ? `Yellow: empty, successor ${successor.id}` : planned ? `Yellow: empty, next ${planned.id}` : blocked ? `Yellow: empty, blocked: ${blocked}` : 'Yellow: empty',
     refusal: handedOff || paused ? null : refusal,
     blocked,
+    // The small jobs open here, which no lane holds (small.mjs): named so a session starting takes them up again.
+    ...(small.length > 0 && { small: `small jobs: ${small.map((job) => job.id).join(', ')}` }),
     ...(paused ? { paused: true } : {}),
   };
 }

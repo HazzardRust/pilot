@@ -53,17 +53,18 @@ test('sync prints what it printed on the base and leaves the same merge on pilot
   const { code, out } = pilotSync(t, x);
 
   assert.equal(code, 0);
-  assert.equal(out.replace(/\b[0-9a-f]{7,40}\b/g, '<sha>'), 'synced pilot <sha> (main@<sha>): 3 pass, 0 fail\n');
+  assert.equal(out.replace(/\b[0-9a-f]{7,40}\b/g, '<sha>'), 'synced pilot <sha> (main@<sha>): 3 pass, 0 fail; tests run: no green run of this code\n');
   const [subject, parents] = git(origin, 'log', '-1', '--format=%s%n%P', 'pilot').split('\n');
   assert.equal(subject, 'Merge main into pilot');
   assert.equal(parents, `${before} ${mainTip}`);
 });
 
 // 19 measured on the base for this sync (land-batching S4; the slice's census said 18), 14 after; the bar is 14.
+// 16 since private-run-files S6: the check for personal text before the merge's push reads the range and the two settings.
 const BASE_GIT = 19;
-const BAR_GIT = 14;
+const BAR_GIT = 16;
 
-test('one sync spawns at most 14 git', (t) => {
+test('one sync spawns at most 16 git', (t) => {
   const { x } = ahead(t);
   const { value, git: spawned } = countGit(() => pilotSync(t, x));
   assert.equal(value.code, 0, value.out);

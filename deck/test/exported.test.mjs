@@ -74,7 +74,7 @@ test('no mark, or a mark that is not one, reads as none', (t) => {
 /** Every other doctor probe faked to pass, as doctor.test.mjs's `passing`; nothing real runs. */
 const doctorOn = (storeDir) => checkAll({
   platform: 'linux', run: () => assert.fail('no Defender probe off Windows'), root: '/home/dev/projects',
-  nodeVersion: '22.8.0', engines: '>=22.8.0', resolveDep: () => true, storeDir, canWrite: () => true, onPath: () => true,
+  nodeVersion: '22.13.0', engines: '>=22.13.0', resolveDep: () => true, storeDir, canWrite: () => true, onPath: () => true,
   git: (args) => (args.includes('pilot.branch') ? 'pilot' : 'none'), probe: async () => ({ state: 'none' }),
   readSettings: () => ({ permissions: { allow: PILOT_MERGE_ALLOW } }), findRune: () => ({ source: 'built', file: '/rune' }),
 });

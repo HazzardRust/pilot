@@ -9,11 +9,11 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 
 import { KIND_QUESTION, KIND_TICKET, KIND_WALKTHROUGH, accentOf, repoKey, standingOf } from '../items.mjs';
-import { listItems, mergeTicket, needTicket, setCoPilot, storeFile } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { listItems, mergeTicket, needTicket, setCoPilot, storeDir } from '../store.mjs';
 import { renderDeckPage, renderThreadPage } from '../ui/render.mjs';
 import { postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
@@ -93,7 +93,7 @@ test('the accent is read per draw', (t) => {
   needTicket(ticket.id);
   assert.equal(cardAccent(renderDeckPage(listItems()), walk.id), 'green');
   assert.match(kindRegion(renderThreadPage(reread(walk.id), listItems())), /data-accent="green"/);
-  assert.doesNotMatch(fs.readFileSync(storeFile(), 'utf8'), /accent/, 'no item stores an accent');
+  assert.doesNotMatch(storeText(storeDir()), /accent/, 'no item stores an accent');
 });
 
 test("the thread page's accent sits inside the kind region", (t) => {

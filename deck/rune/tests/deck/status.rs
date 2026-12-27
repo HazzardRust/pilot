@@ -60,7 +60,7 @@ fn the_table_and_selector_are_the_views() {
         "concluding · Ship the kettle",
         "S1 the yellow slice",
         "implementing",
-        "SLICE",
+        "PART",
         "STATE",
         "YOURS",
     ] {
@@ -377,7 +377,7 @@ fn the_held_ticket_says_so_on_its_deck_and_under_its_group() {
         });
         texts(&rt)
             .iter()
-            .filter(|t| *t == "no slice table yet")
+            .filter(|t| *t == "no parts table yet")
             .count()
     };
     assert_eq!(
@@ -493,4 +493,46 @@ fn pressing_a_ticket_in_the_window_draws_the_scratch_decks_view_for_it() {
         !shown.iter().any(|t| t == "S1 the yellow slice"),
         "the recorded rows are gone, the scratch deck's view is drawn: {shown:?}"
     );
+}
+
+/// run-facts S2 (spec 3): what the tools recorded, as the view worded it: a part's age and reason
+/// under its state, and the note, the quiet agent and the red check under the table.
+#[test]
+fn the_facts_are_drawn_as_the_view_words_them() {
+    let table = json!({
+        "tickets": [],
+        "rows": [
+            { "slice": "S1 boil", "state": "implementing", "detail": "12 mins ago", "after": [] },
+            { "slice": "S2 pour", "state": "planned", "detail": "30 mins ago · waits for S1 (implementing)", "after": [] },
+            { "slice": "S3 serve", "state": "planned", "after": [] },
+        ],
+        "facts": [
+            "Note: the lid first (3 mins ago)",
+            "implementer S1: started 20 mins ago, last heard 14 mins ago, no stop recorded",
+        ],
+    });
+    let mut group = table.clone();
+    group["tab"] = json!("kettle");
+    for status in [
+        table,
+        json!({ "tickets": [], "rows": [], "groups": [group] }),
+    ] {
+        let rt = frame(State {
+            view: view_with(status),
+            ..State::default()
+        });
+        let shown = texts(&rt);
+        for want in [
+            "12 mins ago",
+            "30 mins ago · waits for S1 (implementing)",
+            "Note: the lid first (3 mins ago)",
+            "implementer S1: started 20 mins ago, last heard 14 mins ago, no stop recorded",
+        ] {
+            assert_eq!(
+                shown.iter().filter(|t| *t == want).count(),
+                1,
+                "{want:?} in {shown:?}"
+            );
+        }
+    }
 }

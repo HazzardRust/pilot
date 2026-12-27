@@ -1,18 +1,18 @@
 {
-  "version": "0.9.20",
-  "tag": "v0.9.20",
+  "version": "0.9.21",
+  "tag": "v0.9.21",
   "assets": {
     "win32-x64": {
       "file": "pilot-deck-win32-x64.exe",
-      "sha256": "ed4af840ff1e56c3c3045515fc3b11522b2952645e9d4d94e7b955a0db97e4f5"
+      "sha256": "86aadc0b09b474de4d6de27d1e4c49e8a6f69c6f2e71778838824612c485a986"
     },
     "darwin-arm64": {
       "file": "pilot-deck-darwin-arm64",
-      "sha256": "5147aab43157f22715e9327c156d9c8485482a46584dfda88c1779859e849c16"
+      "sha256": "a394b84af5ed7aa1f96e98edeeaae79c871ffedc0443ccc916d532b13940d324"
     },
     "linux-x64": {
       "file": "pilot-deck-linux-x64",
-      "sha256": "d45cd4480798bc234c810b4e70c071bb0155c8dcee6d40b2d0258ed1d38856e1"
+      "sha256": "36d3cb834223b90b6ca21af00488346fe675b54144cd1d8ff31935e922b2bdb8"
     }
   }
 }

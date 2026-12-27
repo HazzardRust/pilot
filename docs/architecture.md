@@ -6,7 +6,7 @@ This page says which directory holds what and how they connect. It does not say 
 
 - The words (pilot, crew, run, slice, gate) are defined in [`GLOSSARY.md`](../GLOSSARY.md).
 - The decisions and their reasons are the ADRs; [`docs/adr/README.md`](adr/README.md) is the index and the first read.
-- How a feature was built lives in `docs/design/`, not here.
+- How a feature was built lives in its run folder, which `pilot plan dir <slug>` prints (an older one's in `docs/design/`), not here.
 
 ## How the parts connect
 

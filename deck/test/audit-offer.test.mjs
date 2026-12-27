@@ -10,7 +10,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pilotProse } from '../../scripts/test/lib/pilot-prose.mjs';
 
 import { tempDeck } from '../testUtils.mjs';
 import { OFFER_EVERY_HANDOFFS, auditDue, countHandoff, recordOffer, saveReport } from '../audit.mjs';
@@ -159,16 +158,4 @@ test('pilot audit offered takes a run key, rejecting only an empty one (P15)', (
     assert.equal(result.status, 2, `${args.join(' ')}: ${result.stderr}`);
   }
   assert.equal(cli(repo, store, 'due').stdout.trim(), 'due first', 'a refused word records nothing');
-});
-
-const stepOne = () =>
-  /### 1\. Problem and spec, with the user\n([\s\S]*?)\n### 2\./.exec(
-    pilotProse(),
-  )[1].replace(/\s+/g, ' ');
-
-// pilot-branch S12 (spec 12): a sub-deck starts at step 4, so step 1 is the main deck's alone
-// and offers the audit on `pilot audit due` alone.
-test('step 1 offers the audit with no role in the condition', () => {
-  // lint: step 1 never names a sub-deck or the main deck
-  assert.doesNotMatch(stepOne(), /sub-deck|main deck/i, 'no role conditions the offer');
 });

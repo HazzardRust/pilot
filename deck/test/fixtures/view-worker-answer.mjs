@@ -6,6 +6,7 @@
 import { isMainThread, parentPort } from 'node:worker_threads';
 
 if (!isMainThread) {
+  parentPort.postMessage({ ready: true });
   parentPort.on('message', ({ asked }) => {
     parentPort.postMessage(asked?.id === 'needs-writer' ? { error: 'needs a writer', needsWriter: true } : { error: 'boom' });
   });

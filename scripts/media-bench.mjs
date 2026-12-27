@@ -19,6 +19,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { storeBytes, storeText } from '../deck/store-text.mjs';
+
 const DAEMON = fileURLToPath(new URL('../deck/daemon.mjs', import.meta.url));
 const THREADS = 10; // the media spread over this many threads: the ones with the most replies
 const PER_REPLY = 4; // a reply takes at most four files
@@ -53,7 +55,9 @@ function freePort() {
 /** The copy the daemon runs on, with every landing dropped so it starts none. */
 function copyStore(store, dir) {
   const from = path.resolve(store);
-  const deck = JSON.parse(fs.readFileSync(path.join(from, 'deck.json'), 'utf8'));
+  const text = storeText(from);
+  if (text === null) throw new Error(`no readable store in ${from}`);
+  const deck = JSON.parse(text);
   for (const item of deck.items ?? []) delete item.landing;
   for (const name of fs.readdirSync(from)) {
     if (name === 'machine.json' || /^deck\.archive-.*\.json$/.test(name)) fs.copyFileSync(path.join(from, name), path.join(dir, name));
@@ -111,9 +115,8 @@ export async function benchMedia({ store, media, runs }) {
     const deck = copyStore(store, dir);
     const { urls, thread } = seed(dir, deck, media);
     // Written whole and compact for 0 as for 500, so the byte count differs by the descriptors alone.
-    const deckFile = path.join(dir, 'deck.json');
-    fs.writeFileSync(deckFile, JSON.stringify(deck));
-    const storeBytes = fs.statSync(deckFile).size;
+    fs.writeFileSync(path.join(dir, 'deck.json'), JSON.stringify(deck));
+    const bytes = storeBytes(dir);
 
     const port = await freePort();
     const base = `http://127.0.0.1:${port}`;
@@ -158,7 +161,7 @@ export async function benchMedia({ store, media, runs }) {
     const home = await timeAll(runs, () => get('/api/view?screen=home'));
     const threadTimes = await timeAll(runs, () => get(threadRoute));
     const mediaGet = urls.length === 0 ? null : await timeAll(runs, (at) => get(urls[at % urls.length]));
-    return { home, thread: threadTimes, mediaGet, storeBytes };
+    return { home, thread: threadTimes, mediaGet, storeBytes: bytes };
   } finally {
     if (daemon?.pid) daemon.kill();
     if (daemon && daemon.exitCode === null && daemon.signalCode === null) await new Promise((resolve) => daemon.once('exit', resolve));

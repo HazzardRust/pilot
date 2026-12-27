@@ -35,6 +35,12 @@ export function trailerRefusal(line, keys = RECORDED_KEYS) {
 }
 
 /**
+ * The trailer `lines` a commit carries, by the run record's `kind` (`recordIn`): a private run's (`store`) keeps
+ * its evidence and review rows in its record alone (private-run-files L10); any other's carries every line.
+ */
+export const publicTrailers = (kind, lines) => (kind === 'store' ? lines.filter((line) => /^(?:Reviewed-by|Fixes): /.test(line)) : lines);
+
+/**
  * Throws naming the first behaviour of the slice file's `## Behaviours` (`behavioursOf`) that no
  * trailer `Evidence: B<k> <kind>: <what was seen>` covers, by number alone: the implementer may
  * raise or swap a kind (spec-first spec 2, 8). Each behaviour is checked by its own number, never

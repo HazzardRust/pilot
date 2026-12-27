@@ -42,7 +42,7 @@ function gate1Evidence(repo) {
 }
 
 const postGate1 = (repo, evidence, deps) =>
-  callTool('deck_post', { kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo, ...evidence, author: ARCHITECT }, deps);
+  callTool('deck_post', { kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo, ...evidence, author: ARCHITECT }, deps);
 
 /** A child process as `spawn` answers one, driven by the test; every call is kept (as `landing.test.mjs`'s). */
 function aSpawn() {
@@ -170,4 +170,17 @@ test('an opened PR is named on the ticket', (t) => {
   startPrWrite(ticket, repo, { spawn: fake.spawn, env: {} });
   fake.exit(0, 'feature PR #12 opened\n');
   assert.deepEqual(deckLines(ticket), ['feature PR #12 opened']);
+});
+
+test('a branch with no commit yet is said on the ticket once', (t) => {
+  tempDeck(t);
+  const repo = plainRepo(t);
+  const { ticket } = withTicket({}, repo);
+  const fake = aSpawn();
+  const line = 'no PR yet; it opens at the first commit';
+  for (const said of [line, line, 'feature PR #12 opened']) {
+    startPrWrite(ticket, repo, { spawn: fake.spawn, env: {} });
+    fake.exit(0, `${said}\n`);
+  }
+  assert.deepEqual(deckLines(ticket), [line, 'feature PR #12 opened']);
 });

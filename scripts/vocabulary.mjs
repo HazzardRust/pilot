@@ -46,7 +46,7 @@ const EXCEPTIONS = Object.freeze([
   { pattern: /^\| 0153 \|.*$/gm, paths: ['docs/adr/README.md'] },
   { pattern: /^\| 0159 \|.*$/gm, paths: ['docs/adr/README.md'] },
   // L13: the one-way v3 step reads the v2 spelling, the run-record reader the legacy key, and their fixtures.
-  { pattern: /^function fromV2Spelling\(deck\) \{$[\s\S]*?^\}$/gm, paths: ['deck/store-core.mjs'] },
+  { pattern: /^function fromV2Spelling\(deck\) \{$[\s\S]*?^\}$/gm, paths: ['deck/store-file.mjs'] },
   { pattern: new RegExp(String.raw`\brecord\.${t}\b`, 'g'), paths: ['deck/runs.mjs'] },
   { pattern: /[\s\S]+/g, paths: ['deck/test/store-v3.test.mjs', 'deck/test/run-record-legacy.test.mjs'] },
 ]);

@@ -9,6 +9,7 @@ import { AGENT_ID } from '../hooks/lib/deck.js';
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { parseVerdictMessage } from '../scripts/verdicts.mjs';
 import { CREW_WAIT_MS, crewWaitOf } from './crew-handoff.mjs';
+import { itemOfKind } from './item-index.mjs';
 import {
   KIND_CREW_HANDOFF,
   KIND_GATE2,
@@ -55,8 +56,8 @@ import { deckLine, enterStage } from './store-stage.mjs';
  * 19, L5, L6): the pilot resumes QA from its record's qa refs.
  */
 export function parkedTicketOf(items, reply) {
-  const walk = items.find((item) => item.id === reply?.itemId && item.kind === KIND_WALKTHROUGH);
-  const ticket = walk && items.find((item) => item.id === walk.ticket && item.kind === KIND_TICKET);
+  const walk = itemOfKind(items, reply?.itemId, KIND_WALKTHROUGH);
+  const ticket = walk && itemOfKind(items, walk.ticket, KIND_TICKET);
   return ticket && ticket.live !== true && stateOf(ticket) === 'green' && sameRepo(ticket.repo, walk.repo) ? ticket.id : undefined;
 }
 
@@ -65,6 +66,11 @@ function openTicketOf(deck, id) {
   if (!item) throw new DeckRefusal(`no item ${id} on the deck`);
   if (item.kind !== KIND_TICKET || !isOpen(item)) throw new DeckRefusal(`item ${id} is not an open ticket, so it is in no queue`);
   return item;
+}
+
+/** A small job is on no lane, so nothing takes it into one or puts it down (small.mjs). */
+function refuseSmall(ticket) {
+  if (stateOf(ticket) === 'small') throw new DeckRefusal(`item ${ticket.id} is a small job, which holds no lane; deck_ticket full makes it a full one`);
 }
 
 /** The two ways a ticket moves, one place each (ticket-making spec 7). */
@@ -134,6 +140,7 @@ export function takeTickets(deck, ids, within) {
 /** `takeTicket`'s rule on a deck the caller writes. Every refusal comes before the first change to `deck`. */
 function takeById(deck, id) {
   const item = openTicketOf(deck, id);
+  refuseSmall(item);
   const lane = switchLaneOf(item);
   const pending = switchOf(deck.items, item.repo, switchesOf(deck, item.repo).lanes, lane);
   const switching = pending?.to === id;
@@ -157,6 +164,7 @@ function takeById(deck, id) {
 export function parkTicket(id) {
   const deck = readDeck();
   const item = openTicketOf(deck, id);
+  refuseSmall(item);
   refuseLaneSwitch(deck, item.repo, switchLaneOf(item));
   if (item.live !== true) throw new DeckRefusal(`item ${id} is not live, so there is nothing to park`);
   delete item.live;
@@ -539,9 +547,9 @@ export function recutTicket(id, why, files) {
  * Move a signed plan to `sha` (never-stuck spec 15, L5; recut-decision L4): the caller has proven its signed sections
  * unchanged since `recut.from`, else `plan.sha`. An open red ticket carrying the re-cut mark goes yellow, its plan at
  * `sha` and never yet granted, the mark and liveness gone, as a gate1 Sign off leaves it; an open yellow signed ticket
- * keeps its state, liveness and grant, its plan at `sha`. One write; never a ticket a gate2 names. Returns the ticket.
+ * keeps its state, liveness and grant, its plan at `sha`. A private plan moves to `planVersion` too. One write; never a ticket a gate2 names. Returns the ticket.
  */
-export function replanTicket(id, sha) {
+export function replanTicket(id, sha, planVersion) {
   if (typeof sha !== 'string' || !SHA.test(sha)) throw new DeckRefusal('a replan names the new plan commit as its sha');
   const deck = readDeck();
   const ticket = openTicketOf(deck, id);
@@ -552,7 +560,7 @@ export function replanTicket(id, sha) {
   }
   const gate2 = deck.items.find((item) => item?.kind === KIND_GATE2 && item.ticket === id);
   if (gate2) throw new DeckRefusal(`gate2 ${gate2.id} was posted on ${id}; a part-built ticket is never replanned`);
-  ticket.plan = { ...ticket.plan, sha };
+  ticket.plan = { ...ticket.plan, sha, ...(planVersion && { planVersion }) };
   if (recut) {
     enterStage(deck, ticket, 'yellow');
     delete ticket.plan.grantedAt;

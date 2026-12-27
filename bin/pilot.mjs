@@ -30,6 +30,7 @@ import { main as update } from '../scripts/update.mjs';
 import { main as reach } from '../scripts/apply-reach.mjs';
 import { budget } from '../deck/budget.mjs';
 import { ready } from '../deck/schedule.mjs';
+import { state } from '../deck/state-command.mjs';
 import { trace } from '../deck/trace.mjs';
 import { ensureDaemon, isDeckUp } from '../deck/client.mjs';
 import { fromLeash, startScratch, stopScratch } from '../deck/scratch.mjs';
@@ -44,6 +45,7 @@ import { main as handoff } from '../scripts/handoff.mjs';
 import { main as deckStatus } from '../deck/status-command.mjs';
 import { main as integrate } from '../scripts/integrate.mjs';
 import { main as testCli } from '../scripts/test-cli.mjs';
+import { main as small } from '../scripts/small-size.mjs';
 import { main as featurePr } from '../scripts/feature-pr.mjs';
 import { main as land } from '../scripts/land.mjs';
 import { main as landing } from '../deck/landing-wait.mjs';
@@ -52,6 +54,9 @@ import { main as sync } from '../scripts/sync.mjs';
 import { searchPathOnly } from '../scripts/pilot-branch.mjs';
 import { main as worktrees } from '../scripts/worktrees.mjs';
 import { main as lander } from '../scripts/lander.mjs';
+import { main as plan } from '../scripts/plan-home.mjs';
+import { main as planMove } from '../scripts/plan-move.mjs';
+import { main as selfRight } from '../scripts/self-right.mjs';
 import { main as liveRoot } from '../scripts/live-root.mjs';
 import { parseVerdictMessage, writeVerdicts } from '../scripts/verdicts.mjs';
 import { writeLessonReport } from '../scripts/lesson-report.mjs';
@@ -62,7 +67,7 @@ import { look } from '../deck/look.mjs';
 import { main as listProcesses, processTable } from '../deck/procs.mjs';
 import { main as collectGarbage, deckPidNow, landSweep } from '../deck/gc.mjs';
 import { main as doctor, slugsWarning } from '../deck/doctor.mjs';
-import { main as restoreStore, storePid } from '../deck/store-restore.mjs';
+import { main as restoreStore, mainWriteBack, storePid } from '../deck/store-restore.mjs';
 import { exportStore, importStore } from '../deck/store-move.mjs';
 import { main as waitForReply } from '../deck/wait.mjs';
 import { main as waitForFile } from '../deck/wait-for.mjs';
@@ -136,7 +141,8 @@ const usage = () => `pilot — the deck for piloted runs
                  sha the gate2 names, or exit 3 a conflict prepared for the lander
   pilot test [--as <role>] [--scope slice] [--since <ref>]
                  run the repository's tests (the selection since <ref>) and record the run in
-                 the test ledger; a green run of the same tree is reused: tests reused: <where> <sha7>
+                 the test ledger; a green run that covers the same code is reused:
+                 tests reused: <where> <sha7> (<why>), else tests run: <why>
   pilot evidence --dir <abs worktree> --base <ref> --out <abs file>
                  diff coverage of the worktree's HEAD since <ref>, from the selected tests run in a
                  throwaway worktree it installs and removes; writes the result to <out>, its
@@ -155,7 +161,7 @@ const usage = () => `pilot — the deck for piloted runs
                  branch into your pilot branch in a temporary worktree, test the selection, push
                  it; prints <pilot branch> already has main@<sha7> and pushes nothing when the merge
                  would change no file; exit 1 red or failed, 3 a conflict
-  pilot land
+  pilot land [--signed <sha>]
                  in the feat/<slug> worktree: merge origin's default branch into your pilot branch first,
                  as pilot sync does (a conflict there pushes nothing and is kept in <checkout>-sync;
                  land again once it is resolved), then push the feature, move its own PR onto your pilot branch
@@ -189,6 +195,26 @@ const usage = () => `pilot — the deck for piloted runs
                  the standing lander's git, run only in the worktree the deck kept for <gate2>'s
                  landing; add takes paths inside it, prune prunes the gate2's own run; exit 0
                  done, 1 refused or failed, 2 deck or id error
+  pilot plan dir <slug>
+                 print the folder run <slug> keeps its plan, slices and notes in, making it on
+                 first use: private and never pushed, one for every clone and worktree of this
+                 repository; a run planned under docs/design/ prints that folder
+  pilot plan save <slug> [-m <message>]
+                 save that folder and print its version, the last one when nothing changed;
+                 exit 1 and nothing saved for a run under docs/design/, an empty folder or one
+                 with a git repository inside it
+  pilot plan move [--dry-run]
+                 move finished runs' folders out of docs/design/: each is copied to its private
+                 folder and read back, then one PR to your pilot branch removes them all; prints
+                 each folder moved or left and why; old commits keep the files; --dry-run changes
+                 nothing and prints the PR; with no host it leaves the branch for you to merge
+  pilot self-right start --problem <file> [--branch <name>]
+                 have an agent fix a small break on the pilot branch, or on --branch, from the
+                 problem's text; it works in a worktree of its own; exit 0 opened, 1 refused, 2 usage
+  pilot self-right work diff | log [path] | test [file] | save "<message>" | done | stop "<why>"
+                 that agent's only commands, run only in its own worktree; done ends a fix that is too large
+  pilot self-right review diff | show <path> | pass | refuse "<why>"
+                 the same for the agent that reads the fix before it lands
   pilot live-root [--dir <name>]
                  print the trusted live root ~/.claude/pilot/live and whether Claude Code
                  trusts it; --dir makes a plain subdirectory there for a live check
@@ -205,8 +231,9 @@ const usage = () => `pilot — the deck for piloted runs
   pilot audit due | offered <run key>
                  whether the audit offer is due (exit 0; every 20 hand-offs) or not
                  (exit 1); record that run's audit offer
-  pilot analytics <slug>
-                 print the run's tokens, tool calls and time per agent, as Markdown
+  pilot analytics <slug> [--compare]
+                 print the run's tokens, tool calls and time per agent, as Markdown;
+                 --compare prints its time, usage and faults beside past features instead
   pilot timings [--repo <dir>]
                  print the median minutes from a Gate 1 press to the gate2 post over this
                  directory's run records
@@ -254,6 +281,13 @@ const usage = () => `pilot — the deck for piloted runs
   pilot ready --ticket <id> --slots <n>
                  print the slices the ticket's record lets start now, one per line as
                  S<n> from <feat|branch>, at most n, or none; reads the deck, writes nothing
+  pilot small --ticket <id>
+                 measure the small job on this branch from its diff: exit 0 it is small, 3 it
+                 outgrew small or touches protected files, 1 it could not be measured
+  pilot state --ticket <id>
+                 print the job as the deck knows it: each part, its age and what it waits
+                 for, each agent and when it stopped or was last heard, the last red check
+                 and the co-pilot's note (exit 1 if no deck or no record); writes nothing
   pilot look snap <surface.json> <screen> [--mode light|dark] [--out <png>]
                  capture a surface's screen, opened by its start-up route, to a PNG
                  (default <screen>-<mode>.png); starts one process, sends no input
@@ -283,8 +317,13 @@ const usage = () => `pilot — the deck for piloted runs
                  stopped <pid> <kind> <worktree|-> (<why>) or could not stop <pid>: <reason>;
                  exit 0 always. \`pilot land\` runs it once it has landed
   pilot store restore
-                 with the deck stopped: swap deck.json and deck.json.bak, keeping the
-                 replaced store as deck.json.replaced-<date>; run it again to undo it
+                 with the deck stopped: swap the store and deck.json.bak, the backup of at
+                 most an hour ago, keeping the replaced store as deck.json.replaced-<date>;
+                 run it again before the deck starts to undo it
+  pilot store write-back
+                 with the deck stopped, before going back to a version that keeps its store
+                 in deck.json: write that file from the database, which is set aside as
+                 deck.db.replaced-<date>. That version refuses the store without it
   pilot store export [<file>] [--logs]
                  write the store's portable part to one bundle (default
                  pilot-store-<host>-<yyyy-mm-dd>.pilotstore here), never machine.json,
@@ -334,7 +373,7 @@ const usage = () => `pilot — the deck for piloted runs
 Any command can be given as \`pilot --dir <path> <command> …\` to run it in <path>.
 
 The deck is normally started by the first Claude session that needs it; run it by
-hand when you want to watch it. Seven environment variables change how it behaves:
+hand when you want to watch it. Nine environment variables change how it behaves:
 
   PILOT_BRANCH         overrides pilot.branch, the pilot branch (default <login>-pilot; never the default branch)
   PILOT_DECK_DIR       where the deck keeps its store (default ~/.claude/pilot)
@@ -342,6 +381,8 @@ hand when you want to watch it. Seven environment variables change how it behave
   PILOT_DECK_NO_OPEN   set it to stop the deck opening a browser when a session starts
   PILOT_DECK_NO_RUN    the deck sets it on an explorer it summons: no run registered, no reply taken; never set it yourself
   PILOT_LANDER         the deck sets it on the lander it starts: the lander's hand-off texts, no Stop hold; never set it yourself
+  PILOT_SELF_RIGHT     set it to 1 on a scratch deck to let self-right start agents there; the user's deck needs nothing
+  PILOT_SELF_RIGHT_AGENT  the deck sets it on a self-right's agent: its own context texts, no Stop hold; never set it yourself
   PILOT_STOP_HOLD_MS   how long the Stop hook holds for a reply (default 570000 ms; raise it with the hook timeout in hooks/hooks.json)
 `;
 
@@ -606,6 +647,16 @@ export async function run(argv, deps) {
     return undefined;
   }
 
+  if (command === 'plan') {
+    process.exitCode = argv[1] === 'move' ? planMove(argv.slice(2)) : plan(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'self-right') {
+    process.exitCode = selfRight(argv.slice(1));
+    return undefined;
+  }
+
   if (command === 'live-root') {
     process.exitCode = liveRoot(argv.slice(1));
     return undefined;
@@ -725,6 +776,16 @@ export async function run(argv, deps) {
     return undefined;
   }
 
+  if (command === 'small') {
+    process.exitCode = await small(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'state') {
+    process.exitCode = await state(argv.slice(1));
+    return undefined;
+  }
+
   if (command === 'look') {
     process.exitCode = look(argv.slice(1));
     return undefined;
@@ -742,6 +803,11 @@ export async function run(argv, deps) {
 
   if (command === 'store' && flag === 'restore') {
     process.exitCode = await restoreStore(argv.slice(2));
+    return undefined;
+  }
+
+  if (command === 'store' && flag === 'write-back') {
+    process.exitCode = await mainWriteBack(argv.slice(2));
     return undefined;
   }
 

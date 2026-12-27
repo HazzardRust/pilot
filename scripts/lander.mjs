@@ -4,10 +4,12 @@
  * while `keptWorktree` still finds it a linked worktree of the gate2's repository; the model never names it. Each op is
  * a fixed argv, started with no shell; `add` takes paths inside that dir only, `show` one revision, and `prune` the
  * slug of the run record that names the gate2's ticket, so it removes only that run's worktrees (A3). No other verb
- * runs, push least of all. Exit 0 done, 1 refused or the command failed (the line says why), 2 deck or id error.
+ * runs, push least of all. `gate` installs the kept worktree's packages first, as a landing does (`installPackages`, the
+ * one start through a shell). Exit 0 done, 1 refused or the command failed (the line says why), 2 deck or id error.
  */
 
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { KIND_GATE2 } from '../deck/items.mjs';
@@ -15,6 +17,7 @@ import { keptWorktree } from '../deck/landing-replies.mjs';
 import { isSlug } from '../deck/runs.mjs';
 import { readDeck, readOnlyStore } from '../deck/store-core.mjs';
 import { recordForTicket } from '../deck/store-runs.mjs';
+import { installPackages } from './install-packages.mjs';
 
 const USAGE = 'usage: pilot lander <gate2> status | diff | log | show [rev] | add <path>... | commit | gate | prune';
 const PILOT_BIN = fileURLToPath(new URL('../bin/pilot.mjs', import.meta.url));
@@ -97,8 +100,8 @@ function otherCommand(op, gate2, dir, slugOf) {
   return { file: process.execPath, args: [PILOT_BIN, 'worktrees', 'prune', '--run', slug, '--repo', gate2.repo], cwd: gate2.repo };
 }
 
-/** `pilot lander <gate2> <op> [args]`; the deck read, the slug, the env and the process start are seams for the tests. */
-export function main(argv, { gate2: readGate2 = deckGate2, slugOf = deckSlug, run = runInherited, env = process.env, err =(line) => process.stderr.write(`${line}\n`) } = {}) {
+/** `pilot lander <gate2> <op> [args]`; the deck read, the slug, the env, the install and the process start are seams for the tests. */
+export function main(argv, { gate2: readGate2 = deckGate2, slugOf = deckSlug, run = runInherited, install = installPackages, env = process.env, err =(line) => process.stderr.write(`${line}\n`) } = {}) {
   const [id, op, ...args] = argv;
   if (!ITEM_ID.test(String(id ?? ''))) {
     err(`pilot lander: ${JSON.stringify(id ?? '')} is not a gate2 id\n${USAGE}`);
@@ -128,7 +131,17 @@ export function main(argv, { gate2: readGate2 = deckGate2, slugOf = deckSlug, ru
       // No pager: a lander has no terminal, and `core.pager` is one more command git would start.
       command = GIT_OPS[op] ? { file: 'git', args: ['--no-pager', ...GIT_OPS[op](checked)], cwd: dir } : otherCommand(op, gate2, dir, slugOf);
     }
-    const code = run(command.file, command.args, { cwd: command.cwd, env: gitless(env) }, err);
+    const childEnv = gitless(env);
+    // Every time, as a landing does: the merge may have moved the lock file under packages already there (A5).
+    if (op === 'gate' && fs.existsSync(path.join(command.cwd, 'package.json'))) {
+      try {
+        install(command.cwd, { env: childEnv });
+      } catch (error) {
+        err(`pilot lander: the install failed (${error.message})`);
+        return 1;
+      }
+    }
+    const code = run(command.file, command.args, { cwd: command.cwd, env: childEnv }, err);
     if (code !== 0) {
       err(`pilot lander: ${op} exited ${code}`);
       return 1;

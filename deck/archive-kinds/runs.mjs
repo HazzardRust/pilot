@@ -7,7 +7,7 @@ import { localStamp } from '../archive-time.mjs';
 
 const text = (value) => (value === undefined || value === null ? '' : String(value));
 
-/** `2: S1 merged, S2 building`: how many slices, then each one's name and state. */
+/** `2: S1 merged, S2 building`: how many parts, then each one's name and state. */
 function slicesOf(slices) {
   const list = Array.isArray(slices) ? slices : [];
   const each = list.map((cells) => [text(cells?.slice), text(cells?.state)].filter(Boolean).join(' ')).filter(Boolean);
@@ -25,7 +25,7 @@ function rowsOf({ deck }) {
       { label: 'Branch', value: text(record.branch) },
       { label: 'Base', value: text(record.base) },
       { label: 'Artefact', value: text(record.artefact) },
-      { label: 'Slices', value: slicesOf(record.slices) },
+      { label: 'Parts', value: slicesOf(record.slices) },
       { label: 'Next', value: text(record.next) },
       { label: 'Finished', value: localStamp(record.finishedAt) },
       { label: 'Updated', value: localStamp(record.updatedAt) },

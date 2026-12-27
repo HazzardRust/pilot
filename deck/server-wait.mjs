@@ -475,8 +475,8 @@ function armOneShots(timers, due, fire, failed) {
       try {
         held('timer:one-shot', () => fire(id, entry.key));
       } catch (err) {
-        failed(err, id, entry.key);
-        return;
+        if (err.name === 'StaleSave') console.error(`[deck] a timer's write on ${id} was refused: ${err.message}`);
+        return failed(err, id, entry.key);
       }
       announceChange('one-shot');
     };
@@ -795,5 +795,5 @@ function fallbackFor(repo) {
 export {
   UI_ASSETS, THREAD_PATH, threadIdIn, replyFrom, backPath, readFormBody, readJsonBody, UnsupportedMediaType, send,
   sendJson, isTrustedOrigin, isOwnHost, isAuthorized, deckGuard, refuseWithoutSecret, changes, announceChange, armHandoffs, handOff, watchForChanges,
-  landRefusal, landRefusedPress, waitForReplies, fallbackFor, CHANGED_FOR_WAITER,
+  landRefusal, landRefusedPress, waitForReplies, fallbackFor, CHANGED_FOR_WAITER, CHANGED_FOR_BROWSER,
 };

@@ -56,7 +56,7 @@ function scratch(t) {
 /** A gate1's arguments for `branch`, its red ticket live. */
 function gate1(repo, at, branch, body = 'The design.') {
   const evidence = withTicket({ artefact: ARTEFACT, sha: at[branch], locked: 1, slices: '| S1 |' }, repo);
-  return { kind: KIND_GATE1, title: 'Gate 1', body: `${body}\nBase: pilot`, repo, ...evidence, branch };
+  return { kind: KIND_GATE1, title: 'Gate 1', body: `${body}\nBase: pilot\nExpected size: 100 changed lines in 1 layer`, repo, ...evidence, branch };
 }
 
 /** A gate2's arguments for `branch`, its yellow ticket live, `ticket` its other fields. */

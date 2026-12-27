@@ -114,21 +114,22 @@ test('a 500 writes the same one line, then its stack, and the deck serves on', a
   daemon(t, dir, port);
   await until(() => healthAt(port), 'the daemon coming up');
 
-  fs.writeFileSync(path.join(dir, 'deck.json'), '{ not json', 'utf8');
-  // A second reader in the corrupt window, as any test file polling a port the OS has since
+  // A newer version's store: a corrupt deck.json is no 500 any more, since the database is served (deck-in-memory L6).
+  fs.writeFileSync(path.join(dir, 'deck.json'), '{"version":6,"items":[]}', 'utf8');
+  // A second reader in this window, as any test file polling a port the OS has since
   // handed this daemon is under load: its 500 is its own request's line, not this one's twin.
   assert.equal((await fetch(`http://127.0.0.1:${port}/api/health`)).status, 500, 'health reads the store too');
   assert.equal((await fetch(`http://127.0.0.1:${port}/?token=secret-in-query`, { headers: bearer(dir) })).status, 500);
 
   // This request's own line. The port came from `freePort()`, and on Linux a test file running
-  // beside this one can be handed the same port and probe `/api/health` on it after the store is
-  // corrupt, which logs a 500 of its own (seen in WSL: `[deck] 500 GET /api/health`).
+  // beside this one can be handed the same port and probe `/api/health` on it while the store is
+  // refused, which logs a 500 of its own (seen in WSL: `[deck] 500 GET /api/health`).
   const own = (line) => line.startsWith('[deck] 500 GET /: ');
   const log = await until(() => (logOf(dir).split(/\r?\n/).some(own) ? logOf(dir) : null), 'the 500 reaching deck.log');
   const lines = log.split(/\r?\n/);
   const at = lines.findIndex(own);
   assert.equal(lines.filter(own).length, 1, 'one line per 500');
-  assert.match(lines[at], /^\[deck\] 500 GET \/: .*is not readable JSON/);
+  assert.match(lines[at], /^\[deck\] 500 GET \/: .*is version 6, and this deck reads version 4/);
   assert.match(lines[at + 1] ?? '', /^\s+at /, 'the stack frames follow on the next lines');
   assert.doesNotMatch(log, /secret-in-query/, 'the query string is not logged');
   fs.rmSync(path.join(dir, 'deck.json'));
