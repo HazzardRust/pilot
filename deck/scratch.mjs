@@ -20,9 +20,9 @@ import { markGone, printable } from './store-gone.mjs';
 import { DECK_HOST, DECK_PORT } from './tools.mjs';
 
 const DAEMON = fileURLToPath(new URL('./daemon.mjs', import.meta.url));
-const START_TIMEOUT_MS = 10_000;
-// A real store (1464 items) took 6 s to answer on an idle machine and over 10 s under a test run (S3's live check).
-const SEEDED_START_TIMEOUT_MS = 30_000;
+// A real store (1464 items) took 6 s to answer on an idle machine and over 10 s under a test run (S3's live check),
+// where an unseeded deck has taken over 10 s too.
+const START_TIMEOUT_MS = 30_000;
 const START_INTERVAL_MS = 100;
 // `--stop` asks once, so a deck busy on a loaded machine gets far longer than a start poll, which asks again.
 const STOP_HEALTH_TIMEOUT_MS = 10_000;
@@ -171,8 +171,7 @@ async function startAt(chosen, seed) {
   daemon.on('exit', (code) => (exited = `it exited with code ${code}`));
   daemon.unref();
 
-  const timeout = seed ? SEEDED_START_TIMEOUT_MS : START_TIMEOUT_MS;
-  const deadline = Date.now() + timeout;
+  const deadline = Date.now() + START_TIMEOUT_MS;
   while (exited === null && Date.now() < deadline) {
     await sleep(START_INTERVAL_MS);
     // Up once it answers as our pid and has written its open file, which it does just after (deck-token A2).
@@ -196,7 +195,7 @@ async function startAt(chosen, seed) {
   if (exited === null) daemon.kill();
   const said = lastWords(dir);
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-  throw new Error(`no scratch deck answered ${url}: ${exited ?? `none after ${timeout}ms`}${said}`);
+  throw new Error(`no scratch deck answered ${url}: ${exited ?? `none after ${START_TIMEOUT_MS}ms`}${said}`);
 }
 
 /**
