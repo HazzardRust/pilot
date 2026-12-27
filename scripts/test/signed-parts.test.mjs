@@ -105,9 +105,9 @@ test('a later slice counts only when it carries the part', () => {
 test("only the user's own answer allows a cut", () => {
   const cut = saying('- Cut: `detail`, itm_0123456789ab');
   const asked = [];
-  assert.deepEqual(dropped(cut, {}, (id) => asked.push(id) > 0), []);
-  assert.deepEqual(asked, ['itm_0123456789ab']);
-  assert.match(dropped(cut)[0], /itm_0123456789ab is not a question on this ticket where the user picked "Drop it" over the recommended option\): build it as signed/);
+  assert.deepEqual(dropped(cut, {}, (...by) => asked.push(by) > 0), []);
+  assert.deepEqual(asked, [['itm_0123456789ab', 'detail']]);
+  assert.match(dropped(cut)[0], /itm_0123456789ab is not a question on this ticket where the user picked "Drop it" over the recommended option, with `detail` in its title or body\): build it as signed/);
   assert.match(dropped(saying('Cut: detail'), {}, () => true)[0], /`detail`: build it as signed/, 'names no question');
 });
 
@@ -115,4 +115,14 @@ test('the names of a block', () => {
   assert.deepEqual(interfaceNames(RUNE), ['regions', 'thread', 'threadView', 'reads', 'DeckReads', 'query', 'id', 'all', 'title', 'kindLine', 'accent', 'state', 'kind', 'at', 'standing', 'owner', 'nav', 'prev', 'code', 'next', 'position', 'typeNote', 'body', 'detail', 'messages', 'resolution', 'archived', 'by', 'text']);
   assert.deepEqual(interfaceNames('## Interface\n\n```py\n/* a, b */ def run(path: str, size: int)  # c, d\nscripts/run.mjs: { number, session-id: x }\n```\n'), ['run', 'path', 'size', 'number', 'session-id', 'x']);
   assert.deepEqual(interfaceNames('# S1\n'), []);
+  assert.deepEqual(interfaceNames('## Interface\n\n```\npilot look snap --no-open --at <s>, or [--json]\nPOST /reply, GET /api/view?screen=x\nscripts/run.mjs <dir>/slices a / b\n```\n'), ['--no-open', '--at', '--json', '/reply', '/api/view'], 'flags and routes, no path');
+});
+
+test('a flag or a route gone from the block is refused', () => {
+  const block = (line) => plan(`# S8 Look\n\n## Interface\n\n\`\`\`\n${line}\n\`\`\`\n`);
+  const gaps = (line) => droppedParts(block('pilot look snap --at <s> --realtime\nGET /api/view'), block(line), 'S8', never);
+  assert.deepEqual(gaps('GET /api/view\npilot look snap --realtime --at <s>'), []);
+  assert.deepEqual(gaps('pilot look snap --at <s>, realtime\nGET /api/views'), ['S8 dropped the interface name `--realtime`: build it as signed', 'S8 dropped the interface name `/api/view`: build it as signed']);
+  const routes = (line) => droppedParts(block('GET /thread/<id>, POST /thread/<id>/close, PUT /media/:owner/{file}'), block(line), 'S8', never);
+  assert.deepEqual(routes('GET /thread/<id>, PUT /media/:owner'), ['S8 dropped the interface name `/thread/<id>/close`: build it as signed', 'S8 dropped the interface name `/media/:owner/{file}`: build it as signed']);
 });

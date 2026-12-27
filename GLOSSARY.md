@@ -198,6 +198,14 @@ _Avoid_: Corner case, failure mode
 `test`, `run`, `look` or `read`; the slice names it per behaviour, the implementer picks the instance, and `test` is for deterministic logic.
 _Avoid_: Proof type, verification mode
 
+**Reference picture**:
+The PNG of how a screen should look, attached to Gate 1 under its `Reference:` line and signed with the plan; the implementer opens it before the first edit.
+_Avoid_: Target image, design comp
+
+**Pair**:
+One PNG of a screen's reference picture beside the built screen, joined by `pilot look pair`; the reviewer, QA and the user judge the look from it.
+_Avoid_: Before and after, comparison shot
+
 **Ledger row**:
 One line of the user's test ledger, written once a test process has exited, with its own exit and the exact tree and command it ran, stamped by the ledger with its writer's platform and node; a later run on the same code, which only the run's own record may differ from, takes the newest row as its proof when it passed and covers what is asked, and starts no tests.
 _Avoid_: Test cache, test result, run record

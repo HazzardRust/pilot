@@ -455,6 +455,13 @@ test('only "Drop it", picked over the recommended option, allows a cut', (t) => 
   assert.equal(allowed([say('Drop it\n\nNobody uses it.')]), true, 'with a note');
 });
 
+test('"Drop it" cuts only a part the question names whole', (t) => {
+  const allowed = cutQuestion(t);
+  const about = (title, body) => allowed([say('Drop it')], { title, body });
+  assert.deepEqual(['Drop body?', 'Drop details?', 'Drop detail-row?', 'Drop --detail?', 'Drop /detail?'].filter((title) => about(title, 'x')), []);
+  assert.equal(about('Drop two fields?', 'Leave out `detail` and `body`.'), true, 'in the body');
+});
+
 test('a third option allows no cut', (t) => {
   const allowed = cutQuestion(t);
   assert.equal(allowed([say('Build it later')], { options: ['Build it as signed', 'Drop it', 'Build it later'] }), false);
@@ -463,6 +470,8 @@ test('a third option allows no cut', (t) => {
 test('"Build it as signed" picked over a recommended "Drop it" allows no cut', (t) => {
   const allowed = cutQuestion(t);
   assert.equal(allowed([say('Build it as signed')], { recommended: 'Drop it' }), false);
+  const noted = 'Drop it\n\nas proposed';
+  assert.equal(allowed([say('Assume the default')], { options: ['Drop it', noted], recommended: noted, blocking: true }), false, 'a default that reads as the pick');
 });
 
 test('a reopened question allows no cut until it is answered again', (t) => {

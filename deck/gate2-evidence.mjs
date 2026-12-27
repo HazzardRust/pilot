@@ -157,8 +157,8 @@ export function namedWalkthroughGaps(items, { walkthrough, ticket }) {
   return named?.kind === KIND_WALKTHROUGH && named.ticket === ticket ? [] : ['a gate2 names a walkthrough on its ticket, and the walkthrough it names is not one'];
 }
 
-/** A screen's name as the lines are compared by it: no emphasis, one space, any case (as `lineage.mjs` compares them). */
-const screenKey = (name) => name.replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+/** A screen's name as the plan and the lines are compared by it: no emphasis, one space, any case. */
+export const screenKey = (name) => name.replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 const DIFFERS = 'Differs: <screen>: <file.png>: <what still differs or is missing, or nothing>';
 

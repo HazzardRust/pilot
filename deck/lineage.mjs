@@ -14,7 +14,7 @@ import { runRef, runRemote, shortRef } from '../scripts/remotes.mjs';
 import { ledgerHome, testsFor } from '../scripts/test-ledger.mjs';
 import { assumedIds, unverdicted, verdictsOf } from '../scripts/verdicts.mjs';
 import { checkGit } from './gate2-base.mjs';
-import { picturesOf, saysNoPicture } from './gate2-evidence.mjs';
+import { picturesOf, saysNoPicture, screenKey } from './gate2-evidence.mjs';
 import { SHA_FIELD } from './items-bounds.mjs';
 import { RUN_BASE, repoOf } from './runs.mjs';
 import { DeckRefusal } from './store.mjs';
@@ -79,9 +79,6 @@ export function assertOnPilotTip(repo, branch, { timeout = LINEAGE_MS, base } = 
   // A merge of the base is on its tip (pilotLineage) and needs no force-push of a pushed branch.
   throw new DeckRefusal(`a gate1's branch ${branch} is not on ${base}'s tip; merge ${upstream} into it (git merge ${upstream}) and post again`);
 }
-
-/** A screen's name as the plan and the body are compared by it: no emphasis, one space, any case. */
-const screenKey = (name) => name.replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 /**
  * What a gate1's `body` still owes about the functions of its plan (picture-first spec 9; A8): a

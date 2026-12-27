@@ -5,7 +5,7 @@
  *
  *   Renamed: <old> -> <new>            the new name stands in the Interface block or the Behaviours, for that one alone
  *   Moved: <name or F<n>> -> S<n>      a slice of §8 whose file carries it, and is held to it from then on
- *   Cut: <name or F<n>>, itm_<id>      a question on this ticket where the user picked "Drop it" over the recommended option
+ *   Cut: <name or F<n>>, itm_<id>      a question on this ticket that names the part, where the user picked "Drop it" over the recommended option
  *
  * Names are compared, not meaning (A12). `signedGaps` reads both plans and the deck for `pilot integrate`, and writes nothing.
  */
@@ -21,8 +21,9 @@ import { firstLine } from './pilot-branch.mjs';
 import { git, planRef } from './plan-home.mjs';
 
 const SLICE_FILE = /^(S\d+\w*)\.md$/;
-const WORD = /(?<![\w$])[A-Za-z_$][\w$]*(?:-[\w$]+)*/g;
-/** What makes a word of the block a name in it: the character after it. */
+/** A `--flag`, a `/route`, or a word. */
+const WORD = /(?<![\w$-])--[A-Za-z][\w-]*|(?<![^\s`'"(|])\/[A-Za-z][\w-]*(?:\/(?:[\w-]+|:[\w-]+|<[\w-]+>|\{[\w-]+\}))*|(?<![\w$])[A-Za-z_$][\w$]*(?:-[\w$]+)*/g;
+/** What makes a word of the block a name in it: the character after it. A flag or a route is one wherever it stands. */
 const NAMED = /^(?:[?:(,]|\s*\})/;
 /** A language's own type or value where a type or a value goes: `detail?: object,` names `detail` alone. */
 const BUILT_IN = /^(?:string|number|boolean|object|null|undefined|unknown|any|void|never|true|false|str|int|float|bool)$/;
@@ -37,7 +38,7 @@ const REASON = /^\s*(?:[-*]\s+)?(Renamed|Moved|Cut):\s*(.+?)\s*$/;
 const REASON_SHAPE = { Renamed: /^(.+?)\s*(?:->|→)\s*(.+)$/, Moved: /^(.+?)\s*(?:->|→)\s*(S\d+\w*)$/, Cut: /^(.+),\s*(itm_\w+)$/ };
 
 /** The one option of a question that allows a cut. */
-const DROP_IT = 'Drop it';
+export const DROP_IT = 'Drop it';
 
 /** A name as a line or a behaviour gives it: no backticks, single spaces, no closing `?` or `()`. */
 const plain = (name) => name.replaceAll('`', '').replace(/\s+/g, ' ').trim().replace(/(?:\?|\(\))$/, '');
@@ -51,12 +52,12 @@ function blockOf(text) {
   return (inBlock.length ? inBlock : section).join('\n').replace(COMMENT, '');
 }
 
-/** Each name a slice file's Interface block gives, once: the words before `?`, `:`, `(`, `,` or `}`, comments left out. */
+/** Each name a slice file's Interface block gives, once: its flags, its routes and the words before `?`, `:`, `(`, `,` or `}`, comments left out. */
 export function interfaceNames(text) {
   const block = blockOf(text);
-  const names = [...block.matchAll(WORD)].filter(({ 0: word, index }) => NAMED.test(block.slice(index + word.length))
+  const names = [...block.matchAll(WORD)].filter(({ 0: word, index }) => /^(?:--|\/)/.test(word) || (NAMED.test(block.slice(index + word.length))
     && !(BUILT_IN.test(word) && TYPE_PLACE.test(block.slice(0, index)))
-    && !(FILE_ENDING.test(word) && block[index - 1] === '.'));
+    && !(FILE_ENDING.test(word) && block[index - 1] === '.')));
   return [...new Set(names.map(([word]) => word))];
 }
 
@@ -86,7 +87,7 @@ const carries = (parts, part) => stands(parts, part) || parts.listed.includes(pa
 
 /** Why a reason line does not excuse its part, or '' when it does. */
 function refusalOf({ kind, part, to }, { was, is, now, n, answered }) {
-  if (kind === 'Cut') return answered(to) ? '' : `${to} is not a question on this ticket where the user picked "${DROP_IT}" over the recommended option`;
+  if (kind === 'Cut') return answered(to, part) ? '' : `${to} is not a question on this ticket where the user picked "${DROP_IT}" over the recommended option, with \`${part}\` in its title or body`;
   if (kind === 'Moved') {
     if (to === n || !planSlices(read(now.architecture)).has(to)) return `${to} is not another slice in §8`;
     return carries(partsOf(now, to), part) ? '' : `${to}'s file does not carry it`;
@@ -100,7 +101,7 @@ function refusalOf({ kind, part, to }, { was, is, now, n, answered }) {
 
 /**
  * Each signed part slice `n` of `now` lacks with no reason that holds, as a line saying to build it as signed; [] when
- * nothing is missing. A part another slice moved here is owed too. `answered` says whether the user agreed to it in a question.
+ * nothing is missing. A part another slice moved here is owed too. `answered(id, part)` says whether the user agreed to it in question `id`.
  */
 export function droppedParts(signed, now, n, answered) {
   if (signed.slices[n] !== undefined && now.slices[n] === undefined) return [`${n} was signed with a slice file, and it is gone: put it back`];
@@ -136,10 +137,16 @@ function agreed(item) {
   const { options, recommended, resolution } = item;
   const said = messagesOf(item);
   const at = said.findLastIndex((reply) => reply?.from === 'user' && reply.text !== CLOSED);
-  const picked = chosenOf({ options, replies: said.slice(at, at + 1) });
-  if (picked !== DROP_IT || !options.includes(recommended) || recommended === DROP_IT) return false;
+  const picks = (replies) => chosenOf({ options, replies }) === DROP_IT;
+  if (!picks(said.slice(at, at + 1)) || !options.includes(recommended) || picks([{ from: 'user', text: recommended }])) return false;
   const closes = said.slice(at + 1).filter(({ from, text }) => (from === 'user' ? text === CLOSED : text?.startsWith(CLOSED_WITH)));
   return closes.length === (resolution === CLOSED_BY_USER ? 1 : 0);
+}
+
+/** Whether a question's title or body holds `part` as a whole name: an answer allows a cut of what the user was shown, and no more. */
+function names({ title, body }, part) {
+  const whole = new RegExp(`(?<![\\w$/-])${part.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}(?![\\w$/-])`);
+  return [title, body].some((text) => whole.test(plain(text ?? '')));
 }
 
 /** `body`'s answer, or its failure named as `what` that cannot be read. */
@@ -188,8 +195,8 @@ export function signedGaps({ cwd, found, n }) {
   if (!ticket.plan?.signed) return [];
   const signed = reading('the signed plan', () => signedPlan(cwd, ticket.plan, n));
   const now = reading("the run's plan", () => planIn(found.dir));
-  return droppedParts(signed, now, n, (question) => {
+  return droppedParts(signed, now, n, (question, part) => {
     const item = itemOf(question);
-    return item?.kind === KIND_QUESTION && item.ticket === id && agreed(item);
+    return item?.kind === KIND_QUESTION && item.ticket === id && names(item, part) && agreed(item);
   });
 }
