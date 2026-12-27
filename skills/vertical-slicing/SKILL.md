@@ -62,31 +62,29 @@ folder counts as its files. A plan signed without the size line is built as sign
 
 ## Anatomy of a slice
 
-Every part, layer or slice, names thirteen things, and they live together in its own
-file, `slices/S<n>.md` beside the design, at most 120 lines, so a brief passes a path
-instead of a pasted section and `architecture.md` keeps only the list. Each field
-earns its place by removing a decision the implementing agent would otherwise make
-badly and silently.
+Every part, layer or slice, names the fields below in its own file, `slices/S<n>.md`
+beside the design, at most 120 lines, so a brief passes a path instead of a pasted
+section and `architecture.md` keeps only the list.
 
 | Field | Why it is there |
 | --- | --- |
 | **Source spec** | Points at the design or ADR section this part implements, so the agent resolves ambiguity by reading the spec rather than inventing an answer. |
-| **Dependencies** | Names the parts that must be green first, each with the file or seam it shares, which is what makes the list a DAG. |
-| **Reviewers** | A `Reviewers:` line under the header naming every reviewer the implementer spawns: the language reviewer, and `pilot:database-reviewer` for SQL or a migration. Gate 1 then shows who reviews each part. Security is reviewed once, on the feature's whole diff, when that diff hits the security trigger: auth, user input, secrets, an API boundary (a route, a hook input, a CLI argument), a process start, or agent configuration (`agents/`, `hooks/`, `skills/`, `settings*.json`, `.mcp.json`, `CLAUDE.md`). |
-| **Model** | A `Model: sonnet — <reason>` or `Model: opus — <reason>` line under the header: the implementer's model, chosen here so Gate 1 sees it and no brief re-derives it. Sonnet only for a **precise** part: its Interface, Behaviours and Files owned leave no choice open, its estimated diff is within the small-diff limit, and none of its spec lines is *assumed*. Anything else is Opus. The security trigger does not make a part Opus. `check-slices` refuses a header without the line. |
-| **Files owned** | One line per file, as `` `<path>`: <role, one line> `` (`(new)` marks a created file), so two parts built at once cannot collide and scope creep is visible as an unlisted file. |
+| **Dependencies** | Names the parts that must be green first, each with the file or seam it shares. |
+| **Reviewers** | A `Reviewers:` line under the header naming every reviewer the implementer spawns: the language reviewer, and `pilot:database-reviewer` for SQL or a migration. Security is reviewed once, on the feature's whole diff, when that diff hits the security trigger: auth, user input, secrets, an API boundary (a route, a hook input, a CLI argument), a process start, or agent configuration (`agents/`, `hooks/`, `skills/`, `settings*.json`, `.mcp.json`, `CLAUDE.md`). |
+| **Model** | A `Model: sonnet — <reason>` or `Model: opus — <reason>` line under the header: the implementer's model. Sonnet only for a **precise** part: its Interface, Behaviours and Files owned leave no choice open, its estimated diff is within the small-diff limit, and none of its spec lines is *assumed*. Anything else is Opus. The security trigger does not make a part Opus. |
+| **Files owned** | One line per file, as `` `<path>`: <role, one line> `` (`(new)` marks a created file), so two parts built at once cannot collide. |
 | **Interface** | A fenced block with the seams this part creates or changes — signatures, types, routes, CLI flags, hook payloads, or for a prompt file its headings and field names — as they stand after it, and the shapes crossing them, or a ubiquitous-language term that names one. |
 | **Behaviours** | What a user can watch happen, in order, each as `` <k>. `<name>` (<kind>): <evidence> ``, the kind being the evidence it takes: `test`, `run`, `look` or `read`. The first proves the riskiest connection on real data, and is proved early. Mark `test` only where a break would be costly and easy to miss (`pilot:test-design`); otherwise `run` or `look`. A `test` line reads `` `<Interface symbol>` → <observable result> `` with the symbol in this part's Interface block and brings one `Rewrite check:` line, what stays true if the implementation were replaced. Every part has one `Misses:` line, what the behaviours cannot catch and who reads it instead. `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-slices.mjs" <path>` checks the shape. |
-| **Look lines** | Owed in the header by a part with a `look` behaviour, so the builder works from what the user approved and not from words: `Picture: <screen>: ../pictures/<file>.png`, one line per changed screen, relative to the slice file; `Fonts: <what>`; `Colour means: <what>`. Where there is nothing to picture, `Picture: none, <why>` stands in for all three. `check-slices` refuses a missing line, a bare `none` and a picture that is not there. |
+| **Look lines** | Owed in the header by a part with a `look` behaviour, so the builder works from what the user approved: `Picture: <screen>: ../pictures/<file>.png`, one line per changed screen, relative to the slice file; `Fonts: <what>`; `Colour means: <what>`. With nothing to picture, `Picture: none, <why>` stands in for all three. |
 | **Expected behaviour** | States in user terms what a person can do, see or observe once this part lands that they could not before. A layer with no answer is cut wrong: join it to the part it serves. |
-| **Verification commands** | Gives the exact commands whose output proves the part works, so "done" is a command result rather than a feeling. |
-| **Evidence required** | Says what must be produced and seen: test output, a command's output, a plan's diff, a plot, a screenshot, a browser flow exercised live. Evidence is what survives the agent forgetting. |
-| **Prohibited shortcuts** | Names the specific cheats available here — skipping a test, stubbing the client, loosening a type, deleting an assertion — because an agent under pressure will find them otherwise. |
-| **Completion condition** | One sentence that is unambiguously true or false, so nobody negotiates about whether the part is finished. |
+| **Verification commands** | Gives the exact commands whose output proves the part works. |
+| **Evidence required** | Says what must be produced and seen: test output, a command's output, a plan's diff, a plot, a screenshot, a browser flow exercised live. |
+| **Prohibited shortcuts** | Names the specific cheats available here — skipping a test, stubbing the client, loosening a type, deleting an assertion. |
+| **Completion condition** | One sentence that is unambiguously true or false. |
 
 A seam is stated once, in the part that creates it. A later part that reuses
 it names it as `S<n>'s <symbol>` and reads the signature from the integration
-branch instead of restating it, because a restatement drifts. Where two layers
+branch instead of restating it. Where two layers
 meet, the join's file states the seam and each layer names it the same way, so both
 know it before either starts.
 
@@ -146,16 +144,15 @@ Misses: how saving feels on a slow network; QA's walkthrough reads that.
 
 ## Sizing
 
-One agent builds one layer. A layer that outgrows its agent is not cut up: a fresh
-agent finishes it on the same branch (`rules/vertical-execution.md`), so split for
-size only when the plan already shows it is too big.
+A layer that outgrows its agent is not cut up: a fresh agent finishes it on the
+same branch (`rules/vertical-execution.md`), so split for size only when the plan
+already shows it is too big.
 
 ## Ordering — the DAG
 
 State each blocker with its reason, the file or seam the two share, as
 `after: S1 (<file or seam>), S2 (<file or seam>)`; `after: –` when there is
-none. `check-slices` refuses a bare `S<n>`. A part with no unmet blockers can
-start at once.
+none. A part with no unmet blockers can start at once.
 
 Draw no line between two parts that share no file and no seam: it makes work
 wait that could run at once. Parts with no line between them share no file; a
@@ -173,5 +170,4 @@ written to be that gate's inputs.
 ## Handoff
 
 The input is an agreed design (under the pilot, the architecture artefact),
-and this skill does not re-litigate it. The list of parts is the DAG the human
-approves at Gate 1.
+and this skill does not re-litigate it.
