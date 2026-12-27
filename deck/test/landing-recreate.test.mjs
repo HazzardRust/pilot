@@ -1,6 +1,6 @@
 /**
  * A gone worktree is recreated and landed (three-lanes S12, spec 16). `worktreeFor` meets a run
- * record whose worktree was deleted by fetching `origin/feat/<slug>` and adding the worktree again
+ * record whose worktree was deleted by saying so; the landing then recreates it, off main, by fetching `origin/feat/<slug>` and adding the worktree again
  * at the same path, only when that tip is the gate2's own `sha`; the landing line then opens
  * `recreated <path> at <sha7>; `. Every git call runs on a scratch clone of a local bare origin.
  */
@@ -18,7 +18,7 @@ import path from 'node:path';
 
 import { KIND_GATE2 } from '../items.mjs';
 import { startLanding, worktreeFor } from '../landing.mjs';
-import { DeckRefusal, listItems, postItem, registerRun, setSlices } from '../store.mjs';
+import { listItems, postItem, registerRun, setSlices } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
 
 const SLUG = 'x';
@@ -75,16 +75,27 @@ function aSpawn() {
   return held;
 }
 
+/** The line a refused landing settles on, once its recreate has answered; nothing may be spawned. */
+async function refusalOf(gate) {
+  await new Promise((resolve) => startLanding(gate.id, { spawn: () => assert.fail('nothing is spawned'), env: {}, announce: resolve }));
+  return lastLine(gate.id);
+}
+
 const lastLine = (id) => listItems().find((item) => item.id === id).replies.at(-1).text;
 
-test('a removed worktree is recreated and the landing runs', (t) => {
+test('a removed worktree is recreated and the landing runs', async (t) => {
   tempDeck(t);
   const { repo, worktree, sha } = scratch(t);
   const gate = aGate(repo, worktree, sha);
   fs.rmSync(worktree, { recursive: true, force: true });
 
   const held = aSpawn();
-  startLanding(gate.id, { spawn: held.spawn, env: {} });
+  assert.deepEqual(worktreeFor(gate), { worktree, slug: SLUG, gone: true });
+  assert.equal(fs.existsSync(worktree), false, 'the check adds nothing');
+  await new Promise((resolve) => {
+    const spawn = (...args) => (resolve(), held.spawn(...args));
+    startLanding(gate.id, { spawn, env: {} });
+  });
   assert.equal(held.cwd, worktree, 'land runs in the recreated worktree');
   assert.equal(git(worktree, 'rev-parse', 'HEAD'), sha, "the worktree is back at the gate2's sha");
   held.child.stdout.emit('data', `${LANDED}\n`);
@@ -93,7 +104,7 @@ test('a removed worktree is recreated and the landing runs', (t) => {
   assert.equal(lastLine(gate.id), `recreated ${worktree} at ${sha.slice(0, 7)}; ${LANDED}`);
 });
 
-test("a branch tip that is not the gate2's sha refuses", (t) => {
+test("a branch tip that is not the gate2's sha refuses", async (t) => {
   tempDeck(t);
   const { repo, worktree, sha, commit } = scratch(t);
   const gate = aGate(repo, worktree, sha);
@@ -101,23 +112,20 @@ test("a branch tip that is not the gate2's sha refuses", (t) => {
   git(worktree, 'push', '-q', 'origin', `HEAD:${BRANCH}`);
   fs.rmSync(worktree, { recursive: true, force: true });
 
-  assert.throws(
-    () => worktreeFor(gate),
-    (err) => err instanceof DeckRefusal && err.message === `NOT landed: origin/${BRANCH} is at ${moved.slice(0, 7)}, the gate2 signed ${sha}; nothing run`,
-  );
+  assert.equal(await refusalOf(gate), `NOT landed: origin/${BRANCH} is at ${moved.slice(0, 7)}, the gate2 signed ${sha}; nothing run`);
   assert.equal(fs.existsSync(worktree), false, 'nothing is recreated at another sha');
 });
 
-test('a local branch holding commits origin lacks refuses rather than reset', (t) => {
+test('a local branch holding commits origin lacks refuses rather than reset', async (t) => {
   tempDeck(t);
   const { repo, worktree, sha, commit } = scratch(t);
   const gate = aGate(repo, worktree, sha);
   const unpushed = commit(worktree, 'd.txt', 'unpushed\n');
   fs.rmSync(worktree, { recursive: true, force: true });
 
-  assert.throws(
-    () => worktreeFor(gate),
-    (err) => err instanceof DeckRefusal && err.message === `NOT landed: the local ${BRANCH} holds 1 commits origin/${BRANCH} does not, at ${unpushed.slice(0, 7)}; nothing run`,
+  assert.equal(
+    await refusalOf(gate),
+    `NOT landed: the local ${BRANCH} holds 1 commits origin/${BRANCH} does not, at ${unpushed.slice(0, 7)}; nothing run`,
   );
   assert.equal(git(repo, 'rev-parse', `refs/heads/${BRANCH}`), unpushed, 'the local branch keeps its commits');
   assert.equal(fs.existsSync(worktree), false, 'nothing is recreated');
@@ -130,5 +138,5 @@ test('a present worktree is used as it is', (t) => {
   // With origin gone, a fetch would fail: a present worktree never reaches it.
   fs.rmSync(origin, { recursive: true, force: true });
 
-  assert.deepEqual(worktreeFor(gate), { worktree, recreated: false });
+  assert.deepEqual(worktreeFor(gate), { worktree, gone: false });
 });

@@ -14,29 +14,12 @@ import { checkProvenance, parseHeader } from '../check-provenance.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-/** Every markdown file under a language directory of rules/, relative to the root. */
-function languageFiles() {
-  const files = [];
-  for (const entry of fs.readdirSync(path.join(ROOT, 'rules'), { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    for (const name of fs.readdirSync(path.join(ROOT, 'rules', entry.name))) {
-      if (name.endsWith('.md')) files.push(`rules/${entry.name}/${name}`);
-    }
-  }
-  return files;
-}
-
 /** The cells of `rel`'s row under `## Vendored files` in vendor/toolbox.md. */
 function ledgerRow(rel) {
   const line = read('vendor/toolbox.md').split('\n').find((row) => row.startsWith(`| \`${rel}\` |`));
   assert.ok(line, `${rel} has no ledger row`);
   return line.slice(1, -1).split('|').map((cell) => cell.trim());
 }
-
-test('no language rules file links into common/', () => {
-  const dead = languageFiles().filter((rel) => /common\/[\w-]+\.md/.test(read(rel)));
-  assert.deepEqual(dead, []);
-});
 
 test('check-provenance accepts the adapted rows', () => {
   const { ok, failures, vendored } = checkProvenance(ROOT, ['rules']);

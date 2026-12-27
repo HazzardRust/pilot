@@ -144,6 +144,11 @@ pub fn folded(prefs: &Prefs, panel: &str) -> bool {
     prefs.folded_panels.contains(panel)
 }
 
+/// Whether `panel`'s contents are on screen: open, not folded, and the side area not hidden.
+pub fn is_shown(prefs: &Prefs, panel: &str) -> bool {
+    !prefs.side_hidden && is_open(prefs, panel) && !folded(prefs, panel)
+}
+
 /// A heading's press: folds `panel` to its heading row, or unfolds it, and saves the prefs.
 pub fn fold(prefs: &mut Prefs, panel: &str) {
     if !prefs.folded_panels.remove(panel) {
@@ -251,7 +256,10 @@ fn content(s: &State, panel: &str, cx: &mut Cx<State>) -> El {
             let (n, pending) = (&r.notifications, &s.pending);
             regions::notifications::draw(region("notifications"), &s.prefs, n, pending, cx)
         }
-        "chat" => regions::chat::draw(region("chat"), &r.chat, cx),
+        "chat" => {
+            let thread = crate::app::centre_region(s, "thread");
+            regions::chat::draw(region("chat"), &r.chat, &r.media, thread, cx)
+        }
         "status" => col()
             .gap(space::between)
             .child(regions::status::draw(region("status"), &r.status, cx))
@@ -620,8 +628,8 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
         .child(handle)
 }
 
-/// The window: the title bar, then under it the left side and the centre column; the ⋯ menu over
-/// them while it is open.
+/// The window: the title bar, then under it the left side and the centre column; the ⋯ menu, or a
+/// file in front (deck-media S17), over them while it is open.
 pub fn strips(s: &State, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
     let t = tok::theme(dark);
@@ -681,8 +689,11 @@ pub fn strips(s: &State, cx: &mut Cx<State>) -> El {
         .child(theme::separator(dark))
         .child(content);
     // The ⋯ menu (rune-polish S7) is no column: an overlay at the root, after ⋯, over the centre.
-    match regions::strip::draw(strip, &s.regions.strip, &s.pending, cx) {
-        Some(menu) => root.child(menu),
-        None => root,
-    }
+    root.children(regions::strip::draw(
+        strip,
+        &s.regions.strip,
+        &s.pending,
+        cx,
+    ))
+    .children(regions::viewer::draw(s, cx))
 }

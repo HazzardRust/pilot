@@ -48,7 +48,7 @@ test('a symlinked repo is one tab', (t) => {
   registerRun({ repo: dirs.link, pid: process.pid });
   addDeck(dirs.real);
 
-  const tabs = tabsOf(listStoredRuns(), listItems(), listDeckNumbers(), {}, listAdded());
+  const tabs = tabsOf(listStoredRuns(), listItems(), {}, listAdded());
   assert.equal(tabs.length, 1, 'one tab');
   assert.equal(Object.keys(listDeckNumbers()).length, 1, 'one deck number');
   assert.equal(listItems().filter((item) => item.kind === 'chat').length, 1, 'one chat');

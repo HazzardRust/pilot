@@ -144,7 +144,7 @@ test('a co-pilot stop leaves a row', async function (t) {
   assert.strictEqual(rows[0].kind, 'crew-handoff');
   assert.strictEqual(rows[0].agent, 'a4a0177a5f2c');
   assert.strictEqual(rows[0].ticket, TICKET);
-  assert.deepStrictEqual(asked, ['/api/record?repo=' + encodeURIComponent(REPO)]);
+  assert.deepStrictEqual(asked.sort(), ['/api/fact', '/api/record?repo=' + encodeURIComponent(REPO)]);
 });
 
 test('a co-pilot stop with the deck down still leaves a row, with no ticket', async function (t) {
@@ -163,5 +163,5 @@ test('any other stop, or a payload that is not JSON, writes nothing', async func
   await subagentStop.main(Readable.from(['{not json']));
   await subagentStop.main(Readable.from([]));
   assert.deepStrictEqual(rowsIn(file), []);
-  assert.deepStrictEqual(asked, []);
+  assert.deepStrictEqual(asked, ['/api/fact'], 'the stop is a fact (run-facts S1), and no trace row');
 });

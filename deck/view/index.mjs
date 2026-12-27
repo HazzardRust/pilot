@@ -32,7 +32,7 @@ export const SCREENS = new Set(['home', 'thread', 'items', 'archive']);
 /** `query` is `{ screen, run, all, ticket, id, archive }`, each as the URL gave it (`archive` every param); null for the overview. */
 export function viewOf(reads, query) {
   const { screen, run = null, all = false } = query;
-  const theTabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const theTabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const tab = run === null ? landingFor(theTabs) : tabFor(theTabs, run);
   const scope = { reads, query, tabs: theTabs, tab, all };
   const regions = Object.fromEntries(Object.entries(REGIONS).map(([name, region]) => [name, region(scope)]));

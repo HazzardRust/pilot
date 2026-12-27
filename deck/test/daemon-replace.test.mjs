@@ -339,3 +339,36 @@ test('a newer caller stops the daemon through its shutdown', { timeout: 30_000 }
   assert.equal(await closed, 0, 'the daemon closed the way a signal closes it');
   assert.equal(await healthAt(port), null, 'nothing answers the port');
 });
+
+/** Passes a signal's name sent over IPC to the daemon's own listeners: Windows has no signal a process can hear. */
+const HEARS_SIGNALS = 'data:text/javascript,process.on("message", (signal) => process.emit(signal))';
+
+for (const [asked, ask] of [
+  ['an exit request', async (port) => assert.equal((await postExit(`http://127.0.0.1:${port}`, '99.0.0')).status, 202)],
+  ['a signal', async (port, child) => child.send('SIGTERM')],
+]) {
+  test(`${asked} while the daemon starts ends it through its shutdown`, { timeout: 30_000 }, async (t) => {
+    const port = await aPort(t);
+    // The start waits on the port the last deck.pid names: one that never answers holds it there, already listening.
+    const silent = http.createServer();
+    await new Promise((resolve) => silent.listen(0, '127.0.0.1', resolve));
+    t.after(() => {
+      silent.closeAllConnections();
+      silent.close();
+    });
+    const dir = process.env.PILOT_DECK_DIR;
+    fs.writeFileSync(path.join(dir, 'deck.pid'), `1 ${silent.address().port}`);
+    const starting = once(silent, 'request');
+    const child = spawn(process.execPath, ['--import', HEARS_SIGNALS, DAEMON], { env: process.env, stdio: ['ignore', 'ignore', 'ignore', 'ipc'], windowsHide: true });
+    t.after(() => killed(child.pid));
+    const closed = once(child, 'exit');
+    await starting;
+
+    await ask(port, child);
+
+    assert.equal((await closed)[0], 0, 'the daemon closed the way a signal closes it');
+    assert.equal(await healthAt(port), null, 'nothing answers the port');
+    assert.ok(!fs.readFileSync(path.join(dir, 'deck.pid'), 'utf8').startsWith(`${child.pid} `), 'no deck.pid names it');
+    assert.deepEqual(fs.readdirSync(dir).filter((name) => name.endsWith('-wal')), [], 'the store was closed');
+  });
+}

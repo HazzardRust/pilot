@@ -199,21 +199,46 @@ function renderCardRun(tab, all) {
 const PREVIEW_LINES = 6;
 const PREVIEW_CHARS = 400;
 
-function renderPreview(body) {
-  // Trailing blank space is not content, and most posted bodies end in a
-  // newline: without this, six lines and a newline are seven to `split` and the
-  // card would mark a body it is showing whole as having more to read.
-  const text = String(body ?? '').replace(/\s+$/, '');
+/**
+ * A body with its trailing blank space off: not content, and most posted bodies
+ * end in a newline. Without this, six lines and a newline are seven to `split`
+ * and the card would mark a body it is showing whole as having more to read.
+ * `trimEnd`, not a pattern: `/\s+$/` took 6 s over 64 KiB of spaces before an `x`.
+ */
+const trimmedBody = (body) => String(body ?? '').trimEnd();
+
+/**
+ * The body as a card shows it, in the web deck and in the excerpt Rune is sent:
+ * six lines or 400 characters, ending before an address the cut falls inside,
+ * which would else be drawn as a link to half of it (links-open A1). Inside is
+ * judged by the whole run up to a space, `<` or `>`, which neither deck's
+ * address rule reads past, so the cut needs no copy of either. A written link
+ * that closed before the cut is whole, and so is an address whose run goes on
+ * with nothing but a sentence's punctuation.
+ */
+export function cutBody(body) {
+  const text = trimmedBody(body);
   const lines = text.split('\n').slice(0, PREVIEW_LINES).join('\n');
   // By character, not by code unit. An emoji is one character and two of those,
   // and a cut that landed between them would put half of one on the page, which
   // is a replacement character by the time the browser has it.
-  const preview = [...lines].slice(0, PREVIEW_CHARS).join('');
+  const cut = [...lines].slice(0, PREVIEW_CHARS).join('');
+  const after = /^[^\s<>]*/.exec(text.slice(cut.length))[0];
+  if (/^[.,;:!?'"]*$/.test(after)) return cut;
+  const run = /[^\s<>]*$/.exec(cut)[0];
+  const closed = /^.*\]\([^()\s]*\)/.exec(run)?.[0].length ?? 0;
+  const start = cut.length - run.length + closed;
+  const address = (cut.slice(start) + after).search(/https?:\/\/|www\./i);
+  return address === -1 ? cut : cut.slice(0, start + address);
+}
+
+function renderPreview(body) {
+  const preview = cutBody(body);
   // The elision is the card's own mark and not the pilot's text, so it is a
   // block of the card's own after the excerpt rather than a line rendered with
   // it, which would put it inside the last paragraph and read as the pilot's
   // own sentence trailing off.
-  const more = preview === text ? '' : '<p class="more">…</p>';
+  const more = preview === trimmedBody(body) ? '' : '<p class="more">…</p>';
   return `<div class="preview md">${renderMarkdown(preview, { copy: false })}${more}</div>`;
 }
 
@@ -476,4 +501,4 @@ export {
   BLOCKING_BADGE, GATE_NAMES, STATE_BUCKETS, renderReplySlot, renderResolution, hrefFor, renderThreadState, renderKind, renderChainNote, renderTypeNote,
   renderCard, renderCardDone, renderRuns,
 };
-export { PREVIEW_LINES, PREVIEW_CHARS, renderCardAnswers };
+export { renderCardAnswers };

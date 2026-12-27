@@ -20,7 +20,8 @@ import path from 'node:path';
 import { KIND_GATE1, KIND_GATE2, KIND_TICKET, SIGN_OFF } from '../items.mjs';
 import { driftAfterLanding, startLanding } from '../landing.mjs';
 import { addReply, listItems, postItem, registerRun, requestSwitch, resolveItem, setCoPilot, setSlices, settleLanding } from '../store.mjs';
-import { storeFile } from '../store-core.mjs';
+import { storeDir, storeFile } from '../store-core.mjs';
+import { storeText } from '../store-text.mjs';
 import { shapedTicketBody, takeLive, tempDeck, withTicket } from '../testUtils.mjs';
 
 const { callTool } = await import('../server.mjs');
@@ -81,7 +82,7 @@ function aLandedGate2(repo) {
 function signed(repo, plan) {
   const ticket = postItem({ kind: KIND_TICKET, title: 'queued plan', body: shapedTicketBody('queued plan'), repo });
   takeLive(ticket.id);
-  const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo, ...plan, locked: 3, slices: '| S1 |', sliceCount: 1, surface: false, ticket: ticket.id });
+  const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer', repo, ...plan, locked: 3, slices: '| S1 |', sliceCount: 1, surface: false, ticket: ticket.id });
   addReply(gate.id, SIGN_OFF);
   resolveItem(gate.id, 'Signed off.');
   return reread(ticket.id);
@@ -162,7 +163,7 @@ test('after a re-cut and a gate1 re-sign the same drift is a new one, and is not
   await driftAfterLanding(first.id);
   await callTool('deck_ticket', { id: ticket.id, action: 'recut' });
   takeLive(ticket.id);
-  const gate1 = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: `Changed since ${plan.sha.slice(0, 7)}: pilot merged\nBase: pilot`, repo: work, ...plan, sha: merged, locked: 3, slices: '| S1 |', sliceCount: 1, surface: false, ticket: ticket.id });
+  const gate1 = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: `Changed since ${plan.sha.slice(0, 7)}: pilot merged\nBase: pilot\nExpected size: 100 changed lines in 1 layer`, repo: work, ...plan, sha: merged, locked: 3, slices: '| S1 |', sliceCount: 1, surface: false, ticket: ticket.id });
   addReply(gate1.id, SIGN_OFF);
   resolveItem(gate1.id, 'Signed off.');
   assert.equal(reread(ticket.id).state, 'yellow');
@@ -194,7 +195,7 @@ test('a plan signed before grants were stamped reads granted, and is never re-cu
   const gate = aLandedGate2(os.tmpdir());
   const ticket = signed(os.tmpdir(), { artefact: ARTEFACT, branch: 'feat/x', sha: '0123456789abcdef' });
   // The store as the deck before this one left it: no stamp marker, so no plan on it can say whether it was granted.
-  const stored = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+  const stored = JSON.parse(storeText(storeDir()));
   delete stored.grantsStamped;
   fs.writeFileSync(storeFile(), JSON.stringify(stored));
   const planDrift = async () => ({ state: 'moved', files: ['deck/store-items.mjs'] });

@@ -31,16 +31,14 @@ function sleepSync(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-function atomicWriteFileSync(targetPath, contents, options) {
+/** Renames `from` onto `to`, retrying a Windows lock as the header says. */
+function renameRetrying(from, to, options) {
   const renameSync = (options && options.renameSync) || fs.renameSync;
   const sleep = (options && options.sleep) || sleepSync;
-  const tmp = targetPath + '.' + process.pid + '.tmp';
-  fs.writeFileSync(tmp, contents, { encoding: 'utf8', mode: 0o600 });
-  fs.chmodSync(tmp, 0o600); // the mode covers only a new file; a stale tmp of a reused pid kept its own
   let firstErr = null;
   for (let attempt = 0; ; attempt++) {
     try {
-      renameSync(tmp, targetPath);
+      renameSync(from, to);
       return;
     } catch (err) {
       if (firstErr === null) firstErr = err;
@@ -48,8 +46,19 @@ function atomicWriteFileSync(targetPath, contents, options) {
       sleep(RETRY_DELAYS_MS[attempt]);
     }
   }
-  try { fs.unlinkSync(tmp); } catch (cleanupErr) { /* nothing further to try */ }
   throw firstErr;
+}
+
+function atomicWriteFileSync(targetPath, contents, options) {
+  const tmp = targetPath + '.' + process.pid + '.tmp';
+  fs.writeFileSync(tmp, contents, { encoding: 'utf8', mode: 0o600 });
+  fs.chmodSync(tmp, 0o600); // the mode covers only a new file; a stale tmp of a reused pid kept its own
+  try {
+    renameRetrying(tmp, targetPath, options);
+  } catch (err) {
+    try { fs.unlinkSync(tmp); } catch (cleanupErr) { /* nothing further to try */ }
+    throw err;
+  }
 }
 
 /**
@@ -74,4 +83,4 @@ function privateDir(dir, options) {
   return dir;
 }
 
-module.exports = { atomicWriteFileSync: atomicWriteFileSync, privateDir: privateDir };
+module.exports = { atomicWriteFileSync: atomicWriteFileSync, renameRetrying: renameRetrying, privateDir: privateDir };

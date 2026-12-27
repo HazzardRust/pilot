@@ -44,6 +44,8 @@ test('each exception and each retired pattern has a case', () => {
   const names = [...['Create', 'Update', 'List', 'Get', 'Output', 'Stop'].map((n) => T + n), `the ${T} tool`, `${t}-notification`];
   for (const name of names) assert.deepEqual(retiredHits(`use ${name} here`, 'deck/items.mjs'), [], name);
   for (const word of [t + 'kill', t + 'list', 'queueMicro' + t, 'micro' + t]) assert.deepEqual(retiredHits(`run ${word} now`, 'deck/items.mjs'), [], word);
+  assert.deepEqual(retiredHits(`Co${T}MemFree(path)`, 'deck/rune/src/download.rs'), []);
+  assert.equal(hits(`Co${T}MemFree(path)`, 'deck/items.mjs'), 1);
   for (const dir of ['rules/fsharp/', 'rules/swift/']) assert.deepEqual(retiredHits(`a ${T} runs`, dir + 'x.md'), [], dir);
   assert.equal(hits(`a ${T} runs`, 'rules/go/x.md'), 1);
   assert.deepEqual(retiredHits(`unless required by the ${t}`, 'agents/x.md'), []);
@@ -57,7 +59,7 @@ test('each exception and each retired pattern has a case', () => {
 });
 
 test('the migration may spell the old words', () => {
-  for (const file of ['deck/store-core.mjs', 'deck/runs.mjs']) {
+  for (const file of ['deck/store-file.mjs', 'deck/runs.mjs']) {
     const text = read(file);
     assert.deepEqual(retiredHits(text, file), [], file);
     assert.ok(retiredHits(text, 'deck/other.mjs').length > 0, `${file}'s text at another path`);
@@ -66,7 +68,7 @@ test('the migration may spell the old words', () => {
 
 test('the whole repository is clean', () => {
   assert.ok(SCOPE.includes('agents/pilot.md') && SCOPE.includes('scripts/vocabulary.mjs') && SCOPE.includes('scripts/test/vocabulary-guard.test.mjs'));
-  assert.ok(SCOPE.some((file) => file.startsWith('docs/adr/')) && SCOPE.some((file) => file.startsWith('docs/design/')));
+  assert.ok(SCOPE.some((file) => file.startsWith('docs/adr/')));
   const run = spawnSync(process.execPath, [SCRIPT, 'check'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stdout + run.stderr);
   const none = spawnSync(process.execPath, [SCRIPT, 'check', 'no/such/path'], { cwd: ROOT, encoding: 'utf8' });

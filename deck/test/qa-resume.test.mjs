@@ -36,7 +36,7 @@ const aRepo = (t) => {
 };
 
 const aTicket = (repo, state = 'yellow') => postStored({ kind: KIND_TICKET, title: 'The ticket', body: shapedTicketBody(), repo, sliceCount: 60, state });
-const status = (run, extra) => callTool('deck_status', { run: run.id, slug: 'qa-resume', slices: [], ...extra });
+const status = (run, extra) => callTool('deck_status', { run: run.id, slug: 'qa-resume', artefact: 'docs/design/qa-resume/architecture.md', slices: [], ...extra });
 
 test('deck_status stores qa refs on the record', (t) => {
   tempDeck(t);

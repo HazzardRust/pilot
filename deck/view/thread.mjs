@@ -4,8 +4,10 @@
  * markdown with ids read as titles (L8), so the Rune deck draws them with `rune-kit`'s `Markdown`.
  * `threadView` is pure; `seeThread` is the one write, the notice clear `GET /thread/<id>` makes.
  */
+import { labelOf } from '../../hooks/lib/deck-events.js';
+import { itemNamed } from '../item-index.mjs';
 import {
-  KIND_REPORT, KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, OWNER_KINDS, accentOf, isBlocking, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
+  KIND_REPORT, KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, OWNER_KINDS, accentOf, authorKind, isBlocking,isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
   standingOf, threadState, ticketWornBy, waitingOn,
 } from '../items.mjs';
 import { clearNotice, deckSnapshot } from '../store.mjs';
@@ -13,10 +15,11 @@ import { tabFor, tabsOf } from '../tabs.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
 import { GATE_NAMES, STATE_BUCKETS, stepsOwedOf } from '../ui/render-cards.mjs';
 import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
-import { tabCode } from '../ui/render-strip.mjs';
 
-const HELD_ID = /(\/thread\/)?\b(itm_[0-9a-f]{12})\b/g;
-const titleOf = (items, id) => items.find((each) => each.id === id)?.title;
+// An id, alone or as a thread's path; or a whole web address, taken first and kept as typed: a title put in place
+// of its path leaves an address that goes nowhere (links-open spec 6).
+const HELD_ID = /https?:\/\/[^\s<]*|(\/thread\/)?\b(itm_[0-9a-f]{12})\b/g;
+const titleOf = (items, id) => (id === undefined ? undefined : itemNamed(items, id)?.title);
 
 /** Plain text with each id of an item the deck holds read as that item's title, for a field drawn as plain text. */
 export const plainTitled = (text, items) =>
@@ -79,7 +82,7 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})/;
  * Markdown with each id of an item the deck holds written as a link to its thread, the title its text (A4), as the
  * page's `withTitles` chip opens it. An id not held stays as written; in code (a span, a fence, closed or not, an
  * indented block) the title goes in plain; in a written link's text it is the title escaped, and a destination, a
- * reference definition, an autolink or a bare URL stays as written.
+ * reference definition, an autolink or a web address, in code and link text too, stays as written.
  */
 export function titled(text, items) {
   const lines = String(text ?? '').split('\n');
@@ -144,16 +147,21 @@ export function seenOf(message) {
   return by.length === 0 ? undefined : { by, at: message.deliveredAt };
 }
 
+/** A message's attachments as S1 stored them (deck-media S6): descriptors only, each url relative to the deck, never bytes. */
+export const filesOf = (message) => (Array.isArray(message.files) && message.files.length > 0 ? { files: message.files } : {});
+
 const step = (item) => (item ? { id: item.id, title: item.title } : undefined);
 
 /**
  * A walkthrough's where and who, and its whole step list (deck-shows-every-ask spec 6, L5): each field
- * as posted, a missing one left out, so Rune draws a URL, login and dir line under the body and the
- * numbered `screens` after the messages. `login` names where the account is, never a credential: the
+ * as posted, a missing one left out, so Rune draws a URL, login and dir line under the body and then
+ * the numbered `screens`, before the messages. `login` names where the account is, never a credential: the
  * store refuses what looks like one before it is held (`store-items.mjs` `refuseCredentials`).
  */
 const walkthroughOf = (item) => {
-  const steps = (item.screens ?? []).map(String);
+  // QA's walkthrough carries its steps in its overview, so it is sent no list (deck-media spec 20); `renderStepsFold`'s test.
+  const listed = item.kind === KIND_WALKTHROUGH && authorKind(item.author) === 'qa' ? [] : item.screens ?? [];
+  const steps = listed.map(String);
   const where = ['shell', 'dir'].map((name) => item[name]).filter((part) => typeof part === 'string').join(' · ');
   return {
     ...Object.fromEntries(['url', 'login', 'dir'].filter((name) => typeof item[name] === 'string').map((name) => [name, item[name]])),
@@ -173,9 +181,9 @@ const stepsView = (item) => {
 /** `query` is `{ id, all }`; null for an id the deck does not hold. */
 export function threadView(reads, { id, all = false }) {
   const { items, lanes } = reads;
-  const item = items.find((each) => each.id === id);
+  const item = itemNamed(items, id);
   if (!item) return null;
-  const tabs = tabsOf(reads.runs, items, reads.numbers, reads.agents, reads.added, lanes);
+  const tabs = tabsOf(reads.runs, items, reads.agents, reads.added, lanes);
   const tab = tabFor(tabs, item.repo);
   const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item));
   const state = threadState(item);
@@ -193,16 +201,20 @@ export function threadView(reads, { id, all = false }) {
     // `run` is the owning deck's address, as the page's way back (`hrefFor(tab)`) carries it: Escape goes there.
     nav: {
       prev: step(prev),
-      code: tab ? tabCode(tab) : undefined,
+      code: tab?.name,
       run: tab ? tab.repo : null,
       next: step(next),
       position: at === -1 ? undefined : `${at + 1}/${list.length}`,
     },
     typeNote: noteFor(item) ?? undefined,
     body: titled(item.body, items),
+    ...filesOf(item), // the post's own files (an agent's deck_post), under the body as a message's are under its words
     messages: messagesOf(item).map((message) => {
       const seen = seenOf(message);
-      return { by: byOf(message), at: message.repliedAt, text: titled(message.text, items), ...(seen && { seen }) };
+      // A deck message's label leads its text, so a Rune of any age draws it (deck-message-events A2).
+      const label = labelOf(message);
+      const text = titled(message.text, items);
+      return { by: byOf(message), at: message.repliedAt, text: label === null ? text : `**${label}**\n\n${text}`, ...(seen && { seen }), ...filesOf(message) };
     }),
     resolution: isOpen(item) ? undefined : titled(item.resolution, items),
     // A steps thread's list, with Done while it is open (L5): drawn by the thread region, not the reply box. `done` is each
@@ -221,7 +233,7 @@ export function threadView(reads, { id, all = false }) {
  */
 export function seeThread(id, announce) {
   // The check reads the shared snapshot (press-read-once L1); the clear stays a write on its own fresh read.
-  if (deckSnapshot().items.find((each) => each.id === id)?.notice === undefined) return;
+  if (itemNamed(deckSnapshot().items, id)?.notice === undefined) return;
   clearNotice(id);
   announce('thread-seen');
 }

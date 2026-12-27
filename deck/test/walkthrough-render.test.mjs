@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { KIND_GATE1, KIND_REPORT, KIND_WALKTHROUGH } from '../items.mjs';
-import { postItem } from '../store.mjs';
+import { addReply, postItem } from '../store.mjs';
 import { renderThreadPage } from '../ui/render.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
 
@@ -45,6 +45,17 @@ test("a wizard walkthrough keeps its body before its steps (spec 9, L3)", (t) =>
   }
 });
 
+test('the web page draws the steps before the first message, once (deck-media spec 20)', (t) => {
+  tempDeck(t);
+  for (const author of ['pilot:pilot-qa', 'pilot:pilot']) {
+    const posted = post(KIND_WALKTHROUGH, { screens: SCREENS, author });
+    const page = threadOf(addReply(posted.id, 'A first message'));
+    const message = page.indexOf('A first message');
+    assert.ok(message !== -1 && page.indexOf('<ol class="steps">') < message, author);
+    assert.equal(page.split('<ol class="steps">').length, 2, author);
+  }
+});
+
 test('a walkthrough with no steps draws the table alone', (t) => {
   tempDeck(t);
   const page = threadOf(post(KIND_WALKTHROUGH));
@@ -60,7 +71,7 @@ test('a closing report and a gate keep the body first', (t) => {
   assert.ok(!report.includes('<details class="all-steps"'));
   assert.ok(report.indexOf('<table') < report.indexOf('<ol class="steps">'));
   const gate = threadOf(postItem({
-    kind: KIND_GATE1, title: 'A gate1', body: `${TABLE}\nBase: pilot`, repo: REPO,
+    kind: KIND_GATE1, title: 'A gate1', body: `${TABLE}\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices`, repo: REPO,
     ...withTicket({ artefact: 'a.md', sha: 'abc1234', locked: 1, slices: '| S | D |\n| --- | --- |\n| S1 | x |' }, REPO, 'red'),
   }));
   assert.ok(gate.indexOf('<table') < gate.indexOf('<dl class="detail">'));

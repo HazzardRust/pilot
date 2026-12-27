@@ -9,35 +9,18 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 
 import { repoKey } from '../items.mjs';
-import { aTicket, deckOnAPort, page, rowsOf, storedDeck, takeLive, tempDeck } from '../testUtils.mjs';
+import { aTicket, deckOnAPort, page, rowsOf, savesOf, storedDeck, takeLive, tempDeck } from '../testUtils.mjs';
 
-const { registerRun, repliesSince, requestSwitch, setCoPilot, storeFile } = await import('../store.mjs');
+const { registerRun, repliesSince, requestSwitch, setCoPilot } = await import('../store.mjs');
 const { printed } = await import('../wait.mjs');
 
 const REPO = path.resolve('D:/work/pilot');
 
 const stored = storedDeck;
 const lanes = () => stored().switches?.[repoKey(REPO)] ?? {};
-
-/** How many times `fn` replaced the store file. */
-function writesDuring(t, fn) {
-  const writes = [];
-  const rename = fs.renameSync;
-  t.mock.method(fs, 'renameSync', (source, target) => {
-    writes.push(target);
-    return rename(source, target);
-  });
-  try {
-    fn();
-  } finally {
-    t.mock.restoreAll();
-  }
-  return writes.filter((file) => path.resolve(file) === path.resolve(storeFile())).length;
-}
 
 /** A held yellow ticket, another yellow one, and a co-pilot switch pending from the first to the second. */
 function pendingCoPilotSwitch() {
@@ -52,7 +35,7 @@ test('co-pilot <to> while pending makes to live and clears the record in one wri
   tempDeck(t);
   const { to } = pendingCoPilotSwitch();
 
-  assert.equal(writesDuring(t, () => setCoPilot(to.id, true)), 1, 'one writeDeck');
+  assert.equal(savesOf(() => setCoPilot(to.id, true)).saves, 1, 'one writeDeck');
   assert.deepEqual({ ticket: stored().coPilots[repoKey(REPO)].ticket, live: stored().coPilots[repoKey(REPO)].live }, { ticket: to.id, live: true });
   assert.equal(lanes().coPilot, undefined, 'the record is cleared');
   assert.equal(stored().items.find((item) => item.id === to.id).live, undefined, 'never live on a yellow ticket');

@@ -1,0 +1,272 @@
+{
+  "stored": {
+    "version": 4,
+    "items": [
+      {
+        "id": "itm_000000000002",
+        "kind": "chat",
+        "title": "Chat",
+        "body": "Say anything to the pilot of this repository. It answers here.",
+        "repo": "@home/work/alpha",
+        "postedAt": "2026-12-01T08:01:00.000Z",
+        "replies": []
+      },
+      {
+        "id": "itm_000000000004",
+        "kind": "chat",
+        "title": "Chat",
+        "body": "Say anything to the pilot of this repository. It answers here.",
+        "repo": "@home/work/beta",
+        "postedAt": "2026-12-01T08:02:00.000Z",
+        "replies": []
+      },
+      {
+        "id": "itm_000000000005",
+        "kind": "ticket",
+        "title": "The first",
+        "body": "> do the thing\n\n1. It is done. *The test shows it.*\n\nThread itm_d2f9ed260436.",
+        "repo": "@home/work/alpha",
+        "owner": "pilot",
+        "postedAt": "2026-12-01T08:03:00.000Z",
+        "replies": [],
+        "state": "red",
+        "takenAt": "2026-12-01T08:09:00.000Z",
+        "landing": {
+          "startedAt": "2026-12-01T08:26:00.000Z"
+        }
+      },
+      {
+        "id": "itm_000000000007",
+        "kind": "ticket",
+        "title": "The third",
+        "body": "> do the thing\n\n1. It is done. *The test shows it.*\n\nThread itm_d2f9ed260436.",
+        "repo": "@home/work/alpha",
+        "owner": "pilot",
+        "postedAt": "2026-12-01T08:05:00.000Z",
+        "replies": [
+          {
+            "from": "user",
+            "text": "Continue this ticket",
+            "repliedAt": "2026-12-01T08:23:00.000Z",
+            "seq": 5,
+            "switch": {
+              "from": "itm_000000000005",
+              "to": "itm_000000000007"
+            }
+          }
+        ],
+        "state": "red"
+      },
+      {
+        "id": "itm_000000000006",
+        "kind": "ticket",
+        "title": "The second",
+        "body": "> do the thing\n\n1. It is done. *The test shows it.*\n\nThread itm_d2f9ed260436.",
+        "repo": "@home/work/alpha",
+        "owner": "pilot",
+        "postedAt": "2026-12-01T08:04:00.000Z",
+        "replies": [
+          {
+            "from": "user",
+            "text": "Continue this ticket",
+            "repliedAt": "2026-12-01T08:21:00.000Z",
+            "seq": 3,
+            "switch": {
+              "from": "itm_000000000005",
+              "to": "itm_000000000006"
+            }
+          },
+          {
+            "from": "user",
+            "text": "switch cancelled",
+            "repliedAt": "2026-12-01T08:22:00.000Z",
+            "seq": 4,
+            "switch": {
+              "from": "itm_000000000005",
+              "to": "itm_000000000006",
+              "cancelled": true
+            }
+          }
+        ],
+        "state": "yellow"
+      },
+      {
+        "id": "itm_000000000008",
+        "kind": "question",
+        "title": "Which one?",
+        "body": "Grün or blue – “pick” one.",
+        "options": [
+          "Green",
+          "Blue"
+        ],
+        "recommended": "Green",
+        "repo": "@home/work/alpha",
+        "owner": "pilot",
+        "postedAt": "2026-12-01T08:06:00.000Z",
+        "replies": [
+          {
+            "from": "user",
+            "text": "Blue",
+            "repliedAt": "2026-12-01T08:10:00.000Z",
+            "seq": 1,
+            "deliveredAt": "2026-12-01T08:12:00.000Z",
+            "deliveredTo": "pilot"
+          },
+          {
+            "from": "pilot",
+            "text": "Blue it is.",
+            "repliedAt": "2026-12-01T08:11:00.000Z"
+          },
+          {
+            "from": "pilot",
+            "text": "Closed with: blue",
+            "repliedAt": "2026-12-01T08:13:00.000Z"
+          },
+          {
+            "from": "user",
+            "text": "Closed.",
+            "repliedAt": "2026-12-01T08:15:00.000Z",
+            "seq": 2
+          }
+        ],
+        "notice": true,
+        "resolution": "Closed by you.",
+        "resolvedAt": "2026-12-01T08:15:00.000Z"
+      },
+      {
+        "id": "itm_000000000009",
+        "kind": "report",
+        "title": "A report",
+        "body": "It is so.",
+        "repo": "@home/work/beta",
+        "owner": "pilot",
+        "postedAt": "2026-12-01T08:07:00.000Z",
+        "replies": [],
+        "resolution": "read",
+        "resolvedAt": "2026-12-01T08:28:00.000Z"
+      },
+      {
+        "id": "itm_000000000010",
+        "kind": "user",
+        "title": "A chat of mine",
+        "body": "Say what you want; the pilot of this repository answers here.",
+        "repo": "@home/work/alpha",
+        "postedAt": "2026-12-01T08:20:00.000Z",
+        "replies": []
+      }
+    ],
+    "runs": [
+      {
+        "id": "run_000000000001",
+        "repo": "@home/work/alpha",
+        "name": "alpha",
+        "startedAt": "2026-12-01T08:01:00.000Z",
+        "slices": [
+          {
+            "slice": "S1",
+            "state": "building"
+          },
+          {
+            "slice": "S2",
+            "state": "building"
+          }
+        ],
+        "feature": "one thing"
+      },
+      {
+        "id": "run_000000000003",
+        "repo": "@home/work/beta",
+        "name": "beta",
+        "startedAt": "2026-12-01T08:02:00.000Z"
+      }
+    ],
+    "seq": 5,
+    "deckSeq": 2,
+    "decks": {
+      "@home/work/alpha": 1,
+      "@home/work/beta": 2
+    },
+    "grantsStamped": true,
+    "records": [
+      {
+        "repo": "@home/work/alpha",
+        "record": {
+          "slug": "other-thing",
+          "feature": "other thing",
+          "slices": [
+            {
+              "slice": "S1",
+              "state": "planned"
+            }
+          ],
+          "updatedAt": "2026-12-01T08:17:00.000Z"
+        }
+      },
+      {
+        "repo": "@home/work/alpha",
+        "record": {
+          "slug": "one-thing",
+          "feature": "one thing",
+          "ticket": "itm_000000000005",
+          "worktree": "@home/work/alpha/wt",
+          "slices": [
+            {
+              "slice": "S1",
+              "state": "building"
+            },
+            {
+              "slice": "S2",
+              "state": "building"
+            },
+            {
+              "slice": "one-thing",
+              "state": "landed: merged"
+            }
+          ],
+          "updatedAt": "2026-12-01T08:27:00.000Z"
+        }
+      }
+    ],
+    "budgets": {
+      "@home/work/alpha": {
+        "main": 6,
+        "yellow": 8
+      }
+    }
+  },
+  "machine": {
+    "sessions": {
+      "run_000000000001": {
+        "pid": "this process",
+        "session": "sess-alpha",
+        "lastSeenAt": "2026-12-01T08:18:00.000Z"
+      },
+      "run_000000000003": {
+        "pid": "this process",
+        "lastSeenAt": "2026-12-01T08:28:00.000Z"
+      }
+    },
+    "coPilots": {
+      "@home/work/alpha": {
+        "ticket": "itm_000000000006",
+        "live": true,
+        "at": "2026-12-01T08:25:00.000Z"
+      }
+    },
+    "switches": {
+      "@home/work/alpha": {
+        "planning": {
+          "from": "itm_000000000005",
+          "to": "itm_000000000007",
+          "at": "2026-12-01T08:23:00.000Z"
+        }
+      }
+    },
+    "live": [
+      "itm_000000000005"
+    ],
+    "landingPids": {
+      "itm_000000000005": 4242
+    }
+  }
+}

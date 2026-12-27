@@ -41,8 +41,9 @@ test("the gate caps each child's heap", () => {
 });
 
 test("a slice-scope gate's tests see no scope of their own", () => {
-  const env = gateEnv({ PILOT_TEST_SCOPE: 'slice', KEEP: 'x' }, 0);
+  const env = gateEnv({ PILOT_TEST_SCOPE: 'slice', PILOT_CLOCK: 'c', KEEP: 'x' }, 0);
   assert.equal(env.PILOT_TEST_SCOPE, undefined, 'a gate the suite starts runs wide');
+  assert.equal(env.PILOT_CLOCK, undefined, "no test touches the landing's clock");
   assert.equal(env.KEEP, 'x');
 });
 

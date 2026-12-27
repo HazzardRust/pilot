@@ -22,7 +22,7 @@ const reread = (id) => listItems().find((item) => item.id === id);
 
 function aGate1() {
   const ticket = takeLive(postItem({ kind: KIND_TICKET, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
-  return { ticket, gate: postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...GATE1, ticket: ticket.id }) };
+  return { ticket, gate: postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, ...GATE1, ticket: ticket.id }) };
 }
 
 function aGate2() {

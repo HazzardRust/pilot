@@ -51,7 +51,7 @@ test('the yield line is not a short landing', () => {
   const line = { from: 'deck', author: 'deck', text: 'Paused', repliedAt: '2026-10-17T10:00:00.000Z', seq: 1 };
   const base = { id: 'itm_q1', ticket: 'itm_a', repo: REPO, replies: [line], postedAt: '2026-10-17T09:00:00.000Z' };
   assert.equal(threadState({ ...base, kind: 'question' }), 'paused');
-  assert.equal(threadState({ ...base, id: 'itm_g', kind: 'gate2' }), 'landing ended short');
+  assert.equal(threadState({ ...base, id: 'itm_g', kind: 'gate2', landing: { state: 'refused' } }), 'landing ended short');
 });
 
 // QA Q2: the standing names what the ticket still waits on, not a question the user has answered.

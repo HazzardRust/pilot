@@ -137,8 +137,8 @@ test('a parked wait wakes', async (t) => {
   assert.equal(await waiting, 0, 'the line ends the wait, well before its timeout');
   assert.ok(Date.now() - noted < 3000, 'within a poll, not on its 12 s timeout');
   const printed = said.join('');
-  assert.match(printed, new RegExp(`^REPLY ${ticket.id} "parked overnight"\n${idleText(ticket.id)}$`, 'm'));
-  assert.doesNotMatch(printed, /NO REPLY/);
+  assert.match(printed, new RegExp(`^DECK idle ${ticket.id} "parked overnight"\n${idleText(ticket.id)}$`, 'm'));
+  assert.doesNotMatch(printed, /REPLY/, "never the user's word, nor a timeout's");
   assert.doesNotMatch(printed, /yellow lane idle/, "woken by the test's note, not the deck's");
-  assert.equal(printed.match(/^REPLY /gm)?.length, 1, 'one REPLY');
+  assert.equal(printed.match(/^DECK /gm)?.length, 1, 'one DECK line');
 });

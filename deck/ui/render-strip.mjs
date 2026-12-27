@@ -3,12 +3,11 @@
  * from `deck/ui/render.mjs`, which is now the facade over its siblings.
  */
 
-import path from 'node:path';
-
 import { isWindows } from '../../hooks/lib/platform.js';
-import { sameRepo } from '../items.mjs';
 import { graphOf, yoursFor } from '../status.mjs';
-import { escapeHtml, renderUrl } from './markdown.mjs';
+import { deckChoices } from '../tabs.mjs';
+import { URL_IN_TEXT, escapeHtml, renderUrl } from './markdown.mjs';
+import { detailOf, factLines } from '../run-state.mjs';
 import { renderTime, nothing } from './render-parts.mjs';
 import { hrefFor } from './render-cards.mjs';
 
@@ -20,12 +19,10 @@ import { hrefFor } from './render-cards.mjs';
  * on http://localhost:3260/jobs" is a place the user has to get to, and making
  * them select and paste it is the deck putting a step in their way.
  *
- * The token is matched rather than the whole cell parsed, and it still goes
+ * The token is matched (`URL_IN_TEXT`) rather than the whole cell parsed, and it still goes
  * through `safeHref`, so the only schemes that ever become an `href` are the
  * two `safeHref` allows and everything else is the text the pilot posted.
  */
-const URL_IN_TEXT = /(https?:\/\/[^\s<]*[^\s<.,;:!?)\]}'"])/gi;
-
 function renderState(state) {
   return String(state ?? '')
     .split(URL_IN_TEXT)
@@ -44,45 +41,47 @@ function renderYours(run, row, index) {
   return `<a href="/thread/${encodeURIComponent(item.id)}" title="${escapeHtml(item.kind)}">${escapeHtml(item.title)}</a>`;
 }
 
-function renderSliceRow(run, row, index) {
+/** The page's words for the recorded facts: an age is a `<time>` the page keeps current, a stored string is escaped. */
+const WORDS = { age: renderTime, text: escapeHtml };
+
+function renderSliceRow(run, row, index, part) {
+  const detail = detailOf(part, WORDS);
   return [
     '<tr>',
     `<td class="slice">${escapeHtml(row.slice)}</td>`,
-    `<td>${renderState(row.state)}</td>`,
+    `<td>${renderState(row.state)}${detail && `<div class="detail">${detail}</div>`}</td>`,
     `<td class="yours">${renderYours(run, row, index)}</td>`,
     '</tr>',
   ].join('');
 }
 
 /**
- * One run and its table, headed by the name of the tab it is in rather than by
- * the run's own: the strip says "deck-tree" the moment the pilot names its run,
- * and a heading still reading "Hazzard" underneath it would be the same run
- * called two things on one page (spec 4). `run.name` is the directory and stays
- * the fallback the tab's name falls back to, never a second name. Two sessions
- * on one repository are one tab (D3 of run-tabs), so their two tables carry one name, which
- * is what tells the user they are two halves of one piece of work.
+ * One run and its table, headed by `name`: the feature the table is for, else the
+ * tab's name (`renderStrips`). The strip says which repository; the heading is
+ * where the page says what is being built in it (status-line-tabs A10).
  *
  * The panel carries no dismiss. It did, beside the rows it takes off the
  * screen, and spec 8 is the user asking for it to stop: this is the panel they
  * read most, and the control that empties it is on `/items`, a page reached on
  * purpose (L10).
  */
-function renderRunStatus(run, index, name) {
+function renderRunStatus(run, index, name, state) {
   const rows = Array.isArray(run.slices) ? run.slices : [];
   const table = rows.length
     ? [
         '<table class="slices">',
-        '<thead><tr><th>Slice</th><th>State</th><th>Yours</th></tr></thead>',
-        `<tbody>${rows.map((row) => renderSliceRow(run, row, index)).join('')}</tbody>`,
+        '<thead><tr><th>Part</th><th>State</th><th>Yours</th></tr></thead>',
+        `<tbody>${rows.map((row, n) => renderSliceRow(run, row, index, state.parts[n])).join('')}</tbody>`,
         '</table>',
       ].join('')
     : '';
+  const facts = factLines(state, WORDS).map((line) => `<li>${line}</li>`).join('');
   return [
     '<section class="run-status">',
     `<span class="run" title="${escapeHtml(run.repo)}">${escapeHtml(name)}</span>`,
     `<span class="who"> · started ${renderTime(run.startedAt)}</span>`,
     table,
+    facts && `<ul class="facts">${facts}</ul>`,
     '</section>',
   ].join('');
 }
@@ -192,27 +191,11 @@ function renderRunGraph(run, name) {
 function renderStripLink(href, text, count, current, ended, unacknowledged = false) {
   return (
     `<a href="${escapeHtml(href)}"${current ? ' aria-current="page"' : ''}>` +
-    `${escapeHtml(text)}${ended ? '<span class="ended">ended</span>' : ''}` +
+    `<span class="name">${escapeHtml(text)}</span>${ended ? '<span class="ended">ended</span>' : ''}` +
     (unacknowledged ? '<span class="unacked" data-state="unacknowledged">unacknowledged</span>' : '') +
     `<span class="count">${count}</span></a>`
   );
 }
-
-/**
- * A deck's code: `D4`, the one spelling of it anywhere (L20). A deck that has
- * no number — one that has not registered since numbering arrived (A5) — is
- * called by its name instead, rather than by a code nobody has given it yet.
- */
-const tabCode = (tab) => (tab.number ? `D${tab.number}` : tab.name);
-
-/**
- * What a tab reads: `D4 deck-workspace` — the deck's code, then the name it
- * already had (spec 10). Two words of one label rather than a badge of its own,
- * because the strip is a line of words and this is the deck's own name for
- * itself said in front of the pilot's. An unnumbered deck's code already is its
- * name, so it reads exactly as it did before numbering.
- */
-const tabLabel = (tab) => (tab.number ? `${tabCode(tab)} ${tab.name}` : tab.name);
 
 /**
  * The strip: Overview, then one link per run, in registration order. A tab's
@@ -248,7 +231,7 @@ function renderStrip(tabs, current, queue, all, refused) {
     false,
   );
   const links = tabs.map((tab) =>
-    renderStripLink(hrefFor(tab, all), tabLabel(tab), tab.open.length, tab === current, tab.ended, tab.unacknowledged),
+    renderStripLink(hrefFor(tab, all), tab.name, tab.open.length, tab === current, tab.ended, tab.unacknowledged),
   );
   const plus = renderAddDeck(hrefFor(current, all), refused);
   return `<nav class="runs-strip" data-live="tabs">${overview}${links.join('')}${plus}</nav>`;
@@ -283,13 +266,27 @@ const renderAddDeck = (back, refused) =>
  * (`deck.css`), highlighted the way an open one is, because what it does is the
  * same kind of thing: it shows more of what the page is already about.
  */
-function renderEverything(tab, all, tabs = [], numbers = {}, sessionRefused = null, alerts) {
+function renderEverything(tab, all, tabs = [], numbers = {}, sessionRefused = null, alerts, pause = null) {
   return (
     `<aside class="strip right">${renderToggle(hrefFor(tab, !all), all)}` +
     `${renderCreate(tab, tabs, numbers)}${renderSession(tab, sessionRefused)}${renderRemove(tab)}` +
-    `${renderAlerts(hrefFor(tab, all), alerts.weekly)}</aside>`
+    `${renderAlerts(hrefFor(tab, all), alerts.weekly)}${renderPause(hrefFor(tab, all), pause)}</aside>`
   );
 }
+
+/**
+ * Pause, under Weekly alerts (deck-message-events spec 7): one press sets or clears the deck-wide pause, and while it is
+ * set the control is lit with since when beside it. The button names what pressing it does, and "deck" keeps its Resume
+ * apart from an ended tab's. `pause` is `pauseOf`'s.
+ */
+const renderPause = (back, pause) =>
+  '<form class="alerts pause" method="post" action="/pause" data-in-place>' +
+  `<input type="hidden" name="pause" value="${pause ? 'off' : 'on'}">` +
+  `<input type="hidden" name="back" value="${escapeHtml(back)}">` +
+  (pause ? `<p>Deck paused since ${renderTime(pause.at)}</p>` : '') +
+  `<button type="submit" class="${pause ? 'on' : 'off'}" ` +
+  `title="${pause ? 'Let the deck push the pilot to take work again' : 'Stop pushing the pilot to take work, in every repository'}">` +
+  `${pause ? 'Resume' : 'Pause'} deck</button></form>`;
 
 /**
  * Weekly alerts (spec 15, L9): one press flips the usage hook's weekly warning, and the
@@ -316,16 +313,13 @@ function renderToggle(href, all) {
  * Create, under the toggle (independence spec 1, 2, 3a): a name, then a confirm
  * step that `js/confirm.mjs` shows in place, then one POST. On a tab the thread
  * goes to that tab's repository; on the overview the confirm step asks which of
- * the repositories the deck numbers (A6), named as their tabs are.
+ * the repositories the deck knows (A6), named by the tabs' own rule.
  */
 function renderCreate(tab, tabs, numbers) {
-  const option = ([key, number]) => {
-    const known = tabs.find((each) => sameRepo(each.repo, key));
-    return `<option value="${escapeHtml(key)}">${escapeHtml(known ? tabLabel(known) : `D${number} ${path.basename(key)}`)}</option>`;
-  };
+  const option = ({ repo, label }) => `<option value="${escapeHtml(repo)}">${escapeHtml(label)}</option>`;
   const where = tab
     ? `<input type="hidden" name="repo" value="${escapeHtml(tab.repo)}" />`
-    : `<select name="repo" required>${Object.entries(numbers).map(option).join('')}</select>`;
+    : `<select name="repo" required>${deckChoices(tabs, numbers).map(option).join('')}</select>`;
   return [
     '<details class="create"><summary>Create</summary>',
     '<form class="create confirm" method="post" action="/create" data-in-place="move">',
@@ -335,7 +329,7 @@ function renderCreate(tab, tabs, numbers) {
     '<button type="submit" class="next">Next</button><button type="button" class="cancel">Cancel</button>',
     '</div>',
     '<div class="step sure" hidden>',
-    `<p>Open <b class="named"></b> ${tab ? `on ${escapeHtml(tabCode(tab))}?` : 'on which deck?'}</p>`,
+    `<p>Open <b class="named"></b> ${tab ? `on ${escapeHtml(tab.name)}?` : 'on which deck?'}</p>`,
     tab ? '' : where,
     '<button type="submit">Create</button><button type="button" class="cancel">Cancel</button>',
     '</div>',
@@ -367,7 +361,7 @@ function renderRemove(tab) {
     repoField,
     '<button type="submit" data-confirm>Close</button>',
     '<div class="step sure" hidden>',
-    `<p>Close ${escapeHtml(tabCode(tab))}? Its open items are archived and its tab leaves the strip; ` +
+    `<p>Close ${escapeHtml(tab.name)}? Its open items are archived and its tab leaves the strip; ` +
       'nothing is deleted, and they still list under Everything.</p>',
     '<button type="submit">Confirm</button>',
     '</div>',
@@ -402,11 +396,11 @@ function renderSessionForm(tab, verb, what, reason) {
     `<input type="hidden" name="repo" value="${escapeHtml(tab.repo)}" />`,
     `<button type="submit" data-confirm>${verb}</button>`,
     '<div class="step sure" hidden>',
-    `<p>${verb} ${escapeHtml(tabCode(tab))}? ${escapeHtml(what)}</p>`,
+    `<p>${verb} ${escapeHtml(tab.name)}? ${escapeHtml(what)}</p>`,
     '<button type="submit">Confirm</button>',
     '</div>',
     '</form></details>',
   ].join('');
 }
 
-export { renderRunStatus, renderLink, renderRunGraph, tabCode, renderStrip, renderEverything, renderToggle, URL_IN_TEXT };
+export { renderRunStatus, renderLink, renderRunGraph, renderStrip, renderEverything, renderToggle };

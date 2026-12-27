@@ -28,6 +28,7 @@ const os = require('os');
 const path = require('path');
 
 const { atomicWriteFileSync, privateDir } = require('./atomic-write.js');
+const { isReadPast } = require('./deck-events.js');
 const { bearer } = require('./deck-secret.js');
 const { pathKey } = require('./platform.js');
 
@@ -197,6 +198,9 @@ const health = function () { return request('GET', '/api/health'); };
  * tool would put it in the agents' own hands.
  */
 const agents = function (heartbeat) { return request('POST', '/api/agents', heartbeat); };
+
+/** `POST /api/fact`: something a tool did, for the run record (`run-facts.js`; run-facts S1). */
+const fact = function (seen) { return request('POST', '/api/fact', seen); };
 
 /** `POST /api/release-wait`: a stopped `pilot wait`'s parked pilot waits in `repo` let go (idle-listen S6). */
 const releaseWait = function (repo) { return request('POST', '/api/release-wait', { repo: repo }); };
@@ -383,10 +387,12 @@ function isRecord(item) {
 
 /**
  * The last thing said on a thread, by whoever said it; a pass that carried the
- * user's unread replies to the pilot (spec 5) reads through to the newest of them.
+ * user's unread replies to the pilot (spec 5) reads through to the newest of them,
+ * and a deck note that asks nothing is read past, so it hides neither a reply nor a line still owed
+ * (deck-message-events L5).
  */
 function lastMessage(item) {
-  const messages = Array.isArray(item && item.replies) ? item.replies : [];
+  const messages = (Array.isArray(item && item.replies) ? item.replies : []).filter(function (message, at, all) { return !isReadPast(message, at, all); });
   const last = messages[messages.length - 1] || null;
   const carries = last && Array.isArray(last.carries) ? last.carries : [];
   const carried = messages.filter(function (message) { return carries.indexOf(message.seq) !== -1; });
@@ -813,6 +819,7 @@ module.exports = {
   GATE_PRESSES: GATE_PRESSES,
   isOnDeck: isOnDeck,
   isUserOpened: isUserOpened,
+  fact: fact,
   filedTicket: filedTicket,
   lastMessage: lastMessage,
   isStanding: isStanding,

@@ -9,7 +9,9 @@
  */
 
 import { successorOwedOf } from './crew-handoff.mjs';
+import { namingIn } from './item-index.mjs';
 import { KIND_CHAT, KIND_GATE1, KIND_GATE2, KIND_REPORT, KIND_TICKET, KIND_USER, isOpen, isRecord, lastSaid, liveTicketOf, sameRepo, threadState } from './items.mjs';
+import { isReadPast } from '../hooks/lib/deck-events.js';
 
 const LINE_CHARS = 120;
 /** `read.mjs`'s `BODY_CLIP`, the most of the user's words a start quotes (L4); not imported, since `read.mjs` loads the store. */
@@ -36,14 +38,14 @@ const isHeld = (item) => !isRecord(item) && threadState(item) === 'the pilot has
 /** An open ticket whose gate2 landed (never-stuck spec 1) and no report names yet (human-steps L6): its closing report is owed. */
 export function isReportOwed(ticket, items) {
   return ticket?.kind === KIND_TICKET && isOpen(ticket) &&
-    items.some((item) => item?.kind === KIND_GATE2 && item.ticket === ticket.id && item.landing?.state === 'landed') &&
-    !items.some((item) => item?.kind === KIND_REPORT && item.ticket === ticket.id);
+    namingIn(items, ticket.id).some((item) => item?.kind === KIND_GATE2 && item.ticket === ticket.id && item.landing?.state === 'landed') &&
+    !namingIn(items, ticket.id).some((item) => item?.kind === KIND_REPORT && item.ticket === ticket.id);
 }
 
 /** The live red ticket with no gate1 open on it (never-stuck spec 2): an architect is owed. Read off the items, never a guess at agents. */
 const isArchitectOwed = (ticket, items) =>
   ticket === liveTicketOf(items, ticket.repo, 'red') &&
-  !items.some((item) => item?.kind === KIND_GATE1 && isOpen(item) && item.ticket === ticket.id);
+  !namingIn(items, ticket.id).some((item) => item?.kind === KIND_GATE1 && isOpen(item) && item.ticket === ticket.id);
 
 /**
  * `repo`'s owed threads, `[{ id, line, why }]` in store order, pure; a ticket's line is its title. Then, last, each
@@ -57,8 +59,10 @@ export function owedThreadsOf(items, repo, coPilot = null) {
       return why ? [{ id: item.id, line: oneLine(item.title), why }] : [];
     }
     if (!isOpen(item) || !sameRepo(item?.repo, repo)) return [];
-    const last = Array.isArray(item.replies) ? item.replies.at(-1) : undefined;
-    if (item.kind !== KIND_CHAT && item.kind !== KIND_USER) return isHeld(item) ? [{ id: item.id, line: userWords(lastSaid(item)?.text, item.id), why: 'held' }] : [];
+    // Read past a deck note that asks nothing, as `threadState` reads it (deck-message-events L5).
+    const replies = Array.isArray(item.replies) ? item.replies.filter((message, at, all) => !isReadPast(message, at, all)) : [];
+    const last = replies.at(-1);
+    if (item.kind !== KIND_CHAT && item.kind !== KIND_USER) return isHeld(item) ? [{ id: item.id, line: userWords(lastSaid({ replies })?.text, item.id), why: 'held' }] : [];
     if (last?.from === 'user') return [{ id: item.id, line: userWords(last.text, item.id), why: 'unanswered' }];
     return last?.from === 'pilot' && last.promise === true ? [{ id: item.id, line: oneLine(last.text), why: 'promised' }] : [];
   }).concat(successors);

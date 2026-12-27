@@ -36,7 +36,7 @@ const aGate1 = () => {
   return postItem({
     kind: KIND_GATE1,
     title: 'Gate 1',
-    body: 'The design.\nBase: pilot',
+    body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices',
     repo: REPO,
     artefact: 'docs/design/x/architecture.md',
     sha: '0305827',

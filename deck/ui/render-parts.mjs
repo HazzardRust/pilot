@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { labelOf } from '../../hooks/lib/deck-events.js';
 import {
   ASSUME_DEFAULT,
   CLOSABLE_KINDS,
@@ -50,6 +51,7 @@ import {
 import { hasDefault, skippedSteps } from '../blocked-shape.mjs';
 import { gateHolds } from '../gate-holds.mjs';
 import { escapeHtml, renderMarkdown, renderMarkdownLine, renderUrl } from './markdown.mjs';
+import { renderFiles } from './render-media.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -138,16 +140,17 @@ function renderSeenBy(message) {
  */
 function renderMessage(message) {
   const when = ` · ${renderTime(message.repliedAt)}`;
+  const label = labelOf(message);
   // The deck's own line (a yield, a landing line) is the store's, never a crew kind's (blocked-yellow-yields Q4).
   const who = message.from === 'user'
     ? `<span class="who">you${when}</span>`
-    : message.from === 'deck' || message.author === 'deck' ? `<span class="who by-deck">deck${when}</span>` : renderByline(message.author, when);
+    : message.from === 'deck' || message.author === 'deck' ? `<span class="who by-deck">deck${label === null ? '' : ` · ${label}`}${when}</span>` : renderByline(message.author, when);
   // A Handoff failed pressed after the pilot acknowledged says when it was picked up (L8).
   const pickedUp = typeof message.pickedUpAt === 'string'
     ? `<p class="type-note">Picked up ${renderTime(message.pickedUpAt)} by the pilot; nothing failed.</p>`
     : '';
   return `<div class="reply md ${message.from === 'user' ? 'from-user' : 'from-pilot'}">` +
-    `${who}${renderMarkdown(message.text)}${pickedUp}${renderSeenBy(message)}</div>`;
+    `${who}${renderMarkdown(message.text)}${renderFiles(message.files)}${pickedUp}${renderSeenBy(message)}</div>`;
 }
 
 const renderMessages = (item) => messagesOf(item).map(renderMessage).join('');
@@ -263,8 +266,8 @@ const GATE_ROWS = {
   artefact: ['Artefact', code],
   sha: ['SHA', code],
   locked: ['Locked', (count) => escapeHtml(String(count))],
-  slices: ['Slices', (table) => `<div class="md">${renderMarkdown(table)}</div>`],
-  sliceCount: ['Slice count', (count) => escapeHtml(String(count))],
+  slices: ['Parts', (table) => `<div class="md">${renderMarkdown(table)}</div>`],
+  sliceCount: ['Part count', (count) => escapeHtml(String(count))],
   surface: ['Surface', (set) => (set ? 'yes: a walkthrough, or a reason line in the gate2' : 'no: its checks ride in the gate2')],
   branch: ['Branch', code],
   pr: ['PR', renderUrl],

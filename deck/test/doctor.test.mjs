@@ -135,8 +135,8 @@ function passing(overrides = {}) {
     platform: 'linux',
     run: () => assert.fail('no Defender probe off Windows'),
     root: '/home/dev/projects',
-    nodeVersion: '22.8.0',
-    engines: '>=22.8.0',
+    nodeVersion: '22.13.0',
+    engines: '>=22.13.0',
     resolveDep: () => true,
     storeDir: '/home/dev/.claude/pilot',
     canWrite: () => true,
@@ -152,12 +152,12 @@ function passing(overrides = {}) {
 const row = (rows, name) => rows.find((r) => r.name === name) ?? assert.fail(`no row ${name} in ${rows.map((r) => r.name)}`);
 
 test('an old Node fails its row', async () => {
-  const node = row(await checkAll(passing({ nodeVersion: '20.0.0', engines: '>=22.8.0' })), 'Node');
+  const node = row(await checkAll(passing({ nodeVersion: '20.0.0', engines: '>=22.13.0' })), 'Node');
   assert.equal(node.verdict, 'fail');
   assert.match(node.detail, /20\.0\.0/);
-  assert.match(node.detail, />=22\.8\.0/);
-  assert.equal(row(await checkAll(passing({ nodeVersion: '22.10.1' })), 'Node').verdict, 'pass');
-  assert.equal(row(await checkAll(passing({ nodeVersion: '22.8.0' })), 'Node').verdict, 'pass');
+  assert.match(node.detail, />=22\.13\.0/);
+  assert.equal(row(await checkAll(passing({ nodeVersion: '22.13.1' })), 'Node').verdict, 'pass');
+  assert.equal(row(await checkAll(passing({ nodeVersion: '22.13.0' })), 'Node').verdict, 'pass');
   assert.equal(row(await checkAll(passing({ engines: '^22 || ^24' })), 'Node').verdict, 'cannot tell');
 });
 

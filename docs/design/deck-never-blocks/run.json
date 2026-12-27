@@ -1,0 +1,1276 @@
+{
+  "slug": "deck-never-blocks",
+  "feature": "Nothing blocks the deck",
+  "ticket": "itm_e14fa8db939d",
+  "branch": "feat/deck-never-blocks",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-never-blocks",
+  "qa": {
+    "branch": "qa/deck-never-blocks",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-deck-never-blocks",
+    "url": "http://127.0.0.1:60387",
+    "pid": 30104
+  },
+  "artefact": "docs/design/deck-never-blocks/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 A run's live check never freezes the deck",
+      "state": "integrated",
+      "branch": "slice/deck-never-blocks-s1"
+    },
+    {
+      "slice": "S2 The deck's timers and start never freeze it",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/deck-never-blocks-s2"
+    },
+    {
+      "slice": "S3 Posting a gate or closing report never freezes the deck",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/deck-never-blocks-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s3"
+    },
+    {
+      "slice": "S4 Recreating a worktree or stopping a child never freezes it",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/deck-never-blocks-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s4"
+    },
+    {
+      "slice": "S5 A freeze names its holder",
+      "state": "integrated",
+      "after": [
+        "S2",
+        "S3"
+      ],
+      "branch": "slice/deck-never-blocks-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s5"
+    },
+    {
+      "slice": "S6 A new blocking call fails the suite, and the bench proves the bar",
+      "state": "integrated",
+      "after": [
+        "S4",
+        "S5",
+        "S8",
+        "S13"
+      ],
+      "branch": "slice/deck-never-blocks-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s6"
+    },
+    {
+      "slice": "S7 The archive page test passes at any hour",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/deck-never-blocks-s7"
+    },
+    {
+      "slice": "S9 Three tests hold on a busy machine",
+      "state": "integrated",
+      "branch": "slice/deck-never-blocks-s9"
+    },
+    {
+      "slice": "S10 The host bar test cleans up on a busy Windows runner",
+      "state": "integrated",
+      "branch": "slice/deck-never-blocks-s10"
+    },
+    {
+      "slice": "S11 Idle memory limit: 96 MB on CI, 104 MB elsewhere",
+      "state": "integrated",
+      "after": [
+        "S10"
+      ],
+      "branch": "slice/deck-never-blocks-s11",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s11"
+    },
+    {
+      "slice": "S12 The gate read test holds where git is fast",
+      "state": "integrated",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/deck-never-blocks-s12",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s12"
+    },
+    {
+      "slice": "S13 A Sign off holds the deck once, and the deck starts in parts",
+      "state": "integrated",
+      "after": [
+        "S8"
+      ],
+      "branch": "slice/deck-never-blocks-s13",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s13"
+    },
+    {
+      "slice": "S8 A gate post holds the deck once",
+      "state": "integrated",
+      "after": [
+        "S3",
+        "S4",
+        "S5"
+      ],
+      "branch": "slice/deck-never-blocks-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s8"
+    },
+    {
+      "slice": "S14 A finished landing holds the deck once, and a failed note stops no landing",
+      "state": "integrated",
+      "after": [
+        "S13"
+      ],
+      "branch": "slice/deck-never-blocks-s14",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s14"
+    },
+    {
+      "slice": "S15 The first press after a start never holds the deck",
+      "state": "integrated",
+      "after": [
+        "S6",
+        "S13"
+      ],
+      "branch": "slice/deck-never-blocks-s15",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s15"
+    },
+    {
+      "slice": "feature",
+      "state": "signed off at c8e249c0; S18 on top ASSUMED (default, no answer in 20 min); 1294f012 waits on Windows CI, not landed",
+      "branch": "feat/deck-never-blocks",
+      "pr": 286
+    },
+    {
+      "slice": "S16 A closing report holds the deck once",
+      "state": "integrated",
+      "after": [
+        "S15"
+      ],
+      "branch": "slice/deck-never-blocks-s16",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s16"
+    },
+    {
+      "slice": "S17 Two quick Sign offs never freeze the deck",
+      "state": "integrated",
+      "after": [
+        "S16"
+      ],
+      "branch": "slice/deck-never-blocks-s17",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s17"
+    },
+    {
+      "slice": "S18 A burst of changes still costs few refreshes",
+      "state": "integrated",
+      "after": [
+        "S17"
+      ],
+      "branch": "slice/deck-never-blocks-s18"
+    }
+  ],
+  "findings": [
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q1 — a start with something to write stalls the deck 1.4 to 4.3 s, over spec 4's 1 s; same fix as N3. Now 322 to 607 ms",
+      "fixed": "d27b2294"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q2 — a landing's settle is logged as `unnamed` or as another route, against spec 3",
+      "fixed": "d27b2294"
+    },
+    {
+      "source": "qa",
+      "decision": "dropped",
+      "what": "Q3 — E12's refusal is not in the spec's words: the second Land again is refused as asked, and the words predate this feature"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q4 — two Sign offs 100 ms apart with both worktrees gone stall the deck 1253 to 1657 ms (E14) and 992, 1065 ms (E13), over spec 4's 1 s. With S17: E14 544 to 653, E13 496 to 694",
+      "fixed": "60588b19"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "Q5 — a queued landing refused before it spawns, with a store write that keeps failing, was retried on every pass of the loop. A robustness note, not a security finding",
+      "fixed": "c8e249c0"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 simplify — a closing report parses the store 13 times and holds the deck 2.1 to 2.9 s, over spec 4's 1 s. Now 294 to 358 ms",
+      "fixed": "28c15373"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 simplify — `held` has two contracts on the store writes, and a wrong guess loses a write with no error",
+      "fixed": "28c15373"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 simplify — the write line's texts say reads never wait; deck_read and deck_wait do",
+      "fixed": "d27b2294"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "F4 simplify — the import cycle through recut: the lazy import works, and the fix adds a file and lines for no behaviour"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F5 simplify — the architecture stops at S6 while the code cites later slices, and the ADR omits that writes wait for the warm-up",
+      "fixed": "d27b2294"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6 simplify — the rule for a gate2's base is written more than once; one helper",
+      "fixed": "28c15373"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N1 simplify — one home for the age of the process list: 4 lines saved, in three files that decide which process is stopped, right before landing"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N2 simplify — a test counts holdIdle's clock reads: it fails by its limit, never passes wrongly"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N3 simplify — closeLandedAtStart and noticeExported behind the warm-up; the same fix as Q1",
+      "fixed": "d27b2294"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N4 simplify — re-wrapped comments: the review itself says leave them"
+    },
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "R1 — queued landings start in one turn, so two repositories each with one queued at the same restart add up to one hold: rare, not timed, and the hold log names it"
+    },
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "R2 — four of the five new hold names have no test of their own: they use the same `held` call, which is tested"
+    }
+  ],
+  "next": "1) Windows CI at 1294f012 green. 2) No `Not yet` from the user on itm_698635d200b8: reply `Land again` there (lander told to leave it to the pilot). 3) On landed: ON LANDED rows; send co-pilot a211b79d29cace5ee `landed` with the new base tip. Waiting on the user: gate1 itm_037de2e31d2b, pick itm_e26b3ace22b1.",
+  "updatedAt": "2026-12-24T05:13:20.585Z",
+  "friction": [
+    {
+      "agent": "pilot-implementer",
+      "what": "`held` is also an ordinary word across deck/, so a plain search for F2's callers returned hundreds of unrelated lines; it took a script to list the calls",
+      "evidence": "S16's report at d72ab5b2"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S16 for Gate 2: a closing report's longest ping 509, 421, 429 ms (before 2180 to 2323), CPU 52 to 66%. ASSUMED: F6 covers only the gate2 base rule, so five other newest-record lookups stay as they were. Press once in QA: a landed ticket's closing report shows its steps, then the report, run finished",
+      "evidence": "S16's report at d72ab5b2, 151 added, 76 removed"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "`node scripts/gate.mjs --help` starts a real gate run instead of printing help",
+      "evidence": "QA's fix round report at d27b2294"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA's fix round: full suite 6941 pass, 0 fail in 17.53 min at d27b2294's content. When S16 lands, fill its files cell in architecture.md section 8",
+      "evidence": "QA's report"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "Security review of the later diffs, 78e5d8b3..d27b2294 and 78e5d8b3..d72ab5b2: APPROVE, 0 findings (a9fc00dad95960f59). Gate 2 reads `Security: approve`, if S16 merges with no hand-resolved conflict",
+      "evidence": "the reviewer's report; merge-tree 41b596e2 is clean"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA's figures at e46b862b, longest wait, load 10 to 62%: Sign off with worktree gone 938, 837, 938; second one 942, 960, 944; closing report 291, 308, 331; start with a reply 423, 399, 398; start with a write 549, 550, 607; gate1 329-392; gate2 176-301; idle 427. The reply at the start is answered after 2369-2783 ms",
+      "evidence": "QA's part 2 message"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "live probes: E4, E6, E8, E9, E11, E15 pass, E14 passes in words; E1, E5, E10, E16 to E19 stand on named tests, not provoked by hand. Left: pilot test --as qa, bench with E20, the report in a browser, walkthrough, gate2",
+      "evidence": "QA's part 2 message"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S17 added for Q4: it passes a third file and QA's context was full. It starts from QA's local experiment 06441c37 (E14 827, 751, 948; E13 716, 713, 660 ms). ASSUMED: a third Sign off pressed inside the short gap may start before an older queued one; nothing is lost, it starts at the next settle",
+      "evidence": "QA's second hand-off"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA HAND-OFF for part 2, once S17 is in: re-time Sign off with worktree gone (3 quiet runs, beside 938, 837, 938), E13, E14, one start, report and gate post; probe E4, E14, E15 again; then `pilot test --as qa`, bench and E20, the closing report in a browser, the Differences question, walkthrough, gate2",
+      "evidence": "worktree C:/Users/jrylk/Projects/pilot-qa-deck-never-blocks, its local 06441c37 superseded by S17"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA's tools, qa-dnb in the 79cf6ec4 scratchpad, under eval \"$(pilot gh-stub)\": pair.sh (E13, E14), t1.sh (presses, starts), report.mjs and gates.mjs through gcpu.mjs, edge2.mjs with SCENARIO=E4, E6, E14, E15 or gate, live/drive.mjs with live/serve.mjs for the browser. Delete run-* after",
+      "evidence": "QA's second hand-off"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a pinger in the same process as synchronous git measures its own stall: three false E14 figures",
+      "evidence": "QA's second hand-off"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "plain `node --test` fails 11 drift, gate2 and planted-git tests that pass the gate's way, on the base too; `pilot test` took 12.7 minutes and printed nothing until its end",
+      "evidence": "S17's report at 1c4576ed"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "Q5, kept, to add to findings with its sha: a queued landing refused before it spawns, with a store write that keeps failing, was retried on every pass of the loop (6 tries in 5 passes, 1 after QA's fix). ASSUMED: after such a disk fault it waits for the next stored settle or start",
+      "evidence": "security review of e46b862b..1c4576ed (a4a7247bcedd68b5a): APPROVE, 0 security findings; QA's test"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "timed at 60588b19, longest wait, load 9 to 15% before: Sign off with worktree gone 552, 467, 655; second one 593, 672, 729; E14 616, 544, 653; E13 530, 651, 630; start with a write 322; closing report 221; gate1 299, gate2 287. E4, E14, E15 pass live on Q5's fix",
+      "evidence": "QA's message, 2026-12-23"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S17's agent rows are my estimates, up to 7 minutes late: S17 ended by 17:01, its security review ran from 17:02 to 17:04",
+      "evidence": "integrate finished 17:02:21"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "at c8e249c0: full suite 6950 pass, 0 fail; bench longest wait 161 ms, no lander or landing from the copy (E20); closing report and two Sign offs seen in a browser. Its practice deck: harness pid 14928, stopped by an empty walk.stop in qa-dnb/live; restarted there with eval \"$(pilot gh-stub)\" && node walk.mjs C:/Users/jrylk/Projects/pilot-qa-deck-never-blocks walk",
+      "evidence": "its store is qa-dnb/live/run-press-walk-fFzny9/store; the record's qa.dir and qa.command refuse both"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA HAND-OFF for the gate2: walkthrough itm_45128c62e3e9, steps 4 and 5 on the first `done`; Differences question itm_7c6f53b61ce9, not blocking. After its Sign off: gate2 at c8e249c0, `Security: approve`, the plain statements, Q5's cost, comment from qa-dnb/comment.md, replacing the one on PR #286",
+      "evidence": "QA's hand-back"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "any gate in this feature is a full run of 15 minutes, because scripts/gate.mjs changed stops the test selection",
+      "evidence": "QA's hand-back"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck_post takes pr only as #286, not 286: the first gate2 was refused and its whole body sent again",
+      "evidence": "itm_698635d200b8"
+    },
+    {
+      "agent": "pilot",
+      "what": "Landing timed out after 30 min while another run's full suite shared the machine; CPU at 100%, cause likely, not confirmed",
+      "evidence": "itm_698635d200b8 seq 6926; node --test in pilot-slice-self-right-s4 since 11:09"
+    },
+    {
+      "agent": "pilot",
+      "what": "A landing brings main in first and runs the full suite on that inside the same 30-minute limit, so a new commit on main can time out any landing",
+      "evidence": "20261223T234945235Z-main@58e89d9.log: tests alone 1583835 ms"
+    },
+    {
+      "agent": "pilot",
+      "what": "daemon-rss.test.mjs limit of 96 MB sits at this machine's normal reading",
+      "evidence": "96.7 MB failed, 95.8 MB passed on the same commit"
+    },
+    {
+      "agent": "pilot",
+      "what": "Main's merge went red on the spawn cap alone after a 19-minute run with 0 failed tests; the line said 'merged red: 6859 pass, 0 fail' and not why",
+      "evidence": "20261224T012304553Z-main@58e89d9.log, last lines: spawns 14922 over 14899"
+    },
+    {
+      "kind": "drain",
+      "what": "Process lists and long logs read in the pilot while tracing the two landing timeouts",
+      "size": 20000
+    },
+    {
+      "agent": "pilot",
+      "what": "run-look's test 'a start with no deck reports in after the bound' failed on ubuntu CI on a commit that changed only run.json, and refused the landing; it picks a free port and releases it, so another test may take it (cause not confirmed)",
+      "evidence": "run 51485127879: took 1267 ms, want 3000 or more; deck/test/run-look.test.mjs:280"
+    },
+    {
+      "agent": "pilot",
+      "what": "a landing over only the process cap needs a PR the user merges by hand",
+      "evidence": "PR #296, itm_d18b17f4d5ae"
+    },
+    {
+      "agent": "pilot",
+      "what": "a pilot's reply on a gate2 does not wake a waiting lander, whose wait can last up to 55 minutes, though its own Needs attention line says to reply there; 13 minutes of landing time lost until the pilot replied Land again itself",
+      "evidence": "itm_698635d200b8: reply 02:19:56Z, lander pid 33452 alive, no landing by 02:31Z; deck/tools.mjs MAX_WAIT_MS"
+    },
+    {
+      "agent": "pilot",
+      "what": "ANALYST: a88ce53009751c0f8 did not survive the clear. Spawn pilot-problem-analyst to carry on itm_c73dbd700294 at NEXT 1: the test hold is lifted, delete PAUSE; at most 2 builds at once, no pilot full suite. Also log time, tokens and working functions per arm. User's layer hypothesis: itm_ae2ea610ce77, last user reply",
+      "evidence": "logbook C:/Users/jrylk/AppData/Local/Temp/claude/bf0d3f8195aecfc7/4e28f631-bfce-42fa-bbe7-083a492a21fd/scratchpad/ui-taste-logbook.md"
+    },
+    {
+      "agent": "pilot",
+      "what": "ON LANDED 1: Findings: on the report; tell co-pilot afe9020aedb1ffc8d (status-line-tabs) to merge the landed base and that full runs are allowed; give Self-right (itm_820462de450e) the lane at a slice boundary, its next is in its own record; remove worktree pilot-fix-main-into-pilot",
+      "evidence": "this session"
+    },
+    {
+      "agent": "pilot",
+      "what": "ON LANDED 2: spawn the deck-in-memory architect for itm_612560564b24: the plan is written on local branch design/deck-in-memory 535e3090, unpushed, verdicts A1 to A5 recorded; it takes the landed base in, then posts gate1",
+      "evidence": "git, worktree pilot-design-deck-in-memory"
+    },
+    {
+      "kind": "drain",
+      "what": "read the gate2 with all its messages twice and the test ledger for every repository, in tokens",
+      "size": 35000
+    },
+    {
+      "agent": "pilot",
+      "what": "a landing conflict's kept worktree has no node_modules, so the lander's gate cannot start; the lander's allowed commands hold no install, and it neither posted Needs attention nor landed; 30 min lost until the pilot ran npm ci",
+      "evidence": "logs/20261224T031140959Z-test-lander.log: node_modules missing: run npm ci; lander pid 32568, no move after 03:11:41Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "live::a_burst_of_changes allows 8 views where a healthy deck gives 2 or 3, so it passes most runs with the regression present, and prints its count only on failure",
+      "evidence": "29 of 30 passed at 73b6eec8 with a mean of 7.20 views"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "two tests hold different line limits for the same file: line-bar 800, facades 799; one extra test run",
+      "evidence": "S18 report, server-wait.mjs"
+    },
+    {
+      "agent": "pilot",
+      "what": "AGENTS NOW: co-pilot afe9020aedb1ffc8d (status-line-tabs, itm_8514c4dbaa75) idles, all 5 slices pushed; it waits for `landed` with the new tip, then integrates S1, S2, S5, S3, S4. Analyst a180c72b411c3dc16 waits on the pick itm_e26b3ace22b1: show no E5 numbers before the answer; one repeat approved only if the user calls the one-agent build noticeably better",
+      "evidence": "this session's messages to both"
+    },
+    {
+      "agent": "pilot",
+      "what": "ON LANDED 2 is done in part: the deck-in-memory gate1 is posted, itm_037de2e31d2b at 5f05d2a0. On its Sign off: finished planned. After the landing: re-check its anchors, since S18 touched deck/write-line.mjs and deck/server-wait.mjs; S5's implementer is told a refused save answers 400, not L9's 409",
+      "evidence": "architect's report"
+    },
+    {
+      "agent": "pilot",
+      "what": "layers ticket itm_70fd73309b49 is queued third; plan it only after the pick itm_e26b3ace22b1 has its answer",
+      "evidence": "itm_75b2c612c7eb"
+    },
+    {
+      "agent": "pilot",
+      "what": "the kept landing worktree pilot-land-deck-never-blocks holds the old merge 377e8dda; the conflict is now resolved in feat itself, so the landing should merge clean. If its gate says node_modules missing, run npm ci there",
+      "evidence": "7bd79763 differs from 377e8dda only in architecture.md"
+    },
+    {
+      "kind": "drain",
+      "what": "deck_read of the gate2 returns its whole 9 kB QA comment on every read, about 5 reads",
+      "size": 20000
+    },
+    {
+      "agent": "pilot",
+      "what": "AGENTS NOW, replaces the earlier row: co-pilot afe9020aedb1ffc8d has no transcript after the clear, and itm_8514c4dbaa75 is released. On landed: `deck_ticket co-pilot` it and spawn a fresh pilot-co-pilot to integrate S1, S2, S5, S3, S4 on the landed base. Do not assume analyst a180c72b411c3dc16 is live; respawn if SendMessage fails once itm_e26b3ace22b1 is answered",
+      "evidence": "SendMessage: No transcript found for agent ID"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "f95ec46b55e1c7106744d3b11ab13fee43700ad9",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a0ffbca7cec1792f3 0/0/0/2/0 0 0 0 2",
+        "Evidence: B1 test: a 20 ms timer on main keeps firing through a 500 ms job; red then green",
+        "Evidence: B2 test: a DeckRefusal arrives as one with its message and status; a plain throw, a worker exit, an uncloneable answer and a missing file arrive as an Error; red then green",
+        "Evidence: B3 test: 3 calls during one read get the same rows array, a later call a new one; red then green",
+        "Evidence: B4 test: a reused pid is live at once, false after the read lands, onDead called once; red then green",
+        "Evidence: B5 test: a pid not in the rows stays live with no verdict stored, and the next read judges it; red then green",
+        "Evidence: B6 test: after a failed read, 0 further reads up to 59.999 s, one at 60 s; red then green",
+        "Evidence: B7 test: without the opt-in, one synchronous read with a 30 s limit and false for a reused pid; red then green",
+        "Evidence: B8 run: scratch daemon on a store copy with one ghost run: processTable from the live check on main 1259 ms before, 0 ms after (1314 ms on the worker)"
+      ]
+    },
+    "S2": {
+      "at": "78f3fdbb8cf49c9301f66b3334b66e55995667fe",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer ad507c0f80bd9926e 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: red (the old tick read the list in place and killed or started before it was in), then green: kept, replaced once, a hung one killed only on the rows, a move mid-read spares it, a failed or too-late list changes nothing",
+        "Evidence: B2 test: red, then green: a second tick during a read starts 0 reads, the next one reads again",
+        "Evidence: B3 test: red, then green: a request, a landing or a stop() mid-read gives 0 closes; none of them gives 1",
+        "Evidence: B4 test: red, then green: same lines and notes with the stop as a promise; a stop with no answer is one line and no note; the real worker job stopped a process the test spawned",
+        "Evidence: B5 test: red, then green: a landing begun mid-read stays running; the two stored before it, one with a dead pid and one whose pid is another program's, read interrupted",
+        "Evidence: B6 test: red, then green: stays queued while the list is out, starts once after the sweep",
+        "Evidence: B7 test: red, then green: 0 stops, settled `landed` at its own SHA",
+        "Evidence: B8 run: 6.5 min, a scratch daemon with a live stand-in lander and a landing stored running: processTable 0 ms on main, 7 worker reads (1568-1845 ms each), health max 44 ms. The same run on ac02ef5b: 14713 ms on main in 9 reads, health max 3324 ms, a stall of 1485-3324 ms at start and each minute"
+      ]
+    },
+    "S3": {
+      "at": "4f7060cbf8357a313de113ccac4f832c1afc12d9",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: BLOCK",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE for the trimmed test and the ceilings at 2d37365c",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE for the merge of c5a9148f at eb0322ef",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE for the ceilings at 4f7060cb",
+        "Review: pilot:typescript-reviewer a1611258eaf245d7e 0/1/0/2/0 1 0 2 1",
+        "Review: validator aece84c767b41ad3e 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:typescript-reviewer aa0b953e2530bc8e2 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:typescript-reviewer aec4293b80186f6d9 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:typescript-reviewer a8635069eaabd125d 0/0/0/0/1 0 0 0 0",
+        "Evidence: B1 test: reported red then green; 51 ticks of a 20 ms timer during a real gate1, longest gap 37 ms",
+        "Evidence: B2 test: reported red then green; the lineage, untested, verdict, conflict and checks refusals match the in-place words",
+        "Evidence: B3 test: reported red then green; moved base, verdicts or plan is refused, nothing stored",
+        "Evidence: B4 test: already green from the start; its added `reads: null` case is reported red then green",
+        "Evidence: B5 test: green; never had a valid red before the change; at 2d37365c it fails when the open question is not looked at",
+        "Evidence: B6 test: reported red then green; the given rows decide, and a second `Land again` is refused as running",
+        "Evidence: B7 test: reported red then green; same body from the given reads after the worktree was removed",
+        "Evidence: B8 run: MISSED the 200 ms bar. Longest ping over two runs: gate1 396 and 335 ms (before 1784), gate2 916 and 738 ms (before 1876). Both gates were stored, on a 6.4 MB copy of the store",
+        "Evidence: B9 look: deck killed 608 ms into a gate1 post; the poster got `ECONNRESET`, with 0 gate1s stored before and after",
+        "Evidence: new test test: a gate2 `deck_post` with `files` and a refused gate read leaves no copied file and stores nothing. Green at eb0322ef; red when the files are copied and `gateReads` runs after `withFiles` returns (the .png and .json stay behind).",
+        "Evidence: B1 run: log 20261223T074406543Z reads `spawns 15059 (node 1153, git 13437, other 469)`, tests 6938, pass 6904, fail 1; the note carries the spawns line and the pass/fail counts",
+        "Evidence: B2 test: SPAWN_CEILING 15080 (15059+12+9), GIT_CEILING 13455 (13437+12+6); gate-spawns.test.mjs 7/7"
+      ]
+    },
+    "S4": {
+      "at": "905751188d44fee082679b50c5b1d4003d19acbc",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a2af67b8ae505591b 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: a second press reads `landing queued behind <first>` with the recreate out; 1 spawn at a time. Red then green.",
+        "Evidence: B2 test: the refused recreate's line is on the first thread, then the second starts. Red then green.",
+        "Evidence: B3 test: 0 spawns and nothing written when the landing was settled during the recreate. Red then green.",
+        "Evidence: B4 test: `landingsRunning()` is 1 during the recreate, 0 after a refusal, 1 while land runs. Red then green.",
+        "Evidence: B5 test: stored `running` with no pid; `adoptLandings` marks it interrupted. Red then green.",
+        "Evidence: B6 test: one `done({ timedOut: true })` after the stop ends, though the child closed first. Red then green.",
+        "Evidence: B7 test: a rejected stop gives the same single `done` and one log line. Red then green.",
+        "Evidence: B8 run: MISS. `/api/health` max 1157 and 1194 ms in two runs, against a 200 ms bar; 5529 ms on 78f3fdbb. The recreate took about 4.3 s and held main 0 ms."
+      ]
+    },
+    "S5": {
+      "at": "fa5aacf6f516b5420a6c55d0da970076f9b2999a",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer abc99189ed44d91af 0/0/0/3/0 0 0 0 3",
+        "Evidence: B1 test: red (0 lines), then green: POST /api/runs, tool:deck_read, timer:landers, change:reply, change:move and job:oneLine each leave one line of 300 ms or more under the real sampler",
+        "Evidence: B2 test: red then green: 199 and 200 ms no line, 201 ms \"held 201 ms by timer:landers\"",
+        "Evidence: B3 test: red then green: 80, 120 and 90 ms requests in one hold leave one line, \"held 120 ms by POST /reply\"",
+        "Evidence: B4 test: red then green: 201 ms with no mark reads \"held 201 ms by unnamed\"",
+        "Evidence: B5 test: red then green: unknown path, method, path case and tool read \"other\"; ids and queries never show; all routes in the two route files have a name",
+        "Evidence: B6 run: bench on a runs-cleared store copy (707 items, 5.76 MB): every line named, none unnamed; slowest press \"held 221 ms by POST /reply\""
+      ]
+    },
+    "S6": {
+      "at": "bf49cb2bc134e9b63f90d5f35f9ab707015fdbfd",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer a46427abb3500c778 0/0/1/1/0 0 0 1 1",
+        "Evidence: B1 test: a new call site fails; with the walk broken it is red, [] instead of route.mjs route execFileSync",
+        "Evidence: B2 test: 24 places in the daemon's graph, all listed; with one entry dropped it is red, naming deck/gc.mjs stopper execFileSync",
+        "Evidence: B3 test: 0 calls outside ON_MAIN. Red with S3's read made in place, naming scripts/pilot-branch.mjs gitUnder (first implementer's run); red at the new pages step with processTable() planted in /api/view, 1922 ms",
+        "Evidence: B4 test: a planted call reads 1 on main and 0 off it",
+        "Evidence: B5 test: red while the store still owed two landers, then green; no sleeping process or bench folder left after the runs",
+        "Evidence: B6 run: health max 438, 1967, 475 ms against 700: MISS, press 1, held by POST /reply 1590 ms"
+      ]
+    },
+    "S7": {
+      "at": "7b669a5e742508ac9185bd155f088721fdc47163",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE deck/test/archive-page-warm.test.mjs",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE for `deck/test/liveness.test.mjs`",
+        "Review: pilot:typescript-reviewer a43d76da7b2773f45 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:typescript-reviewer ac3cfb14263a6f973 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: old archive test at 00:06 in UTC, Pacific/Auckland, America/Los_Angeles red (`no stale count`); new: 2 pass, 0 fail at 00:06, 12:00, 23:59 in all three zones and on the clock-change days 2026-11-01, 2026-03-08, 2026-04-05",
+        "Evidence: B2 test: old liveness test with os.uptime preloaded at 120 s: 7 of 8 fail (599 s: 2 fail; 86400 s: 0); new: 8 pass, 0 fail at 1, 120, 599, 86400, 2592000 s",
+        "Fixes: gate (ubuntu-latest): ci"
+      ]
+    },
+    "S8": {
+      "at": "0cafdb77f27de66839e080bfa22af54bcb647ec0",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a6946b285054ea8b7 0/0/0/1/0 0 0 0 0",
+        "Evidence: B1 test: Red: gate1 2 reads and 1 write, gate2 7 and 2. Green: 1 and 1 for both, counted at `deck.json` through `runTool`.",
+        "Evidence: B2 test: The same test checks the stored comment, the green ticket and the \"is now green\" sentence. `gate-reads.test.mjs` (E8, E9) and `qa-comment.test.mjs` pass unchanged.",
+        "Evidence: B3 test: Red: 1 git call on main. Green: 0.",
+        "Evidence: B4 run: MISSED the 200 ms bar. Longest ping, two runs each, 7.0 MB store copy, no cargo overlap: gate1 463 and 400 ms (before 601, 607), gate2 482 and 371 ms (before 1081, 1256)"
+      ]
+    },
+    "S9": {
+      "at": "7f75ff479d69a7f9982d52525d022f0a10dbe3b6",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN. This covers deck/test/lander-idle.test.mjs, hooks/test/inbox.test.js, hooks/test/reply-recall.test.mjs, scripts/test/evidence-mutation.test.mjs and scripts/test/gate-install.test.mjs.",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE (C:/Users/jrylk/Projects/pilot-slice-deck-never-blocks-s9/deck/rune/tests/deck/live.rs)",
+        "Review: pilot:typescript-reviewer a5a164f0557517431 0/0/1/1/0 0 0 1 1",
+        "Review: pilot:rust-reviewer ab2a68bff28250167 0/0/0/3/0 0 0 0 3",
+        "Evidence: B1 test: poll delayed 400 ms, old failed \"0 polls\", new passed. Fails when the client returns on an empty page, or ignores a new seq.",
+        "Evidence: B2 test: deck_wait or second deck_read 2.5 s late, old failed, new passed. Fails when the STILL line is gone, or a resolved thread is still read. Both neighbours fail without STILL, and when it comes only every other call.",
+        "Evidence: B3 test: deck_wait late, old \"did not answer within 1500ms\"; deck_read late, old \"the lane says something\"; new passed both. Fails when the lane returns null, or is silent on its first call.",
+        "Evidence: B4 test: 2.5 s sleep in the gate, old \"took 2721 ms\", new passed. Fails on 2.5 s of CPU (\"spent 2702 ms of CPU\") and on an 11 s sleep (\"took 11221 ms\").",
+        "Evidence: B5 test: --test-timeout=1500, old \"test timed out\", new passed. Fails when the phase budget is ignored (killed 1, untested 0).",
+        "Evidence: B6 test: /api/view 4 s late, old budget \"the refresh not within 3s\", new passed. Fails when a refresh clears the reply draft."
+      ]
+    },
+    "S10": {
+      "at": "ae580cc45a3f9a9928b38b895232a8de92c05972",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE (scripts/test/host-bar.test.mjs)",
+        "Review: pilot:typescript-reviewer a0a2986205c920bc6 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 run: throwaway probe (node 26.12.1, a child holding the dir as its cwd for 300 ms): the old options threw EPERM, the new ones removed the dir after 628 ms. It imitates the hold, not the stub itself; that this is the CI cause is still inferred.",
+        "Fixes: gate (windows-latest): ci"
+      ]
+    },
+    "S11": {
+      "at": "8ec10ede12a9e47face8ce07534e0de2b19566fc",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a622109375c9786e3 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 run: CI unset: limit 104 MB, `a fresh idle daemon stays under 104 MB` passes, `idle rss 100659200 bytes (96.0 MB)`. This is 4096 bytes under 96 MB, so the raised limit was NOT exercised",
+        "Evidence: B1 run: CI=1: limit 96 MB, `a fresh idle daemon stays under 96 MB` fails, `idle rss 101044224 is past 100663296`. CI's limit has not moved",
+        "Evidence: B1 read: comment: cf8ba780 97.9, 7be80b13 98.3, S3 at eb0322ef 98.8. CI reads 73 to 90, so CI keeps 96 MB. The cause of the rise on that machine is unknown."
+      ]
+    },
+    "S12": {
+      "at": "cf650379ac1ad40055d1c40b02a3309f3e571caf",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE for deck/test/gate-reads.test.mjs",
+        "Review: pilot:typescript-reviewer a417b73030e30ffab 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 run: (a) green, \"65 ticks, the longest gap 18 ms\"; (b) with `readGate(ask)` called in place in gate-reads.mjs (reverted): red, \"main kept ticking through the checks, 0 times\"; (c) a bare 80 ms wait on this Windows machine gave 5-6 ticks over 10 tries",
+        "Fixes: gate (ubuntu-latest): ci"
+      ]
+    },
+    "S13": {
+      "at": "c5d7573715d1e1fdbde5304daffea8a83e63bb3f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a1000e3e1a26e7733 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 run: a CPU profile of 503a9268: Sign off 2095 ms is fillLanes 647, startLanding 629, ensureLander 451, noteLaneFilled 185, addReply 177; start 3055 ms is archive 1184, reconcilePass 701, closeLandedAtStart 642, adoptLandings 329, warmEncoder 160",
+        "Evidence: B2 test: red: the start's sweeps read the store 12 times, the warm-up gave 0 turns, and the fill did not write its \"lane freed\" line. Green: 1 read and 0 writes for the sweeps, at least 3 turns, and [1 read, 1 write] each for the lane fill, the landing's start and a queued press",
+        "Evidence: B3 test: \"running, then queued, are stored before each Sign off is answered\" (new); \"a second Sign off queues behind a recreate\" (landing-off-main); the sweep before queued landings (timers-off-main.test.mjs:280, named by the reviewer)",
+        "Evidence: B4 run: start 246 to 367 ms, bar met; Sign off 684, 896 and 798 ms, bar met in one run of three"
+      ]
+    },
+    "S14": {
+      "at": "e08c911272664128acbcb5684a604e0f620fd662",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer a1dbf10940b4d7e0a 0/0/2/2/0 0 0 3 0",
+        "Evidence: B1 run: Settle confirmed. In the dea56bec profile it held main about 820 ms in one turn: 5 store reads and 3 writes across the thread line, the row note, the queued start and the lander check. In the 3 unprofiled runs it held 1088, 742 and 729 ms. The press's own hold was 870, 476 and 490 ms.",
+        "Evidence: B2 test: `a landing settles its thread, its row and its gate2 in one read and one write`: a refused landing went from 2 reads and 2 writes to 1 and 1; a landed one is also 1 and 1. `a settle starts the queued landing on the read it settled on`: with two queued, 5 reads and 4 writes became 2 and 3. Red then green.",
+        "Evidence: B3 test: `a row note that throws is logged, and the landing is still stored and started, and settles`: red on dea56bec's production code, `+ undefined - 'running'`; green on the head, 18 pass, 0 fail",
+        "Evidence: B4 test: Existing tests, green: `running, then queued, are stored before each Sign off is answered`; `a second press is queued`; `the settle starts the queued one`; `a second Sign off queues behind a recreate`; `a child that cannot start, a spawn that throws, and a killed land each settle refused once`; `a timed-out child reads timed out`.",
+        "Evidence: B5 run: S14: 624, 594 and 698 ms. dea56bec: 1077, 731 and 717 ms. The settle's hold alone fell to 409, 375 and 516 ms."
+      ]
+    },
+    "S15": {
+      "at": "a626df1c5ea556dd14744b82291934ab07d8d88c",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer ace47b44f8e2ff25f 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 run: Confirmed. First write 145-197 ms with the warm-up finished, 536-1009 ms cut short, 608-860 ms with none (3 runs each)",
+        "Evidence: B2 test: Red with waiting switched off, green after. Nothing is stored until the warm-up ends, while health, home and a thread page answer",
+        "Evidence: B3 test: A failed and a never-ending warm-up both let the presses through and are logged. The failure test was red with waiting switched off; the never-ending test was added later and has no red run",
+        "Evidence: B4 test: Four presses stored once each, in order, with a turn of the event loop between them. Red with waiting switched off, and red without the separate turns",
+        "Evidence: B5 run: Health max 235-681 ms over 10 runs, all under 700"
+      ]
+    },
+    "S16": {
+      "at": "d72ab5b2121bffc3ca2613802c0bf7b0b468de1f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer ac5ca6bc07b4b65df 0/0/0/2/0 0 0 0 2",
+        "Evidence: B1 test: 1 read and 1 write for steps, report, line, finish and lander move; timed holds 294-358 ms against the 1 s bar",
+        "Evidence: B2 test: refused on an open gate2 after the steps thread was built, deck.json byte-identical, and a retry posts one of each",
+        "Evidence: B3 read: all production calls of the functions concerned listed with a paren-matching script, so split calls count; none passes the wrong kind. `writeToThread(id, change, held, unwritten)` holds the rule",
+        "Evidence: B4 read: `recordNaming` in gate2-evidence.mjs replaces both copies F6 names, and two more in that file"
+      ]
+    },
+    "S17": {
+      "at": "1c4576edfd0c1c0f4ee197aaa962cd6ca346fee4",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer ada96cde7d50ef617 0/1/0/0/0 1 0 1 0",
+        "Review: validator a683587676bb25694 0/1/0/0/0 1 0 0 0",
+        "Evidence: B1 test: each settle and the queued start run in separate passes of the loop, red on e46b862b; run: longest wait E14 607, 599, 617 ms and E13 694, 496, 621 ms, at 11 to 26% load",
+        "Evidence: B2 test: in the gap the landing count is 1 and /api/exit answers 409, red on e46b862b",
+        "Evidence: B3 test: a third Sign off in the gap starts alone and the queued one starts at the next settle; one dismissed in the gap never starts; both red on e46b862b",
+        "Evidence: B4 test: the store copied in the gap reads queued, and the next start lands it once, red on e46b862b",
+        "Evidence: B5 read: `settled` is gone from startQueued and startLanding with its text; write-line.mjs header reads \"a turn is the next pass of the loop, never the caller's own (S17)\""
+      ]
+    },
+    "S18": {
+      "at": "673f2bee6ae0490d420457c97f4a832764be530c",
+      "lines": [
+        "Reviewed-by: typescript-reviewer: WARN",
+        "Evidence: B1 run — views per burst over 30 runs: 2.00 without the feature, 7.20 at 73b6eec8, 2.07 with the fix",
+        "Evidence: B2 test — sixteen posts at once tell a page a few times, not once each (S18): red with 16 notices, then green",
+        "Evidence: B3 run — press bench longest health delay 204 ms, limit 700 ms"
+      ]
+    }
+  },
+  "principles": {
+    "ran": true,
+    "at": "78e5d8b31c0af744a9e4b3bae2ce22b20e8ba1a3"
+  },
+  "gate1At": "2026-12-22T23:34:19.955Z",
+  "gate2At": "2026-12-23T23:40:31.110Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-22T23:35:20.000Z",
+      "end": "2026-12-22T23:45:20.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-22T23:56:30.000Z",
+      "end": "2026-12-23T00:18:50.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-22T23:56:30.000Z",
+      "end": "2026-12-23T00:05:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-23T00:05:40.000Z",
+      "end": "2026-12-23T00:21:20.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-23T00:15:00.000Z",
+      "end": "2026-12-23T00:22:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-23T00:20:30.000Z",
+      "end": "2026-12-23T00:42:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-23T00:33:00.000Z",
+      "end": "2026-12-23T00:52:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-23T02:33:00.000Z",
+      "end": "2026-12-23T02:51:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-23T03:39:46.000Z",
+      "end": "2026-12-23T03:44:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-23T05:16:00.000Z",
+      "end": "2026-12-23T05:44:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-23T06:28:40.000Z",
+      "end": "2026-12-23T06:43:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S10",
+      "start": "2026-12-23T06:52:00.000Z",
+      "end": "2026-12-23T06:58:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S10",
+      "start": "2026-12-23T06:48:20.000Z",
+      "end": "2026-12-23T06:52:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S11",
+      "start": "2026-12-23T08:39:00.000Z",
+      "end": "2026-12-23T08:50:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-23T08:43:00.000Z",
+      "end": "2026-12-23T08:43:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-23T09:42:00.000Z",
+      "end": "2026-12-23T09:53:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S12",
+      "start": "2026-12-23T09:48:00.000Z",
+      "end": "2026-12-23T09:51:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-23T10:39:40.000Z",
+      "end": "2026-12-23T10:42:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-23T10:42:20.000Z",
+      "end": "2026-12-23T11:02:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S13",
+      "start": "2026-12-23T11:29:30.000Z",
+      "end": "2026-12-23T12:02:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S14",
+      "start": "2026-12-23T12:27:50.000Z",
+      "end": "2026-12-23T12:46:20.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-23T12:27:50.000Z",
+      "end": "2026-12-23T12:41:50.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-23T12:42:05.000Z",
+      "end": "2026-12-23T13:13:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S15",
+      "start": "2026-12-23T13:14:40.000Z",
+      "end": "2026-12-23T13:35:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S15",
+      "start": "2026-12-23T13:55:00.000Z",
+      "end": "2026-12-23T13:58:30.000Z"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "start": "2026-12-23T14:19:30.000Z",
+      "end": "2026-12-23T14:51:00.000Z"
+    },
+    {
+      "agent": "bug-finder",
+      "start": "2026-12-23T14:19:30.000Z",
+      "end": "2026-12-23T14:24:00.000Z"
+    },
+    {
+      "agent": "security-reviewer",
+      "start": "2026-12-23T14:19:30.000Z",
+      "end": "2026-12-23T14:21:15.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-23T14:19:30.000Z",
+      "end": "2026-12-23T15:03:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S16",
+      "start": "2026-12-23T14:52:20.000Z",
+      "end": "2026-12-23T15:07:30.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-23T15:09:30.000Z",
+      "end": "2026-12-23T15:33:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S16",
+      "start": "2026-12-23T15:09:30.000Z",
+      "end": "2026-12-23T15:21:00.000Z"
+    },
+    {
+      "agent": "security-reviewer",
+      "start": "2026-12-23T15:34:30.000Z",
+      "end": "2026-12-23T15:36:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-23T15:52:00.000Z",
+      "end": "2026-12-23T16:32:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S17",
+      "start": "2026-12-23T16:32:30.000Z",
+      "end": "2026-12-23T17:07:10.000Z"
+    },
+    {
+      "agent": "security-reviewer",
+      "start": "2026-12-23T17:08:30.000Z",
+      "end": "2026-12-23T17:10:40.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-23T17:03:30.000Z",
+      "end": "2026-12-23T17:38:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s1",
+      "sha": "3220733b0b96ff52b2213f191e66fb18325322a3",
+      "scope": "selected 104 of 844 test files since 29f1349; deferred: deck/off-main-worker.mjs reaches no test, selection is 61227 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.18,
+      "at": "2026-12-22T23:44:51.867Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "a19f4bb76c15fa18c9c5d9a1b7d8bc4d5a5a15a9",
+      "scope": "full suite: deck/off-main-worker.mjs reaches no test",
+      "exit": 0,
+      "minutes": 18.7,
+      "at": "2026-12-23T00:04:53.107Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s2",
+      "sha": "78f3fdbb8cf49c9301f66b3334b66e55995667fe",
+      "scope": "selected 69 of 847 test files since ac02ef5; deferred: selection is 43682 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.29,
+      "at": "2026-12-23T00:18:48.756Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s7",
+      "sha": "0cf169615eb0779ff00d8c81699be3dd2be64855",
+      "scope": "selected 46 of 846 test files since ac02ef5",
+      "exit": 0,
+      "minutes": 1.9,
+      "at": "2026-12-23T00:20:00.038Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s7",
+      "sha": "7b669a5e742508ac9185bd155f088721fdc47163",
+      "scope": "selected 47 of 846 test files since ac02ef5",
+      "exit": 0,
+      "minutes": 1.08,
+      "at": "2026-12-23T00:30:41.388Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s4",
+      "sha": "3c8802409fc33f6cdf786ab1b243e2ddf563771d",
+      "scope": "selected 75 of 848 test files since ac02ef5; deferred: selection is 51941 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.43,
+      "at": "2026-12-23T00:36:49.643Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "07172015a53ee4436d8c55ef0a2a2b345e9e00c5",
+      "scope": "full suite: selection is 43983 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 48.5,
+      "at": "2026-12-23T01:38:21.744Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "428c7528ce64b5bfe7547f6097e5366d647625be",
+      "scope": "full suite: selection is 48209 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 45.25,
+      "at": "2026-12-23T02:24:18.453Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "c405f2556c3274e14e05557d3d705544f682ee6c",
+      "scope": "selected 93 of 856 test files since c405f25",
+      "exit": 0,
+      "minutes": 8.25,
+      "at": "2026-12-23T05:24:27.157Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "68fdfc389a216f4cf90107175de3c02c71c2d845",
+      "scope": "full suite: selection is 52373 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.73,
+      "at": "2026-12-23T06:02:32.806Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "c5a9148f9653a1c1b0f7ee0e8c1ca273e3a88356",
+      "scope": "selected 89 of 870 test files since c5a9148",
+      "exit": 0,
+      "minutes": 9.13,
+      "at": "2026-12-23T07:27:31.422Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "7be80b138715bd897cf2ba23e8c6c0b719c52c47",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 45.15,
+      "at": "2026-12-23T08:29:15.695Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "7be80b138715bd897cf2ba23e8c6c0b719c52c47",
+      "scope": "selected 89 of 870 test files since 7be80b1",
+      "exit": 0,
+      "minutes": 10.03,
+      "at": "2026-12-23T09:16:49.001Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "0075cd7204d62cadbde7e8ee345998cea7a82b68",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 20.98,
+      "at": "2026-12-23T09:39:13.549Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s5",
+      "sha": "fa5aacf6f516b5420a6c55d0da970076f9b2999a",
+      "scope": "selected 91 of 872 test files since aeb2db1; deferred: selection is 55400 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.51,
+      "at": "2026-12-23T09:50:56.665Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "aeb2db122ec0ab8649dc54f347526f2e94c1cfe3",
+      "scope": "selected 89 of 871 test files since aeb2db1",
+      "exit": 0,
+      "minutes": 11.62,
+      "at": "2026-12-23T10:12:32.161Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "46b9bc7b3b975c63ea72f090983d1133354827dc",
+      "scope": "full suite: selection is 54553 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 24.89,
+      "at": "2026-12-23T10:38:17.369Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s8",
+      "sha": "0cafdb77f27de66839e080bfa22af54bcb647ec0",
+      "scope": "selected 99 of 872 test files since 1c83060; deferred: selection is 48672 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.74,
+      "at": "2026-12-23T11:00:14.270Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "1c8306074b89c30520cbdb39d5fc9e1338b1716c",
+      "scope": "full suite: selection is 48563 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 25.6,
+      "at": "2026-12-23T11:28:04.222Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s13",
+      "sha": "5637bbd88075414654bc1fdd67599beb9f70cd5e",
+      "scope": "selected 106 of 872 test files since 503a926; deferred: selection is 49216 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2,
+      "at": "2026-12-23T11:51:21.468Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s13",
+      "sha": "c5d7573715d1e1fdbde5304daffea8a83e63bb3f",
+      "scope": "selected 106 of 872 test files since 503a926; deferred: selection is 49216 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.79,
+      "at": "2026-12-23T11:58:01.079Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "503a9268b62bba3e7462b293db8100b656b9282a",
+      "scope": "full suite: selection is 48563 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 22.16,
+      "at": "2026-12-23T12:25:16.291Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s14",
+      "sha": "23550d18962d46e21e51c86c61154e64f5ca8d30",
+      "scope": "selected 81 of 872 test files since dea56be; deferred: selection is 49216 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.77,
+      "at": "2026-12-23T12:41:17.216Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s14",
+      "sha": "e08c911272664128acbcb5684a604e0f620fd662",
+      "scope": "selected 81 of 872 test files since dea56be; deferred: selection is 49216 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.3,
+      "at": "2026-12-23T12:45:01.641Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "dea56becd7659826e37219746142d5adc5e61623",
+      "scope": "full suite: selection is 48563 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.71,
+      "at": "2026-12-23T13:04:38.635Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s6",
+      "sha": "b08ded5e66415facc4cff48fa8954062e91e1a59",
+      "scope": "selected 50 of 875 test files since eed96b7",
+      "exit": 1,
+      "minutes": 1.07,
+      "at": "2026-12-23T13:11:11.805Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s6",
+      "sha": "bf49cb2bc134e9b63f90d5f35f9ab707015fdbfd",
+      "scope": "selected 50 of 875 test files since eed96b7",
+      "exit": 0,
+      "minutes": 0.96,
+      "at": "2026-12-23T13:13:27.564Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s15",
+      "sha": "bffedcb2a734e641fe2680a33f93aa3fe5ec12fa",
+      "scope": "selected 73 of 876 test files since 07f13f2; deferred: selection is 56480 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.24,
+      "at": "2026-12-23T13:26:30.651Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "07f13f28987e9849dc7ea51c6eec1cbb1efee335",
+      "scope": "full suite: selection is 54990 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 19.42,
+      "at": "2026-12-23T13:54:14.506Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "07f13f28987e9849dc7ea51c6eec1cbb1efee335",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 19.8,
+      "at": "2026-12-23T14:18:33.440Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s16",
+      "sha": "d72ab5b2121bffc3ca2613802c0bf7b0b468de1f",
+      "scope": "selected 96 of 876 test files since 78e5d8b; deferred: selection is 49855 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.99,
+      "at": "2026-12-23T15:14:17.827Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/deck-never-blocks",
+      "sha": "78e5d8b31c0af744a9e4b3bae2ce22b20e8ba1a3",
+      "scope": "full suite: selection is 46416 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.53,
+      "at": "2026-12-23T15:31:02.434Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "d27b22940ae82a32103f58cc86c7aa53239db52e",
+      "scope": "full suite: selection is 49167 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 18.31,
+      "at": "2026-12-23T15:50:14.453Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s17",
+      "sha": "1c4576edfd0c1c0f4ee197aaa962cd6ca346fee4",
+      "scope": "full suite: selection is 50301 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.71,
+      "at": "2026-12-23T17:00:09.686Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/deck-never-blocks",
+      "sha": "c8e249c0e3cdf9623639a5956ea55e288f51ae52",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 15.15,
+      "at": "2026-12-23T17:25:46.067Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s18",
+      "sha": "70091eb1edaabfce90f6020affcb833181298ddf",
+      "scope": "selected 70 of 876 test files since 73b6eec; deferred: selection is 45112 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.03,
+      "at": "2026-12-24T04:36:24.605Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s18",
+      "sha": "673f2bee6ae0490d420457c97f4a832764be530c",
+      "scope": "selected 70 of 876 test files since 73b6eec; deferred: selection is 45112 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.02,
+      "at": "2026-12-24T04:37:39.979Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "7bd7976397953f8df6e8176a863250dfcc2e2ad0",
+      "scope": "full suite: selection is 47549 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.13,
+      "at": "2026-12-24T04:58:57.805Z"
+    }
+  ]
+}

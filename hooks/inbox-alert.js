@@ -30,6 +30,7 @@
 'use strict';
 
 const deck = require('./lib/deck.js');
+const { readDeckLine } = require('./lib/deck-events.js');
 
 /**
  * What one reply may take of the pilot's context, and what they may take
@@ -55,17 +56,22 @@ function clip(text, limit) {
   return value.length <= limit ? value : value.slice(0, limit) + '\n[…clipped]';
 }
 
-/** The deck's `report due` line on its own closing report (gate2-frees-lane spec 4), not a landing. */
-const reportDue = function (reply) { return reply.from === 'deck' && reply.kind === 'report'; };
+/** A deck line's event and labels (deck-message-events spec 2), or null for anyone else's reply. */
+function deckSaid(reply, items) {
+  if (reply.from !== 'deck') return null;
+  // Without an open read the reply's own `kind` stands for its thread.
+  const item = (Array.isArray(items) ? items : []).find(function (it) { return it && it.id === reply.itemId; });
+  return readDeckLine(reply, item || { kind: reply.kind });
+}
 
 /** One reply, as the pilot reads it: which thread, what it was about, what was said. */
-function quote(reply) {
+function quote(reply, items) {
   const when = typeof reply.repliedAt === 'string' ? ' at ' + clip(reply.repliedAt, MAX_ID_CHARS) : '';
   // The deck's owner fallback says why a QA thread's reply reached the pilot (ADR 0045).
   const fellBack = typeof reply.fallback === 'string' ? '\n' + clip(reply.fallback, MAX_REPLY_CHARS) : '';
-  // A short landing's line, or a report due, is the deck's, never the user's (three-lanes L7).
-  const by = reportDue(reply) ? ' (the deck wrote this, not the user)'
-    : reply.from === 'deck' ? ' (a landing ended short; the deck wrote this, not the user)' : '';
+  // A deck line is named by its event and is never the user's (three-lanes L7).
+  const line = deckSaid(reply, items);
+  const by = line ? ' (' + line.says + '; the deck wrote this, not the user)' : '';
   return clip(reply.itemId, MAX_ID_CHARS) + ' — "' + clip(reply.title, MAX_TITLE_CHARS) + '"' +
     when + by + ':\n' + clip(reply.text, MAX_REPLY_CHARS) + fellBack;
 }
@@ -95,8 +101,8 @@ function threadOf(reply, items, batch) {
 
 /** What follows a reply whose thread the pilot does not close with deck_resolve; '' for one it does. */
 const notToClose = function (reply, items, batch) {
-  if (reportDue(reply)) return '\nAnswer it with one deck_reply on the report that starts "Findings:"; the deck adds it to the report.';
-  if (reply.from === 'deck') return '\nAnswer the landing with deck_reply on its gate2 once you have acted; a gate2 is never closed with deck_resolve.';
+  const line = deckSaid(reply, items);
+  if (line) return '\n' + line.next;
   if (signsWalkthrough(reply)) {
     return '\nThis Sign off is on QA\'s walkthrough, not Gate 2: QA closes that thread and posts its QA comment; ask for Gate 2 with a gate2.';
   }
@@ -107,25 +113,24 @@ const notToClose = function (reply, items, batch) {
 function notice(replies, items) {
   const many = replies.length > 1;
   const open = replies.filter(function (reply) { return notToClose(reply, items, replies) === ''; }).length;
-  const due = !many && reportDue(replies[0]);
-  const landing = !many && !due && replies[0].from === 'deck';
+  const lines = replies.map(function (reply) { return deckSaid(reply, items); });
+  const anyDeck = lines.some(Boolean);
+  const line = many ? null : lines[0];
   const heading = many
-    ? 'SYSTEM NOTICE: the user has answered ' + replies.length + ' threads on the deck while you were working.'
-    : due
-      ? 'SYSTEM NOTICE: a closing report is due on the deck while you were working.'
-      : landing
-      ? 'SYSTEM NOTICE: a landing ended short on the deck while you were working.'
-      : 'SYSTEM NOTICE: the user has answered a thread on the deck while you were working.';
+    ? (anyDeck ? replies.length + ' messages' : 'the user has answered ' + replies.length + ' threads') + ' on the deck'
+    : line ? 'on the deck, ' + line.says + ',' : 'the user has answered a thread on the deck';
+  const status = many
+    ? '💬 ' + replies.length + (anyDeck ? ' messages' : ' replies') + ' on the deck'
+    : '💬 ' + (line ? line.says.charAt(0).toUpperCase() + line.says.slice(1) : 'The user replied on the deck') +
+      ': ' + clip(replies[0].title, MAX_TITLE_CHARS);
 
   return {
-    systemMessage: many
-      ? '💬 ' + replies.length + ' replies on the deck'
-      : (due ? '💬 Report due: ' : landing ? '💬 A landing ended short: ' : '💬 The user replied on the deck: ') + clip(replies[0].title, MAX_TITLE_CHARS),
+    systemMessage: status,
     additionalContext: clip(
-      heading +
+      'SYSTEM NOTICE: ' + heading + ' while you were working.' +
         ' Act on it now: from the next tool call on you are shown only its id and title until you answer.\n\n' +
         replies.map(function (reply) {
-          return quote(reply) + notToClose(reply, items, replies);
+          return quote(reply, items) + notToClose(reply, items, replies);
         }).join('\n\n') +
         (open === 0 ? '' : '\n\n' +
           (open > 1 ? 'Those threads are' : 'That thread is') +

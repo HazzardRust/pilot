@@ -7,6 +7,7 @@
 import { CREW_WAIT_MS, openCrewHandoffsOf, settledCrewHandoffsOf } from './crew-handoff.mjs';
 import { KIND_CREW_HANDOFF, isOpen } from './items.mjs';
 import { DeckRefusal, deckSnapshot, listItems, resolveItem } from './store.mjs';
+import { StaleSave } from './stale-save.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
 
 /** A grant closes its ticket's open crew-handoffs, each with its `resolved` row; `; closed <id>` per close (crew-handoff-trace spec 5). */
@@ -66,8 +67,8 @@ export function settleCrew(announce) {
     try {
       resolveItem(item.id, `closed by the deck: ${item.ticket} ${why}`);
     } catch (err) {
-      // A refusal stands until the item changes hands, so it is never retried; a failed write is, on the next change.
-      if (err instanceof DeckRefusal) refused.add(item.id);
+      // A refusal stands until the item changes hands, so it is never retried; a failed or stale write is, on the next change.
+      if (err instanceof DeckRefusal && !(err instanceof StaleSave)) refused.add(item.id);
       console.error(`[deck] crew-handoff ${item.id} left open: ${err.message}`);
       continue;
     }

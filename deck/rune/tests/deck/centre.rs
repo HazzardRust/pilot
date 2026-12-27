@@ -53,6 +53,7 @@ fn seeded() -> (Scratch, String) {
             id: id.clone(),
             text: "Words from the user".into(),
             choice: None,
+            files: Vec::new(),
         })
         .expect("the user replies");
     tool(

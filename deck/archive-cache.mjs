@@ -12,7 +12,9 @@ import path from 'node:path';
 import { filePattern, liveDeck, shownKinds, unionOnce } from './archive.mjs';
 import { isOpen } from './items.mjs';
 import { isMonthFile, monthItems } from './store-archive.mjs';
+import { textKey } from './store-text.mjs';
 
+/** The live store as a kind's `files` names it; it is held by `textKey`, never by a stat of its own. */
 const LIVE = 'deck.json';
 const MONTHS = 'deck.archive-*.json';
 /** Store directories held at once: the worker reads one; a test process reads many and drops the oldest. */
@@ -55,7 +57,10 @@ function signature(dir, patterns, list) {
       if (stat?.isFile()) found.add(`${name}\t${stat.size}\t${stat.mtimeMs}\t${stat.ino}`);
     }
   };
-  for (const pattern of patterns) walk(pattern.split('/'), '');
+  for (const pattern of patterns) {
+    if (pattern === LIVE) found.add(`${LIVE}\t${textKey(dir)}`);
+    else walk(pattern.split('/'), '');
+  }
   return [...found].sort().join('\n');
 }
 

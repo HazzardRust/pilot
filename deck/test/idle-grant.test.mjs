@@ -40,7 +40,7 @@ function signed(title) {
   const ticket = postItem({ kind: KIND_TICKET, title, body: shapedTicketBody(title), repo: REPO });
   takeLive(ticket.id);
   const plan = { artefact: 'docs/design/x/architecture.md', branch: 'feat/x', sha: '0'.repeat(40) };
-  const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...plan, locked: 1, slices: '| S1 |', sliceCount: 1, surface: false, ticket: ticket.id });
+  const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer', repo: REPO, ...plan, locked: 1, slices: '| S1 |', sliceCount: 1, surface: false, ticket: ticket.id });
   addReply(gate.id, SIGN_OFF);
   resolveItem(gate.id, 'Signed off.');
   return stored(ticket.id);

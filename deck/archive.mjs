@@ -25,15 +25,18 @@ import { archiveSource } from './archive-cache.mjs';
 import { shownRow } from './archive-withheld.mjs';
 import { archivedItems } from './store-archive.mjs';
 import { storeDir } from './store-dir.mjs';
-import { readDeckFile } from './store-recovery.mjs';
+import { storeText } from './store-text.mjs';
 
 /**
  * The store files the archive never opens (spec 8, L9): they hold the secret or raw test output, this machine's
  * process state (F4), export mark and once-only notice marker, a deck file set aside unread, or Rune's speed log,
  * which is timings, not threads, and is read by `pilot speed` (rune-polish spec 3), the test ledger, read by `pilot stoppers`,
- * and the summoned explorer's settings, generated anew on every summons and a configuration, not a record.
+ * and the summoned explorer's settings, generated anew on every summons and a configuration, not a record, and the media
+ * sweep's `media/<owner>/kept.json`, its own retention mark, whose files the closing report already shows (deck-media S8),
+ * `rune.log`, the Rune window's own errors, a self-right's `rights/<id>/events.jsonl`, which holds raw check logs, and
+ * `self-right.json`, its agent's settings, generated anew on every start.
  */
-export const NEVER_SHOWN = ['deck.secret', 'deck-open.html', 'logs/*.log', 'machine.json', 'deck.json.unreadable-*', 'exported.json', 'exported-noticed.json', 'rune-speed*.jsonl', 'tests/ledger.jsonl', 'calls/*', 'explorer-settings.json'];
+export const NEVER_SHOWN = ['deck.secret', 'deck-open.html', 'logs/*.log', 'machine.json', 'deck.json.unreadable-*', 'exported.json', 'exported-noticed.json', 'rune-speed*.jsonl', 'tests/ledger.jsonl', 'calls/*', 'explorer-settings.json', 'kept.json', 'rune.log', 'events.jsonl', 'self-right.json'];
 
 /**
  * Every record kind, a fixed list in file-name order (L4, moved by the user on itm_96d80caf8aee): a new kind adds
@@ -59,7 +62,7 @@ const neverShown = (file) => NEVER.some((pattern) => pattern.test(path.posix.nor
 
 /** The live store as it stands on disk, or an empty one where it is missing or unreadable: never recovered here. */
 export function liveDeck(dir) {
-  const raw = readDeckFile(path.join(dir, 'deck.json'));
+  const raw = storeText(dir);
   return raw === null ? { items: [] } : JSON.parse(raw);
 }
 

@@ -185,5 +185,5 @@ test('the overview draws no Remove control', () => {
 test('the overview a Remove lands on draws, naming the removed deck by its directory in Create', () => {
   // A deck the deck still numbers but no tab shows: what `/remove-deck` leaves behind.
   const overview = rightStrip(renderHomePage([], [], null, false, { [ALPHA]: 1 }, {}, Date.now()));
-  assert.match(overview, /<option value="[^"]*alpha">D1 alpha<\/option>/i);
+  assert.match(overview, /<option value="[^"]*alpha">alpha<\/option>/i);
 });

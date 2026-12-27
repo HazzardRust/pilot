@@ -7,13 +7,13 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 
+import { storeText } from '../store-text.mjs';
 import { shapedTicketBody, tempDeck } from '../testUtils.mjs';
 import { ticketShapeGaps } from '../ticket-shape.mjs';
 
-const { DeckRefusal, listItems, postItem, storeFile } = await import('../store.mjs');
+const { DeckRefusal, listItems, postItem, storeDir } = await import('../store.mjs');
 
 const REPO = path.resolve('D:/work/alpha');
 const aTicket = (body) => ({ kind: 'ticket', title: 'Fix the thing', body, repo: REPO });
@@ -82,7 +82,7 @@ test('an audit pick naming its saved report is stored, and the same spec without
 test('the refusal comes before anything is written', (t) => {
   tempDeck(t);
   postItem(aTicket(shapedTicketBody()));
-  const before = fs.readFileSync(storeFile(), 'utf8');
+  const before = storeText(storeDir());
   assert.throws(() => postItem(aTicket('fix the thing')), DeckRefusal);
-  assert.equal(fs.readFileSync(storeFile(), 'utf8'), before);
+  assert.equal(storeText(storeDir()), before);
 });

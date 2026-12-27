@@ -16,12 +16,12 @@ import { pathToFileURL } from 'node:url';
 import { bearer } from '../../hooks/lib/deck-secret.js';
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 
-const { postItem, registerRun } = await import('../store.mjs');
+const { addReply, postItem, registerRun } = await import('../store.mjs');
 const { forgetAgents, noteAgent } = await import('../agents.mjs');
 const { snapshotParses } = await import('../store-snapshot.mjs');
 const { viewOf } = await import('../view/index.mjs');
 const { readDeck } = await import('../view/reads.mjs');
-const { viewJson } = await import('../view-pool.mjs');
+const { createViewPool, viewJson } = await import('../view-pool.mjs');
 
 const ALPHA = path.resolve('D:/work/alpha'); // the native spelling the store reads back (portable-store L2)
 const HOME = { screen: 'home', run: null, all: false, ticket: null, id: null };
@@ -55,6 +55,24 @@ test('no stale view after a write or heartbeat', async (t) => {
   }
 
   assert.equal(fresh, 100, 'every view shows the write and the heartbeat acknowledged before it');
+});
+
+test('a view shows the last reply', async (t) => {
+  tempDeck(t);
+  registerRun({ repo: ALPHA, pid: process.pid });
+  const { id } = ask('Answered twenty times');
+  const pool = createViewPool();
+  t.after(() => pool.close());
+  pool.start();
+
+  let shown = 0;
+  for (let round = 1; round <= 20; round += 1) {
+    addReply(id, `reply number ${round}.`);
+    const text = await pool.build({ ...HOME, screen: 'thread', run: ALPHA, id }, { agents: [], held: [] });
+    if (text.includes(`reply number ${round}.`)) shown += 1;
+  }
+
+  assert.equal(shown, 20, 'every view holds the reply saved just before it');
 });
 
 test('the worker reads the deck in use now', async (t) => {

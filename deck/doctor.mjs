@@ -42,7 +42,7 @@ import { clashText, leashedGit, slugClashes } from './slug-clash.mjs';
 import { storeDir as defaultStoreDir } from './store-dir.mjs';
 import { readTickets } from './tickets.mjs';
 import { DECK_PORT, deckUrl } from './tools.mjs';
-import { ENGINES, PLUGIN_VERSION, isOlder, isVersion } from './version.mjs';
+import { ENGINES, PLUGIN_COMMIT, PLUGIN_VERSION, isOlder, isVersion, versionLabel } from './version.mjs';
 
 const SYSTEM32 = path.win32.join(process.env.SystemRoot ?? 'C:/Windows', 'System32');
 const POWERSHELL = path.win32.join(SYSTEM32, 'WindowsPowerShell', 'v1.0', 'powershell.exe');
@@ -222,11 +222,11 @@ export function pilotBranchRow({ git, host }) {
 }
 
 /** A design path in a ticket body; its segment is held to `SLUG` before it is used anywhere. */
-const DESIGN_PATH = /docs\/design\/([^/\s]+)\//g;
+const DESIGN_PATH = /(?:docs\/design\/|(?<![\w./\\-])plans\/(?=[^/\s]+\/architecture\.md))([^/\s]+)\//g;
 /** The most held slugs one row reads (each costs a few `git ls-remote` and Host calls); past it, the rest are named unread. */
 const MAX_HELD = 20;
 /**
- * The slugs this deck holds (two-devices L5): each `docs/design/<slug>/` an open ticket's body names, `SLUG`-checked,
+ * The slugs this deck holds (two-devices L5): each `docs/design/<slug>/` or private plan an open ticket's body names, `SLUG`-checked,
  * once each in the order named, minus the slugs of this deck's own run records, which are its runs and no clash.
  * `view` is `readTickets`'s open view, whose shape it has checked.
  */
@@ -658,7 +658,7 @@ function deckRows({ found, port }) {
       verdict: stale ? 'fail' : 'pass',
       detail: stale
         ? `${found.version ?? 'an unreported version'} is older than the plugin's ${PLUGIN_VERSION}; the next session replaces it`
-        : `${found.version} matches the plugin's ${PLUGIN_VERSION}`,
+        : `${versionLabel(found.version, found.commit)}, the plugin's ${versionLabel(PLUGIN_VERSION, PLUGIN_COMMIT)}`,
     },
   ];
   return port === String(DECK_PORT) ? [...rows, rootRow] : rows;

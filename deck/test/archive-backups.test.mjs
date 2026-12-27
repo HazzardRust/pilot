@@ -12,7 +12,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { markAdvised } from '../doctor.mjs';
-import { listItems, storeFile } from '../store.mjs';
+import { storeFile } from '../store.mjs';
+import { takeOver } from '../store-takeover.mjs';
 import { tempDeck } from '../testUtils.mjs';
 
 const { archiveRows } = await import('../archive.mjs');
@@ -21,7 +22,7 @@ const today = () => new Date().toLocaleDateString('sv-SE');
 const REPO = 'd:\\work\\pilot';
 const AT = '2026-10-01T00:00:00.000Z';
 
-/** A version 2 store of four items, which the first read upgrades and backs up. */
+/** A version 2 store of four items, which the take-over upgrades and backs up. */
 const v2 = () => ({
   version: 2,
   seq: 4,
@@ -33,14 +34,14 @@ const v2 = () => ({
 
 const field = (row, label) => row.fields.find((f) => f.label === label)?.value;
 const backupRows = (dir) => archiveRows(dir).filter((row) => row.kind === 'backup');
-/** The upgrade copies alone: the upgrade's write also leaves `deck.json.bak`, a row of its own. */
+/** The upgrade copies alone: a `deck.json.bak` is a row of its own. */
 const upgradeRows = (dir) => backupRows(dir).filter((row) => row.id.startsWith('backup:deck.v'));
 
 test('an upgrade backup reads as its fields', (t) => {
   const day = today();
   const dir = tempDeck(t);
   fs.writeFileSync(storeFile(), JSON.stringify(v2()));
-  listItems();
+  takeOver(dir);
   const rows = upgradeRows(dir);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].id, `backup:deck.v2-${day}.json`);
@@ -55,7 +56,7 @@ test('a numbered backup is read too', (t) => {
   const dir = tempDeck(t);
   fs.writeFileSync(path.join(dir, `deck.v2-${day}.json`), '{"version":2,"items":[');
   fs.writeFileSync(storeFile(), JSON.stringify(v2()));
-  listItems();
+  takeOver(dir);
   const rows = upgradeRows(dir);
   assert.deepEqual(rows.map((row) => row.id), [`backup:deck.v2-${day}-2.json`], 'the truncated copy is no row, the numbered one is');
   assert.equal(field(rows[0], 'Items'), '4');

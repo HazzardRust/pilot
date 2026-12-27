@@ -13,7 +13,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { KIND_QUESTION, KIND_TICKET, coPilotStateOf, repoKey, switchOf, ticketQueueOf } from '../items.mjs';
-import { deckLanes, listItems, registerRun, setCoPilot, storeFile } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { deckLanes, listItems, registerRun, setCoPilot, storeDir, storeFile } from '../store.mjs';
 import { tabsOf } from '../tabs.mjs';
 import { renderHomePage } from '../ui/render.mjs';
 import { aTicket, postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
@@ -132,10 +133,10 @@ test("deckLanes reads the stored switches and the live co-pilots, keyed per repo
   const built = aTicket('Built', 'yellow');
   setCoPilot(built.id, true);
   const switches = { main: { from: null, to: built.id, at: AT } };
-  fs.writeFileSync(storeFile(), JSON.stringify({ ...JSON.parse(fs.readFileSync(storeFile(), 'utf8')), switches: { [repoKey(REPO)]: switches } }), 'utf8');
+  fs.writeFileSync(storeFile(), JSON.stringify({ ...JSON.parse(storeText(storeDir())), switches: { [repoKey(REPO)]: switches } }), 'utf8');
   const lanes = deckLanes();
   assert.deepEqual(lanes, { coPilots: { [repoKey(REPO)]: built.id }, switches: { [repoKey(REPO)]: switches }, records: [] });
-  const tab = tabsOf(runs(), listItems(), {}, {}, [], lanes).find((each) => each.repo === REPO);
+  const tab = tabsOf(runs(), listItems(), {}, [], lanes).find((each) => each.repo === REPO);
   assert.equal(tab.coPilot, built.id);
   assert.deepEqual(tab.switching, switches);
   assert.deepEqual(tabsOf(runs(), listItems())[0].switching, {}, 'no lanes, no switch');

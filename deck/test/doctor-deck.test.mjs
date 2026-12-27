@@ -8,7 +8,12 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { checkAll } from '../doctor.mjs';
 import { deckOnAPort, freePort } from '../testUtils.mjs';
@@ -21,8 +26,8 @@ function passing(overrides = {}) {
     platform: 'linux',
     run: () => assert.fail('no Defender probe off Windows'),
     root: '/home/dev/projects',
-    nodeVersion: '22.8.0',
-    engines: '>=22.8.0',
+    nodeVersion: '22.13.0',
+    engines: '>=22.13.0',
     resolveDep: () => true,
     storeDir: '/home/dev/.claude/pilot',
     canWrite: () => true,
@@ -69,6 +74,24 @@ test('an older deck fails the version row', async () => {
   assert.equal(row.verdict, 'fail');
   assert.equal(row.detail, `0.9.0 is older than the plugin's ${PLUGIN_VERSION}; the next session replaces it`);
   assert.equal(portRow(rows).verdict, 'pass');
+});
+
+test('doctor shows two commits at one version', (t) => {
+  const root = path.resolve(import.meta.dirname, '..', '..');
+  const config = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-config-'));
+  t.after(() => fs.rmSync(config, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(config, 'plugins'));
+  const entry = { scope: 'user', installPath: root, version: PLUGIN_VERSION, gitCommitSha: 'b'.repeat(40) };
+  fs.writeFileSync(path.join(config, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'pilot@pilot': [entry] } }));
+  // A process of its own: the plugin's commit is read once, when the module loads.
+  const script = `const { checkAll } = await import(${JSON.stringify(pathToFileURL(path.join(root, 'deck', 'doctor.mjs')).href)});
+const probe = async () => ({ state: 'deck', pid: 7, version: '${PLUGIN_VERSION}', commit: 'a'.repeat(40) });
+const rows = await checkAll({ platform: 'linux', url: 'http://127.0.0.1:1', probe, run: () => '', git: () => 'none', onPath: () => true, readSettings: () => ({}), storeDir: process.env.CLAUDE_CONFIG_DIR });
+console.log(JSON.stringify(rows.find((r) => r.name === 'deck version')));`;
+  const out = execFileSync(process.execPath, ['--input-type=module', '-e', script], { env: { ...process.env, CLAUDE_CONFIG_DIR: config }, encoding: 'utf8' });
+  const row = JSON.parse(out);
+  assert.equal(row.verdict, 'pass');
+  assert.equal(row.detail, `${PLUGIN_VERSION} aaaaaaaa, the plugin's ${PLUGIN_VERSION} bbbbbbbb`);
 });
 
 const rootRow = (rows) => rows.find((r) => r.name === 'deck root') ?? assert.fail(`no deck root row in ${rows.map((r) => r.name)}`);

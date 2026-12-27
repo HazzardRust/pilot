@@ -1,10 +1,12 @@
 //! The ⋯ menu (rune-polish S7), the page's right strip (`renderEverything`,
 //! `deck/ui/render-strip.mjs`) in a popover under the tab row's ⋯: the Open/All toggle, Create (a
 //! name, then a confirm that names the deck), Start or Resume and Close on an ended tab, each
-//! confirmed in place, and Weekly alerts. Every press posts the form the page's control posts
+//! confirmed in place, Weekly alerts, and the deck's pause. Every press posts the form the page's control posts
 //! (`DeckAction`); the repository is the view's, never built here, and no process is started from
 //! Rust: Start asks the daemon, which owns the start and its guard. The items screen has no button
 //! here (A7): `--open screen=items` reaches it.
+
+use std::time::SystemTime;
 
 use crate::theme::type_;
 use rune::{Align, Cx, El, Key, Side, TextEdit, col, row, text, text_input, tok};
@@ -15,6 +17,7 @@ use crate::act_deck::DeckAction;
 use crate::app::{State, go};
 use crate::client::{Query, Result};
 use crate::regions::notifications::open_thread;
+use crate::regions::queue::since;
 use crate::theme::{self, space};
 
 /// The confirm-in-place a Start or a Close press is showing.
@@ -63,6 +66,11 @@ struct Alerts {
 }
 
 #[derive(Debug, Deserialize)]
+struct Pause {
+    at: String,
+}
+
+#[derive(Debug, Deserialize)]
 struct Strip {
     all: bool,
     #[serde(default)]
@@ -73,6 +81,8 @@ struct Strip {
     start: Option<String>,
     close: bool,
     alerts: Alerts,
+    #[serde(default)]
+    pause: Option<Pause>,
     #[serde(rename = "sessionRefused", default)]
     session_refused: Option<String>,
 }
@@ -141,6 +151,7 @@ pub fn toggle(s: &mut State) {
 /// The `act::send` keys of the strip's writes, each its control's own key.
 const CREATE: &str = "strip-confirm";
 const ALERTS: &str = "strip-alerts";
+const PAUSE: &str = "strip-pause";
 
 /// The key a Start or Close post goes under.
 fn session_key(ask: Ask) -> &'static str {
@@ -185,6 +196,7 @@ pub fn answered(s: &mut State, key: &str, acted: &Result<Acted>) {
     let ours = [
         CREATE,
         ALERTS,
+        PAUSE,
         session_key(Ask::Start),
         session_key(Ask::Close),
     ]
@@ -215,7 +227,7 @@ fn answer(s: &mut State, key: &str, acted: &Result<Acted>) {
                 go(s, Query::default());
             }
         }
-        (CREATE, ..) | (_, Some(_), _) | (ALERTS, ..) => {
+        (CREATE, ..) | (_, Some(_), _) | (ALERTS | PAUSE, ..) => {
             s.regions.strip.refused = act::refusal(acted);
         }
         _ => {}
@@ -318,6 +330,7 @@ pub fn draw(
             .font(type_::CAPTION)
             .color(r.on_surface)
             .w_full()
+            .wrap()
     };
 
     let mut out = col()
@@ -459,7 +472,8 @@ pub fn draw(
                 .role("alert")
                 .font(type_::CAPTION)
                 .color(r.error)
-                .w_full(),
+                .w_full()
+                .wrap(),
         );
     }
 
@@ -482,9 +496,32 @@ pub fn draw(
             act::send(&mut s.pending, ALERTS, DeckAction::Alerts { weekly: !on });
         });
     }
+    out = out.child(alerts);
+
+    // The deck-wide pause: the button names what its press does, tinted while the deck is paused.
+    let paused = strip.pause.is_some();
+    if let Some(pause) = &strip.pause {
+        out = out.child(say(format!(
+            "Deck paused since {} ago",
+            since(Some(&pause.at), SystemTime::now())
+        )));
+    }
+    let (words, look) = if paused {
+        ("Resume deck", Look::Picked)
+    } else {
+        ("Pause deck", Look::Quiet)
+    };
+    let mut pause = sent_btn(words, PAUSE, PAUSE, look);
+    if !pending.is_sent(PAUSE) {
+        // As Alerts: the live reader brings the new state, a refusal reopens the menu to say so.
+        pause = pause.on_press(move |s: &mut State| {
+            s.regions.strip = Local::default();
+            act::send(&mut s.pending, PAUSE, DeckAction::Pause { on: !paused });
+        });
+    }
     // The popover's surface: the page's own fill, so nothing under it shows through, and a hairline.
     Some(
-        out.child(alerts)
+        out.child(pause)
             .padding(space::s3)
             .fill(tok::theme(dark).bg)
             .border(1.0, k.rule)

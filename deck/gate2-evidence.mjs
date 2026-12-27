@@ -1,15 +1,17 @@
 /**
- * A short-path ticket's gate2 carries its evidence in the body (short-path spec 2, L4, A2): one `Verdict:` line per
- * slice of the signed plan, a `Gate:` line, and a walkthrough when the plan changes a screen. A long-path gate2
- * with no walkthrough carries QA's checks table (walkthrough-surface spec 3, 4). Pure but for `featureChangedNames`, the one git read, injected: the ticket and the gate2's fields in, the gaps out, so `postItem` refuses before it writes.
+ * A planned ticket's gate2 carries its evidence, whatever its slice count (self-right A2): one with no walkthrough
+ * carries QA's checks table (walkthrough-surface spec 3, 4). Pure but for `featureChangedNames`, the one git read, injected: the ticket and the gate2's fields in, the gaps out, so `postItem` refuses before it writes.
  */
 
 import { execFileSync } from 'node:child_process';
 
 import { gate2AnswerGaps } from './gate2-answer.mjs';
-import { KIND_QUESTION, KIND_WALKTHROUGH, authorKind, isShortPath, sameRepo } from './items.mjs';
+import { KIND_QUESTION, KIND_WALKTHROUGH, authorKind, sameRepo } from './items.mjs';
 import { edgeCaseIds } from '../scripts/edge-cases.mjs';
 import { gitUnder } from '../scripts/pilot-branch.mjs';
+import { isPrivate, planRef } from '../scripts/plan-home.mjs';
+import { expectedSize, partsWords } from '../scripts/plan-size.mjs';
+import { NOTE_MAX_CHARS, publicNote } from '../scripts/pr-overview.mjs';
 
 /** Lines of `body` that start with `label`, leading space aside. */
 const linesStarting = (body, label) => body.split('\n').filter((line) => line.trimStart().startsWith(label)).length;
@@ -47,10 +49,10 @@ function checksRows(lines) {
 }
 
 /**
- * A full run's gate2 (walkthrough-surface spec 3, 4; L11): one that names no walkthrough carries the checks table,
+ * A gate2's checks (walkthrough-surface spec 3, 4; L11): one that names no walkthrough carries the checks table,
  * and on a plan with a surface it says why there is none. A gate2 naming its walkthrough is not read.
  */
-function fullRunGaps(surface, body, walkthrough) {
+function checksGaps(surface, body, walkthrough) {
   if (walkthrough !== undefined) return [];
   const lines = body.split('\n');
   const reasoned = lines.some((line) => line.trimStart().startsWith(REASON) && line.trimStart().slice(REASON.length).trim() !== '');
@@ -104,6 +106,9 @@ function securityGaps(body, changedNames) {
   return [`a gate2 says \`Security: not triggered\` while the feature diff changes ${named}: run the security review`];
 }
 
+/** The newest run record in `repo` that names `ticketId`, or undefined: a gate's base is that record's `base` (deck-never-blocks S16). */
+export const recordNaming = (records, repo, ticketId) => (Array.isArray(records) ? records : []).findLast((entry) => sameRepo(entry?.repo, repo) && entry?.record?.ticket === ticketId)?.record;
+
 /** How long reading a feature's changed names may hold the deck. */
 const DIFF_MS = 30_000;
 
@@ -123,23 +128,21 @@ export function featureChangedNames(repo, base, sha) {
   }
 }
 
-/**
- * The gaps in a gate2 on `ticket`: its plain answer first (plain-words L2), then a short path's evidence lines, or a
- * full run's checks table on a plan that names `surface`, then on either path its `Security:` line, read against
- * `changedNames`; `[]` for a plan signed before `surface` existed, or no plan.
- */
-export function gate2EvidenceGaps(ticket, { body, walkthrough }, changedNames) {
-  if (!isShortPath(ticket)) return typeof ticket?.plan?.surface === 'boolean' ? [...gate2AnswerGaps(body), ...fullRunGaps(ticket.plan.surface, body, walkthrough), ...securityGaps(body, changedNames)] : [];
-  return [...gate2AnswerGaps(body), ...shortPathGaps(ticket.plan, body, walkthrough), ...securityGaps(body, changedNames)];
+/** The feature's changed names as read for this post (`readGate` in `gate-reads.mjs`), or `read` here when they were not. */
+export function namesOf(reads, read) {
+  if (reads?.namesError) throw new Error(reads.namesError);
+  return reads?.names ?? read();
 }
 
-/** A short path's evidence lines: one `Verdict:` per slice, a `Gate:` line, a walkthrough on a surface. */
-function shortPathGaps({ sliceCount, surface }, body, walkthrough) {
-  const verdicts = linesStarting(body, 'Verdict:');
-  if (verdicts < sliceCount) return [`a short-path gate2 carries one Verdict: line per slice: ${verdicts} for ${sliceCount} slices`];
-  if (linesStarting(body, 'Gate:') === 0) return ["a short-path gate2 carries a Gate: line, the slice gate's pass and fail counts"];
-  if (surface === true && walkthrough === undefined) return ['a short-path gate2 with a surface names its walkthrough'];
-  return [];
+/**
+ * The gaps in a gate2 on `ticket`: its plain answer first (plain-words L2), then its checks table or walkthrough, then
+ * its `Security:` line, read against `changedNames`, then the note its comment opens with (`noteGaps`); `[]` for a plan signed before `surface` existed, or no plan.
+ */
+export function gate2EvidenceGaps(ticket, item, changedNames) {
+  const { body, walkthrough } = item;
+  const surface = ticket?.plan?.surface;
+  if (typeof surface !== 'boolean') return [];
+  return [...gate2AnswerGaps(body), ...checksGaps(surface, body, walkthrough), ...securityGaps(body, changedNames), ...noteGaps(ticket, item)];
 }
 
 /**
@@ -181,6 +184,17 @@ export function surfaceGate1Gaps(surface, body) {
     .map((label) => `a gate1 with a surface carries a \`${label} <what>\` line in its body`);
 }
 
+/**
+ * What a gate1 owes about where its plan is read (private-run-files E6, L3): a private plan names the version it was
+ * saved as, and an old-style one, read at `sha`, names none.
+ */
+export function planVersionGaps({ artefact, planVersion }) {
+  if (isPrivate(artefact) === (planVersion !== undefined)) return [];
+  return [planVersion === undefined
+    ? `a gate1 on ${artefact} names its planVersion: run pilot plan save ${artefact.split(/[\\/]/)[1]} and post the version it prints`
+    : `a gate1 on ${artefact} takes no planVersion: that plan is read at its sha, and pilot plan save versions a plans/ one`];
+}
+
 /** The id a `Differences:` line names in `body`, or `undefined`. */
 const differencesOf = (body) => /^[ \t]*Differences:[ \t]*(itm_[0-9a-f]+)\b/m.exec(String(body))?.[1];
 
@@ -200,10 +214,23 @@ export function recutGate1Gaps(ticket, body) {
  */
 export function baseGate1Gaps(records, ticket, body) {
   if (!ticket) return [];
-  const base = (Array.isArray(records) ? records : []).findLast((entry) => sameRepo(entry?.repo, ticket.repo) && entry?.record?.ticket === ticket.id)?.record?.base;
+  const base = recordNaming(records, ticket.repo, ticket.id)?.base;
   const named = /^[ \t]*Base:[ \t]*(\S+)[ \t]*$/m.exec(String(body))?.[1];
   if (named !== undefined && (typeof base !== 'string' || named === base)) return [];
   return [`a gate1 names its run's base: add \`Base: ${typeof base === 'string' ? base : '<base>'}\``];
+}
+
+/**
+ * What a gate1 on `ticket` owes about its size (build-in-layers spec 10, A5; E1-E3): a readable `Expected size:` body
+ * line whose layers and slices add up to its `sliceCount`.
+ */
+export function sizeGate1Gaps(ticket, { body, sliceCount }) {
+  if (!ticket) return [];
+  const size = expectedSize(body);
+  if (!size) return ['a gate1 states its size, at least 1 line and 1 layer: add `Expected size: 640 changed lines in 1 layer` (or `in 2 layers and 1 slice`), with this plan\'s own numbers'];
+  const parts = size.layers + size.slices;
+  if (parts === sliceCount) return [];
+  return [`a gate1's size adds up to its sliceCount: ${partsWords({ sliceCount: parts, layers: size.layers })} make ${parts}, and sliceCount is ${sliceCount}`];
 }
 
 /**
@@ -212,9 +239,9 @@ export function baseGate1Gaps(records, ticket, body) {
  * with no signed plan, a plan with no table and a plan `readPlan` cannot read (null) are not checked.
  */
 export function qaRowGaps(ticket, item, readPlan) {
-  const { artefact, sha } = ticket?.plan ?? {};
-  if (authorKind(item?.author) !== 'qa' || typeof artefact !== 'string' || typeof sha !== 'string') return [];
-  const plan = readPlan(ticket.repo ?? item.repo, sha, artefact);
+  const { plan: signed } = ticket ?? {};
+  if (authorKind(item?.author) !== 'qa' || typeof signed?.artefact !== 'string' || typeof signed.sha !== 'string') return [];
+  const plan = readPlan(ticket.repo ?? item.repo, signed);
   if (typeof plan !== 'string') return [];
   const lines = String(item.comment ?? '').split('\n').map((line) => line.trim());
   return edgeCaseIds(plan)
@@ -222,11 +249,22 @@ export function qaRowGaps(ticket, item, readPlan) {
     .map((id) => `the comment has no line for ${id} of the plan's edge cases; run it and add its line`);
 }
 
-/** The text of `file` at `sha` in `repo` (`gitUnder`, so the repo's config runs no command), or null on any failure. */
-export function planAt(repo, sha, file) {
-  if (typeof repo !== 'string' || repo === '' || !/^[0-9a-f]{7,40}$/i.test(String(sha)) || typeof file !== 'string' || file.startsWith('-')) return null;
+/**
+ * The gap in QA's gate2 on a private plan whose comment has no note to publish (private-run-files spec 11, E17):
+ * `publicNote` is all of it that other people see. An old-style run's comment is published whole, and has none.
+ */
+export function noteGaps(ticket, item) {
+  if (authorKind(item?.author) !== 'qa' || !isPrivate(ticket?.plan?.artefact) || publicNote(item.comment) !== null) return [];
+  return [`the comment opens with a plain note, the only part other people read on the pull request: above its first table, say how this was checked in 1 to ${NOTE_MAX_CHARS} characters, with no heading, ticket, slice or decision id, file path or commit`];
+}
+
+/** The text of a signed `plan` where `planRef` says it is read (`gitUnder`, so the repo's config runs no command), or null on any failure. */
+export function planAt(repo, plan) {
+  if (typeof repo !== 'string' || repo === '' || typeof plan?.artefact !== 'string') return null;
   try {
-    const read = gitUnder(repo, { timeout: DIFF_MS })(['cat-file', 'blob', `${sha}:${file.replaceAll('\\', '/')}`]);
+    const { dir, sha, artefact } = planRef({ repo, plan });
+    if (!/^[0-9a-f]{7,40}$/i.test(String(sha))) return null;
+    const read = gitUnder(dir, { timeout: DIFF_MS })(['cat-file', 'blob', `${sha}:${artefact.replaceAll('\\', '/')}`]);
     return read.status === 0 ? read.stdout : null;
   } catch {
     return null;
@@ -236,7 +274,7 @@ export function planAt(repo, sha, file) {
 /** A gate2 naming a branch (host none, other-host spec 3) names its ticket's own, from its run record (QA F1). */
 export function ownBranchGaps(records, ticket, pr) {
   if (typeof pr !== 'string' || !pr.startsWith('feat/')) return [];
-  const record = (Array.isArray(records) ? records : []).findLast((entry) => sameRepo(entry?.repo, ticket.repo) && entry?.record?.ticket === ticket.id)?.record;
+  const record = recordNaming(records, ticket.repo, ticket.id);
   const own = record?.branch ?? (typeof record?.slug === 'string' ? `feat/${record.slug}` : 'none');
   return pr === own ? [] : [`a gate2's pr is its ticket's own branch, and ${ticket.id}'s run record names ${own}, not ${pr}`];
 }

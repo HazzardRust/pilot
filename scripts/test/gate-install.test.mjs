@@ -58,8 +58,10 @@ test('a gate without node_modules refuses in under 2 s and runs no test', (t) =>
 
   // Without NODE_TEST_CONTEXT, or the copy's node --test reads itself as nested and runs no file.
   const { NODE_TEST_CONTEXT, ...env } = process.env;
+  // The 2 s is the gate's own cost, read as its CPU time: a busy machine stretches the wall clock of any process.
+  const cpu = 'data:text/javascript,process.on("exit",()=>{const u=process.cpuUsage();process.stderr.write(`cpu ${u.user+u.system}\\n`)})';
   const started = Date.now();
-  const run = spawnSync(process.execPath, [path.join(copy, 'scripts', 'gate.mjs')], {
+  const run = spawnSync(process.execPath, ['--import', cpu, path.join(copy, 'scripts', 'gate.mjs')], {
     cwd: copy,
     encoding: 'utf8',
     timeout: 60_000,
@@ -70,5 +72,8 @@ test('a gate without node_modules refuses in under 2 s and runs no test', (t) =>
   assert.equal(run.status, 1, `stdout: ${run.stdout}\nstderr: ${run.stderr}`);
   assert.match(run.stderr, /^node_modules missing: run npm ci$/m);
   assert.doesNotMatch(`${run.stdout}${run.stderr}`, /ℹ tests/);
-  assert.ok(elapsed < 2000, `took ${elapsed} ms`);
+  const cpuMs = Number(/^cpu (\d+)$/m.exec(run.stderr)?.[1]) / 1000;
+  assert.ok(cpuMs < 2000, `spent ${cpuMs} ms of CPU`);
+  // CPU time misses a gate that sleeps before it refuses, so the wall clock still bounds a stall.
+  assert.ok(elapsed < 10_000, `took ${elapsed} ms`);
 });

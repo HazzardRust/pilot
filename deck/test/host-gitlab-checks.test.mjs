@@ -42,6 +42,7 @@ test('statuses map to outcomes', () => {
   };
   const all = Object.keys(table).map((state) => status(state, state));
   assert.deepEqual(answering(all).host.checks(SHA).map((check) => [check.name, check.outcome]), Object.entries(table));
+  assert.deepEqual(answering(all).host.checks(SHA).filter(({ skipped }) => skipped).map(({ name }) => name), ['skipped'], 'the one that ran no job says so');
   for (const odd of ['canceling', 'passed', undefined, null]) {
     assert.throws(() => answering([status('x', odd)]).host.checks(SHA), /glab api statuses: x .*status/, String(odd));
   }

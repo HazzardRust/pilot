@@ -10,6 +10,7 @@ use rune::tok;
 use rune::{Cx, El, ScrollSpec, TextEdit, Tx, col, row, text, text_input};
 use serde::Deserialize;
 
+use super::media::{self, Chip, Descriptor, MediaCache, chips_of};
 use super::notifications::open_thread;
 use super::queue::since;
 use super::reply::{SEND_HINT, line_height, send_chord};
@@ -17,6 +18,7 @@ use super::thread::{self, Seen};
 use crate::act::{self, Action};
 use crate::app::State;
 use crate::theme::{self, space};
+use std::collections::HashMap;
 use std::time::SystemTime;
 
 /// The messages' viewport, in lines.
@@ -31,7 +33,12 @@ pub struct Local {
     pub draft: TextEdit,
     pub at_bottom: bool,
     pub refused: Option<String>,
-    sending: Option<String>,
+    /// The files dropped on the box, each for the chat thread it was dropped on (deck-media S21).
+    pub chips: Vec<Chip>,
+    /// The note under the chips, by the chat thread it was raised on: a fifth file was not taken (E3).
+    pub notes: HashMap<String, Option<String>>,
+    /// The chat thread the send that is out goes to, its words and its chips.
+    sending: Option<(String, String, Vec<u64>)>,
 }
 
 impl Local {
@@ -48,6 +55,9 @@ struct Message {
     text: String,
     #[serde(default)]
     seen: Option<Seen>,
+    /// The message's files, each parsed alone, so one the window cannot read never stops the chat drawing.
+    #[serde(default)]
+    files: Vec<serde_json::Value>,
 }
 
 /// A thread Create opened, as `deck/view/chat.mjs` lists it.
@@ -85,39 +95,56 @@ fn thread_rows(threads: Vec<Thread>, dark: bool) -> impl Iterator<Item = El> {
     })
 }
 
-/// Ctrl+Enter in the box, or Send: the draft, trimmed, goes to thread `id` once; a blank draft or
-/// one already out sends nothing.
+/// Ctrl+Enter in the box, or Send: the draft, trimmed, and the files dropped for thread `id` go to it once.
+/// Nothing goes while one is out or a file is on its way up (E6), nor a blank draft with no file (E17).
 fn send(s: &mut State, id: &str) {
     let c = &mut s.regions.chat;
     let said = c.draft.text.trim().to_string();
-    if said.is_empty() || c.sending.is_some() {
+    let (chips, files): (Vec<u64>, Vec<String>) = media::taken(chips_of(&c.chips, id)).unzip();
+    if (said.is_empty() && files.is_empty())
+        || c.sending.is_some()
+        || media::uploads(chips_of(&c.chips, id)).1 > 0
+    {
         return;
     }
     c.refused = None;
-    c.sending = Some(c.draft.text.clone());
+    c.sending = Some((id.into(), c.draft.text.clone(), chips));
     let reply = Action::Reply {
         id: id.into(),
         text: said,
         choice: None,
+        files,
     };
     act::send(&mut s.pending, SEND, reply);
 }
 
-/// The send's answer: a taken one empties the draft, unless the user has typed on since; a refused
-/// or failed one keeps it and says why.
+/// The send's answer: a taken one empties the draft, unless the user has typed on since, and lets go the files it
+/// carried; one dropped since waits for the next message. A refused or failed one keeps it all and says why.
 pub fn answered(c: &mut Local, key: &str, refused: Option<String>) {
     if key != SEND {
         return;
     }
-    let sent = c.sending.take();
+    let (id, said, files) = c.sending.take().unwrap_or_default();
     match refused {
-        None if sent.as_deref() == Some(c.draft.text.as_str()) => c.draft.clear(),
-        None => {}
+        None => {
+            if said == c.draft.text {
+                c.draft.clear();
+            }
+            c.chips.retain(|chip| !files.contains(&chip.key));
+            c.notes.remove(&id);
+        }
         Some(reason) => c.refused = Some(reason),
     }
 }
 
-pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
+/// `thread` is the open thread's region: a player it draws, the chat does not.
+pub fn draw(
+    v: &serde_json::Value,
+    local: &Local,
+    media: &MediaCache,
+    thread: &serde_json::Value,
+    cx: &mut Cx<State>,
+) -> El {
     let dark = cx.system_dark();
     // No chat open: the tab's Create threads alone, or blank with none, as the HTML deck
     // (render-rail.mjs `if (!chat) return threads;`); a view that cannot be read draws the same,
@@ -131,6 +158,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         return none(chat.threads);
     };
     let (t, k) = (tok::theme(dark), theme::tokens(dark));
+    let in_thread = media::files_in(thread);
 
     let mut messages = col()
         .key("chat-messages")
@@ -165,6 +193,13 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             .padding(space::pad)
             .child(stamp)
             .child(said);
+        // Its files under its words, as the thread draws them (deck-media S21).
+        for file in &message.files {
+            if let Ok(file) = Descriptor::deserialize(file) {
+                let also = in_thread.iter().any(|open| open.id == file.id);
+                one = one.child(media::chat_el(&file, media, also, dark));
+            }
+        }
         if let Some(seen) = &message.seen {
             one = one.child(thread::seen_line(seen, dark));
         }
@@ -173,7 +208,16 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
 
     // The page's `<textarea rows="3">` and its Send button: three lines tall to start, growing past
     // them as the reply box does; Ctrl+Enter sends, Enter breaks the line, as in the reply box (S5).
-    let to = id.clone();
+    let (to, drop_at) = (id.clone(), id.clone());
+    let chips: Vec<&Chip> = chips_of(&local.chips, &id).collect();
+    let note = local.notes.get(&id).and_then(|note| note.as_deref());
+    let (taken, flying) = media::uploads(chips.iter().copied());
+    // While a file is on its way up, Send says how far along it is and takes no press (E6), as Reply does.
+    let label = if flying > 0 {
+        format!("Uploading {} of {}…", taken + 1, taken + flying)
+    } else {
+        "Send".to_string()
+    };
     let draft = text_input(&local.draft, type_::BODY)
         .key("chat-draft")
         .label("Message the pilot")
@@ -193,24 +237,33 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         row()
             .key("chat-send")
             .role("button")
-            .label("Send")
+            .label(label.as_str())
             .padding(space::pad)
             .border(1.0, k.rule)
-            .child(text("Send").font(type_::CAPTION).color(t.text)),
+            .child(text(label).font(type_::CAPTION).color(t.text)),
         dark,
     )
     .help(format!("Send ({SEND_HINT})"))
     .self_start()
-    .disabled(local.sending())
+    .disabled(local.sending() || flying > 0)
     .on_press(move |s: &mut State| send(s, &to));
-    let mut panel = col().key("chat").gap(space::within);
+    // Files dropped anywhere on the chat attach to its next message.
+    let mut panel = col().key("chat").gap(space::within).on_drop_files(
+        move |s: &mut State, paths: &[std::path::PathBuf], _: &mut Tx| {
+            media::drop_files(s, &drop_at, paths, |r| {
+                let note = r.chat.notes.entry(drop_at.clone()).or_default();
+                (&mut r.chat.chips, note)
+            })
+        },
+    );
     for el in thread_rows(chat.threads, dark) {
         panel = panel.child(el);
     }
-    panel = panel
-        .child(messages)
-        .child(draft.color(t.text))
-        .child(send_button);
+    panel = panel.child(messages).child(draft.color(t.text));
+    if !chips.is_empty() {
+        panel = panel.child(media::chips_el(chips, note, dark));
+    }
+    panel = panel.child(send_button);
     if let Some(reason) = &local.refused {
         panel = panel.child(theme::content(
             text(reason)

@@ -59,7 +59,7 @@ test('a refused landing returns the parked pilot wait with the line', async (t) 
   settleLanding(gate.id, { ok: false, line: REFUSED });
 
   assert.equal(await waiting, 0);
-  assert.ok(said.includes(`REPLY ${gate.id} "Gate 2"\n${REFUSED}\n\n`), said.join(''));
+  assert.ok(said.some((line) => line.startsWith(`DECK landing ended short ${gate.id} "Gate 2"\n${REFUSED}\n`)), said.join(''));
   assert.deepEqual(heard('pilot'), [REFUSED], "the pilot's filter hears the line");
   assert.deepEqual(heard('qa'), [], "QA's does not, though QA owns the gate2 (L7)");
   const line = stored(gate.id).replies.at(-1);

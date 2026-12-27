@@ -58,7 +58,7 @@ function stubbed(t, reply) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
-    fs.rmSync(stub.dir, { recursive: true, force: true });
+    fs.rmSync(stub.dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   });
   Object.assign(process.env, stub.env);
   const calls = () => {

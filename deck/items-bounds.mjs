@@ -3,7 +3,8 @@
  * slice characters an item may carry, the words the deck itself offers (`SIGN_OFF`,
  * `TEACH_ME`, `NOT_YET` and the rest), the shapes of the fields a kind may carry, and
  * `stepParts`. A leaf of `items.mjs`, which imports it and re-exports its public names:
- * it names no kind, so it imports nothing and no cycle can form (audit-f1-f7 S20).
+ * it imports nothing from `deck/`, so no cycle can form (audit-f1-f7 S20), and names only the two kinds its other
+ * readers need, `KIND_TICKET` and `KIND_STEPS`.
  */
 
 
@@ -43,9 +44,10 @@ export const SIGN_OFF = 'Sign off';
 
 /**
  * The deck's line on its own report (gate2-frees-lane spec 4): it wakes the pilot to add what only the pilot knows.
- * Findings only: human steps went to the run's steps thread as they arose (human-steps S4).
+ * Findings only: human steps went to the run's steps thread as they arose (human-steps S4). It is written beside the
+ * rule that knows it, which the hooks `require` too (deck-message-events L2).
  */
-export const REPORT_DUE = 'report due: add the findings with a Findings: reply';
+export { REPORT_DUE } from '../hooks/lib/deck-events.js';
 
 /**
  * What a question and a sign-off offer beyond their answers: one click that asks
@@ -101,6 +103,15 @@ export const DISMISSED_BY_USER = 'Dismissed by the user.';
  */
 export const CLOSED_BY_USER = 'Closed by you.';
 export const CLOSED = 'Closed.';
+
+/**
+ * Run chaining (L2-L4): a ticket is agreed work stored for a later run, its title
+ * its name and its body its spec; a hand-off is what a pilot leaves for the
+ * session after it. The daemon posts a *chain* hand-off, one carrying `next`,
+ * when a run finishes cleanly with a ticket open (`deck/chain.mjs`). A ticket is in
+ * `KINDS` (S3); a hand-off is known but not in `KINDS` (thread-types-phase L4). Here for `item-index.mjs`.
+ */
+export const KIND_TICKET = 'ticket';
 
 /**
  * A ticket's human steps (human-steps L3, ADR 0202): what the user does by hand after a landing, under
@@ -197,6 +208,9 @@ const SHELL_FIELD = { name: 'shell', most: 40 };
 
 /** A gate's commit, case-blind; also the shape `deck/gate2-base.mjs` checks before git sees it. */
 const SHA_FIELD = { name: 'sha', required: true, shape: /^[0-9a-f]{7,40}$/i, means: 'a commit sha' };
+
+/** The run store's commit a gate1's private plan was saved as (private-run-files L3), never the code's `sha`; `planVersionGaps` says when one is owed. */
+export const PLAN_VERSION_FIELD = { name: 'planVersion', shape: /^[0-9a-f]{40}$/, means: 'a version `pilot plan save` printed' };
 
 /** A gate2's checks (ci-gate spec 4): the one line `pilot checks <sha>` printed, no control character or line break. */
 export const CHECKS_FIELD = { name: 'checks', most: 600, shape: /^[^\p{Cc}\p{Zl}\p{Zp}]+$/u, means: 'one line, as `pilot checks <sha>` printed it' };

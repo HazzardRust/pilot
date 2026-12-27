@@ -20,7 +20,7 @@ const REPO = path.resolve('D:/work/pilot');
 
 /** The refusal line the thread page draws for `reason`. */
 const refusalOn = (item, reason, items = listItems()) =>
-  renderThreadPage(item, items, [], {}, {}, false, [], reason).match(/<p class="refused"[^>]*>.*?<\/p>/s)?.[0] ?? '';
+  renderThreadPage(item, items, [], {}, false, [], reason).match(/<p class="refused"[^>]*>.*?<\/p>/s)?.[0] ?? '';
 
 /** A gate2 whose one ticket has an open question, so the store refuses its Sign off. */
 function aWaitingGate2() {

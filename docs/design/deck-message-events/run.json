@@ -1,0 +1,536 @@
+{
+  "slug": "deck-message-events",
+  "feature": "Deck messages say what happened",
+  "ticket": "itm_046068ec32f3",
+  "branch": "feat/deck-message-events",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-message-events",
+  "artefact": "docs/design/deck-message-events/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/deck-message-events-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/deck-message-events-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/deck-message-events-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/deck-message-events-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "integrated",
+      "branch": "slice/deck-message-events-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s5"
+    },
+    {
+      "slice": "S6",
+      "state": "integrated",
+      "after": [
+        "S5"
+      ],
+      "branch": "slice/deck-message-events-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s6"
+    },
+    {
+      "slice": "S7",
+      "state": "pushed a84329d",
+      "after": [
+        "S3",
+        "S5"
+      ],
+      "branch": "slice/deck-message-events-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s7"
+    },
+    {
+      "slice": "S8",
+      "state": "integrated",
+      "after": [
+        "S5"
+      ],
+      "branch": "slice/deck-message-events-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s8"
+    }
+  ],
+  "next": "integrate S7 at a84329d2 (gated on 81cc1bef); then the full pilot checks wait, and step 7's fundamentalist, bug finder, security review and QA in one message",
+  "updatedAt": "2026-12-22T17:13:04.042Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "the shared checkout is on main, not the base, so early reads there were wrong for the base",
+      "evidence": "noteLaneFilled differs between 43e59689 and db4ac414"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "first gate1 post refused for leaving standing A lines out of the body; reposted",
+      "evidence": "itm_fdd2301316ab"
+    },
+    {
+      "agent": "pilot-problem-analyst",
+      "what": "bench-deck.mjs cannot save a profile of the daemon it starts; needed an inspector preload",
+      "evidence": "deck/scripts/bench-deck.mjs kills the daemon by pid"
+    },
+    {
+      "agent": "pilot-problem-analyst",
+      "what": "a scratch daemon on a copied store runs lander reconcile and ensureLander: 2-7 s at start and a risk of a real lander",
+      "evidence": "headless-start in the profile"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "server-routes.mjs line bar: the facades test counts one more than wc -l, so its real limit is 799; with feat/deck-media's 2 lines this lands exactly at 799",
+      "evidence": "deck/server-routes.mjs is 797 lines at dce0377"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the slice's file list missed deck/README.md, which any new deck/*.mjs needs",
+      "evidence": "one extra gate run, 0.97 min: `every deck module is listed` red"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a new slice branch tracks origin/feat/<slug>, so a bare push could reach the integration branch",
+      "evidence": "pushed with an explicit branch name"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "any unknown `pilot deck --<flag>` falls through to starting or joining the deck and exits 0",
+      "evidence": "S6 B1's red run on dce03770 printed \"The deck is up at ...\""
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a pipelined slice needs git rebase --onto and a force push, because the slice before it is integrated as one new commit",
+      "evidence": "S6 rebased from dce03770 onto bd33d6f5"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot deck --help opens the live deck and a Rune window instead of printing help",
+      "evidence": "S8: it printed 'The deck is up at http://127.0.0.1:4321'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a test that imports testUtils without calling tempDeck writes to the live store when run with node --test",
+      "evidence": "testUtils.mjs:35 deletes PILOT_DECK_DIR; S8's first run called setPause(false) on the live store, which had no pause"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot test at slice scope skips cargo, though the slice file says pilot test runs it",
+      "evidence": "S8 ran cargo fmt --check and cargo test by hand"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot checks prints red for a run GitHub cancelled because a newer push replaced it",
+      "evidence": "bd33d6f5 Gate run 51100992574: conclusion cancelled, after S6's push"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot deck --help opens the live deck and a Rune window instead of printing help",
+      "evidence": "S8 implementer, reported by the co-pilot; a Rune window opened on the live deck and has since exited",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a test run without PILOT_DECK_DIR falls through to the user's live store with nothing stopping it",
+      "evidence": "S8's new pause test ran its cleanup against the live store once; no pause was set, so nothing was written",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a small slice still runs the full suite, because its test selection is too long for one command line",
+      "evidence": "selection is 62646 characters of argv, over 24000; 16.55 min beside another worktree's full run"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "deck_read lists only the caller's own checkout path, so a scratch store seeded under another path reads empty",
+      "evidence": "S1: three tries lost"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the plan's 19 writers miss markGone, a 20th place that writes a deck line",
+      "evidence": "deck/store-gone.mjs, red in S1's writer scan"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3's file list missed a third REPLY pin for a deck line",
+      "evidence": "deck/test/crew-wait.test.mjs:113; architecture.md:82 names two"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "noteIdle does not announce its own write, and idle-wake.test.mjs's 200 ms poll hides that",
+      "evidence": "S3's live run: the DECK idle line came only when the poll ended; one extra run of about 60 s"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the plan's 788 lines read as landing ended short cannot be reproduced",
+      "evidence": "S4's recount: the old rule gives 979 of 1689 on today's store with its archives; the analyst's script is not in the repo"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a slice gated on an older tip runs the full suite twice, once at its gate and once at integrate",
+      "evidence": "S1, S5 and S8 each ran both; S6, gated on the tip it went into, reused its result"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "run-look.test.mjs isolates through HOME, so a gate run with PILOT_DECK_DIR set fails 14 tests",
+      "evidence": "S4 gate on 108da810: 6698 pass, 14 fail in 12 min; that file alone 52/0 without the variable, 38/14 with it",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot store export marks the live store as exported even when it is only read for a measurement",
+      "evidence": "~/.claude/pilot/exported.json written 2026-12-22T16:08:34Z by S4's recount; the next deck start posts a notice to the user",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "run-look.test.mjs isolates itself by HOME alone, so a gate run with PILOT_DECK_DIR set goes red",
+      "evidence": "S4 at 108da810: 14 fail with the variable, 52 of 52 pass without; one 12 min run lost"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot store export writes exported.json beside the live store, so a read-only recount leaves a notice for the user",
+      "evidence": "~/.claude/pilot/exported.json, deck/store-move.mjs:117"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "plan-drift.test.mjs passes only through the gate runner, so running the file by itself looks broken",
+      "evidence": "plain node --test gave 9 false reds; the full gate on 108da810 gave 6712 pass, 0 fail",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "plan-drift.test.mjs passes only through the gate runner; plain node --test gives false reds",
+      "evidence": "S4: 9 false reds"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the old notice tests pinned heading wording, so one pin had to change with no behaviour change; S2.md also said 12 waking events where there are 13",
+      "evidence": "hooks/test/inbox-alert.test.js; slices/S2.md"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a test with its own stub deck must import deck/testUtils.mjs for a deck secret; without it the wait exits 1 and the reason shows only in captured output",
+      "evidence": "S7: one debug run"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "4bd700645a353661cfcf85cd4b1b1b5510507903",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a27b51948f741f666 0/0/1/4/0 0 0 1 0",
+        "Review: pilot:typescript-reviewer acc8b2fce8b64176c 0/0/0/2/0 0 0 0 0",
+        "Evidence: B1 test: Red on 9a40cc51 in a detached worktree with only the new module and test copied in (`event` was undefined). Separately, that base's `threadState` read the replan line as `landing ended short`. Green after.",
+        "Evidence: B2 test: An untagged ticket line reads `deck note`, the report-due text `awaiting findings`, a refused gate2 `landing ended short`, a question `paused`, and `default: true` gives `default-taken`.",
+        "Evidence: B3 test: No event and `'nope'` are both refused by name, and a refused line takes no `seq`. The scan finds 19 writer calls, each with an `EVENT.`. It also refuses a hand-written deck line with no event; that check was red on `store-gone.mjs`, then green.",
+        "Evidence: B4 test: All 19 events have non-empty labels, 14 wake and 5 are quiet, and only `landing-short` holds \"landing ended short\".",
+        "Evidence: B5 look: On my own scratch decks, the web thread page and `deck_read` both showed `replanned`, `deck note` (old untagged line) and `landing ended short` (refused gate2). I wrote these lines with a script through `noteDeck` and `settleLanding`, not a real replan or landing."
+      ]
+    },
+    "S2": {
+      "at": "73433a39d67ce658aaeb512d2bf95a3d826175cf",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a220c0c71ffdcf5d8 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: 13 waking events besides landing-short, label and next step hold no \"landing\" and hold says and next (drift checked with its quoted \"Drift after this landing\" text); red then green.",
+        "Evidence: B2 test: a default:true question reply, tagged and untagged, says default and no gate2; red then green.",
+        "Evidence: B3 test: landing-short says \"landing ended short\" and \"deck_reply on its gate2\"; green on base as well.",
+        "Evidence: B4 test: deck line plus user reply head \"2 messages on the deck\", the deck one labelled, the user's not marked as the deck's; red then green.",
+        "Evidence: B5 test: items null, tagged lane-freed still names its event; red then green."
+      ]
+    },
+    "S3": {
+      "at": "8b1217a85c1c42f7bdb8da852462c5758b832ac1",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a39e6999f3602c303 0/0/0/1/0 0 0 0 0",
+        "Evidence: B1 test: \"a deck line is the deck's\" red on S1's 4bd70064 (printed REPLY itm_abc123 \"Pick a lane\"), green after: starts DECK idle, ends with the event's next step",
+        "Evidence: B2 test: \"default and user unchanged\" green before and after, as the slice asks: DEFAULT … and REPLY … matched exactly",
+        "Evidence: B3 test: \"an old line still prints\" red on S1's 4bd70064 (printed REPLY), green after: starts DECK deck note; an untagged line on a question starts DECK paused"
+      ]
+    },
+    "S4": {
+      "at": "108da8101ce02a0f482088fe629972eb95c09f95",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer ac3c2564ef9b7bd32 0/1/2/0/0 0 1 2 0",
+        "Review: validator a529fabf89779a232 0/1/0/0/0 0 1 0 0",
+        "Evidence: B1 test: one test per event; the 5 quiet events failed before and now give 0 wait replies and 0 Stop holds; each of the 14 waking events gives exactly 1",
+        "Evidence: B2 test: failed before; a user reply then pr-opened and replanned notes is still listed by unanswered and reads \"not picked up yet\"",
+        "Evidence: B3 test: after LANDING_INTERRUPTED the line has a seq and reads \"landing ended short\"; also passed before, since it pins behaviour that must not change",
+        "Evidence: B4 run: recount.mjs on deck.json plus the 2026-11 and 2026-12 archives: 1689 lines, 10 landing ended short (before: 979), 448 quiet (before: 0)"
+      ]
+    },
+    "S5": {
+      "at": "dce03770cacc7919e9e8810a35fdadc179389138",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a9eddc1d1ec9bde1c 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: red on the base (`refusal` was \"planning lane empty; itm_g1 is queued — deck_ticket take it first\"), green after; the unpaused answer is unchanged",
+        "Evidence: B2 test: red (`pauseOf is not a function`), green after; covers on while on, off, an old store and malformed values",
+        "Evidence: B3 test: red (no route), green after; page 303, foreign or missing Origin 403, bad value 400; `/api/pause` 200, 401 and 400",
+        "Evidence: B4 test: a user reply was handed over once, then none. Never red: `deck_wait` was not changed, so this is a regression pin",
+        "Evidence: B5 look: scratch deck with two repositories, headless Chrome, light and dark, 1280x800 and 900x600. Click paused and Enter resumed; the open page followed an API pause. The real Stop hook blocked on the queued ticket in both repositories before the pause; after it, only the idle hold"
+      ]
+    },
+    "S6": {
+      "at": "32686790d578f15c10bc02fb379eae633b40ca7f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a1d09066cb3b4cf79 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 test: \"the pilot's command pauses\" red on S5's slice tip dce03770 (exit 0, printed \"The deck is up at ...\"), green after: `on` stores by: 'pilot', `off` clears it.",
+        "Evidence: B2 test: \"anything but on or off is the usage error\" red on dce03770 (exit 0), green after (exit 2, for `maybe`, no word and two words). \"no deck, or one that refuses, is said\" red before the catch (\"pilot: fetch failed\"), green after (exit 1, for a closed port and for a deck that wants another secret).",
+        "Evidence: B3 read: agents/pilot.md, chat paragraph: \"Asked there to pause or resume the deck, run `pilot deck --pause on|off` and say so.\" Own share 7716.25 before, 7717.25 after, pin 7721.5 unchanged; the measure-prompt tests passed."
+      ]
+    },
+    "S7": {
+      "at": "a84329d2ecd77fd2268af1e37c05c4b97e82b656",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer aa7e7cff7b1dd3ffb 0/0/0/2/0 0 0 0 2",
+        "Evidence: B1 test: red on the base (0 clear lines), green after; a real `pilot wait` on a scratch daemon printed `lanes clear (was: planning lane empty; itm_d985af802521 is queued ...)` after a take (run before the rebase).",
+        "Evidence: B2 test: red then green, `lanes clear (deck paused)`.",
+        "Evidence: B3 test: refusal A then B prints B and no clear line (guard, green before and after); refusal, null, null prints 1 clear line (red then green, under B1's test)."
+      ]
+    },
+    "S8": {
+      "at": "9758c6713b554b844a12e3b76984862b57d0521b",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:rust-reviewer a55000a239af3060e 0/0/0/1/0 0 0 1 0",
+        "Review: pilot:rust-reviewer a9435f995351422a7 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: `the view carries the pause`: red with `undefined` where `null` was expected, on the base with S5. Green after.",
+        "Evidence: B2 test: `the_window_pauses_the_deck_and_resumes_it` (posts to a real scratch deck) and `a_pause_says_since_when_and_a_refusal_is_said`: both red with no pause control or line drawn, then green. The wrap check added later was also red, then green.",
+        "Evidence: B3 look: On a scratch deck, I pressed Pause in headless Chrome. A headless Rune started after that showed \"Deck paused since 0m ago\" and Resume deck, in light and dark. Resume deck pressed in Rune cleared both, and the web page updated without a reload."
+      ]
+    }
+  },
+  "gate1At": "2026-12-15T11:13:44.287Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-22T15:23:30.000Z",
+      "end": "2026-12-22T16:06:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-22T15:23:30.000Z",
+      "end": "2026-12-22T15:30:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-22T15:41:00.000Z",
+      "end": "2026-12-22T15:55:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-22T15:41:00.000Z",
+      "end": "2026-12-22T15:59:00.000Z"
+    },
+    {
+      "agent": "pilot:rust-reviewer",
+      "slice": "S8",
+      "start": "2026-12-22T16:01:00.000Z",
+      "end": "2026-12-22T16:03:30.000Z"
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "slice": "S1",
+      "start": "2026-12-22T16:07:30.000Z",
+      "end": "2026-12-22T16:08:40.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-22T16:07:30.000Z",
+      "end": "2026-12-22T16:11:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-22T16:07:30.000Z",
+      "end": "2026-12-22T16:36:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-22T16:07:30.000Z",
+      "end": "2026-12-22T16:30:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-22T16:33:30.000Z",
+      "end": "2026-12-22T16:35:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-22T16:38:49.000Z",
+      "end": "2026-12-22T16:52:20.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-22T16:52:54.000Z",
+      "end": "2026-12-22T17:05:33.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-22T17:07:00.000Z",
+      "end": "2026-12-22T17:08:40.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-22T17:10:30.000Z",
+      "end": "2026-12-22T17:12:50.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s5",
+      "sha": "20a3f501bf61a54a82abb17ecc08333f02f19aef",
+      "scope": "selected 81 of 838 test files since 9a40cc5; deferred: selection is 50852 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.97,
+      "at": "2026-12-22T15:28:24.753Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s5",
+      "sha": "dce03770cacc7919e9e8810a35fdadc179389138",
+      "scope": "selected 81 of 838 test files since 9a40cc5; deferred: selection is 52390 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.86,
+      "at": "2026-12-22T15:29:33.853Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-message-events",
+      "sha": "9a40cc51608dd5c681e06f928e9f34b15e3585f3",
+      "scope": "full suite: selection is 51763 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 19.3,
+      "at": "2026-12-22T15:50:03.936Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s6",
+      "sha": "32686790d578f15c10bc02fb379eae633b40ca7f",
+      "scope": "selected 137 of 839 test files since bd33d6f",
+      "exit": 0,
+      "minutes": 3.86,
+      "at": "2026-12-22T15:54:39.493Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s8",
+      "sha": "9758c6713b554b844a12e3b76984862b57d0521b",
+      "scope": "selected 47 of 839 test files since bd33d6f; deferred: selection is 44657 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.24,
+      "at": "2026-12-22T15:58:48.226Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s1",
+      "sha": "4bd700645a353661cfcf85cd4b1b1b5510507903",
+      "scope": "full suite: selection is 62646 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.55,
+      "at": "2026-12-22T16:05:43.654Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-message-events",
+      "sha": "569bdba6b9959889c41ba59d82f083bb6d6981bd",
+      "scope": "full suite: selection is 45092 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.32,
+      "at": "2026-12-22T16:17:28.180Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-message-events",
+      "sha": "8c278a35644cec17023b6a90d8871af0199865ac",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 13.51,
+      "at": "2026-12-22T16:31:27.183Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s3",
+      "sha": "8b1217a85c1c42f7bdb8da852462c5758b832ac1",
+      "scope": "selected 164 of 842 test files since 8b44f7d",
+      "exit": 0,
+      "minutes": 3.13,
+      "at": "2026-12-22T16:35:06.371Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s4",
+      "sha": "108da8101ce02a0f482088fe629972eb95c09f95",
+      "scope": "full suite: selection is 65456 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 12.05,
+      "at": "2026-12-22T16:51:03.480Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s4",
+      "sha": "108da8101ce02a0f482088fe629972eb95c09f95",
+      "scope": "full suite: selection is 65456 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.07,
+      "at": "2026-12-22T17:05:03.738Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s2",
+      "sha": "73433a39d67ce658aaeb512d2bf95a3d826175cf",
+      "scope": "selected 56 of 843 test files since 62c0fed",
+      "exit": 0,
+      "minutes": 1.25,
+      "at": "2026-12-22T17:08:09.671Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s7",
+      "sha": "a84329d2ecd77fd2268af1e37c05c4b97e82b656",
+      "scope": "selected 165 of 844 test files since 81cc1be",
+      "exit": 0,
+      "minutes": 3.05,
+      "at": "2026-12-22T17:12:19.660Z"
+    }
+  ]
+}

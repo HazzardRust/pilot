@@ -108,6 +108,9 @@ const yoursOn = (run, slice, items) => yoursFor(run, { slice }, yoursIndex(items
  * with the same `split`/`join` `renderTemplate` uses for CSS and JS, and nothing
  * stops it from being scanned a second time unless the fill order itself does.
  */
+/** A table's rows as they were sent, without when the deck saw each state change (run-facts S1). */
+const asSent = (rows) => rows.map(({ at, ...row }) => row);
+
 test("a caller's slot value is never re-scanned for the CSS or JS slot it happens to spell (render.mjs:58-64)", () => {
   const page = renderTemplate('thread.html', {
     TITLE: 'plain',
@@ -472,7 +475,7 @@ const aTicket = (id, state, over = {}) => ({ id, kind: 'ticket', state, title: `
 /** MINE's tab over `runs` and `items`, its co-pilot holding `co-pilot` and `records` its stored run records (S5 A-f6). */
 const tabOf = (runs, items, coPilot = null, records = []) =>
   tabFor(
-    tabsOf(runs, items, {}, {}, [], { coPilots: coPilot ? { [repoKey(MINE)]: coPilot } : {}, switches: {}, records: records.map((record) => ({ repo: repoKey(MINE), record })) }),
+    tabsOf(runs, items, {}, [], { coPilots: coPilot ? { [repoKey(MINE)]: coPilot } : {}, switches: {}, records: records.map((record) => ({ repo: repoKey(MINE), record })) }),
     MINE,
   );
 
@@ -680,7 +683,7 @@ test("a second deck_status updates the rows it names and keeps the others (indep
 
   assert.doesNotMatch(page, /the old row/, 'a row leaves only when dropped');
   assert.match(page, /the new row/);
-  assert.deepEqual(listRuns()[0].slices, [{ slice: 'the new row', state: '' }]);
+  assert.deepEqual(asSent(listRuns()[0].slices), [{ slice: 'the new row', state: '' }]);
 });
 
 test('a status for a run the deck has never heard of is refused, and nothing is written', async (t) => {
@@ -877,7 +880,7 @@ test('the stdio client tells the deck which run the table belongs to', async (t)
 
   await callDeckTool('deck_status', { slug: 'a-run', slices: [{ slice: '4 status table', state: 'draft' }] });
 
-  assert.deepEqual(listRuns()[0].slices, [{ slice: '4 status table', state: 'draft' }]);
+  assert.deepEqual(asSent(listRuns()[0].slices), [{ slice: '4 status table', state: 'draft' }]);
 });
 
 test('the stdio client tells the deck which repository an item came from, and the agent cannot', async (t) => {
@@ -942,7 +945,7 @@ test("setSlices is the one door slice state goes through, and it is the store's"
 
   setSlices(run.id, [{ slice: '4 status table', state: 'draft' }]);
 
-  assert.deepEqual(listRuns()[0].slices, [{ slice: '4 status table', state: 'draft' }]);
+  assert.deepEqual(asSent(listRuns()[0].slices), [{ slice: '4 status table', state: 'draft' }]);
   assert.throws(() => setSlices('run_000000000000', []), DeckRefusal);
 });
 
@@ -985,15 +988,15 @@ test('a name that says nothing, or one too long for a tab, is refused and nothin
   assert.equal(empty.status, 400);
   assert.equal(
     (await empty.json()).error,
-    'feature must name what this run is building; it is what the tab reads. ' +
+    'feature must name what this run is building; it heads the run\'s status. ' +
       'Leave it out to keep the name the run already has.',
     'said the way an empty after is refused: what it is for, and what leaving it out does',
   );
   assert.equal(tooLong.status, 400);
   assert.equal(
     (await tooLong.json()).error,
-    `that feature name is longer than a tab (${MAX_FEATURE_CHARS} characters). ` +
-      'The strip is read at a glance; name the feature, not what it does.',
+    `that feature name is longer than ${MAX_FEATURE_CHARS} characters. ` +
+      'It is read at a glance; name the feature, not what it does.',
     'refused, never truncated, and told what to do instead',
   );
   assert.equal(listRuns()[0].feature, undefined, 'a refused name leaves the run as it was');

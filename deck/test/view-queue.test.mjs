@@ -109,7 +109,7 @@ test('the tabs count cards and fold, as the HTML strip', (t) => {
   const { inHand } = behindQueued(ALPHA);
   postStored({ kind: KIND_QUESTION, title: 'On In hand', body: 'x', repo: ALPHA, ticket: inHand.id });
   const reads = readDeck();
-  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const counts = tabsRegion({ reads, query: {}, tabs, tab: null, all: false }).tabs.map((each) => [each.code, each.count]);
   assert.deepEqual(counts.map(([, count]) => count), [2, 2], `Overview and the repo tab: ${JSON.stringify(counts)}`);
   const strip = [...pageHtml(reads).match(/<nav class="runs-strip".*?<\/nav>/s)[0].matchAll(/<span class="count">(\d+)<\/span>/g)]

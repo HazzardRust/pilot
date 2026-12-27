@@ -52,7 +52,7 @@ test('a run record reads as its fields', (t) => {
   assert.equal(rows[0].at, '2026-11-20T11:00:00.000Z');
   assert.equal(labelled(rows[0], 'Feature'), 'Archive page');
   assert.equal(labelled(rows[0], 'Branch'), 'feat/archive-page');
-  assert.equal(labelled(rows[0], 'Slices'), '2: S1 merged, S2 building');
+  assert.equal(labelled(rows[0], 'Parts'), '2: S1 merged, S2 building');
   assert.match(labelled(rows[0], 'Finished'), /^2026-11-20 \d{2}:\d{2}$/);
   assert.ok(rows.every((row) => row.fields.every((field) => !field.value.includes('{"'))), 'no raw JSON in a field');
 });
@@ -63,7 +63,7 @@ test('a record with no slices still reads', (t) => {
 
   const rows = rowsOfKind('run');
 
-  assert.equal(labelled(rows[0], 'Slices'), '0');
+  assert.equal(labelled(rows[0], 'Parts'), '0');
   assert.equal(rows[0].at, '2026-11-20T10:00:00.000Z', 'finishedAt stands in for a missing updatedAt');
 });
 

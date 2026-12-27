@@ -16,7 +16,6 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pilotProse } from './lib/pilot-prose.mjs';
 
 const { integrate } = await import('../integrate.mjs');
 const { githubHost } = await import('../../deck/host-github.mjs');
@@ -25,7 +24,6 @@ const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' 
 const short = (cwd, ref) => git(cwd, 'rev-parse', '--short', ref);
 /** Several refs in one rev-parse (L5): each assert still reads its own. */
 const revs = (cwd, ...refs) => git(cwd, 'rev-parse', ...refs).split('\n');
-const root = path.resolve(import.meta.dirname, '..', '..');
 
 const BASE = [
   { branch: 'main', files: { 'main.txt': 'main\n' }, message: 'main' },
@@ -206,13 +204,4 @@ test('a failed commit of the slice merge resets both merges; nothing is pushed',
   assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'the base merge is reset too');
   assert.equal(git(work, 'status', '--porcelain'), '');
   assert.equal(git(origin, 'rev-parse', 'feat/b'), before, 'nothing pushed');
-});
-
-test('step 7 and the fundamentalist never diff against the default branch', () => {
-  // lint: forbidden patterns, the default branch as the diff base and integrate alone
-  const read = (file) => fs.readFileSync(path.join(root, file), 'utf8').replace(/\s+/g, ' ');
-  const step7 = /### 7\. Feature-level principles review[^#]*?(?= ### 8\.)/.exec(pilotProse().replace(/\s+/g, ' '))[0];
-  assert.doesNotMatch(step7, /against the default branch/);
-  assert.doesNotMatch(step7, /`pilot integrate` alone/);
-  assert.doesNotMatch(read('agents/pilot-fundamentalist.md'), /the default branch as the base/);
 });

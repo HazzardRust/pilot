@@ -19,12 +19,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
+import { storeText } from '../../deck/store-text.mjs';
 import { deckOnAPort } from '../../deck/testUtils.mjs';
 
 const require = createRequire(import.meta.url);
 const lane = require('../reply-recall.js');
 const deck = require('../lib/deck.js');
-const { addReply, fallbackDue, listItems, postItem, storeFile } = await import('../../deck/store.mjs');
+const { bearer } = require('../lib/deck-secret.js');
+const { addReply, fallbackDue, listItems, postItem, storeDir, storeFile } = await import('../../deck/store.mjs');
 
 const QA = 'pilot:pilot-qa';
 const ARCHITECT = 'pilot:pilot-architect';
@@ -63,11 +65,23 @@ const payload = (repo, type = QA, id = 'agent-qa-1') => ({
   tool_name: 'TaskStop',
 });
 
+/** `deck_wait` without the hook client's 1500 ms: this is setup, and a starved deck answers it late. */
+async function kindWait(args) {
+  const response = await fetch(`http://127.0.0.1:${process.env.PILOT_DECK_PORT}/api/tool`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...bearer() },
+    body: JSON.stringify({ name: 'deck_wait', arguments: args }),
+  });
+  const payload = await response.json();
+  assert.ok(response.ok, JSON.stringify(payload));
+  return JSON.parse(payload.content[0].text);
+}
+
 /** A thread `author` owns in `repo` with one user reply, taken by that kind's own `deck_wait`. */
 async function takenReply(repo, author, text) {
   const item = postItem({ kind: 'walkthrough', title: 'Try it', body: 'Step one.', repo, author });
   addReply(item.id, text);
-  const waited = await deck.tool('deck_wait', { author, repo, item: item.id, timeout: 1000 });
+  const waited = await kindWait({ author, repo, item: item.id, timeout: 1000 });
   assert.deepEqual(waited.replies.map((reply) => reply.text), [text], 'the wait took the reply');
   return item;
 }
@@ -79,10 +93,20 @@ function ageStamp(agentId) {
   fs.utimesSync(file, old, old);
 }
 
+/** What the lane says, asked again only when it said nothing after 1500 ms or more: a starved deck's read, timed out. */
+async function laneSays(input) {
+  for (const deadline = Date.now() + 40_000; ;) {
+    const started = Date.now();
+    const said = await lane.run(input);
+    if (said || Date.now() - started < 1500 || Date.now() >= deadline) return said;
+    ageStamp(input.agent_id);
+  }
+}
+
 /** Rewrites one stored thread's messages, as the store would hold a replayed sequence. */
 function storeReplies(id, replies) {
   const file = storeFile();
-  const stored = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const stored = JSON.parse(storeText(storeDir()));
   stored.items.find((item) => item.id === id).replies = replies;
   fs.writeFileSync(file, JSON.stringify(stored));
 }
@@ -91,7 +115,7 @@ test('a qa agent is shown the reply its wait took', async (t) => {
   const { repo } = await scratch(t);
   const item = await takenReply(repo, QA, 'rename it to file');
 
-  const said = await lane.run(payload(repo));
+  const said = await laneSays(payload(repo));
 
   assert.ok(said, 'the lane says something');
   const context = said.additionalContext;
@@ -209,7 +233,7 @@ test('the 4679 replay', async (t) => {
 /** Merges `patch` into one stored thread, as the store would hold it after the change. */
 function storeItem(id, patch) {
   const file = storeFile();
-  const stored = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const stored = JSON.parse(storeText(storeDir()));
   Object.assign(stored.items.find((item) => item.id === id), patch);
   fs.writeFileSync(file, JSON.stringify(stored));
 }

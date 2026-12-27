@@ -235,7 +235,7 @@ const COUNT = /<span class="count">(\d+)<\/span>/;
 const linksIn = (strip) =>
   [...strip.matchAll(/<a href="([^"]*)"([^>]*)>(.*?)<\/a>/g)].map((link) => ({
     href: link[1],
-    text: link[3].replace(COUNT, ''),
+    text: link[3].replace(COUNT, '').replace(/^<span class="name">([^<]*)<\/span>/, '$1'),
     count: link[3].match(COUNT)?.[1] ?? null,
     current: link[2].includes('aria-current="page"'),
   }));
@@ -353,8 +353,8 @@ test('a run whose sections the overview holds still carries its rows inside them
 test('a second session in one directory replaces the table on its tab, it does not stack one', () => {
   // Two run rows for one directory is the ordinary case: the deck retains the row of
   // the session that ended and the next one registers beside it. A tab is a deck, not
-  // a session, so it draws one table and one tree — the newest row's, which is how the
-  // tab already takes its name (`featureOf`'s `findLast`). Drawing both is the stack
+  // a session, so it draws one table and one tree — the newest row's, which is the
+  // one a tab shows. Drawing both is the stack
   // that tabs exist to end, with the older, staler copy on top.
   const earlier = aRun({ id: 'run_00000000000e', pid: exitedPid() });
   const now = aRun({ id: 'run_00000000000n', slices: [{ slice: '2 panels', state: 'merged' }] });
@@ -456,7 +456,7 @@ test('the home page reads ?run= and serves that run alone (D1, spec 5)', async (
 
   assert.deepEqual(
     linksIn(stripOf(landing)).map((link) => [link.text, link.current]),
-    [['Overview', true], ['D1 pilot', false], ['D2 kettle', false]],
+    [['Overview', true], ['pilot', false], ['kettle', false]],
     'two runs are live, so the bare URL is the overview, with both of them one click away',
   );
   assert.doesNotMatch(columnOf(landing), /1 strip/, 'which stacks neither table in its column');
@@ -476,7 +476,7 @@ test('with one run live, the bare URL is that run and its tab says so (spec 3, D
     linksIn(stripOf(page)).map((link) => [link.text, link.current]),
     [
       ['Overview', false],
-      ['D1 pilot', true],
+      ['pilot', true],
     ],
     'and the strip says which run the user is looking at',
   );
@@ -496,7 +496,7 @@ test('with one run live, the Overview link still reaches the overview (spec 2, D
     linksIn(stripOf(page)).map((link) => [link.text, link.current]),
     [
       ['Overview', true],
-      ['D1 pilot', false],
+      ['pilot', false],
     ],
     'a blank run selects no tab, so the overview is what the Overview link reaches',
   );
@@ -507,13 +507,12 @@ test('with one run live, the Overview link still reaches the overview (spec 2, D
 /**
  * The header's one line of provenance — what this item is, when it arrived, and
  * whose deck it came from. Read off the served page rather than out of the
- * renderer, because the half that used to be missing was the route's: the thread
- * page is the one page that resolved its tabs with no numbers to hand.
+ * renderer, because the half that used to be missing was the route's.
  */
 const kindOf = (page) => /<span class="kind"[^>]*>([\s\S]*?)<\/span>/.exec(page)?.[1] ?? '';
 
 /**
- * The deck the header's centre names since spec 15 (L20): the code between the
+ * The deck the header's centre names since spec 15 (L20): the name between the
  * arrows, which the arrows themselves are not.
  */
 const deckOf = (page) =>
@@ -542,19 +541,19 @@ test("a thread's header names its deck, linking to that deck's own tab (spec 32,
 
   assert.deepEqual(
     first.map((link) => link.text),
-    ['D1'],
-    "the number reaches this page too, and the code is the tab's own",
+    ['pilot'],
+    "the tab's own name",
   );
   assert.deepEqual(
     second.map((link) => link.text),
-    ['D2'],
+    ['kettle'],
     "and it is the item's own deck, not the first one the deck holds",
   );
   // Against the strip's own link rather than a literal spelled twice: the
   // address the header offers and the address the tab offers are one answer.
   for (const [label, link] of [
-    ['D1 pilot', first[0]],
-    ['D2 kettle', second[0]],
+    ['pilot', first[0]],
+    ['kettle', second[0]],
   ]) {
     assert.equal(
       link.href,
@@ -593,31 +592,19 @@ test('a thread with no deck to name ends its kind line at the time (spec 32)', a
 
 // --- the name the pilot gives its run (slice 3, spec 4) --------------------
 
-test('a tab takes the name the pilot gave it, from the newest session that gave one (D9)', () => {
+test('a feature its sessions send never names the tab (status-line-tabs spec 6)', () => {
   const named = aRun({ feature: 'deck-tree' });
-  const older = aRun({ id: 'run_000000000003', feature: 'the name it had before' });
   const quiet = aRun({ id: 'run_000000000004' });
 
   const nameOf = (runs) => tabsOf(runs, []).map((tab) => tab.name);
 
-  assert.deepEqual(nameOf([quiet]), ['pilot'], 'the directory name, while no session has named it');
-  assert.deepEqual(nameOf([named]), ['deck-tree'], "and the pilot's name once one has");
-  assert.deepEqual(
-    nameOf([older, named]),
-    ['deck-tree'],
-    'two sessions on one repository are one tab, named by the newest that named it (D3)',
-  );
-  assert.deepEqual(
-    nameOf([named, quiet]),
-    ['deck-tree'],
-    'and a session that never named the run does not unname it',
-  );
-  assert.deepEqual(nameOf([named, theirRun()]), ['deck-tree', 'kettle'], 'one name per tab');
+  assert.deepEqual(nameOf([quiet]), ['pilot']);
+  assert.deepEqual(nameOf([named]), ['pilot']);
+  assert.deepEqual(nameOf([named, quiet]), ['pilot'], 'two sessions on one repository are one tab (D3)');
+  assert.deepEqual(nameOf([named, theirRun()]), ['pilot', 'kettle'], 'one name per tab');
 });
 
-test("the panels are headed by the tab's name, so the strip and the panels cannot disagree", () => {
-  // Without this the strip reads "deck-tree" while the headings under it still
-  // read "Hazzard": the same run called two things on one page.
+test('the panels are headed by the feature, under a tab that reads the repository (status-line-tabs A10)', () => {
   const named = aRun({ feature: 'deck-tree' });
 
   const page = renderHomePage([anItem()], [named], MINE);
@@ -628,10 +615,9 @@ test("the panels are headed by the tab's name, so the strip and the panels canno
   assert.deepEqual(headings, ['deck-tree', 'deck-tree'], 'the tree panel and the status panel');
   assert.deepEqual(
     linksIn(stripOf(page)).map((link) => link.text),
-    ['Overview', 'deck-tree'],
-    'which is the name the strip above them carries',
+    ['Overview', 'pilot'],
   );
-  assert.equal(named.name, 'pilot', 'and the run keeps the one name it has ever had');
+  assert.match(renderHomePage([anItem()], [aRun()], MINE), /<span class="run" title="[^"]*">pilot<\/span>/, 'and by the tab\'s name with no feature sent');
 });
 
 test("deck_status's schema and description carry feature (spec 4)", () => {
@@ -639,7 +625,6 @@ test("deck_status's schema and description carry feature (spec 4)", () => {
 
   assert.equal(feature.type, 'string', 'the whole call is named, so it sits beside slices');
   assert.equal(feature.maxLength, MAX_FEATURE_CHARS, 'bounded where runs.mjs bounds it (D9)');
-  assert.match(feature.description, /tab/, 'and it says what the user sees');
   assert.deepEqual(
     deckStatus.inputSchema.required,
     ['slices', 'slug'],
@@ -649,7 +634,7 @@ test("deck_status's schema and description carry feature (spec 4)", () => {
   assert.match(deckStatus.description, /feature/, 'the description tells the pilot to send it');
 });
 
-test('one deck_status renames the tab, and the next one without a name keeps it (spec 4, A2)', async (t) => {
+test('one deck_status heads the table with its feature, the next one without it keeps it, and the tab never moves', async (t) => {
   const base = await deckOnAPort(t);
   const run = registerRun({ repo: MINE, pid: process.pid });
 
@@ -659,7 +644,7 @@ test('one deck_status renames the tab, and the next one without a name keeps it 
     feature: 'deck-tree',
     slices: [{ slice: '1 strip', state: 'PR #24, draft' }],
   });
-  const renamed = await (await fetch(`${base}/?run=${encodeURIComponent(MINE)}`)).text();
+  const headed = await (await fetch(`${base}/?run=${encodeURIComponent(MINE)}`)).text();
   await callApi(base, 'deck_status', {
     slug: 'a-run',
     run: run.id,
@@ -667,16 +652,10 @@ test('one deck_status renames the tab, and the next one without a name keeps it 
   });
   const kept = await (await fetch(`${base}/?run=${encodeURIComponent(MINE)}`)).text();
 
-  assert.deepEqual(
-    linksIn(stripOf(renamed)).map((link) => link.text),
-    ['Overview', 'D1 deck-tree'],
-    'the tab reads what the pilot called the run, not the directory it was started in',
-  );
-  assert.deepEqual(
-    linksIn(stripOf(kept)).map((link) => link.text),
-    ['Overview', 'D1 deck-tree'],
-    'and the table that followed it did not take the name away again (A2)',
-  );
+  for (const page of [headed, kept]) {
+    assert.deepEqual(linksIn(stripOf(page)).map((link) => link.text), ['Overview', 'pilot']);
+    assert.match(page, /<span class="run" title="[^"]*">deck-tree<\/span>/, 'the heading says what is being built');
+  }
   assert.match(kept, /2 overview/, 'though it did replace the table');
 });
 
@@ -754,8 +733,8 @@ test("an ended run's tab says so, and its page says so above the queue (spec 6)"
 
   assert.deepEqual(
     linksIn(strip).map((link) => [link.text, link.count]),
-    [['Overview', '1'], ['deck-run-tabs<span class="ended">ended</span>', '1']],
-    'the name the pilot gave it, and a quiet ended inside the same link',
+    [['Overview', '1'], ['pilot<span class="ended">ended</span>', '1']],
+    'its name, and a quiet ended inside the same link',
   );
   assert.match(
     page.split('<main')[1].split(/<article[^>]*>/)[0],

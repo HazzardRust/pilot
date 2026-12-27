@@ -1,5 +1,5 @@
 //! The deck-wide writes (L3): create, add and remove a deck, start a session, a ticket's arrows, the
-//! lane switch and its cancel, weekly alerts and the notices, each the form the HTML deck's control
+//! lane switch and its cancel, weekly alerts, the pause and the notices, each the form the HTML deck's control
 //! posts, sent through `Client::act`. Every path or repository is the user's own typed field or a
 //! tab's, never built here.
 
@@ -18,6 +18,7 @@ pub enum DeckAction {
     Switch { repo: String, to: String },
     CancelSwitch { repo: String, to: String },
     Alerts { weekly: bool },
+    Pause { on: bool },
     ClearNotice { id: String },
     ClearNotices,
 }
@@ -33,6 +34,7 @@ impl Form for DeckAction {
             DeckAction::Switch { .. } => "/switch",
             DeckAction::CancelSwitch { .. } => "/switch-cancel",
             DeckAction::Alerts { .. } => "/alerts",
+            DeckAction::Pause { .. } => "/pause",
             DeckAction::ClearNotice { .. } => "/clear-notice",
             DeckAction::ClearNotices => "/clear-notices",
         }
@@ -58,6 +60,10 @@ impl Form for DeckAction {
             DeckAction::Alerts { weekly } => {
                 let weekly = if *weekly { "on" } else { "off" };
                 vec![("weekly", weekly.into()), back]
+            }
+            DeckAction::Pause { on } => {
+                let pause = if *on { "on" } else { "off" };
+                vec![("pause", pause.into()), back]
             }
             DeckAction::ClearNotice { id } => vec![("id", id.clone()), back],
             DeckAction::ClearNotices => vec![back],

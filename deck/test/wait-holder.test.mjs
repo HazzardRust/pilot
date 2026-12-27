@@ -11,7 +11,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 import './no-open.mjs';
-import { reapStalled } from '../stalled-waits.mjs';
+import { reapStalled, stopStalled } from '../stalled-waits.mjs';
 import { holderOfCommand } from '../transcripts.mjs';
 
 const REPO = 'C:/Users/Hazzard/Projects/pilot';
@@ -73,7 +73,7 @@ test('ambiguity is unknown', (t) => {
   assert.deepEqual(holderOfCommand(REPO, WAIT_B, { projectsRoot: untyped }), { agentType: 'unknown', agentId: AGENT_B }, 'no meta file');
 });
 
-test('the line carries it', (t) => {
+test('the line carries it', async (t) => {
   const root = projectsRoot(t, [waitB(), other()]);
   // Wait B as its shell ran it: Claude Code's eval of the command, its `"` escaped in the command line.
   const line = String.raw`"C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/Hazzard/.claude/shell-snapshots/snapshot-bash-1.sh 2>/dev/null || true && eval '${WAIT_B.replace(/"/g, '\\"')}' < /dev/null && pwd -P >| /tmp/claude-bb4b-cwd"`;
@@ -83,10 +83,10 @@ test('the line carries it', (t) => {
     { pid: 30060, ppid: 16988, name: 'bash.exe', command: line, ageS: 3 * 3600 },
   ];
   const notes = [];
-  reapStalled({
+  await reapStalled({
     read: () => table,
     runs: () => [{ pid: 16990, repo: REPO }],
-    kill: () => {},
+    stop: (rows, given) => stopStalled(rows, given, () => {}),
     note: (repo, text) => notes.push([repo, text]),
     holder: (row) => {
       const found = holderOfCommand(row.repo, row.script, { projectsRoot: root, since: Date.now() - row.ageS * 1000 });

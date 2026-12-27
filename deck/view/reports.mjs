@@ -9,7 +9,7 @@ import { reportsOf } from '../ui/render-rail.mjs';
 
 export function reportsView(reads, query = {}) {
   const { run = null } = query;
-  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   const reports = tab ? reportsOf(reads.items, tab.repo) : [];
   // `open` is the page's "open" mark (`renderReportRow`): the pilot has not closed the report yet.

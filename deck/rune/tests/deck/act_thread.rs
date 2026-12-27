@@ -23,7 +23,7 @@ fn gate1(deck: &support::Scratch, repo: &str) -> String {
     id_in(&tool(
         deck,
         "deck_post",
-        json!({ "kind": "gate1", "title": "Gate 1", "body": "the plan\nBase: pilot", "repo": repo, "author": "",
+        json!({ "kind": "gate1", "title": "Gate 1", "body": "the plan\nBase: pilot\nExpected size: 100 changed lines in 1 layer", "repo": repo, "author": "",
                 "artefact": "docs/design/x/architecture.md", "sha": "0305827", "locked": 1, "slices": "| S1 |",
                 "sliceCount": 1, "surface": false, "branch": "feat/x", "ticket": ticket }),
     ))
@@ -41,6 +41,7 @@ fn reply(id: &str, text: &str, choice: Option<&str>) -> Action {
         id: id.into(),
         text: text.into(),
         choice: choice.map(str::to_string),
+        files: Vec::new(),
     }
 }
 

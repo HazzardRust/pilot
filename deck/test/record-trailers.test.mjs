@@ -49,7 +49,7 @@ test('lines survive a deck restart, byte-identical on the record and in run.json
   const first = await daemon(t);
   const run = registerRun({ repo, pid: process.pid });
 
-  callTool('deck_status', { run: run.id, slug: 'x', slices: [{ slice: 'S1', state: `pushed ${SHA.slice(0, 7)}` }], worktree, trailers: { S1: { at: SHA, lines: LINES } } });
+  callTool('deck_status', { run: run.id, slug: 'x', artefact: 'docs/design/x/architecture.md', slices: [{ slice: 'S1', state: `pushed ${SHA.slice(0, 7)}` }], worktree, trailers: { S1: { at: SHA, lines: LINES } } });
   await first.close();
   const second = await daemon(t);
 

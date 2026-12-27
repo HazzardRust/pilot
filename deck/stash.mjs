@@ -5,6 +5,7 @@
  * pure on the deck in hand, so it rides `addReply`'s one write.
  */
 
+import { EVENT } from '../hooks/lib/deck-events.js';
 import {
   KIND_QUESTION, KIND_TICKET, KIND_WALKTHROUGH, isAnswered, isBlocking, isLanding, isOpen, isPaused, messagesOf, pausedOn,
   stateOf, ticketQueueOf,
@@ -53,7 +54,7 @@ export function resumeIn(deck, question) {
   toHead(deck, ticket, stage);
   delete ticket.paused;
   const text = `Resumed ${ticket.id}: every blocking item answered; it is at the head of ${stage}`;
-  ticket.replies = [...messagesOf(ticket), deckLine(deck, text, new Date().toISOString())]; // tells the pilot (stuck-stash L3)
+  ticket.replies = [...messagesOf(ticket), deckLine(deck, EVENT.resumed, text, new Date().toISOString())]; // tells the pilot (stuck-stash L3)
   return ticket;
 }
 
@@ -104,7 +105,7 @@ export function stashTicket(id, questionId) {
   delete ticket.live;
   const question = deck.items.find((item) => item.id === questionId);
   const text = `Stashed ${id}: ${questionId} unanswered ${YIELD_MS / 60_000} min; its lane is free`;
-  question.replies = [...messagesOf(question), deckLine(deck, text, at)];
+  question.replies = [...messagesOf(question), deckLine(deck, EVENT.stashed, text, at)];
   touchRuns(deck, ticket.repo);
   writeDeck(deck);
   return ticket;
