@@ -13,6 +13,10 @@ practitioner: an on-call engineer
 
 None found: 1, 2; categories tried: empty.
 
+### 2.2 Functions
+
+No screen: only a rule changes.
+
 ## 3. Findings
 
 ## 6. Assumed decisions

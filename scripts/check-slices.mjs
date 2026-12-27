@@ -12,13 +12,15 @@
  * `Model: sonnet — <reason>` or `Model: opus — <reason>` (cheaper-crew L2). The model is left
  * to the slice's precision (leaner-runs spec 7, ADR 0281); no rule reads the Reviewers line, and
  * security is reviewed once per feature (cloudflare-security-audit spec 8).
- * With a `look` behaviour it also carries the look lines (rule `look-picture`; picture-first spec 5, A5).
+ * With a `look` behaviour it also carries the look lines (rule `look-picture`; picture-first spec 5, A5) and a
+ * `Functions:` line, whose ids are the ones the plan beside its folder gives it (rule `slice-functions`; spec 5, 9).
  *
  * Usage: node scripts/check-slices.mjs <path>...
  *   A directory means its *.md files; a SKILL.md means its ````markdown worked example(s).
  *   Only the paths given are checked (L3): earlier features' slice files predate the shape.
  *   An architecture.md is checked by `checkSpec` instead: every §2 spec line carries a bar
- *   (architect-deeper spec 3, L2-L4), its `## Overview` is plain (pr-overview S3), and a §8 that
+ *   (architect-deeper spec 3, L2-L4), its §2.2 lists every function or says there is no screen (rule
+ *   `function-list`; picture-first spec 9), its `## Overview` is plain (pr-overview S3), and a §8 that
  *   states its size gives each split a reason (`splitProblems`, build-in-layers spec 2-4).
  */
 
@@ -27,6 +29,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { crewRoles, overviewOf, overviewProblems } from './pr-overview.mjs';
 import { TEST_ITEM, cells, edgeCaseGapsAt, fenced, specLines } from './edge-cases.mjs';
+import { functionGaps, functionIds, functionRows } from './functions.mjs';
 import { expectedSize, partsWords } from './plan-size.mjs';
 
 /** The plugin's own `agents/`, whose `pilot-<role>.md` names are the overview's banned role words. */
@@ -131,14 +134,37 @@ function lookProblems(header, exists) {
   return problems;
 }
 
+/** A `Functions:` line's value: ids and ranges of them, or a reasoned none. */
+const FUNCTIONS = /^(?:F\d+(?:\s*[-–]\s*F\d+)?(?:\s*,\s*F\d+(?:\s*[-–]\s*F\d+)?)*|none,\s*\S.*)$/;
+
+/**
+ * What the header's `Functions:` line lacks: it is owed with a `look` behaviour, reads as ids or `none, <why>`, and
+ * names the ids `given`, the ones the plan's §2.2 gives this slice, and no other. Without `given` no plan is compared.
+ */
+function functionProblems(header, looked, given) {
+  const found = header.filter(({ text }) => text.startsWith('Functions:'));
+  const line = found[0]?.line ?? 1;
+  const shape = '"Functions: F1, F3-F5" or "Functions: none, <why>"';
+  if (found.length > 1) return [{ line: found[1].line, message: 'a second "Functions:" line; name every function on one' }];
+  if (found.length === 0 && looked) return [{ line, message: `a slice with a \`look\` behaviour needs a ${shape} line above the first ## section` }];
+  if (found.length === 1 && !FUNCTIONS.test(found[0].text.slice('Functions:'.length).trim())) return [{ line, message: `does not read ${shape}` }];
+  if (!given) return [];
+  const listed = functionIds(found[0]?.text ?? '');
+  const [missing, extra] = [given.filter((id) => !listed.includes(id)), listed.filter((id) => !given.includes(id))];
+  return [
+    ...(missing.length ? [{ line, message: `the plan's §2.2 gives this slice ${missing.join(', ')}, and its "Functions:" line does not list ${missing.length > 1 ? 'them' : 'it'}` }] : []),
+    ...(extra.length ? [{ line, message: `its "Functions:" line lists ${extra.join(', ')}, which the plan's §2.2 does not give this slice` }] : []),
+  ];
+}
+
 /**
  * Problems with one slice file's text; [] when it is seam-first. A `## Behaviours` section takes
  * the place of `## Tests` (spec-first L1): each line names a kind (rule `behaviour-kind`), a `test`
  * line names its Interface symbol (`behaviour-symbol`), and `Rewrite check:` is needed only beside a
  * `test` line. The old `## Tests` shape stays valid (L5). `exists` says whether a picture's path,
- * as the slice writes it, is there.
+ * as the slice writes it, is there; `given` is the function ids its plan gives it.
  */
-export function checkSlice(text, { exists } = {}) {
+export function checkSlice(text, { exists, given } = {}) {
   const { lines, inFence, behaviours } = parse(text);
   const problems = [];
   const problem = (line, rule, message) => problems.push({ line, rule, message });
@@ -206,10 +232,9 @@ export function checkSlice(text, { exists } = {}) {
     problem(1, 'model-line', 'the header has no "Model: sonnet|opus — <reason>" line above the first ## section');
   }
 
-  if (looked) {
-    const header = headerLines.map((t, i) => ({ line: i + 1, text: t })).filter((_, i) => !inFence[i]);
-    for (const { line, message } of lookProblems(header, exists)) problem(line, 'look-picture', message);
-  }
+  const unfenced = headerLines.map((t, i) => ({ line: i + 1, text: t })).filter((_, i) => !inFence[i]);
+  if (looked) for (const { line, message } of lookProblems(unfenced, exists)) problem(line, 'look-picture', message);
+  for (const { line, message } of functionProblems(unfenced, looked, given)) problem(line, 'slice-functions', message);
 
   if (lines.length > MAX_LINES) {
     problem(MAX_LINES + 1, 'length', `${lines.length} lines; a slice file stays at or under ${MAX_LINES}`);
@@ -252,7 +277,8 @@ function hasBar(text) {
  * `spec-practitioner` when §2 holds no `practitioner:` tag and `spec-red-team` when §6 and §8
  * hold no `red team:` line (spec 4, A1); a marker inside a code span or a fence does not count.
  * Spec lines stop at `### 2.1 Edge cases`, whose rows need no bar; rule `edge-case` names each
- * `edgeCaseGaps` sentence at its row's line (edge-cases-in-plans spec 2, 4, 13).
+ * `edgeCaseGaps` sentence at its row's line (edge-cases-in-plans spec 2, 4, 13), and rule
+ * `function-list` each `functionGaps` one (picture-first spec 9).
  */
 export function checkSpec(markdown) {
   const lines = markdown.replace(/(?:\r?\n)+$/, '').split(/\r?\n/);
@@ -276,8 +302,9 @@ export function checkSpec(markdown) {
     problems.push({ line: sixth.length ? sixth[0].line - 1 : 1, rule: 'spec-red-team', message: '§6 and §8 carry no `red team:` line' });
   }
   const edgeGaps = edgeCaseGapsAt(markdown).map(({ line, message }) => ({ line, rule: 'edge-case', message }));
+  const functions = functionGaps(markdown).map((gap) => ({ ...gap, rule: 'function-list' }));
   const splits = splitProblems(sectionLines(lines, 8).filter(({ line }) => !inFence[line - 1]));
-  return [...problems, ...edgeGaps, ...splits, ...overviewPlain(lines, inFence)];
+  return [...problems, ...edgeGaps, ...functions, ...splits, ...overviewPlain(lines, inFence)];
 }
 
 /** Why a part is separate, and whether that makes it a layer or a slice that serves layers (A9). */
@@ -389,6 +416,14 @@ function overviewPlain(lines, inFence) {
   }));
 }
 
+/** The function ids the plan beside a slice's folder gives it, by its file name; undefined with no such plan or no `S<n>` name. */
+function givenTo(target) {
+  const slice = /^S\d+/.exec(path.basename(target))?.[0];
+  const plan = path.resolve(path.dirname(target), '..', 'architecture.md');
+  if (!slice || !fs.existsSync(plan)) return undefined;
+  return functionRows(fs.readFileSync(plan, 'utf8')).filter((row) => row.slice === slice).map(({ id }) => id);
+}
+
 /** Each slice text a path stands for, with the line its text starts after. */
 function slicesAt(target) {
   if (fs.statSync(target).isDirectory()) {
@@ -402,7 +437,7 @@ function slicesAt(target) {
   if (path.basename(target) === 'architecture.md') return [{ file: target, offset: 0, text, check: checkSpec }];
   if (path.basename(target) !== 'SKILL.md') {
     const exists = (picture) => fs.existsSync(path.resolve(path.dirname(target), picture));
-    return [{ file: target, offset: 0, text, check: checkSlice, options: { exists } }];
+    return [{ file: target, offset: 0, text, check: checkSlice, options: { exists, given: givenTo(target) } }];
   }
   const examples = [...text.matchAll(/^````markdown\r?\n([\s\S]*?)\r?\n````/gm)].map((match) => ({
     file: target,

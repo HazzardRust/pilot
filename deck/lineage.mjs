@@ -7,12 +7,14 @@
 import path from 'node:path';
 
 import { edgeCaseGaps } from '../scripts/edge-cases.mjs';
+import { functionGaps, functionRows } from '../scripts/functions.mjs';
 import { gitUnder, isPilotName, pilotBranch, pilotLineage } from '../scripts/pilot-branch.mjs';
 import { isPrivate, planRef } from '../scripts/plan-home.mjs';
 import { runRef, runRemote, shortRef } from '../scripts/remotes.mjs';
 import { ledgerHome, testsFor } from '../scripts/test-ledger.mjs';
 import { assumedIds, unverdicted, verdictsOf } from '../scripts/verdicts.mjs';
 import { checkGit } from './gate2-base.mjs';
+import { picturesOf, saysNoPicture } from './gate2-evidence.mjs';
 import { SHA_FIELD } from './items-bounds.mjs';
 import { RUN_BASE, repoOf } from './runs.mjs';
 import { DeckRefusal } from './store.mjs';
@@ -78,10 +80,31 @@ export function assertOnPilotTip(repo, branch, { timeout = LINEAGE_MS, base } = 
   throw new DeckRefusal(`a gate1's branch ${branch} is not on ${base}'s tip; merge ${upstream} into it (git merge ${upstream}) and post again`);
 }
 
+/** A screen's name as the plan and the body are compared by it: no emphasis, one space, any case. */
+const screenKey = (name) => name.replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * What a gate1's `body` still owes about the functions of its plan (picture-first spec 9; A8): a
+ * `Left out: F<n> <function>, <why>` line per function no slice builds, a `Reference:` line per screen listed unless one
+ * says `none, <why>` (A5), and a list in place of `No screen:` when the plan has a `surface`.
+ */
+export function gate1FunctionGaps(markdown, body, surface) {
+  const rows = functionRows(markdown);
+  if (rows.length === 0) return surface ? ['the plan says "No screen:" and the post says surface: true; list the functions in §2.2, or post surface: false'] : [];
+  const told = new Set(body.split('\n').flatMap((line) => /^Left out:\s*(F\d+)\s+[^\s,].*,\s*\S/.exec(line.trim())?.[1] ?? []));
+  const pictured = new Set(picturesOf(body).map(({ screen }) => screenKey(screen)));
+  const screens = new Map(saysNoPicture(body) ? [] : rows.map(({ screen }) => [screenKey(screen), screen]));
+  return [
+    ...rows.filter((row) => row.leftOut && !told.has(row.id)).map((row) => `${row.id} is left out and the body does not say so: add a line "Left out: ${row.id} ${row.function}, ${row.leftOut}"`),
+    ...[...screens].filter(([key]) => !pictured.has(key)).map(([, screen]) => `the screen ${screen} is in §2.2 and has no picture: add a line "Reference: ${screen}: <file.png>" and attach the file`),
+  ];
+}
+
 /**
  * Refuses a gate1 whose artefact, read where `planRef` says (the gate's `sha`, or a private plan's
  * `planVersion` in the run store; private-run-files L3) and never from the working file,
- * has an edge-case gap (`edgeCaseGaps`, edge-cases-in-plans spec 2, 4; L4, L9), holds an
+ * has an edge-case gap (`edgeCaseGaps`, edge-cases-in-plans spec 2, 4; L4, L9) or a function gap (`functionGaps`,
+ * and `gate1FunctionGaps` against the `body` and `surface`; picture-first spec 9), holds an
  * assumed decision (A‹n›) with no verdict, or whose `body` leaves an A‹n› id out
  * (verdict-pass spec 3, 5; L2-L6, A2). Its Verdict lines must equal `record`, the ticket's
  * verdict record, id for id, whoever posts it; an A‹n› with no record is refused
@@ -91,7 +114,7 @@ export function assertOnPilotTip(repo, branch, { timeout = LINEAGE_MS, base } = 
  * `cat-file`, which runs no textconv, with no shell and `core.fsmonitor` off, under one
  * deadline of `timeout` ms.
  */
-export function assertVerdicts(repo, { sha: given, planVersion, artefact, body } = {}, { record, timeout = LINEAGE_MS } = {}) {
+export function assertVerdicts(repo, { sha: given, planVersion, artefact, body, surface } = {}, { record, timeout = LINEAGE_MS } = {}) {
   if (typeof repo !== 'string' || !path.isAbsolute(repo) || repoOf(repo) === null) return;
   // Trimmed as the store trims it, so a padded sha the store accepts is never a way past the check.
   const code = typeof given === 'string' ? given.trim() : given;
@@ -122,6 +145,13 @@ export function assertVerdicts(repo, { sha: given, planVersion, artefact, body }
   if (gaps.length > 0) {
     throw new DeckRefusal(`a gate1's artefact has edge-case gaps at ${sha.slice(0, 7)}: ${gaps.join('; ')}; fix them, ${save}, and post again`);
   }
+  const unlisted = functionGaps(read.stdout).map(({ message }) => message);
+  if (unlisted.length > 0) {
+    throw new DeckRefusal(`a gate1's artefact has function gaps at ${sha.slice(0, 7)}: ${unlisted.join('; ')}; fix them, ${save}, and post again`);
+  }
+  const text = typeof body === 'string' ? body : '';
+  const untold = gate1FunctionGaps(read.stdout, text, surface === true);
+  if (untold.length > 0) throw new DeckRefusal(`a gate1 does not show its plan's functions: ${untold.join('; ')}; then post again`);
   const open = unverdicted(read.stdout);
   if (open.length > 0) {
     throw new DeckRefusal(`a gate1's artefact has ${open.join(', ')} with no verdict at ${sha}; add a "Verdict: stands" or "Verdict: overturned: <why>" line to each, ${save}, and post again`);
@@ -135,7 +165,6 @@ export function assertVerdicts(repo, { sha: given, planVersion, artefact, body }
   if (differ.length > 0) {
     throw new DeckRefusal(`a gate1's artefact at ${sha} differs from the pilot's verdict record on ${differ.join(', ')}; write the recorded verdicts (pilot verdicts), ${save}, and post again`);
   }
-  const text = typeof body === 'string' ? body : '';
   const missing = ids.filter((id) => !new RegExp(`\\b${id}\\b`).test(text));
   if (missing.length > 0) {
     throw new DeckRefusal(`a gate1's body leaves out ${missing.join(', ')}; name every assumed decision and its verdict in the body and post again`);

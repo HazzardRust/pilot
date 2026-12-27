@@ -184,6 +184,12 @@ function pictureOf(said) {
   return screen === undefined ? undefined : { screen, file };
 }
 
+/** Whether one reference gives a reason there is nothing to picture: `none, <why>`, never a bare `none` (picture-first A5). */
+const reasonedNone = (said) => /^none\s*,\s*\S/i.test(said);
+
+/** Whether a gate1's `body` says why there is nothing to picture. */
+export const saysNoPicture = (body) => referencesIn(body).some(reasonedNone);
+
 /** The picture each `Reference: <screen>: <file.png>` line of a gate1's `body` names, in order, a screen named twice kept twice (picture-first spec 3, E9). */
 export const picturesOf = (body) => referencesIn(body).map(pictureOf).filter((picture) => picture !== undefined);
 
@@ -196,7 +202,7 @@ export function surfaceGate1Gaps(surface, body, files = []) {
   if (surface !== true) return [];
   const owed = Object.entries(LOOK_LINES).filter(([label]) => linesStarting(String(body), label) === 0)
     .map(([label, says]) => `a gate1 with a surface carries a \`${label} ${says}\` line in its body${label === 'Reference:' ? `, or ${NO_PICTURE}` : ''}`);
-  const worded = referencesIn(body).filter((said) => !pictureOf(said) && !/^none\s*,\s*\S/i.test(said))
+  const worded = referencesIn(body).filter((said) => !pictureOf(said) && !reasonedNone(said))
     .map((said) => `\`Reference: ${said}\` names no picture: write \`Reference: ${LOOK_LINES['Reference:']}\`, or ${NO_PICTURE}`);
   const attached = new Set(files.filter(({ type }) => type.startsWith('image/')).map(({ name }) => name));
   const missing = picturesOf(body).filter(({ file }) => !attached.has(file))
