@@ -36,9 +36,10 @@ List the whole reference screen, for a copy and for a change to a screen that ex
    window; close its page when you are done. Anything else is driven by its own driver, on the copy you started.
 3. Then read its code for what you did not meet: handlers, shortcuts, menu entries, states you could not reach.
 4. List a control that does nothing when pressed too, as what it is, so that the user can say what becomes of it.
-
-5. Last, go down each picture from top to bottom: everything drawn there, each heading too, is in some row. Then check
-   that each row says only what you saw or read, on the screens and in the states where it holds.
+5. Last, go down each picture from top to bottom: everything drawn there, each heading too, is in some row. Then go
+   through each state again, the failed one too: every control you can still press there is in some row for that state.
+   Check that each row says only what you saw or read. Where it says more, go back and try the rest; never cut the row
+   down to the part you tried.
 
 What the screen shows is a function too: a count, a warning, an empty-state message. Write one row for each thing a
 user can do or be told, in one table for all screens, straight under the heading:
