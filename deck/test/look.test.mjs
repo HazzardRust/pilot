@@ -360,6 +360,12 @@ test('a capture waits for what the page loads, and says when it could not', asyn
       show();
     }, false],
     'an answer that never comes': [(emit, show) => { request(emit, 'a'); loaded(emit); show(); }, true],
+    'requests that keep coming': [(emit, show) => {
+      loaded(emit);
+      show();
+      const again = setInterval(() => { request(emit, 'a'); setTimeout(() => emit('Network.loadingFinished', { requestId: 'a' }), 10); }, 110);
+      setTimeout(() => clearInterval(again), 9_000);
+    }, true],
     'a load that never ends': [(emit, show) => show(), true],
   };
   const surface = readSurface(surfaceFile(RUNNING));
@@ -367,7 +373,7 @@ test('a capture waits for what the page loads, and says when it could not', asyn
     const from = Date.now();
     const result = await snap(surface, 'home', 'light', shot(), { spawnBrowser: pipeBrowser(page).spawnBrowser, at });
     assert.equal(result.status, 0, `${name}: ${result.err}`);
-    assert.equal(/still loading when the time ran out/.test(result.err), unfinished, `${name}: ${result.err}`);
+    assert.equal(/the time ran out before/.test(result.err), unfinished, `${name}: ${result.err}`);
     assert.ok(Date.now() - from < 10_000, name);
   }))));
 });

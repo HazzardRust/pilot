@@ -330,15 +330,15 @@ async function takePicture(browser, args, url, out, limitMs, { start, err }) {
     await tab('Page.enable');
     const { errorText } = await tab('Page.navigate', { url });
     if (errorText) throw new Error(`${url} did not open (${errorText}); no picture was taken`);
-    const settled = () => Date.now() - loadedAt >= SETTLE_MS;
-    while (!(settled() && !open.size && Date.now() - quietSince >= QUIET_MS) && Date.now() < until) await sleep(50);
-    unfinished = !settled() || open.size > 0;
+    const finished = () => Date.now() - loadedAt >= SETTLE_MS && !open.size && Date.now() - quietSince >= QUIET_MS;
+    while (!finished() && Date.now() < until) await sleep(50);
+    unfinished = !finished();
     const { data, refused } = await tab('Page.captureScreenshot', { format: 'png' });
     if (!data) throw new Error(`the browser took no picture (${refused})`);
     writeFileSync(out, Buffer.from(data, 'base64'));
   }, start);
   if (unfinished && result.status === 0) {
-    err.write(`pilot look: ${url} was still loading when the time ran out, so ${out} can lack what came later; look at it\n`);
+    err.write(`pilot look: the time ran out before ${url} was seen to finish loading, so ${out} can lack what came later; look at it\n`);
   }
   return result;
 }
