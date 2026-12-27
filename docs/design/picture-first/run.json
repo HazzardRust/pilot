@@ -5,6 +5,14 @@
   "branch": "feat/picture-first",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-picture-first",
+  "qa": {
+    "branch": "qa/picture-first",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-picture-first",
+    "url": "http://127.0.0.1:63220",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-eC19xQ",
+    "pid": 35456,
+    "command": "pilot deck --scratch --seed-run docs/design/picture-first/run.json"
+  },
   "artefact": "docs/design/picture-first/architecture.md",
   "slices": [
     {
@@ -101,14 +109,14 @@
     },
     {
       "slice": "S9",
-      "state": "pushed e8f2e6df, reviewed; integrating",
+      "state": "integrated",
       "after": [
         "S4",
         "S8"
       ],
       "branch": "slice/picture-first-s9",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s9",
-      "at": "2026-12-27T17:57:23.050Z",
+      "at": "2026-12-27T18:12:23.756Z",
       "sha": "e8f2e6dfd30885e8b5f43013ffd4fdf7beb9bfbe"
     },
     {
@@ -121,6 +129,39 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s10",
       "at": "2026-12-27T17:23:00.690Z",
       "sha": "6677c571dc23340f82262a336795585e2a27e472"
+    },
+    {
+      "slice": "feature",
+      "state": "failed gate: checks red at ed97bd5: gate (windows-latest); S12 fixes it; QA's read-only pass done, no new bug, waits for S11 and S12",
+      "after": [
+        "S9",
+        "S11"
+      ],
+      "branch": "feat/picture-first",
+      "at": "2026-12-27T19:32:13.677Z",
+      "sha": "ed97bd5b04e6879851e0e0df81681cc87c16c197"
+    },
+    {
+      "slice": "S11",
+      "state": "implementing: cause found in deck/look.mjs, a stalled process took the picture early",
+      "after": [
+        "S9"
+      ],
+      "branch": "slice/picture-first-s11",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s11",
+      "at": "2026-12-27T19:31:45.918Z",
+      "sha": "4ff5136b1f0379f5da6e239d1d727011b5b28c39"
+    },
+    {
+      "slice": "S12",
+      "state": "pushed 6f9a1be",
+      "after": [
+        "S10"
+      ],
+      "branch": "slice/picture-first-s12",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s12",
+      "at": "2026-12-27T19:34:37.501Z",
+      "sha": "6f9a1be8d6579552a72481bde81cd5d4b557a660"
     }
   ],
   "findings": [
@@ -135,70 +176,70 @@
       "decision": "kept",
       "what": "S9: reopening the question does not take back an earlier Drop it (MEDIUM, scripts/signed-parts.mjs:134)",
       "fixed": "0de29ecd"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC1: an agent holding the deck's key can post Drop it as the user. Fix: /reply takes a question's Drop it only from the deck's own page, as a gate's Sign off (MEDIUM, deck/server-routes.mjs:256)"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC2: one Drop it answer excuses any number of parts. Fix: the question must hold the part as a whole name, and the refusal says so; no prompt text added (MEDIUM, scripts/signed-parts.mjs:89)"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA1: look snap misses content a page loads after its load event and exits 0 (deck/look.mjs, snapRunning); built as added slice S11"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 needed fix: a signed --flag or route dropped from an Interface block goes unseen, against spec 10 (scripts/signed-parts.mjs NAMED); checked in the code"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 simplify: screenKey is written twice, export one and delete the other (deck/lineage.mjs:83, deck/gate2-evidence.mjs:160)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 needed fix: the Interface blocks of S6, S8 and S9 differ from what was built, edit them in place"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 needed fix: two glossary log rows owed, and entries for Reference picture and Pair (GLOSSARY.md, GLOSSARY-LOG.md)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N1: each pixel is read three times in deck/png.mjs; the report itself names no symptom today"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N2: a sign-in test for 25 lines; S11 rewrote that path and its tests cover a sign-in stopped at the limit"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N3: moving WHERE_IT_WENT to signed-parts.mjs changes no behaviour and no symptom is named"
     }
   ],
-  "next": "Integrate S9; then a full pilot test, pilot checks on every leg, then fundamentalist, bug finder, security, QA in one message. Gate 2 also lists S10, added: two timing tests. READ FIRST C:/Users/jrylk/.claude/pilot/plans/pilot-72a2ee5c5fae/repo-tools/pilot-handover.md, last section.",
+  "humanSteps": [
+    {
+      "text": "Blocked: a full run of the changed plugin for spec line 6. Permission refused inside QA's claude -p run: git switch -c slice/notes-s1 origin/feat/notes; Write app/index.html; a pilot look snap loop; pilot wait. Not retried; line 6 rests on S6's own run, and says so."
+    }
+  ],
+  "next": "Integrate S12 first (the tip is red), then S11. Then send QA: findings SEC1 SEC2 F1-F4, Security: approve, one Rune build from the branch for lines 4, 7, 8, line 2 again, and pilot test --as qa.",
   "note": {
-    "text": "S1 to S8 and S10 are integrated, tip 247ab05, 2753 pass, 0 fail; CI green at 6c0892b. S9, the last slice, is being integrated.",
-    "at": "2026-12-27T17:57:23.077Z"
+    "text": "Three agents live: S11, S12, QA. Only one large test run at a time.",
+    "at": "2026-12-27T19:01:26.799Z"
   },
-  "updatedAt": "2026-12-27T17:57:23.077Z",
+  "updatedAt": "2026-12-27T19:35:23.564Z",
   "friction": [
-    {
-      "agent": "pilot-implementer",
-      "what": "five of six builder agents stopped at their context limit on two one-screen builds",
-      "evidence": "itm_08f012883fa4, itm_9ecb8ec24fd7, itm_c997aa70edca"
-    },
-    {
-      "agent": "pilot",
-      "what": "a question cannot carry pictures on the installed deck, so the user gets three file paths",
-      "evidence": "itm_99069f94fe7f, deck 0.9.20"
-    },
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "S1's implementer start was first sent as a made-up 00:00Z time; the right one is 09:03:28Z",
-      "evidence": "run.json agents, 2026-12-27"
-    },
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "the previous co-pilot's transcript check left no record of what it covered",
-      "evidence": "run record next names 'transcript-check limits' with no text"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S1 names no saved record of the transcript check, so behaviour 3 cannot be shown afterwards",
-      "evidence": "S1 report, fd03e0f0"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "the trial existed only as an uncommitted folder for two days, and the brief named local trial branches that exist only on the remote",
-      "evidence": "S1 report"
-    },
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "integrating a documents-only slice took in new base work first and selected 573 of 864 test files; 37 minutes in it was stopped for a landing",
-      "evidence": "20261227T094208388Z-slice-picture-first-s1.log"
-    },
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "stopping pilot integrate leaves its merge half made in the feat worktree, and a co-pilot may not reset that worktree",
-      "evidence": "MERGE_HEAD fd03e0f0, unpushed 67b513d7"
-    },
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "S4's slice file allows 2 more lines in deck/store-items.mjs, but the merged base leaves none",
-      "evidence": "799 newlines, counted as 800 of 800 by deck/test/facades.test.mjs"
-    },
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "pilot integrate went red on a 60 s test time limit under load, then its reset failed and left the feature worktree mid-merge",
-      "evidence": "C:/Users/jrylk/.claude/pilot/logs/20261227T124659271Z-slice-picture-first-s1.log line 1254; error: Entry 'deck/rune/src/layout.rs' not uptodate. Cannot merge."
-    },
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "second pilot integrate of a documents-only slice went red after 24 minutes on 3 tests that pass alone; two writers lose nothing hit its 60 s limit in both runs",
-      "evidence": "C:/Users/jrylk/.claude/pilot/logs/20261227T130847821Z-slice-picture-first-s1.log lines 1178, 1191, 1208"
-    },
     {
       "agent": "pilot:pilot-implementer",
       "what": "three pilot worktrees add calls at once: S4's tree was added but left untagged",
@@ -343,6 +384,61 @@
       "agent": "pilot:pilot-implementer",
       "what": "S10: the brief asked for lint and a type check, and this repository has neither",
       "evidence": "S10's report"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "QA handed over at 225k tokens with the read-only pass part done; about half went on reading the plan, slices, diff and code before the first probe",
+      "evidence": "QA's hand-over at 18:23Z; lines 6, 7, 11 and the Rune pictures not done"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S11: the brief's scratch deck command, --seed-run docs/design/deck-media/run.json, fails with a 400 because that record names a QA worktree that is gone",
+      "evidence": "a copy without its qa field works"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S11: 298 old pilot-look-* browser profile folders sit in the temp folder, 291 from 23 November, and can hold sign-in cookies",
+      "evidence": "same count before and after S11's captures; not deleted"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "QA's first key test hung until its 10-minute limit, probably because it pressed browser shortcuts such as Ctrl+W",
+      "evidence": "QA's report; its hunt.mjs now skips them"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "deck_status on a scratch deck needs a run registered through /api/runs first and at least one slice row, which nothing says",
+      "evidence": "QA's report, item 1"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "pilot evidence cannot be limited to named files, so the evidence runner started a second large test run beside the first and gave no usable coverage or mutation result",
+      "evidence": "148 files selected, 104 not run, 23 to 25 min; 8 of 8 mutants timed out"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "a real run of the changed plugin cannot use a scratch home, because Claude has no login there; assumed: one run from the normal home, login used in place, no permission flags, scratch deck and scratch clone",
+      "evidence": "QA's message: Not logged in"
+    },
+    {
+      "agent": "pilot",
+      "what": "pilot wait died because the deck did not answer in time once; the deck answered again moments later",
+      "evidence": "b81z43j0j: 'not answering (The operation was aborted due to timeout)', about 06:14 local, 28 December"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S11's load test on all 16 cores overlapped S12's large test run; nothing on the machine holds a slot for one",
+      "evidence": "S11's message: S12's gate pid 6812 from 06:14:38; processes stood still for 25 to 170 s"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S12: the gate line reads 0 fail; failing: <test> for a test cancelled at its time limit, so the log had to be opened to see it was a timeout",
+      "evidence": "scripts/test/evidence.test.mjs:48, cancelled at 60 s beside S11's load test, passes alone"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S12: the first test run stopped before any test because claude plugin list gave no answer in 30 s; straight after it took 1.5 s",
+      "evidence": "S12's report"
     }
   ],
   "trailers": {
@@ -486,7 +582,38 @@
         "Fixes: gate (ubuntu-latest): scripts/test/limited-run.test.mjs",
         "Fixes: slice/picture-first-s8 merged red: 1443 pass, 0 fail: deck/rune/tests/deck/archive_filter.rs"
       ]
+    },
+    "S11": {
+      "at": "4ff5136b1f0379f5da6e239d1d727011b5b28c39",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: APPROVE on 78f1c75c",
+        "Reviewed-by: pilot:typescript-reviewer: WARN on 4ff5136b, the HIGH is fixed; MEDIUM open: look.test.mjs:366 catches the old fault in 8 of 12 runs, and failed once in 15 on the fixed code, cause unknown. Fix: emit Network.loadingFinished in the same turn as the request",
+        "Review: pilot:typescript-reviewer a75d7ce897743bb47 0/1/1/0/0 1 0 1 1",
+        "Review: pilot:security-reviewer a29d5079a5ed9922b 0/0/0/0/0 0 0 0 0",
+        "Review: validator a7659a8a3c1a260a6 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:typescript-reviewer aa61fc46cbadc06fb 0/0/1/0/0 0 0 0 0",
+        "Evidence: B1 test: an answer, a second request, and content with no request, each arriving 3 s or more after load, are in the picture. Red with the settle time set to 0, and red when open requests are ignored.",
+        "Evidence: B1 look: QA's page at 0, 200, 1000 and 3000 ms, all four in the picture, 5.6 to 6.1 s each. Before: only 0 ms. Before and after both opened.",
+        "Evidence: B2 look: a scratch deck's home, signed in, light 8.7 s and dark 7.3 s, exit 0, no warning, both opened. A page that polls every 100 ms: 9.9 s, exit 0, with the warning.",
+        "Evidence: B3 test: an answer that never comes, a load that never ends, and requests that keep coming each warn, exit 0, in under 10 s. An open event stream does not warn. Red with the warning switched off.",
+        "Fixes: QA's late-content bug: deck/test/look.test.mjs, \"a capture waits for what the page loads, and says when it could not\""
+      ]
+    },
+    "S12": {
+      "at": "6f9a1be8d6579552a72481bde81cd5d4b557a660",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE on 6f9a1be8, deck/client.mjs and deck/test/startup.test.mjs",
+        "Review: pilot:typescript-reviewer a9fd5565c8b8d5b0c 0/0/0/0/1 0 0 0 1",
+        "Evidence: B1 run: with every store commit slowed to 1.76 s, the unfixed code failed as in CI: one run, [undefined, undefined], 9.0 s against CI's 8.8 s. The fixed code passed under the same slowdown.",
+        "Evidence: B2 test: \"a register the deck stored but answered too late still gives the waiting calls their repository\" failed at ed97bd5b on [undefined, undefined] and passes at the head.",
+        "Evidence: B3 run: the named test passed 40 of 40, 20 idle and 20 under load.",
+        "Fixes: gate (windows-latest): deck/test/startup.test.mjs \"a tool call waits for one ensure-then-register, however many arrive at once\""
+      ]
     }
+  },
+  "principles": {
+    "ran": true,
+    "at": "ed97bd5b04e6879851e0e0df81681cc87c16c197"
   },
   "gate1At": "2026-12-23T06:27:56.726Z",
   "agents": [
@@ -818,7 +945,8 @@
       "agent": "co-pilot",
       "slice": "S1",
       "start": "2026-12-27T15:49:41.288Z",
-      "id": "ac6417008433d0dc2"
+      "id": "ac6417008433d0dc2",
+      "end": "2026-12-27T18:58:18.637Z"
     },
     {
       "agent": "implementer",
@@ -840,6 +968,120 @@
       "start": "2026-12-27T17:10:14.908Z",
       "id": "aa143d209e108ba4e",
       "end": "2026-12-27T17:10:46.926Z"
+    },
+    {
+      "agent": "fundamentalist",
+      "slice": "S1",
+      "start": "2026-12-27T18:11:48.023Z",
+      "end": "2026-12-27T18:46:23.204Z",
+      "id": "ac0952f5c97edfa89"
+    },
+    {
+      "agent": "bug-finder",
+      "slice": "S1",
+      "start": "2026-12-27T18:11:53.541Z",
+      "end": "2026-12-27T18:14:05.350Z",
+      "id": "a018f1ccb6c6109d9"
+    },
+    {
+      "agent": "security-reviewer",
+      "slice": "S1",
+      "start": "2026-12-27T18:12:01.188Z",
+      "end": "2026-12-27T18:14:19.828Z",
+      "id": "aa0cfb2c40852c95a"
+    },
+    {
+      "agent": "evidence-runner",
+      "slice": "S1",
+      "start": "2026-12-27T18:12:06.997Z",
+      "id": "a01bcf5c3e3a90bc0",
+      "end": "2026-12-27T18:44:48.783Z"
+    },
+    {
+      "agent": "qa",
+      "slice": "S1",
+      "start": "2026-12-27T18:12:14.828Z",
+      "end": "2026-12-27T18:24:16.885Z",
+      "id": "aa0ba10245d338e1b"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S11",
+      "start": "2026-12-27T18:24:36.307Z",
+      "end": "2026-12-27T18:39:32.704Z",
+      "id": "aca1bef4df7717005"
+    },
+    {
+      "agent": "qa",
+      "slice": "S1",
+      "start": "2026-12-27T18:24:55.039Z",
+      "end": "2026-12-27T19:32:13.155Z",
+      "id": "abbe26ff33a62a55e"
+    },
+    {
+      "agent": "build-error-resolver",
+      "slice": "S1",
+      "start": "2026-12-27T18:25:30.856Z",
+      "id": "a3607cda4f8c5a0c9",
+      "end": "2026-12-27T18:25:38.477Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S11",
+      "start": "2026-12-27T18:33:35.642Z",
+      "id": "a75d7ce897743bb47",
+      "end": "2026-12-27T18:35:57.351Z"
+    },
+    {
+      "agent": "security-reviewer",
+      "slice": "S11",
+      "start": "2026-12-27T18:33:39.012Z",
+      "id": "a29d5079a5ed9922b",
+      "end": "2026-12-27T18:34:21.306Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S11",
+      "start": "2026-12-27T18:36:11.277Z",
+      "id": "a7659a8a3c1a260a6",
+      "end": "2026-12-27T18:36:31.073Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S11",
+      "start": "2026-12-27T18:39:37.168Z",
+      "end": "2026-12-27T18:57:14.048Z",
+      "id": "aa61fc46cbadc06fb"
+    },
+    {
+      "agent": "co-pilot",
+      "slice": "S1",
+      "start": "2026-12-27T18:59:23.195Z",
+      "id": "a0d280ff9f5192c41"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S11",
+      "start": "2026-12-27T19:00:59.229Z",
+      "id": "a97f472e69d65968a"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S12",
+      "start": "2026-12-27T19:01:10.010Z",
+      "end": "2026-12-27T19:35:03.988Z",
+      "id": "ac61f71686afc4afb"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-27T19:00:50.000Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S12",
+      "start": "2026-12-27T19:06:27.681Z",
+      "id": "a9fd5565c8b8d5b0c",
+      "end": "2026-12-27T19:08:07.456Z"
     }
   ],
   "tests": [
@@ -1038,6 +1280,40 @@
       "exit": 0,
       "minutes": 15.63,
       "at": "2026-12-27T17:56:57.661Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/picture-first",
+      "sha": "247ab058eb4238f4037c19dd17759ba697c1e94c",
+      "scope": "selected 252 of 868 test files since 247ab05; deferred: tests past a hub",
+      "exit": 0,
+      "minutes": 13.5,
+      "at": "2026-12-27T18:11:08.994Z"
+    },
+    {
+      "where": "ci",
+      "branch": "feat/picture-first",
+      "sha": "ed97bd5b04e6879851e0e0df81681cc87c16c197",
+      "exit": 1,
+      "at": "2026-12-27T18:40:13.707Z"
+    },
+    {
+      "where": "cli",
+      "branch": "feat/picture-first",
+      "sha": "ed97bd5b04e6879851e0e0df81681cc87c16c197",
+      "scope": null,
+      "exit": 0,
+      "minutes": 33.16,
+      "at": "2026-12-27T18:44:48.353Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/picture-first-s12",
+      "sha": "6f9a1be8d6579552a72481bde81cd5d4b557a660",
+      "scope": "selected 128 of 868 test files since ed97bd5",
+      "exit": 1,
+      "minutes": 19.08,
+      "at": "2026-12-27T19:33:43.067Z"
     }
   ]
 }
