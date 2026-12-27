@@ -116,8 +116,8 @@ taste pass); otherwise load neither. On any surface load `pilot:ui-design` and w
   names;
 - the flows that cross slices, which no slice's gate ran, such as
   one slice's migration under a later slice's code;
-- each built `### 2.2 Functions` row, tried in the reference and the build side by side; then the reference's
-  other controls and states: one the plan never listed is reported, `unlisted: <function>, seen <where>`, built as an added slice;
+- on a `### 2.2 Functions` plan, each built row tried in the reference and the build side by side; then the reference's
+  other controls and states: one it never listed is reported, `unlisted: <function>, seen <where>`, built as an added slice;
 - a quick regression pass around the changed surfaces;
 - the taste pass (`design-review`) on every changed screen.
 

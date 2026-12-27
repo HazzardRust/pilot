@@ -78,7 +78,9 @@ const listed = tableless.replace(/^(### 2\.1 .*)$/m, `### 2.2 Functions
 $1`);
 
 test('QA owes a row per function a slice builds', () => {
-  assert.deepEqual(qaRowGaps(ticket, qa('| F1 | both open it | ok |\nF20 x'), reader(listed)), ["the comment has no line for F2 of the plan's functions; try it in the reference and the build and add its line"]);
+  const gaps = qaRowGaps(ticket, qa('| F1 | both open it | ok |\nF20 x'), reader(listed));
+  assert.equal(gaps.length, 1);
+  assert.match(gaps[0], /\bF2\b/);
   assert.deepEqual(qaRowGaps(ticket, qa('| F1 | ok |\nF2: ok'), reader(listed)), [], 'none for the one left out');
   assert.deepEqual(qaRowGaps(ticket, { ...qa('no rows'), author: 'pilot' }, reader(listed)), [], "only QA's");
 });

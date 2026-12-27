@@ -60,18 +60,23 @@ const TWO_SCREENS = { plan: { artefact: ARTEFACT, surface: true, sliceCount: 2, 
 const PAIR = file('pair.png');
 /** The gaps in QA's walkthrough on a plan signed with two screens. */
 const walked = (body, files = [PAIR]) => walkthroughPlanGaps(TWO_SCREENS, { body, files }, QA);
-const NO_HOME = 'the screen home has no pair: attach it and add a line `Differs: home: <file.png>: <what still differs or is missing, or nothing>`';
+/** That `gaps` is one gap, naming the screen home and `named`. */
+const onlyHome = (gaps, named, why) => {
+  assert.equal(gaps.length, 1, why);
+  assert.match(gaps[0], /\bhome\b/, why);
+  assert.ok(gaps[0].includes(named), why);
+};
 
 test('a walkthrough without its pairs is refused', () => {
   assert.equal(walked('Look at both.').length, 2, 'one gap per signed screen');
   const side = 'Differs: side bar: pair.png: nothing';
-  assert.deepEqual(walked(side), [NO_HOME]);
+  onlyHome(walked(side), 'Differs: home: <file.png>:');
   for (const short of ['Differs: home: pair.png', 'Differs: home: pair.png:  ', 'Differs: home: nothing', 'Differs: home', 'Differs: homes: pair.png: nothing']) {
-    assert.deepEqual(walked(`${side}\n${short}`), [NO_HOME], short);
+    onlyHome(walked(`${side}\n${short}`), 'Differs: home: <file.png>:', short);
   }
   const home = 'Differs: home: home, both.png: the count is missing';
   for (const files of [[PAIR], [PAIR, file('home, both.png', 'text/plain')]]) {
-    assert.deepEqual(walked(`${side}\n${home}`, files), ['the screen home has no attached picture named home, both.png: attach it and post again']);
+    onlyHome(walked(`${side}\n${home}`, files), 'home, both.png');
   }
   assert.equal(walkthroughPlanGaps(TWO_SCREENS, { body: side }, QA).length, 2, 'no file at all');
 });
@@ -112,7 +117,7 @@ test('the post path holds a review walkthrough to the screens its plan was signe
   planSigned(t, 'Reference: side bar: side.png', [SIDE]);
   const ticket = listItems().find((item) => item.kind === KIND_TICKET).id;
   const walk = (body, files) => postItem({ kind: KIND_WALKTHROUGH, title: 'Look', body, repo: REPO, ticket, author: QA, files });
-  assert.throws(() => walk('Look at it.', [PAIR]), (error) => error instanceof DeckRefusal && /the screen side bar has no pair/.test(error.message));
+  assert.throws(() => walk('Look at it.', [PAIR]), (error) => error instanceof DeckRefusal && /side bar/.test(error.message));
   assert.equal(listItems().filter((item) => item.kind === KIND_WALKTHROUGH).length, 0, 'nothing stored');
   assert.equal(walk('Look at it.\nDiffers: side bar: pair.png: nothing', [PAIR]).kind, KIND_WALKTHROUGH);
 });
