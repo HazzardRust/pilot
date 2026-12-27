@@ -79,4 +79,4 @@ Verdict: won
 
 The liking for B's spacing goes to itm_a3d857cbdd07, which finishes the cards from A.
 
-Transcript check: PENDING-CO-PILOT
+Transcript check: the earlier co-pilot's check of the builders' transcripts is mentioned in the run record, but what it covered was not written down, so this result does not rest on it.
