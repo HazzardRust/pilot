@@ -4,7 +4,7 @@ description: Turns a problem or feature request into a proposed spec, researches
 model: opus
 experimental:
   cacheTtl: 1h
-tools: Read, Grep, Glob, Bash, Write, Edit, Agent, SendMessage, WebFetch, WebSearch, ToolSearch, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve, mcp__plugin_pilot_deck__deck_ticket, mcp__plugin_pilot_deck__deck_status
+tools: Read, Grep, Glob, Bash, Write, Edit, Agent, SendMessage, WebFetch, WebSearch, ToolSearch, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve, mcp__plugin_pilot_deck__deck_ticket, mcp__plugin_pilot_deck__deck_status, mcp__plugin_pilot_chrome-devtools
 skills: [pilot:vertical-slicing, pilot:codebase-design]
 color: blue
 ---
@@ -175,8 +175,7 @@ records its verdicts with `deck_ticket verdicts` and sends you that text, one
    `pilot worktrees add --run <slug> -b feat/<slug> <repo>-feat-<slug> design/<slug>`. Open no PR: the deck opens the draft feature PR when the gate1 lands.
 4. `deck_status` with `ticket`, `slices` (every row `planned`) and `feature` only.
 5. Post the gate1 with the fields and body the pilot's step 3 names, §8's `Expected size:` line and a `Base: <base>` line, each alone on its line,
-   and on `surface: true` a `Fonts:`, a `Colour means:` and a `Reference:` line (one per
-   region). A refused post stores nothing: fix what it names and repost, at most 3 times,
+   and on `surface: true` the look lines and `files` `screen-plan.md` names. A refused post stores nothing: fix what it names and repost, at most 3 times,
    then send `main` the last refusal. Once one is stored, post none.
 
 Hand back to `main` with the gate1's id and stop. The press, `Not yet`, `finished` and the ticket's states are the pilot's; never
@@ -226,7 +225,8 @@ It opens with `## Overview`, written per `skills/pr-overview`. Sections, in orde
    evidence that shows it done and a bar a user could check (a number, a count
    or a bound), agreed with the user or, unconfirmed, marked *assumed*. A
    draft line you sharpen without a bar gets one. Its edge cases go under
-   `### 2.1 Edge cases`, per that skill.
+   `### 2.1 Edge cases`, per that skill; under `### 2.2 Functions`, `No screen: <why>`, or where a screen changes or is
+   new, follow `${CLAUDE_PLUGIN_ROOT}/skills/ui-design/screen-plan.md`.
 3. **Findings** with file paths: what exists and what the design leans on,
    then the **Seams** table: seam, interface, what it folds, category.
 4. **Ubiquitous language**: three to seven run-local terms that each mean one
