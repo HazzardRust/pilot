@@ -352,6 +352,11 @@ export function heldWaits() {
   return waits;
 }
 
+/** Whether an agent of `kind` was seen in `repo` inside the roster's window, or holds a wait: a kind never seen is not live, whenever the daemon started. */
+export function seenLive(repo, kind, now = Date.now()) {
+  return held.has(heldKey(repo, kind)) || now - (activity.get(repoKey(repo))?.[kind] ?? -Infinity) < ROSTER_WINDOW_MS;
+}
+
 /** When `kind` counts as quiet in `repo` (L6, L7): a live window after its last activity. */
 export function quietAt(repo, kind, now = Date.now()) {
   return (held.has(heldKey(repo, kind)) ? now : lastActive(repo, kind)) + LIVE_WINDOW_MS;
