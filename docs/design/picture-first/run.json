@@ -1,0 +1,899 @@
+{
+  "slug": "picture-first",
+  "feature": "Picture first",
+  "ticket": "itm_54f03933ff50",
+  "branch": "feat/picture-first",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-picture-first",
+  "artefact": "docs/design/picture-first/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed fd03e0f0, reviewed; integrating",
+      "branch": "slice/picture-first-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s1",
+      "at": "2026-12-27T15:50:28.410Z",
+      "sha": "fd03e0f0c673c9e4781dc4a2ea19cbda28ee1b61"
+    },
+    {
+      "slice": "S2",
+      "state": "pushed 15e227cc, reviewed",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/picture-first-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s2",
+      "at": "2026-12-27T15:49:24.006Z",
+      "sha": "15e227cc10a3ecc9ad961c9bb11f7bb4c401b9e5"
+    },
+    {
+      "slice": "S3",
+      "state": "pushed b73489d5, reviewed",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/picture-first-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s3",
+      "at": "2026-12-27T15:49:24.006Z",
+      "sha": "b73489d5b7672ca910ed84d855e5ff9f4198e49f"
+    },
+    {
+      "slice": "S4",
+      "state": "pushed acda3f74, reviewed",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/picture-first-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s4",
+      "at": "2026-12-27T15:49:24.006Z",
+      "sha": "acda3f74a1ff6dc5ff9260420cd36982c880e126"
+    },
+    {
+      "slice": "S5",
+      "state": "pushed 7f176564, reviewed",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/picture-first-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s5",
+      "at": "2026-12-27T15:49:24.006Z",
+      "sha": "7f1765649913e433290f68dc9d8763a9361f4b69"
+    },
+    {
+      "slice": "S6",
+      "state": "pushed 4b7cd287, reviewed",
+      "after": [
+        "S3",
+        "S4",
+        "S5",
+        "S8"
+      ],
+      "branch": "slice/picture-first-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s6",
+      "at": "2026-12-27T15:49:24.006Z",
+      "sha": "4b7cd28706e45610ab1fe69b9c0fe1c92d406a30"
+    },
+    {
+      "slice": "S7",
+      "state": "pushed 75694d08, reviewed",
+      "after": [
+        "S3",
+        "S4",
+        "S8"
+      ],
+      "branch": "slice/picture-first-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s7",
+      "at": "2026-12-27T15:49:24.006Z",
+      "sha": "75694d08ad8dc9b29a73e84220c2df29c08e49f4"
+    },
+    {
+      "slice": "S8",
+      "state": "pushed cbe960dd, reviewed",
+      "after": [
+        "S4",
+        "S5"
+      ],
+      "branch": "slice/picture-first-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s8",
+      "at": "2026-12-27T15:49:24.006Z",
+      "sha": "cbe960dd3fa7a82593dd4bb7fa086e0319a4b7ec"
+    },
+    {
+      "slice": "S9",
+      "state": "pushed e8f2e6df, reviewed",
+      "after": [
+        "S4",
+        "S8"
+      ],
+      "branch": "slice/picture-first-s9",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s9",
+      "at": "2026-12-27T15:49:24.006Z",
+      "sha": "e8f2e6dfd30885e8b5f43013ffd4fdf7beb9bfbe"
+    }
+  ],
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S9: any typed reply, a refusal included, allows a signed part to be dropped (HIGH, scripts/signed-parts.mjs:131)",
+      "fixed": "e8f2e6df"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S9: reopening the question does not take back an earlier Drop it (MEDIUM, scripts/signed-parts.mjs:134)",
+      "fixed": "0de29ecd"
+    }
+  ],
+  "next": "The pilot lifted the wait at 15:48Z: the computer is quiet. Integrate S1 now, then S2, S4, S5, S3, S8, S6, S7, S9, one large run at a time; then a full pilot test. Red only on load-sensitive tests: stop, tell main. READ FIRST C:/Users/jrylk/.claude/pilot/plans/pilot-72a2ee5c5fae/repo-tools/pilot-handover.md, last section: tips, Gate 2 list, review points.",
+  "note": {
+    "text": "S1 is being integrated: its large test run started 15:50Z on a quiet computer. S2 to S9 follow one at a time.",
+    "at": "2026-12-27T15:50:28.413Z"
+  },
+  "updatedAt": "2026-12-27T15:50:28.413Z",
+  "friction": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the web deck's checkout banner prints a local path, which cost one full retake of the trial pictures",
+      "evidence": "S1 count report"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pasting the trial brief and hand-off into each successor's spawn, and waiting out six builders, used most of one co-pilot context on one slice",
+      "evidence": "226k tokens, S1 only"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "`pilot deck --help` starts the real deck; a trial build's Rune program ran briefly against the user's deck, no harm found",
+      "evidence": "04:15:44 local 2026-12-25; live deck pid 16104 unchanged"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "five of six builder agents stopped at their context limit on two one-screen builds",
+      "evidence": "itm_08f012883fa4, itm_9ecb8ec24fd7, itm_c997aa70edca"
+    },
+    {
+      "agent": "pilot",
+      "what": "a question cannot carry pictures on the installed deck, so the user gets three file paths",
+      "evidence": "itm_99069f94fe7f, deck 0.9.20"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "S1's implementer start was first sent as a made-up 00:00Z time; the right one is 09:03:28Z",
+      "evidence": "run.json agents, 2026-12-27"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the previous co-pilot's transcript check left no record of what it covered",
+      "evidence": "run record next names 'transcript-check limits' with no text"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1 names no saved record of the transcript check, so behaviour 3 cannot be shown afterwards",
+      "evidence": "S1 report, fd03e0f0"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the trial existed only as an uncommitted folder for two days, and the brief named local trial branches that exist only on the remote",
+      "evidence": "S1 report"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "integrating a documents-only slice took in new base work first and selected 573 of 864 test files; 37 minutes in it was stopped for a landing",
+      "evidence": "20261227T094208388Z-slice-picture-first-s1.log"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "stopping pilot integrate leaves its merge half made in the feat worktree, and a co-pilot may not reset that worktree",
+      "evidence": "MERGE_HEAD fd03e0f0, unpushed 67b513d7"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "S4's slice file allows 2 more lines in deck/store-items.mjs, but the merged base leaves none",
+      "evidence": "799 newlines, counted as 800 of 800 by deck/test/facades.test.mjs"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot integrate went red on a 60 s test time limit under load, then its reset failed and left the feature worktree mid-merge",
+      "evidence": "C:/Users/jrylk/.claude/pilot/logs/20261227T124659271Z-slice-picture-first-s1.log line 1254; error: Entry 'deck/rune/src/layout.rs' not uptodate. Cannot merge."
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "second pilot integrate of a documents-only slice went red after 24 minutes on 3 tests that pass alone; two writers lose nothing hit its 60 s limit in both runs",
+      "evidence": "C:/Users/jrylk/.claude/pilot/logs/20261227T130847821Z-slice-picture-first-s1.log lines 1178, 1191, 1208"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "three pilot worktrees add calls at once: S4's tree was added but left untagged",
+      "evidence": "S4's report: found 3 new trees, not one; no pilot-run file in C:/Users/jrylk/Projects/pilot/.git/worktrees/pilot-picture-first-s4"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S2: the plan's probe that a sign-in file opened first signs the profile in was wrong; it held in 2 of 5 tries, so the sign-in step is now driven over the browser's debugging pipe",
+      "evidence": "S2's message; architecture.md section 3, Probes"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S5's one gate run was red only on the suite needs no committed plan; inside it a scratch deck test stopped with 'pid 29156 is not a scratch deck'; passes alone",
+      "evidence": "C:/Users/jrylk/.claude/pilot/logs/20261227T135543088Z-test-implementer.log line 679"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S2: pilot deck --scratch --seed-run docs/design/deck-media/run.json, the command the brief names, fails with a 400 because its qa.worktree is gone; a copy without qa works",
+      "evidence": "S2's report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S2: a snap killed midway leaves its profile folder, which can hold the sign-in cookie, in the temp folder; about 300 pilot-look-* folders already there hide it",
+      "evidence": "S2's report; probably deck/test/run-look.test.mjs leftovers, not confirmed"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the suite needs no committed plan went red in S4's gate too, the third large run of four on this branch tonight: scratch decks did not start in 10 s",
+      "evidence": "C:/Users/jrylk/.claude/pilot/logs/20261227T141343046Z-test-implementer.log line 686"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "correction: the suite needs no committed plan went red in 3 of this run's 5 large runs (second integrate, S5, S4), each time on slow scratch decks; it passes alone",
+      "evidence": "gate logs 20261227T130847821Z, 20261227T135543088Z, 20261227T141343046Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3: a new worktree has no Rune program, so Rune was captured by calling another worktree's build directly, not through pilot look snap",
+      "evidence": "deck/rune/surface.json names target/release/pilot-deck; pilot-feat-run-facts/deck/rune/target/release used"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S8's selected test run covered 60 of 865 files and deferred the rest because the list was too long for one command; the related ones are rerun one at a time",
+      "evidence": "co-pilot report on S8, 28 December"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S8: the slice test run took only 60 of 865 test files and put the rest off, because the list was too long for one command; 18 related files were then run one by one",
+      "evidence": "selection is 59950 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S8: Gate 1 tests fail when run alone without the gate's variables",
+      "evidence": "no pilot branch name: run gh auth login, in 5 test files until PILOT_BRANCH=pilot; gate-reads also needs PILOT_GATE_HOME_STORE"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S8: posting one Gate 1 to a scratch deck took 6 tries",
+      "evidence": "bearer header, picture's folder, ticket body shape twice, ticket size, ticket not live"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S8: the browser tool is not set to run hidden, so its tab may have shown on the user's desktop; it was closed",
+      "evidence": "the plugin's .mcp.json has no --headless"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S5 and S8 passed their large runs while over the architect's prompt size limit: the selected runs did not report the two size tests",
+      "evidence": "S5 over by 109 tokens at 1945298c, S8 by 206; both size tests fail when run on S8"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "S5 and S8 put the architect's prompt over its size limit, and neither slice's test run reported it",
+      "evidence": "node scripts/measure-prompt.mjs: -109 at 1945298c, -205.75 at 96892096; measure-prompt.test.mjs and recut-prose.test.mjs red on S8"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a slice's test run drops tests when its list is too long and does not name them, so a prompt over its size limit passes until integration; recut-prose is never picked for a skill change",
+      "evidence": "S5 and S8 test ledger: deferred, selection is 59791 and 59950 characters of argv, over 24000; S4's overflowed too, 48799"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S6 handed over at 242efbc8, 4 of 5 behaviours done",
+      "evidence": "context limit at 232675 tokens; B2 needs one rerun, then the review and the test run"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a test session writes to the user's own log: one start-up hook ignores the scratch deck folder",
+      "evidence": "hooks/lib/wrapper-log.js:37 ignores PILOT_DECK_DIR"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot look snap --out into a missing folder says only that no picture was written, so a builder blamed the page and lost four captures",
+      "evidence": "deck/look.mjs: the capture wrote no <path>; S6 demo run"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S9: integrate.test.mjs fails 2 tests when run by itself, though both pass in the gate, because the test ledger is on outside it",
+      "evidence": "S8's copy of the file fails the same way"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S9: the pilot's prompt has a second size limit that measure-prompt does not print",
+      "evidence": "scripts/test/start-text.test.mjs, 2 reds until one sentence was shortened"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S9: on the busy machine integrate.test.mjs alone took over 7 minutes, and own-edits.test.mjs hit a 118 s limit before passing alone",
+      "evidence": "S9's report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S7: a test file run by itself reads the user's own test ledger and shows false reds unless the gate's variable is set",
+      "evidence": "scripts/test-ledger.mjs:27, PILOT_GATE_HOME_STORE; land-clear and gate-reads, 4 false reds"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S7: Rune's --snap draws before attached pictures load",
+      "evidence": "first capture showed file names only; --realtime --at 5 fixes it"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S7: there is no short way to get a signed plan on a scratch deck",
+      "evidence": "a store was seeded, exported and used with --seed-store"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S6: the plan put pictures under docs/design without naming the guard test that forbids that path, and no brief named the agent list's size limit; both were found only by a red large run",
+      "evidence": "no-committed-plans.test.mjs and start-text.test.mjs, 1376 pass, 3 fail at 14619843"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "fd03e0f0c673c9e4781dc4a2ea19cbda28ee1b61",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: BLOCK on trial build A, APPROVE on trial build B; neither build is integrated, and this diff is documents and pictures only",
+        "Review: pilot:rust-reviewer ad14319d0aa2afab5 0/1/0/0/2 1 0 0 0",
+        "Review: validator a5b177f2a6c3d4cf7 0/1/0/0/0 1 0 0 0",
+        "Evidence: B1 read: functions.md lists 36 functions, each with where it was seen; written 03:24, before the first build commits at 03:28 and 03:35",
+        "Evidence: B2 read: diff of today.md and new.md is one hunk, the Picture line and the 36-row Functions section",
+        "Evidence: B3 read: NOT SHOWN; what the earlier co-pilot's transcript check covered was not written down, and result.md says it does not rest on it",
+        "Evidence: B4 run: result.md marks 36 of 36 functions in both builds, then 4 of 7 properties for A and 2 of 7 for B",
+        "Evidence: B5 look: the user picked A on itm_99069f94fe7f, which held three pictures and no word of the counts or of who had what"
+      ]
+    },
+    "S2": {
+      "at": "15e227cc10a3ecc9ad961c9bb11f7bb4c401b9e5",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE on 15e227cc, after BLOCK on f24fccd3 and WARN on 060384cf, all findings fixed",
+        "Review: pilot:typescript-reviewer a102aa1a6971f6918 0/1/0/0/0 1 0 1 0",
+        "Review: validator aac30e74e7431e8c0 0/1/0/0/0 1 0 0 0",
+        "Evidence: B1 test: `localUrl` refuses 10 addresses and 5 routes, the slice's six cases among them; `snap` with a bad address, route or sign-in path starts no process",
+        "Evidence: B2 test: the sign-in start and the picture start both hold the closed proxy, the loopback-only bypass and the resolver rule, and neither holds `--virtual-time-budget` or `--allow-file-access-from-files`; the picture start holds `--timeout`; both share one 10 s limit",
+        "Evidence: B3 test: a 500 from a test server gives status 1 and starts no browser; a closed port does the same",
+        "Evidence: B4 test: the blank PNG reads 0 and the drawn one 0.12; a blank capture fails on web, running and command surfaces, names the share and removes the file",
+        "Evidence: B5 run: a file that forwards to a local page answering 401 with a drawn login page: exit 1, \"the page the sign-in file led to answered 401\", no picture, no profile left; the same page answering 200 was photographed",
+        "Evidence: B5 run: scratch deck home through `deck-open.html`, drawn at 24.1% in light and 19.5% in dark, both opened and looked at; together with the 24 of 24 before this fix",
+        "Evidence: B6 run: `deck/ui/home.html` exits 1 at 0.65% in both modes; a local page asking for 3 outside addresses had all 3 blocked at 127.0.0.1, localhost and [::1]; without the shut-off flags the same page reached example.com"
+      ]
+    },
+    "S3": {
+      "at": "b73489d5b7672ca910ed84d855e5ff9f4198e49f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE on the slice, then WARN on 6233ad3e for a missing test, added in b73489d5",
+        "Review: pilot:typescript-reviewer a587a6615dc1b61a5 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 test: 2560x1600 and 1280x800 are both drawn at 1280x800, in one window that holds both",
+        "Evidence: B2 test: both names are in the page, escaped, in the order given",
+        "Evidence: B3 test: 1 image, 5 images, not a PNG, a damaged PNG and a missing file each give status 1 naming the file, and no browser starts",
+        "Evidence: B4 look: the web fixture and Rune pairs were each opened, light on the left and dark on the right; labels and screen text read clearly",
+        "Evidence: review fix test: a second draw that writes nothing fails and leaves no picture; red with the fix undone, green at b73489d5"
+      ]
+    },
+    "S4": {
+      "at": "acda3f74a1ff6dc5ff9260420cd36982c880e126",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a999ac58c9a27b43a 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: `Reference: side bar, VS Code` is refused; also live on a scratch deck: \"`Reference: side bar, VS Code` names no picture: write `Reference: <screen>: <file.png>[, <what to copy>]`, or `Reference: none, <why>` when there is nothing to picture\"",
+        "Evidence: B2 test: no file, another file, and a text file of that name are each refused; live: \"the screen home has no attached picture named home.png: attach it and post again\"",
+        "Evidence: B3 test: `plan.screens` is `['side bar', 'home']` with one screen named twice, `[]` for `none, <why>`, absent on a Gate 1 whose stored body predates this",
+        "Evidence: B4 test: `none, this changes a sound` passes; `none`, `none,` and `none ,` are refused; live, `none` gets B1's sentence",
+        "Evidence: B5 test: after `replanTicket` moved both, `plan.signed` still holds the first sha and planVersion",
+        "Evidence: B6 look: a Gate 1 with two pictures, drawn in the web deck and in Rune (`--snap`), light and dark; no fault, so no drawing code"
+      ]
+    },
+    "S5": {
+      "at": "7f1765649913e433290f68dc9d8763a9361f4b69",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE on the slice and on the trim 7f176564",
+        "Review: pilot:typescript-reviewer a3e444620995babdf 0/0/0/2/0 0 0 0 2",
+        "Review: pilot:typescript-reviewer ae58295e2b868b44d 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: `look-picture` once each for a missing Picture, Fonts and Colour means: `a slice with a look behaviour needs a \"Fonts: <what>\" line above the first ## section`",
+        "Evidence: B2 test: `there is no picture at ../pictures/list.png, read from the slice file's folder` when `exists` says no; the command line refuses the `missing-picture.md` fixture the same way, exit 1",
+        "Evidence: B3 test: `[]` for a slice with no look behaviour and none of the lines",
+        "Evidence: B4 test: `[]` for `Picture: none, <why>`; a bare `none` gives `\"Picture: none\" owes a reason`",
+        "Evidence: B5 run: `node scripts/check-slices.mjs skills/vertical-slicing/SKILL.md` prints `1 slice file(s) checked`, exit 0, on 7f176564",
+        "Evidence: trim test: measure-prompt and recut-prose red on 1945298c, green on 7f176564; the architect at 11140.75 of 11246.25"
+      ]
+    },
+    "S6": {
+      "at": "4b7cd28706e45610ab1fe69b9c0fe1c92d406a30",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN on the slice, all 4 findings fixed, then APPROVE on 5b976da8; its LOW is fixed in 4b7cd287, which no reviewer has read",
+        "Review: pilot:typescript-reviewer a45e040c078cb0320 0/0/3/1/0 0 0 4 0",
+        "Review: pilot:typescript-reviewer a95ff773ccd00d156 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 read: screen-plan.md holds the test copy, the mock-up question, the commit, `files` on the gate1 and each slice's header; pilot-architect.md:178 and :228 point to it",
+        "Evidence: B2 run: the third list, 28 functions, had none left off by a fresh second reader and 1 row partly wrong; the first two lists each left one off, and the wording changed after each",
+        "Evidence: B3 run: impl.jsonl reads home.png and settings.png in calls 4 and 5, the first file is written in call 7",
+        "Evidence: B4 run: in two sessions; the reviewer's brief names the pairs, the pictures, the old app and its code; the review says `Function: unlisted: load-error message when tokens.json fails: missing`, HIGH",
+        "Evidence: B5 run: pilot-architect 11238.5 of 11246.25, pilot-implementer 4991.75 with no limit"
+      ]
+    },
+    "S7": {
+      "at": "75694d08ad8dc9b29a73e84220c2df29c08e49f4",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE on the slice, and by a fresh reviewer on 75694d08",
+        "Review: pilot:typescript-reviewer a4a2eb73e337e9565 0/0/0/2/0 0 0 2 0",
+        "Evidence: B1 test: one gap per signed screen with no `Differs:` line or no attached image; failed at e10a6c42, both refusals also seen live on a scratch deck",
+        "Evidence: B2 test: `[]` with a line per screen and no `Differences:` line, two screens in one image; stored live",
+        "Evidence: B3 test: `[]` with no stored screens and with `screens: []`; QA on a plan with no surface is still refused",
+        "Evidence: B4 test: `[]` for 10 lines and 5 `Differs:` lines; an 11th plain line is refused; failed at e10a6c42",
+        "Evidence: B5 test: 2 gaps for the pilot's walkthrough naming its slice, `[]` for one naming none; failed at e10a6c42",
+        "Evidence: B6 test: a gap for each built function with no line, none for one left out, `[]` for a plan without the section; failed at e10a6c42",
+        "Evidence: B7 run: the hidden Density function was reported `unlisted`, by a Sonnet Explore agent given QA's text at 5f40d590, not by a full QA session",
+        "Evidence: B8 look: both pairs drawn under their lines in the web deck and in Rune (a build of 2026-12-26)",
+        "Evidence: B9 read: pilot-qa.md:119 and :147 and pilot-walkthrough's Pairs section quoted in the report; `Differences` is in neither file"
+      ]
+    },
+    "S8": {
+      "at": "cbe960dd3fa7a82593dd4bb7fa086e0319a4b7ec",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE on 6e6c54e7, 96892096 and cbe960dd by fresh reviewers, after BLOCK on 573315e1, both findings fixed",
+        "Review: pilot:typescript-reviewer a71e4de6a1503963a 0/1/1/0/0 1 0 2 0",
+        "Review: validator add5c27d6e58d0521 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:typescript-reviewer ae58295e2b868b44d 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: `functionGaps` names the id for no slice and no reason, a slice not in §8, an id given twice, an empty Function or Seen cell, and a row outside the first table",
+        "Evidence: B2 test: `[]` for `No screen: <why>`; a gap for a bare one and for no section at all",
+        "Evidence: B3 test: `F1, F3-F5` gives F1, F3, F4, F5; a `look` slice with no `Functions:` line is refused",
+        "Evidence: B4 run: `check-slices` on a temp feature's `slices/`, exit 1 when S2.md does not list F2, then 0 once it lists F1-F2",
+        "Evidence: B5 test: `gate1FunctionGaps`, also through `deck_post`: a function left out with no `Left out:` line, a listed screen with no `Reference:` line, and `No screen:` beside surface true are each refused",
+        "Evidence: B5 test: a reasoned `Reference: none, <why>` clears the picture gaps, a bare `none` does not; red on 6e6c54e7, green on 96892096",
+        "Evidence: trim test: measure-prompt and recut-prose red on 96892096, green on cbe960dd; the architect at 11206.75 of 11246.25"
+      ]
+    },
+    "S9": {
+      "at": "e8f2e6dfd30885e8b5f43013ffd4fdf7beb9bfbe",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE on e8f2e6df, after BLOCK on 8cacd9e0 and on dabcb81f, all findings above LOW fixed",
+        "Review: pilot:typescript-reviewer a7e1b37347fa8aab8 0/2/0/1/0 1 1 2 1",
+        "Review: validator af7c761e16a6a8f50 0/1/0/0/0 0 1 0 0",
+        "Review: validator a82189066c0ba7790 0/1/0/0/0 1 0 1 0",
+        "Evidence: B1 test: droppedParts names a gone interface name, behaviour and function: \"S8 dropped the interface name `detail`: build it as signed\"",
+        "Evidence: B2 test: 8b5c864a's own added section is refused with \"edit the Interface block in place\"; the same change in place names detail",
+        "Evidence: B3 test: a rename is taken; refused when the new name is not there or already stands for another",
+        "Evidence: B4 test: a move is taken when the later slice carries the part; refused when its file does not, or the slice is not in §8",
+        "Evidence: B5 test: only \"Drop it\", picked over a recommended other option, allows a cut; typed text, Close, Teach me, a third option and a reopened question do not",
+        "Evidence: B6 run: real command, scratch repository and store, at dabcb81f: a dropped field exits 1 with HEAD unmoved and no merge left; a timer-closed question exits 1; the user's yes exits 0, also from the archive; a plan with no plan.signed exits 0"
+      ]
+    }
+  },
+  "gate1At": "2026-12-23T06:27:56.726Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-24T16:19:30.000Z",
+      "end": "2026-12-24T16:24:50.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-24T16:26:01.000Z",
+      "end": "2026-12-24T16:29:10.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-24T16:30:10.000Z",
+      "end": "2026-12-24T16:30:50.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-24T16:31:30.000Z",
+      "end": "2026-12-24T16:38:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-24T16:39:00.000Z",
+      "end": "2026-12-24T16:52:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-24T16:53:10.000Z",
+      "end": "2026-12-24T17:13:00.000Z"
+    },
+    {
+      "agent": "pilot:rust-reviewer",
+      "slice": "S1",
+      "start": "2026-12-24T17:00:20.000Z",
+      "end": "2026-12-24T17:01:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-24T17:14:50.000Z",
+      "end": "2026-12-24T17:34:00.000Z"
+    },
+    {
+      "agent": "co-pilot",
+      "slice": "S1",
+      "start": "2026-12-27T09:01:34.015Z",
+      "id": "a03e9ab165522a969",
+      "end": "2026-12-27T10:21:31.420Z"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S1",
+      "start": "2026-12-27T09:03:28.753Z",
+      "end": "2026-12-27T09:40:57.447Z",
+      "id": "aeeb1f87ab9e25d5f"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-27T00:00:00.000Z"
+    },
+    {
+      "agent": "rust-reviewer",
+      "slice": "S1",
+      "start": "2026-12-27T09:04:38.861Z",
+      "id": "ad14319d0aa2afab5",
+      "end": "2026-12-27T09:29:50.593Z"
+    },
+    {
+      "agent": "rust-reviewer",
+      "slice": "S1",
+      "start": "2026-12-27T09:30:19.267Z",
+      "id": "a5b177f2a6c3d4cf7",
+      "end": "2026-12-27T09:40:14.429Z"
+    },
+    {
+      "agent": "co-pilot",
+      "slice": "S1",
+      "start": "2026-12-27T11:48:48.139Z",
+      "id": "a988554754406d153",
+      "end": "2026-12-27T11:50:19.859Z"
+    },
+    {
+      "agent": "co-pilot",
+      "slice": "S1",
+      "start": "2026-12-27T12:12:22.547Z",
+      "id": "aade02be2392f352a",
+      "end": "2026-12-27T14:23:06.014Z"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S2",
+      "start": "2026-12-27T13:36:13.344Z",
+      "end": "2026-12-27T14:21:10.587Z",
+      "id": "ade65c77e591db374"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S4",
+      "start": "2026-12-27T13:36:16.872Z",
+      "id": "a6f3debefe895f9af",
+      "end": "2026-12-27T14:21:46.599Z"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S5",
+      "start": "2026-12-27T13:36:19.769Z",
+      "end": "2026-12-27T14:03:36.668Z",
+      "id": "abdb3664f23f868f2"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S5",
+      "start": "2026-12-27T13:45:21.560Z",
+      "id": "a3e444620995babdf",
+      "end": "2026-12-27T13:51:57.816Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S2",
+      "start": "2026-12-27T13:59:46.415Z",
+      "id": "a102aa1a6971f6918",
+      "end": "2026-12-27T14:02:45.399Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S2",
+      "start": "2026-12-27T14:02:55.255Z",
+      "id": "aac30e74e7431e8c0",
+      "end": "2026-12-27T14:03:22.170Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S4",
+      "start": "2026-12-27T14:03:15.542Z",
+      "id": "a999ac58c9a27b43a",
+      "end": "2026-12-27T14:05:50.078Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S2",
+      "start": "2026-12-27T14:14:17.551Z",
+      "end": "2026-12-27T14:21:25.687Z",
+      "id": "aa2aae27b889a65de"
+    },
+    {
+      "agent": "co-pilot",
+      "slice": "S1",
+      "start": "2026-12-27T14:24:15.542Z",
+      "id": "a34a7b801f921ae04",
+      "end": "2026-12-27T15:48:24.316Z"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S3",
+      "start": "2026-12-27T14:25:05.840Z",
+      "end": "2026-12-27T14:49:06.672Z",
+      "id": "ad0dd65d48b89ae0e"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S8",
+      "start": "2026-12-27T14:25:16.712Z",
+      "end": "2026-12-27T14:48:07.458Z",
+      "id": "ada36d64efd4285d3"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S3",
+      "start": "2026-12-27T14:30:06.735Z",
+      "id": "a587a6615dc1b61a5",
+      "end": "2026-12-27T14:30:47.512Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S8",
+      "start": "2026-12-27T14:33:42.540Z",
+      "id": "a71e4de6a1503963a",
+      "end": "2026-12-27T14:35:06.941Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S8",
+      "start": "2026-12-27T14:35:17.463Z",
+      "id": "add5c27d6e58d0521",
+      "end": "2026-12-27T14:35:35.127Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S8",
+      "start": "2026-12-27T14:44:40.520Z",
+      "end": "2026-12-27T14:46:02.718Z",
+      "id": "a31dd2648dc3d7cb5"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S3",
+      "start": "2026-12-27T14:47:03.961Z",
+      "end": "2026-12-27T14:48:12.258Z",
+      "id": "afd3d6b798160db0b"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-27T14:46:50.000Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S8",
+      "start": "2026-12-27T14:48:26.727Z",
+      "id": "af0a40c493836c919",
+      "end": "2026-12-27T14:49:32.593Z"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S5",
+      "start": "2026-12-27T14:49:00.432Z",
+      "end": "2026-12-27T14:52:41.593Z",
+      "id": "a5009124dc1bd6cb8"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S9",
+      "start": "2026-12-27T14:49:10.946Z",
+      "end": "2026-12-27T15:26:38.488Z",
+      "id": "a5c209e01b71c677a"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S7",
+      "start": "2026-12-27T14:49:24.891Z",
+      "end": "2026-12-27T15:39:05.752Z",
+      "id": "ac681729ca7eddfee"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S6",
+      "start": "2026-12-27T14:49:40.144Z",
+      "end": "2026-12-27T15:17:04.869Z",
+      "id": "a90db6be90fb99f03"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S5",
+      "start": "2026-12-27T14:51:20.030Z",
+      "id": "ae58295e2b868b44d",
+      "end": "2026-12-27T14:52:06.165Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S7",
+      "start": "2026-12-27T15:03:01.881Z",
+      "id": "a4a2eb73e337e9565",
+      "end": "2026-12-27T15:04:35.077Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S9",
+      "start": "2026-12-27T15:05:53.402Z",
+      "id": "a7e1b37347fa8aab8",
+      "end": "2026-12-27T15:09:50.607Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S9",
+      "start": "2026-12-27T15:10:28.754Z",
+      "id": "af7c761e16a6a8f50",
+      "end": "2026-12-27T15:10:58.973Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S9",
+      "start": "2026-12-27T15:11:27.299Z",
+      "id": "a82189066c0ba7790",
+      "end": "2026-12-27T15:11:54.381Z"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S6",
+      "start": "2026-12-27T15:17:26.634Z",
+      "end": "2026-12-27T15:47:58.344Z",
+      "id": "aa446edbb4599467d"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S9",
+      "start": "2026-12-27T15:26:45.212Z",
+      "id": "ad0d2d5ac822e097c",
+      "end": "2026-12-27T15:37:20.761Z"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S1",
+      "start": "2026-12-27T15:29:48.462Z",
+      "id": "a90ce6e87049ff2de",
+      "end": "2026-12-27T15:35:40.889Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S6",
+      "start": "2026-12-27T15:31:58.034Z",
+      "id": "a45e040c078cb0320",
+      "end": "2026-12-27T15:33:28.554Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S7",
+      "start": "2026-12-27T15:39:09.408Z",
+      "id": "ac894c90762c3c99b",
+      "end": "2026-12-27T15:39:56.005Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S6",
+      "start": "2026-12-27T15:41:45.220Z",
+      "id": "a95ff773ccd00d156",
+      "end": "2026-12-27T15:42:07.563Z"
+    },
+    {
+      "agent": "co-pilot",
+      "slice": "S1",
+      "start": "2026-12-27T15:49:41.288Z",
+      "id": "ac6417008433d0dc2"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/picture-first",
+      "sha": "d57149027a30f25352192fb2517b5b280bfc5ccf",
+      "scope": "selected 126 of 864 test files since 67b513d; deferred: tests past a hub",
+      "exit": 1,
+      "minutes": 18.9,
+      "at": "2026-12-27T13:05:53.350Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/picture-first",
+      "sha": "d57149027a30f25352192fb2517b5b280bfc5ccf",
+      "scope": "selected 115 of 864 test files since d571490; deferred: tests past a hub",
+      "exit": 1,
+      "minutes": 23.46,
+      "at": "2026-12-27T13:32:15.136Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/picture-first-s5",
+      "sha": "1945298cb6083c888b71dfa5f9bb82103c127dda",
+      "scope": "selected 44 of 864 test files since d571490; deferred: selection is 59791 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 4.78,
+      "at": "2026-12-27T14:00:29.809Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/picture-first-s2",
+      "sha": "060384cf7758a7ba7d4249983d355c668f2dd68f",
+      "scope": "selected 127 of 865 test files since d571490",
+      "exit": 0,
+      "minutes": 7.93,
+      "at": "2026-12-27T14:13:20.760Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/picture-first-s4",
+      "sha": "acda3f74a1ff6dc5ff9260420cd36982c880e126",
+      "scope": "selected 64 of 864 test files since d571490; deferred: selection is 48799 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 4.09,
+      "at": "2026-12-27T14:17:48.743Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/picture-first-s3",
+      "sha": "6233ad3e91f7387922665963f71cbbb363cf4ebf",
+      "scope": "selected 109 of 866 test files since 15e227c",
+      "exit": 0,
+      "minutes": 4.17,
+      "at": "2026-12-27T14:35:28.755Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/picture-first-s8",
+      "sha": "6e6c54e78d27e4a0dfbeae1583b22b92b2d3d711",
+      "scope": "selected 60 of 865 test files since acda3f7; deferred: selection is 59950 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.97,
+      "at": "2026-12-27T14:39:20.907Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/picture-first-s9",
+      "sha": "dabcb81faa2bb66459aa361cecf665dad0043e68",
+      "scope": "selected 217 of 866 test files since cbe960d",
+      "exit": 0,
+      "minutes": 12.41,
+      "at": "2026-12-27T15:25:35.431Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/picture-first-s7",
+      "sha": "75694d08ad8dc9b29a73e84220c2df29c08e49f4",
+      "scope": "selected 98 of 867 test files since cbe960d; deferred: selection is 60829 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.38,
+      "at": "2026-12-27T15:28:22.060Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/picture-first-s6",
+      "sha": "1461984315f127944437c136ddfb4127f2efa280",
+      "scope": "selected 144 of 867 test files since cbe960d",
+      "exit": 1,
+      "minutes": 5.58,
+      "at": "2026-12-27T15:40:31.921Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/picture-first-s6",
+      "sha": "4b7cd28706e45610ab1fe69b9c0fe1c92d406a30",
+      "scope": "selected 144 of 867 test files since cbe960d",
+      "exit": 0,
+      "minutes": 4.73,
+      "at": "2026-12-27T15:47:13.252Z"
+    }
+  ]
+}
