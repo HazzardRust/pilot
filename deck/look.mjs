@@ -482,8 +482,9 @@ export async function pair(images, out, { spawn = spawnSync, err = process.stder
   }
   const sizes = files.map(pngSize);
   const browser = findBrowser();
-  rmSync(target, { force: true });
   for (let pixels = PAIR_PIXELS; ;) {
+    // Before each draw: one that writes nothing must not pass off the picture before it as its own.
+    rmSync(target, { force: true });
     const layout = pairLayout(sizes, pixels);
     const result = checked(await withProfile(err, (profile) => {
       const page = join(profile, 'pair.html');
