@@ -12,10 +12,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const SHIPPED = ['agents', 'skills', 'hooks', 'deck', 'scripts', 'bin'];
 const SKIPPED = new Set(['test', 'tests', 'node_modules', 'target']);
 
-/**
- * The files that may still name `docs/design`: each does something for an old-style run that a new one does not need,
- * or, screen-plan.md alone, has the reference pictures committed there.
- */
+/** The files that may still name `docs/design`: each does something for an old-style run that a new one does not need. */
 const OLD_RUN_READERS = [
   'bin/pilot.mjs', // help: what `plan dir`, `save` and `move` do with an old-style run
   'deck/analytics.mjs', // reads the committed record first, then the run folder's
@@ -41,8 +38,10 @@ const OLD_RUN_READERS = [
   'scripts/vocabulary.mjs', // F10: a committed record is not prose
   'scripts/worktree-remove.mjs', // F10: a changed committed record is not unsaved work
   'scripts/worktrees.mjs', // where an old-style run's record is
-  'skills/ui-design/screen-plan.md', // picture-first A4: the user has reference pictures committed, the plan itself is not
 ];
+
+/** The one other mention: the user has reference pictures committed here (picture-first A4), the plan itself is not (ADR 0303). */
+const PICTURES = { file: 'skills/ui-design/screen-plan.md', folder: 'docs/design/<slug>/pictures/' };
 
 // As a path or a glob, in a pattern with its slash escaped, and as parts joined.
 const NAMED = /docs(?:\\?\/|\\\\)design|(['"`])docs\1\s*,\s*(['"`])design\2/;
@@ -79,13 +78,14 @@ const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 test('nothing else expects committed plans', () => {
   const found = SHIPPED.flatMap(filesUnder)
     .filter((file) => !OLD_RUN_READERS.includes(file))
-    .map((file) => [file, expects(file, read(file))])
+    .map((file) => [file, expects(file, file === PICTURES.file ? read(file).replaceAll(PICTURES.folder, '') : read(file))])
     .filter(([, why]) => why !== null);
   assert.deepEqual(found, []);
 });
 
 test('each old-run reader still names the old folder', () => {
   assert.deepEqual(OLD_RUN_READERS.filter((file) => !NAMED.test(read(file))), []);
+  assert.ok(read(PICTURES.file).includes(PICTURES.folder), 'the pictures exception is no longer used');
 });
 
 test('each spelling and each join is seen, and a comment is not', () => {
