@@ -1,6 +1,7 @@
 /**
  * S2 of walkthrough-surface (spec 1, 5, 6; L1–L3, L7): every gate1 names `surface`, the signed plan keeps it,
  * `false` included, and QA's walkthrough on a plan marked with no surface is refused naming the plan's artefact.
+ * A review walkthrough's `Differs:` lines do not count towards its 10 (picture-first S7).
  * The pilot's wizard and a plan signed before `surface` existed are walked as before.
  */
 
@@ -13,6 +14,7 @@ import path from 'node:path';
 import { KIND_GATE1, KIND_TICKET, KIND_WALKTHROUGH, SIGN_OFF } from '../items.mjs';
 import { DeckRefusal, addReply, listItems, postItem, resolveItem } from '../store.mjs';
 import { walkthroughPlanGaps } from '../gate2-evidence.mjs';
+import { walkthroughShapeGaps } from '../walkthrough-shape.mjs';
 import { renderThreadPage } from '../ui/render.mjs';
 import { shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
@@ -73,8 +75,17 @@ test("the pilot's wizard still walks it", (t) => {
   assert.equal(postItem({ kind: KIND_WALKTHROUGH, title: 'Do this', body: 'Step one.', repo: REPO, ticket: ticket.id }).kind, KIND_WALKTHROUGH);
 });
 
+const WALK = { body: 'Step one.' };
+
 test('a legacy plan is walked as before', () => {
-  assert.deepEqual(walkthroughPlanGaps({ plan: { artefact: ARTEFACT, sliceCount: 3 } }, 'qa'), []);
-  assert.deepEqual(walkthroughPlanGaps({}, 'qa'), [], 'no plan');
-  assert.deepEqual(walkthroughPlanGaps(undefined, 'qa'), [], 'no ticket');
+  assert.deepEqual(walkthroughPlanGaps({ plan: { artefact: ARTEFACT, sliceCount: 3 } }, WALK, 'qa'), []);
+  assert.deepEqual(walkthroughPlanGaps({}, WALK, 'qa'), [], 'no plan');
+  assert.deepEqual(walkthroughPlanGaps(undefined, WALK, 'qa'), [], 'no ticket');
+});
+
+test('five screens still fit', () => {
+  const ten = Array.from({ length: 10 }, (_, i) => `Line ${i + 1}.`);
+  const pairs = Array.from({ length: 5 }, (_, i) => `Differs: screen ${i + 1}: pairs.png: nothing`);
+  assert.deepEqual(walkthroughShapeGaps([], [...ten, ...pairs].join('\n')), []);
+  assert.match(walkthroughShapeGaps([], [...ten, 'One more.', ...pairs].join('\n')).join(), /^the body is 11 lines, at most 10/);
 });

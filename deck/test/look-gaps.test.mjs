@@ -1,7 +1,7 @@
 /**
- * S8 of ui-design-workflow (spec 6, 10; L3, A2): a surface gate1 owes its `Fonts:`, `Colour means:` and `Reference:`
- * lines, and QA's walkthrough on a surface plan names its difference list, a question on its ticket, in a
- * `Differences:` line. Both are read off the body, so `postItem` refuses before it writes.
+ * S8 of ui-design-workflow (spec 10; L3, A2) and S7 of picture-first (spec 8; E13, E14): a surface gate1 owes its
+ * `Fonts:`, `Colour means:` and `Reference:` lines, and a review walkthrough a `Differs:` line and an attached pair
+ * for each screen its plan was signed with. Both are read off the body, so `postItem` refuses before it writes.
  */
 
 import './no-open.mjs';
@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { KIND_GATE1, KIND_QUESTION, KIND_TICKET, SIGN_OFF } from '../items.mjs';
+import { KIND_GATE1, KIND_TICKET, KIND_WALKTHROUGH, SIGN_OFF } from '../items.mjs';
 import { DeckRefusal, addReply, listItems, postItem, resolveItem } from '../store.mjs';
 import { surfaceGate1Gaps, walkthroughPlanGaps } from '../gate2-evidence.mjs';
 import { asFile, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
@@ -55,18 +55,42 @@ test('a reason stands in for a picture, an empty one does not', () => {
   for (const empty of ['none', 'none,', 'none ,  ']) assert.equal(referring(empty, []).length, 1, empty);
 });
 
-test("QA's walkthrough names its difference list", () => {
-  const ticket = { id: 'itm_aaaaaaaaaaaa', kind: KIND_TICKET, plan: { artefact: ARTEFACT, surface: true } };
-  const own = { id: 'itm_bbbbbbbbbbbb', kind: KIND_QUESTION, ticket: ticket.id };
-  const other = { id: 'itm_cccccccccccc', kind: KIND_QUESTION, ticket: 'itm_dddddddddddd' };
-  const items = [ticket, own, other];
-  assert.equal(walkthroughPlanGaps(ticket, 'qa', 'Look at the side bar.', items).length, 1, 'no line');
-  assert.deepEqual(walkthroughPlanGaps(ticket, 'qa', `Look at the side bar.\nDifferences: ${own.id}`, items), []);
-  const foreign = walkthroughPlanGaps(ticket, 'qa', `Differences: ${other.id}`, items);
-  assert.equal(foreign.length, 1, "another ticket's item");
-  assert.ok(!foreign[0].includes(other.id), 'the refusal does not echo the id');
-  assert.equal(walkthroughPlanGaps(ticket, 'qa', `Differences: ${ticket.id}`, items).length, 1, 'the ticket itself is no question');
-  assert.deepEqual(walkthroughPlanGaps(ticket, 'pilot', 'Do this.', items), [], "the pilot's wizard is not read");
+const QA = 'pilot:pilot-qa';
+const TWO_SCREENS = { plan: { artefact: ARTEFACT, surface: true, sliceCount: 2, screens: ['side bar', 'home'] } };
+const PAIR = file('pair.png');
+/** The gaps in QA's walkthrough on a plan signed with two screens. */
+const walked = (body, files = [PAIR]) => walkthroughPlanGaps(TWO_SCREENS, { body, files }, QA);
+const NO_HOME = 'the screen home has no pair: attach it and add a line `Differs: home: <file.png>: <what still differs or is missing, or nothing>`';
+
+test('a walkthrough without its pairs is refused', () => {
+  assert.equal(walked('Look at both.').length, 2, 'one gap per signed screen');
+  const side = 'Differs: side bar: pair.png: nothing';
+  assert.deepEqual(walked(side), [NO_HOME]);
+  for (const short of ['Differs: home: pair.png', 'Differs: home: pair.png:  ', 'Differs: home: nothing', 'Differs: home', 'Differs: homes: pair.png: nothing']) {
+    assert.deepEqual(walked(`${side}\n${short}`), [NO_HOME], short);
+  }
+  const home = 'Differs: home: home, both.png: the count is missing';
+  for (const files of [[PAIR], [PAIR, file('home, both.png', 'text/plain')]]) {
+    assert.deepEqual(walked(`${side}\n${home}`, files), ['the screen home has no attached picture named home, both.png: attach it and post again']);
+  }
+  assert.equal(walkthroughPlanGaps(TWO_SCREENS, { body: side }, QA).length, 2, 'no file at all');
+});
+
+test('one with its pairs is stored, and needs no difference question', () => {
+  assert.deepEqual(walked('Look at both.\r\nDiffers: Side  bar: pair.png: nothing\r\nDiffers: home : pair.png : the count: it is missing'), [], 'two screens in one image');
+});
+
+test('a plan with no stored screens owes no pair', () => {
+  for (const plan of [{ artefact: ARTEFACT, surface: true }, { artefact: ARTEFACT, surface: true, screens: [] }]) {
+    assert.deepEqual(walkthroughPlanGaps({ plan }, { body: 'Look at it.' }, QA), []);
+  }
+});
+
+test("the pilot's own review walkthrough owes them too, a wizard stage does not", () => {
+  for (const author of [undefined, 'pilot']) {
+    assert.equal(walkthroughPlanGaps(TWO_SCREENS, { body: 'Look at it.', slice: 'S1' }, author).length, 2);
+    assert.deepEqual(walkthroughPlanGaps(TWO_SCREENS, { body: 'Do this.' }, author), []);
+  }
 });
 
 test('the post path refuses', (t) => {
@@ -82,6 +106,15 @@ test('the post path refuses', (t) => {
   const whole = `The artefact.\n${PICTURED}\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices`;
   assert.throws(() => gate1(whole), (error) => error instanceof DeckRefusal && /side\.png/.test(error.message), 'a picture named and not attached');
   assert.equal(gate1(whole, [SIDE]).kind, KIND_GATE1);
+});
+
+test('the post path holds a review walkthrough to the screens its plan was signed with', (t) => {
+  planSigned(t, 'Reference: side bar: side.png', [SIDE]);
+  const ticket = listItems().find((item) => item.kind === KIND_TICKET).id;
+  const walk = (body, files) => postItem({ kind: KIND_WALKTHROUGH, title: 'Look', body, repo: REPO, ticket, author: QA, files });
+  assert.throws(() => walk('Look at it.', [PAIR]), (error) => error instanceof DeckRefusal && /the screen side bar has no pair/.test(error.message));
+  assert.equal(listItems().filter((item) => item.kind === KIND_WALKTHROUGH).length, 0, 'nothing stored');
+  assert.equal(walk('Look at it.\nDiffers: side bar: pair.png: nothing', [PAIR]).kind, KIND_WALKTHROUGH);
 });
 
 /** The plan on a ticket whose surface gate1 with `references` was signed; `older` rewrites the stored body first, as one posted before pictures were owed. */
