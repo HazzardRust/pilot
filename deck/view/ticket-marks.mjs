@@ -4,8 +4,9 @@
  * are written here alone.
  */
 
-import { sameRepo } from '../items.mjs';
+import { sameRepo, stateOf } from '../items.mjs';
 import { oneLine } from '../one-line.mjs';
+import { SMALL } from '../small.mjs';
 import { phaseOf } from '../status.mjs';
 
 /** What a ticket's row says in place of a slice count before its plan is signed (edge-cases-in-plans E12, E15), and once it is built all the same. */
@@ -34,7 +35,7 @@ function lineOf({ cause: { check, text, branch } }) {
 export function ticketMarks(repo, { records, rights }) {
   const isBuilt = (ticket) => (records.findLast((record) => record?.ticket === ticket.id)?.slices ?? []).some(isStarted);
   return {
-    sizeOf: (ticket) => (ticket.plan ? null : isBuilt(ticket) ? NO_SIGNED_PLAN : SIZED_AT_GATE_1),
+    sizeOf: (ticket) => (ticket.plan ? null : stateOf(ticket) === 'small' ? `no plan, up to ${SMALL.lines} lines` : isBuilt(ticket) ? NO_SIGNED_PLAN : SIZED_AT_GATE_1),
     running: rights
       .filter((right) => right.state !== 'ended' && sameRepo(right.repo, repo))
       .map((right) => ({ id: right.id, line: lineOf(right) })),

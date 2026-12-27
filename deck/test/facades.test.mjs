@@ -43,10 +43,10 @@ const FACADES = {
     'addReply', 'archiveOld', 'archivedItem', 'beginLanding', 'budgetFor', 'cancelSwitch', 'clearAllNotices', 'clearNotice', 'closeItem', 'coPilotFor', 'createThread', 'currentSeq',
     'deckLanes', 'deckSnapshot', 'defaultStoreDir', 'dismissItem', 'dismissRun', 'fallBack', 'fallbackDue', 'findCredential',
     'interruptLandings', 'listAdded', 'listDeckNumbers', 'listItems', 'listLiveRuns', 'listRuns',
-    'listStoredRuns', 'markDelivered', 'mergeTicket', 'moveTicket', 'namedWorktrees', 'needTicket', 'noteLanding', 'noteLaneFilled', 'ownerFilter', 'parkTicket',
+    'listStoredRuns', 'makeFull', 'markDelivered', 'mergeTicket', 'moveTicket', 'namedWorktrees', 'needTicket', 'noteLanding', 'noteLaneFilled', 'ownerFilter', 'parkTicket',
     'parkedTicketOf', 'pivotTicket', 'postItem', 'postSteps', 'recordFor', 'recordForTicket', 'recordVerdicts', 'recordsFor', 'refuseLaneSwitch', 'refusePoster',
     'registerRun', 'releaseCoPilot', 'removeDeck', 'reopenItem', 'repliesSince', 'requestSwitch', 'resolveItem',
-    'resumableRecordFor', 'setBudget', 'setCoPilot', 'setQaComment', 'setSlices', 'settleLanding', 'storeDir', 'storeFile',
+    'resumableRecordFor', 'setBudget', 'setCoPilot', 'setQaComment', 'setSlices', 'settleLanding', 'startSmall', 'storeDir', 'storeFile',
     'storedTabFor', 'takeTicket', 'tickStep', 'yellowHeadOf', 'yieldTicket',
   ],
   'ui/render.mjs': [

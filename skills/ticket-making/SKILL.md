@@ -60,12 +60,12 @@ state, in queue order, and marks each stage's live ticket; the colours are ADR 0
 
 A ticket is sized by the architect, never by whoever posts it: a post carries the user's
 words and the spec lines, no size, and the deck refuses one that names a size. The architect
-reads the code before Gate 1, reports the slice count and its `trivial:` line, and the
-Tickets tab shows the signed plan's count.
+reads the code before Gate 1, reports the expected size and its `trivial:` line, and the
+Tickets tab shows the signed plan's layers and slices.
 
 - **A run split** is the architect's estimate: when one run would hold too much, it cuts one
   run unless the user asks for a split at Gate 1, then estimates each run of its Runs table
-  in slices from the code it read; each later run becomes a ticket of its own. Do not split
+  in changed lines, layers and slices from the code it read; each later run becomes a ticket of its own. Do not split
   a job here.
 
 ## Check first

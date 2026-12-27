@@ -16,6 +16,7 @@ import { execFileSync } from 'node:child_process';
 
 import { bearer } from '../hooks/lib/deck-secret.js';
 import { defaultBranch, LEGACY_PILOT } from '../scripts/pilot-branch.mjs';
+import { partsWords } from '../scripts/plan-size.mjs';
 import { hostFor } from './host.mjs';
 import { liveTicketOf, mergeDecisionOf, messagesOf, ticketQueueOf } from './items.mjs';
 import { laneTicketOf } from './lane-ticket.mjs';
@@ -71,6 +72,7 @@ const asTicket = (item) => ({
   title: item.title,
   // Its size is the signed plan's (edge-cases-in-plans A5): a count stored on the ticket before Gate 1 is never read.
   sliceCount: item.plan?.sliceCount ?? null,
+  ...(item.plan?.layers && { layers: item.plan.layers }),
   body: item.body,
   // An agent's message is stored from the pilot with its byline (`bylineOf`): the byline names who wrote it.
   comments: messagesOf(item).map(({ from, author, text }) => ({ from: author ?? from, text })),
@@ -99,7 +101,7 @@ export function queueView(items, repo, records = [], { open = false, agent, coPi
     records: records.map(({ slug, branch, finished, updatedAt }) => ({ slug, branch, finished, updatedAt })),
     concluding: run ? { ticket: green.id, slug: run.slug, branch: run.branch } : null,
     ...(open && {
-      open: ['red', 'yellow', 'green'].flatMap((state) =>
+      open: ['red', 'yellow', 'green', 'small'].flatMap((state) =>
         ticketQueueOf(items, repo, state).map(({ id, title, body }) => ({ id, title, state, body })),
       ),
     }),
@@ -110,7 +112,7 @@ export function queueView(items, repo, records = [], { open = false, agent, coPi
 const section = (heading, ticket) => {
   const comments = ticket.comments.map((comment) => `- ${comment.from}: ${comment.text}`);
   return [
-    `## ${heading}${ticket.id} — ${ticket.title}${ticket.sliceCount === null ? '' : ` (${ticket.sliceCount} slice${ticket.sliceCount === 1 ? '' : 's'})`}`,
+    `## ${heading}${ticket.id} — ${ticket.title}${ticket.sliceCount === null ? '' : ` (${partsWords(ticket)})`}`,
     ticket.body ?? '',
     ...(comments.length ? ['Comments:', comments.join('\n')] : []),
   ].join('\n\n');

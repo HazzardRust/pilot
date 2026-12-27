@@ -367,7 +367,8 @@ function waitDenial(command) {
       permissionDecisionReason: `A wait loop (${waits.map((w) => w.form).join(', ')}) that sleeps with no bound can wait ` +
         'forever and outlive you: the tool call\'s timeout stops applying once it is backgrounded. Wait on a file with ' +
         `\`pilot wait-for --file F --match RE --timeout M\` (M at most ${MAX_WAIT_MINUTES}); run a test suite with ` +
-        'run_in_background and end your turn; a counted retry goes as `for i in $(seq N); do …; done`. ' +
+        'run_in_background, then end your turn in the main session, or as a subagent repeat a foreground ' +
+        '`pilot wait-for … --timeout 2.5` until it ends; a counted retry goes as `for i in $(seq N); do …; done`. ' +
         (subagent ? 'A subagent reports by message, not its output file: end your turn. ' : '') +
         'This is not a blocked step: post nothing and carry on.',
     },

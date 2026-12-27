@@ -4,6 +4,7 @@
  * prices in `deck/prices.json`, overridden per model by `<store>/prices.json` (L6, A2). It prints only what
  * `deck/transcripts.mjs` returns, which is never prompt or tool text (ADR 0042). The
  * transcripts are the main checkout's, from `git rev-parse --git-common-dir` in the cwd (A9).
+ * With `--compare` it prints the run beside past ones instead (`deck/run-compare.mjs`).
  */
 
 import fs from 'node:fs';
@@ -11,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PROCESSES, memoryLogFile, readMemory } from './memory.mjs';
+import { compareRun } from './run-compare.mjs';
 import { SLUG } from './runs.mjs';
 import { identifierOf } from './status.mjs';
 import { storeDir } from './store.mjs';
@@ -18,7 +20,7 @@ import { readRun } from './transcripts.mjs';
 import { listeningRepo } from './wait.mjs';
 import { storedRun } from '../scripts/plan-home.mjs';
 
-const USAGE = 'usage: pilot analytics <slug>\n';
+const USAGE = 'usage: pilot analytics <slug> [--compare]\n';
 const FIGURES = ['Input', 'Cache write', 'Cache read', 'Output', 'Tool calls', 'Duration', 'Cost'];
 const COLUMNS = ['Agent', 'Slice', 'Role', 'Description', 'Model', ...FIGURES];
 const SLICE_COLUMNS = ['Slice', 'Agents', ...FIGURES];
@@ -280,9 +282,19 @@ function readRecord(file) {
 
 export function main(argv, { cwd = process.cwd(), repo = listeningRepo(cwd), projectsRoot } = {}) {
   const [slug, ...extra] = argv;
-  if (!SLUG.test(slug ?? '') || extra.length > 0) {
+  const compare = extra.length === 1 && extra[0] === '--compare';
+  if (!SLUG.test(slug ?? '') || (extra.length > 0 && !compare)) {
     process.stderr.write(USAGE);
     return 1;
+  }
+  if (compare) {
+    try {
+      process.stdout.write(compareRun(slug, { cwd, repo, projectsRoot }));
+      return 0;
+    } catch (error) {
+      process.stderr.write(`pilot analytics: ${error.message}\n`);
+      return 1;
+    }
   }
   let prices;
   try {

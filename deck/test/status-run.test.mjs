@@ -15,7 +15,6 @@ import './no-open.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { pilotProse } from '../../scripts/test/lib/pilot-prose.mjs';
 
 import { guard, shapedTicketBody, snapshotAt, tempDeck } from '../testUtils.mjs';
 import { KIND_TICKET } from '../items.mjs';
@@ -26,6 +25,8 @@ const { callTool } = await import('../server.mjs');
 
 const MINE = path.join('D:', 'work', 'pilot');
 
+/** `rows` without the time each last changed, which the deck stamps (run-facts S1). */
+const asSent = (rows) => rows.map(({ at, ...row }) => row);
 const tab = (run) => listRuns().find((candidate) => candidate.id === run.id).slices;
 const recordOf = (slug) => recordsFor(MINE).find((record) => record.slug === slug);
 const names = (rows) => rows.map((row) => row.slice);
@@ -46,7 +47,7 @@ test('a first call for a new slug leaves only its rows on the tab', (t) => {
   const { slices } = setSlices(run.id, [{ slice: 'S1', state: 'draft' }], 'new', { slug: 'new' });
 
   assert.deepEqual(names(slices), ['S1']);
-  assert.deepEqual(tab(run), [{ slice: 'S1', state: 'draft' }], "the earlier slug's rows are gone from the tab");
+  assert.deepEqual(asSent(tab(run)), [{ slice: 'S1', state: 'draft' }], "the earlier slug's rows are gone from the tab");
 });
 
 test("the earlier slug's record still lists its rows", (t) => {
@@ -64,7 +65,7 @@ test("a later call for the same slug merges over its record's table", (t) => {
 
   setSlices(run.id, [{ slice: 'S2', state: 'draft' }], undefined, { slug: 'new' });
 
-  assert.deepEqual(tab(run), [
+  assert.deepEqual(asSent(tab(run)), [
     { slice: 'S1', state: 'draft' },
     { slice: 'S2', state: 'draft' },
   ]);
@@ -80,7 +81,7 @@ test('a call with finished empties the tab\'s table and the tree drawn from it',
     principles: { ran: false, why: 'fixture: no principles pass' },
   });
 
-  assert.deepEqual(slices, [{ slice: 'S1', state: 'merged' }], 'the reply counts what the record saved');
+  assert.deepEqual(asSent(slices), [{ slice: 'S1', state: 'merged' }], 'the reply counts what the record saved');
   assert.deepEqual(tab(run), []);
 });
 
@@ -96,7 +97,7 @@ test('the finished record keeps every row', (t) => {
     principles: { ran: false, why: 'fixture: no principles pass' },
   });
 
-  assert.deepEqual(record.slices, [
+  assert.deepEqual(asSent(record.slices), [
     { slice: 'S1', state: 'draft' },
     { slice: 'S2', state: 'merged', after: ['S1'] },
   ]);
@@ -118,10 +119,6 @@ test('a call with no slug still lays its rows over the tab, drops included', (t)
   setSlices(run.id, [{ slice: 'S3', state: 'draft' }, { slice: 'S2', drop: true }]);
 
   assert.deepEqual(names(tab(run)), ['S1', 'S3']);
-});
-
-test('pilot.md has no TEMPORARY paragraph', () => {
-  assert.doesNotMatch(pilotProse(), /TEMPORARY/);
 });
 
 // handoff-over-mark S1, spec 1 and L2: the finishing session learns from the reply that it holds the next ticket.

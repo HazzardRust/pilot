@@ -19,6 +19,7 @@ const OLD_RUN_READERS = [
   'deck/doctor.mjs', // the slugs an open ticket's body names, in either layout
   'deck/recut.mjs', // the folder of a plan signed in the repository
   'deck/replan.mjs', // takes a plan of either layout
+  'deck/run-compare.mjs', // the committed records of past runs, beside the run store's
   'deck/server-tools.mjs', // writes an old-style run's record into its worktree
   'deck/ticket-shape.mjs', // a ticket may name a plan of either layout
   'scripts/audit-spend.mjs', // the committed records, beside the run store's

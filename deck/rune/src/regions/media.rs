@@ -620,7 +620,7 @@ pub fn size_label(bytes: u64) -> String {
 }
 
 /// The deck to talk to: the window's own, or the address in the environment, as `act::send` finds it.
-fn deck_of(deck: Option<Arc<Client>>) -> client::Result<Arc<Client>> {
+pub(crate) fn deck_of(deck: Option<Arc<Client>>) -> client::Result<Arc<Client>> {
     match deck {
         Some(deck) => Ok(deck),
         None => Client::from_env().map(Arc::new),

@@ -520,6 +520,19 @@ fn a_rows_badges_share_one_line() {
     assert!(y_of("Head") < line, "the line under the title");
 }
 
+/// build-in-layers spec 10: a signed plan's parts are the view's words, drawn as given; an unsigned row has none.
+#[test]
+fn a_signed_plan_names_its_parts() {
+    let deck = Scratch::start();
+    let [head, other] = ["Head", "Other"].map(|title| ticket(&deck, title));
+    let rt = drawn_with(&deck, red_open(), |tickets| {
+        tickets["groups"][0]["rows"][0]["parts"] = json!("2 layers, 1 slice");
+    });
+    let parts = |id: &str| find(&rt, &format!("ticket-{id}-parts")).and_then(|e| e.text);
+    assert_eq!(parts(&head).as_deref(), Some("2 layers, 1 slice"));
+    assert_eq!(parts(&other), None);
+}
+
 /// self-right spec 9: a ticket built with no signed plan says so in the size's place, and a running
 /// self-right is one line above the queues that nothing presses. An older deck sends no such line.
 #[test]

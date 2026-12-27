@@ -399,6 +399,7 @@ test('the PostToolUse process names its modules up front, in order', function ()
       './agent-roster.js',
       'plain-pickup', // audit-fixes S5: inline in post-tool.js
       './spawn-trace.js', // crew-handoff-trace S3
+      './run-facts.js', // run-facts S1
       './release-wait.js', // idle-listen S6
       './reply-recall.js', // lost-reply-recovered S3
     ]
@@ -1229,7 +1230,7 @@ async function seedGate1(deck, repo) {
     const ticket = store.postItem({ kind: 'ticket', title: 'The ticket', body: shapedTicketBody(), repo: repo });
     takeLive(ticket.id);
     return store.postItem({
-      kind: 'gate1', title: 'Gate 1', body: 'The design.\nBase: pilot', repo: repo, ticket: ticket.id,
+      kind: 'gate1', title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: repo, ticket: ticket.id,
       artefact: 'docs/design/x/architecture.md', sha: '0305827', locked: 3, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', surface: false,
     });
   } finally {

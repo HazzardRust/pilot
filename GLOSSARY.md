@@ -46,9 +46,17 @@ _Avoid_: Session, job, project
 The numbered behaviours a feature must deliver, each with the evidence that shows it done, agreed with the user before any design question and carried in the artefact.
 _Avoid_: Requirements, PRD, acceptance criteria, user stories
 
+**Layer**:
+A whole piece of work a person can use, built by one agent on one branch; a plan is one layer unless a split reason applies.
+_Avoid_: Tier, horizontal layer, phase
+
 **Slice**:
-One vertical cut of a design that a user can exercise end to end, implemented on one pushed branch and integrated into the integration branch by the pilot as one `feat(<slug>): S<n> <title>` commit with `Reviewed-by:` lines; it opens no PR.
-_Avoid_: Ticket, ticket, step
+A small part of a plan that serves its layers: what they share, a risky part proven first, their join, or a fix added later. A layer or a slice is one `S<n>` row, one pushed branch and one `feat(<slug>): S<n> <title>` commit with `Reviewed-by:` lines on the integration branch, and opens no PR; in a name such as slice file or slice scope the word covers both, as in plans signed before layers.
+_Avoid_: Ticket, step
+
+**Split reason**:
+Why a part of a plan is separate: `too big` or `independent` makes a layer; `risky first`, `shared part` or `join` makes a slice.
+_Avoid_: Cut reason
 
 **Integration branch**:
 `feat/<slug>`, the branch every slice is integrated into and the head of the one feature PR, which lands on the pilot branch at the Gate 2 Sign off press.
@@ -175,7 +183,7 @@ The fenced block in a slice file holding the seams that slice creates or changes
 _Avoid_: Contract, pseudo-code
 
 **Owning slice**:
-The one slice whose Interface block states a seam; a later slice names it as `S<n>'s <symbol>`.
+The one slice whose Interface block states a seam; any other slice names it as `S<n>'s <symbol>`.
 _Avoid_: Defining slice, source slice
 
 **Seam change**:
@@ -199,7 +207,7 @@ _Avoid_: Corner case, failure mode
 _Avoid_: Proof type, verification mode
 
 **Ledger row**:
-One line of the user's test ledger, written once a test process has exited, with its own exit and the exact tree and command it ran, stamped by the ledger with its writer's platform and node; a later run of that command on that tree takes a passing, complete row as its proof and starts no tests.
+One line of the user's test ledger, written once a test process has exited, with its own exit and the exact tree and command it ran, stamped by the ledger with its writer's platform and node; a later run on the same code, which only the run's own record may differ from, takes the newest row as its proof when it passed and covers what is asked, and starts no tests.
 _Avoid_: Test cache, test result, run record
 
 **Slice scope**:
@@ -262,27 +270,6 @@ The tree at the sha holds a GitHub Actions workflow file or a GitLab CI file.
 
 **Unread**:
 The host could not answer; never `green`.
-
-**Fix claim**:
-The trailer `Fixes: <check>: <proof>` a slice carries onto a feature tip whose checks failed; `pilot integrate` takes the slice only when the claim is proved by experiment or a host read, never by the claim.
-
-**Proof form**:
-One of four ways a Fix claim is proved: a test file, an edited test plus a Review stand-in, `suite`, `ci`. Every Fix refusal names all four.
-
-**Proof test**:
-The test file a Fix claim names: tracked at the tip, inside the path bounds, failing there and passing on the merge.
-
-**Proof command**:
-The argv a Proof test runs under: `pilot.fixproof` from local git config, split at whitespace, never a shell; unset, `node --test --`.
-
-**Suite proof**:
-`Fixes: <check>: suite`: the repository's full test command failing at the tip and passing on the merge, full and never reused.
-
-**CI proof**:
-`Fixes: <check>: ci`: the claimed check passed on the slice tip's own host checks, read only.
-
-**Review stand-in**:
-A `Reviewed-by:` verdict that names a file whole and does not start `block`, standing in where no experiment can: an edited Proof test, a changed CI file, a changed package manifest under a Suite proof.
 
 ### Slice review
 

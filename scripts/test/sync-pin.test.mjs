@@ -53,7 +53,7 @@ test('sync prints what it printed on the base and leaves the same merge on pilot
   const { code, out } = pilotSync(t, x);
 
   assert.equal(code, 0);
-  assert.equal(out.replace(/\b[0-9a-f]{7,40}\b/g, '<sha>'), 'synced pilot <sha> (main@<sha>): 3 pass, 0 fail\n');
+  assert.equal(out.replace(/\b[0-9a-f]{7,40}\b/g, '<sha>'), 'synced pilot <sha> (main@<sha>): 3 pass, 0 fail; tests run: no green run of this code\n');
   const [subject, parents] = git(origin, 'log', '-1', '--format=%s%n%P', 'pilot').split('\n');
   assert.equal(subject, 'Merge main into pilot');
   assert.equal(parents, `${before} ${mainTip}`);

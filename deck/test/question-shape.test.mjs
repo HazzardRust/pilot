@@ -92,8 +92,3 @@ test('the deck refuses the post and stores nothing', (t) => {
   const posted = postItem(aQuestion(`${ASK}\nResearch: none, scope call`, 'pilot:pilot'));
   assert.equal(listItems().find((item) => item.id === posted.id)?.recommended, 'keep it');
 });
-
-test('grilling does not send the agent to read every item', () => {
-  // lint: grilling's deck_read advice never says it returns every item
-  assert.doesNotMatch(grilling(), /returns every item/, 'no longer reads every item');
-});

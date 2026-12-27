@@ -28,8 +28,16 @@ const BUG_FINDER = 'pilot:bug-finder';
 const VALIDATOR = 'validator';
 /** A reviewer named without its plugin (`typescript-reviewer`, QA-F1) is the pilot's type; `validator` stays bare. */
 const qualified = (reviewer) => (reviewer === VALIDATOR || reviewer.includes(':') ? reviewer : `pilot:${reviewer}`);
+/** One `Review:` line read by the row grammar, its reviewer named in full; null when it does not follow it. */
+export function reviewRow(line) {
+  const m = ROW.exec(line);
+  if (!m) return null;
+  const [confirmed, refuted, fixed, argued] = m.slice(3 + SEVERITIES.length).map(Number);
+  const counts = Object.fromEntries(SEVERITIES.map((s, k) => [s, Number(m[3 + k])]));
+  return { reviewer: qualified(m[1]), agentId: m[2], counts, confirmed, refuted, fixed, argued };
+}
 const REPEAT = /^chore\([^)]+\): run record$|^Merge base /;
-const CALLS_FILE = /^calls-\d{4}-\d{2}\.jsonl$/;
+export const CALLS_FILE = /^calls-\d{4}-\d{2}\.jsonl$/;
 
 const zero = () => ({ input: 0, cacheWrite: 0, cacheRead: 0, output: 0 });
 const add = (sum, t) => {
@@ -138,13 +146,11 @@ export function reviewStats({ root, callsDir, since }) {
     if (!rowLines.length && !verdictLines.length) continue;
     const rows = [];
     for (const line of rowLines) {
-      const m = ROW.exec(line);
-      if (!m) malformed += 1;
+      const row = reviewRow(line);
+      if (!row) malformed += 1;
       else if (!seenRows.has(line)) {
         seenRows.add(line);
-        const [confirmed, refuted, fixed, argued] = m.slice(3 + SEVERITIES.length).map(Number);
-        const counts = Object.fromEntries(SEVERITIES.map((s, k) => [s, Number(m[3 + k])]));
-        rows.push({ reviewer: qualified(m[1]), agentId: m[2], counts, confirmed, refuted, fixed, argued });
+        rows.push(row);
       }
     }
     const verdicts = verdictLines.map((l) => VERDICT.exec(l)).filter(Boolean).map((m) => ({ reviewer: qualified(m[1]), word: (/[A-Za-z]+/.exec((m[2] ?? '').replace(/^verdict:?\s*/i, ''))?.[0] ?? '?').toLowerCase() }));

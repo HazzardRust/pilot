@@ -63,7 +63,7 @@ export const KIND_CHAT = 'chat';
 export const KIND_USER = 'user';
 
 /** A ticket's state (ticket-states spec 1, L3, L8): stored on the ticket, written only by the store's transitions in `postItem` and `resolveItem`, in the same write as the event. */
-export const TICKET_STATES = Object.freeze(['red', 'yellow', 'green', 'closed']);
+export const TICKET_STATES = Object.freeze(['red', 'yellow', 'green', 'small', 'closed']);
 
 /** A ticket's state. A resolved ticket is closed whatever it stores, so one resolved by hand never reads live; one stored before states existed reads red while open (L12). */
 export function stateOf(ticket) {
@@ -238,7 +238,7 @@ const SPECS = {
     options: false,
     fields: [SLICE_FIELD, REPO_FIELD, ...GATE1_FIELDS],
     buttons: [SIGN_OFF, NOT_YET],
-    note: 'Gate 1: Sign off approves the design and its slices, and the crew builds with you away. Not yet keeps it open.',
+    note: 'Gate 1: Sign off approves the design and its parts, and the crew builds with you away. Not yet keeps it open.',
   },
   [KIND_GATE2]: {
     options: false,
@@ -551,15 +551,15 @@ export function liveTicketOf(items, dir, state) {
 }
 
 /**
- * A landing ticket (gate2-frees-lane spec 1, L1): open, green, and its newest gate2 holds the user's Sign off, read
+ * A landing ticket (gate2-frees-lane spec 1, L1): open, green or a small job, and its newest gate2 holds the user's Sign off, read
  * from the stored press and never stored itself. Nothing un-presses (§4): a later Not yet or the gate2's close leaves
  * it landing, since the press already filled its lane; a Dismiss before any landing, or a pivot to yellow, ends it.
  * Held by no lane, whatever its stored `live`.
  */
 export function isLanding(ticket, items) {
-  if (ticket?.kind !== KIND_TICKET || !isOpen(ticket) || stateOf(ticket) !== 'green') return false;
+  if (ticket?.kind !== KIND_TICKET || !isOpen(ticket) || !['green', 'small'].includes(stateOf(ticket))) return false;
   const gate2 = namingIn(items, ticket.id).findLast((item) => item?.kind === KIND_GATE2 && item.ticket === ticket.id);
-  if (!gate2 || gate2.resolution === DISMISSED_BY_USER) return false;
+  if (!gate2 || gate2.resolution === DISMISSED_BY_USER || gate2.postedAt < ticket.smallAt) return false;
   return messagesOf(gate2).some((message) => message?.from === 'user' && chosenOf({ options: gate2.options, replies: [message] }) === SIGN_OFF);
 }
 
@@ -658,7 +658,7 @@ export function coPilotStateOf(items, repo, coPilotTicket, switching) {
 export function isBehind(item, items) {
   if (!item?.ticket) return false;
   const ticket = ticketNamed(items, item.ticket);
-  if (!ticket || !isOpen(ticket) || stateOf(ticket) === 'yellow' || isPaused(ticket)) return false;
+  if (!ticket || !isOpen(ticket) || ['yellow', 'small'].includes(stateOf(ticket)) || isPaused(ticket)) return false;
   // Behind only its own stage's hand (three-lanes spec 4): a planning ticket never hides a concluding one's threads.
   return inHandOf(items, ticket.repo, stateOf(ticket))?.id !== ticket.id;
 }
@@ -683,6 +683,7 @@ export function accentOf(item, items) {
   const ticket = ticketWornBy(item, items);
   if (!ticket) return 'blue';
   const state = stateOf(ticket);
+  if (state === 'small') return 'blue';
   return state === 'closed' ? 'plain' : state;
 }
 
@@ -700,6 +701,7 @@ export function standingOf(ticket, items, coPilotTicket) {
   if (isLanding(ticket, items)) return namingIn(items, ticket.id).some((each) => each?.kind === KIND_STEPS && each.ticket === ticket.id && isOpen(each)) ? STEPS_WAITING : 'landing';
   // In hand on its own stage's lane (three-lanes spec 4); a yellow ticket off the co-pilot is never in hand.
   const state = stateOf(ticket);
+  if (state === 'small') return 'small job'; // on no lane, and never parked
   return state !== 'yellow' && inHandOf(items, ticket.repo, state)?.id === ticket.id ? 'in hand' : 'parked';
 }
 

@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { KIND_GATE2, SIGN_OFF } from '../items.mjs';
-import { holdLanding, landDir } from '../land-child.mjs';
+import { holdLanding, landChildOf, landDir, pidAlive } from '../land-child.mjs';
 import { adoptLandings, startLanding } from '../landing.mjs';
 import { processTable } from '../procs.mjs';
 import { callTool } from '../server-tools.mjs';
@@ -94,6 +94,30 @@ test('a restart re-adopts a live child and reads its line', async (t) => {
   assert.equal(fs.existsSync(dir), false, "land's raw output is not left on disk");
 });
 
+test('a landing outlives the deck that started it, and the next deck settles it with its own line', async (t) => {
+  tempDeck(t);
+  const { gate } = aGate2(t);
+  const stub = aStubLand(t);
+  const deck = path.join(scratch(t, 'deck'), 'deck.mjs');
+  fs.writeFileSync(deck, `import { spawn } from 'node:child_process';
+import { startLanding } from ${JSON.stringify(new URL('../landing.mjs', import.meta.url).href)};
+const { PILOT_DECK_NO_LAND: _off, ...env } = process.env;
+startLanding(${JSON.stringify(gate.id)}, { env, spawn: (command, _args, options) => spawn(command, [${JSON.stringify(stub.file)}, 'land'], options) });
+process.exit();`);
+
+  const { status, stderr } = spawnSync(process.execPath, [deck], { encoding: 'utf8', windowsHide: true });
+  assert.equal(status, 0, stderr);
+  const { pid } = itemOf(gate.id).landing;
+  t.after(() => pidAlive(pid) && process.kill(pid));
+  const adopted = adoptLandings({ pollMs: 50 });
+  assert.equal(interruptedLines(gate.id).length, 0, 'it still runs');
+  stub.release();
+  await adopted;
+
+  assert.equal(itemOf(gate.id).landing.state, 'landed');
+  assert.equal(itemOf(gate.id).landing.sha, '1a2b3c4');
+});
+
 /** A real stub land the test spawned, recorded on the gate2's landing as its child; killed by its handle in teardown. */
 function aLiveLand(t, gate, worktree) {
   const child = spawnChild(process.execPath, [aStubLand(t).file, 'land'], { stdio: 'ignore' });
@@ -102,6 +126,22 @@ function aLiveLand(t, gate, worktree) {
   holdLanding(gate.id, child.pid);
   return child;
 }
+
+test('a land started minutes after the press, its worktree recreated first, is still the deck\'s own', (t) => {
+  tempDeck(t);
+  const { gate, worktree } = aGate2(t);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() - 5 * 60_000 });
+  beginLanding(gate.id, { worktree });
+  t.mock.timers.reset();
+  holdLanding(gate.id, process.pid);
+
+  const row = { pid: process.pid, name: 'node.exe', command: 'node C:/pilot/bin/pilot.mjs land' };
+  const ours = (ageS) => landChildOf(itemOf(gate.id).landing, { table: () => [{ ...row, ageS }] });
+  assert.deepEqual([ours(0), ours(300)], [true, false]);
+  const run = (command) => landChildOf(itemOf(gate.id).landing, { table: () => [{ ...row, command, ageS: 0 }] });
+  assert.equal(run(`${row.command} --signed ${'a'.repeat(40)}`), true, "a small job's landing names the signed commit");
+  assert.equal(run(`${row.command} --signed x`), false);
+});
 
 test('an unreadable process table adopts nothing and stops nothing', async (t) => {
   tempDeck(t);
@@ -128,6 +168,38 @@ test('an adopted land past 40 minutes is stopped and reads timed out', async (t)
 
   assert.deepEqual(stopped, [child.pid]);
   assert.equal(itemOf(gate.id).landing.line, `NOT landed: timed out after 40 min; the deck stopped land ${child.pid}`);
+});
+
+test('an adopted land counts its 40 minutes from the last touch of its clock, or from its start with none', async (t) => {
+  tempDeck(t);
+  const { gate, worktree } = aGate2(t);
+  aLiveLand(t, gate, worktree);
+  const MIN = 60_000;
+  const file = path.join(landDir(gate.id), 'clock');
+  const start = Date.parse(itemOf(gate.id).landing.startedAt);
+  const timers = [];
+  const clock = { setInterval: () => undefined, clearInterval: () => undefined, setTimeout: (fire, ms) => timers.push({ fire, ms }), clearTimeout: () => undefined };
+  let at = start + 41 * MIN;
+  const stopped = [];
+  const rows = processTable().map((row) => ({ ...row, ageS: row.ageS + 41 * 60 }));
+  const adopt = () => adoptLandings({ clock, now: () => at, table: () => rows, stop: (pid) => stopped.push(pid) });
+
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, '');
+  fs.utimesSync(file, new Date(at - MIN), new Date(at - MIN));
+  void adopt();
+  assert.ok(Math.abs(timers[0].ms - 39 * MIN) < 2, 'the touch, not the start');
+  fs.utimesSync(file, new Date(at), new Date(at));
+  timers[0].fire();
+  assert.ok(Math.abs(timers[1].ms - 40 * MIN) < 2, 'touched since: set again');
+  assert.deepEqual(stopped, []);
+
+  fs.rmSync(file);
+  const adopted = adopt();
+  assert.equal(timers[2].ms, 0, 'no clock: 40 from the start, as before');
+  timers[2].fire();
+  await adopted;
+  assert.equal(stopped.length, 1);
 });
 
 test('a pid reused when 40 minutes are up stops nothing and settles from the land dir', async (t) => {

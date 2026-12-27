@@ -72,7 +72,7 @@ test('pilot land and pilot sync reach their mains, and a misspelt flag is their 
   const work = scratch(t);
   assert.deepEqual(spawnPilot(work, 'land'), { code: 1, out: 'NOT landed: main is not a feat/ branch; nothing pushed\n', err: '' });
   assert.deepEqual(await pilot(work, 'sync'), { code: 1, out: 'NOT synced: no origin/pilot (run pilot base first); nothing pushed\n', err: '' });
-  assert.deepEqual(await pilot(work, 'land', '--tset', 'x'), { code: 1, out: '', err: 'usage: pilot land\n' });
+  assert.deepEqual(await pilot(work, 'land', '--tset', 'x'), { code: 1, out: '', err: 'usage: pilot land [--signed <sha>]\n' });
   assert.deepEqual(await pilot(work, 'sync', '--tset', 'x'), { code: 1, out: '', err: 'usage: pilot sync\n' });
   assert.deepEqual(await pilot(work, 'sync', '--test'), { code: 1, out: '', err: 'usage: pilot sync\n' });
 });

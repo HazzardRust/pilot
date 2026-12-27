@@ -62,7 +62,7 @@ test("a ticket's detail joins its thread, plan and report", (t) => {
     { label: 'Artefact', value: PLAN.artefact },
     { label: 'Branch', value: 'feat/alpha' },
     { label: 'Commit', value: 'abc1234' },
-    { label: 'Slices', value: '3' },
+    { label: 'Parts', value: '3 slices' },
     { label: 'Gate 1', value: gate1.title },
   ]);
   assert.deepEqual(detail.report, { title: 'Closing report: the joined ticket', body: '## Landed\n\n- **S1** merged' });

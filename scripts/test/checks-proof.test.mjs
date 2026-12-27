@@ -25,7 +25,7 @@ const hostOf = (rows) => ({
 
 /** A fake git whose three-dot diff of BASE...SHA names `files`. */
 const gitOf = (files = ['deck/items.mjs']) => (args) => {
-  assert.deepEqual(args, ['diff', '--name-only', '--no-renames', '-z', `${BASE}...${SHA}`, '--']);
+  assert.deepEqual(args, ['diff', '--no-relative', '--name-only', '--no-renames', '-z', `${BASE}...${SHA}`, '--']);
   return files.map((file) => `${file}\0`).join('');
 };
 

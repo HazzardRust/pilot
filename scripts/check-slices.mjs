@@ -5,7 +5,7 @@
  * symbol present in the slice's Interface block. The file also carries one
  * `Rewrite check:` line (what stays true if the implementation behind the interface were
  * replaced) and one `Misses:` line (what the Tests cannot catch; rule `misses`), and
- * stays at or under 60 lines. ADR 0082; deep-modules L2-L4. A `## Behaviours` section takes
+ * stays at or under 120 lines. ADR 0082; deep-modules L2-L4; build-in-layers A6. A `## Behaviours` section takes
  * the place of `## Tests` (spec-first L1, L5); `checkSlice` says what it checks. Each blocker in the header's
  * `after:` field names what it shares, `S<n> (<file or seam>)` (design-docs-only L8).
  * The header, above the first `## ` section, states the implementer's model and why:
@@ -17,18 +17,20 @@
  *   A directory means its *.md files; a SKILL.md means its ````markdown worked example(s).
  *   Only the paths given are checked (L3): earlier features' slice files predate the shape.
  *   An architecture.md is checked by `checkSpec` instead: every §2 spec line carries a bar
- *   (architect-deeper spec 3, L2-L4), and its `## Overview` is plain (pr-overview S3).
+ *   (architect-deeper spec 3, L2-L4), its `## Overview` is plain (pr-overview S3), and a §8 that
+ *   states its size gives each split a reason (`splitProblems`, build-in-layers spec 2-4).
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { crewRoles, overviewOf, overviewProblems } from './pr-overview.mjs';
-import { TEST_ITEM, edgeCaseGapsAt, fenced, specLines } from './edge-cases.mjs';
+import { TEST_ITEM, cells, edgeCaseGapsAt, fenced, specLines } from './edge-cases.mjs';
+import { expectedSize, partsWords } from './plan-size.mjs';
 
 /** The plugin's own `agents/`, whose `pilot-<role>.md` names are the overview's banned role words. */
 const AGENTS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'agents');
-const MAX_LINES = 60;
+const MAX_LINES = 120;
 const SEAM_FIRST = /^\d+\.\s+`[^`]+`:\s+`([^`]+)`\s+→\s+\S/;
 /** A blocker naming another ticket's PR, `#<digits>`. */
 const PR_WAIT = /^#\d+\b/;
@@ -236,7 +238,98 @@ export function checkSpec(markdown) {
     problems.push({ line: sixth.length ? sixth[0].line - 1 : 1, rule: 'spec-red-team', message: '§6 and §8 carry no `red team:` line' });
   }
   const edgeGaps = edgeCaseGapsAt(markdown).map(({ line, message }) => ({ line, rule: 'edge-case', message }));
-  return [...problems, ...edgeGaps, ...overviewPlain(lines, inFence)];
+  const splits = splitProblems(sectionLines(lines, 8).filter(({ line }) => !inFence[line - 1]));
+  return [...problems, ...edgeGaps, ...splits, ...overviewPlain(lines, inFence)];
+}
+
+/** Why a part is separate, and whether that makes it a layer or a slice that serves layers (A9). */
+const REASONS = { 'too big': 'layer', independent: 'layer', 'risky first': 'slice', 'shared part': 'slice', join: 'slice' };
+const REASON = new RegExp(`^[*_\`]*(${Object.keys(REASONS).join('|')})\\b`, 'i');
+const PART_ID = /^[[*_`]*(S\d+\w*)\b/;
+
+/** A path as `split-files` compares it: forward slashes, no leading `./`, a folder without its last slash or star. */
+const plainPath = (name) => path.posix.normalize(name.trim().replaceAll('\\', '/')).replace(/\/\*{0,2}$/, '');
+const holds = (a, b) => a === '.' || a === b || b.startsWith(`${a}/`);
+
+/** The parts §8's table lists under its `Slice` header, in order: id, owned paths, blockers and split reason. */
+function partsOf(section) {
+  const rows = section.filter(({ text }) => text.trimStart().startsWith('|')).map(({ line, text }) => ({ line, row: cells(text) }));
+  const head = rows.findIndex(({ row }) => /^slice$/i.test(row[0]));
+  if (head === -1) return [];
+  const names = rows[head].row.map((name) => name.toLowerCase());
+  return rows.slice(head + 1).flatMap(({ line, row }) => {
+    const id = PART_ID.exec(row[0])?.[1];
+    if (!id) return [];
+    const cell = (name) => row[names.indexOf(name)] ?? '';
+    return [{
+      id,
+      line,
+      paths: [...cell('files owned').matchAll(/`([^`]+)`/g)].map(([, name]) => name),
+      after: blockers(cell('after')).flatMap((blocker) => PART_ID.exec(blocker)?.[1] ?? []),
+      reason: REASON.exec(cell('why separate'))?.[1].toLowerCase(),
+    }];
+  });
+}
+
+/**
+ * The split rules (build-in-layers spec 2-4) on §8's unfenced lines; [] with no `Expected size:` line, as in every
+ * plan signed before layers (spec 9). `split-reason`: of 2 or more parts, each says why it is separate. `split-shared`:
+ * a shared part has a part after it. `split-join`: a join has 2 blockers. `split-files`: parts that may be built at
+ * once name no file in common. `split-count`: the layers and slices are the ones the size line states.
+ */
+function splitProblems(section) {
+  const sizeLine = section.find(({ text }) => /^\s*Expected size:/.test(text));
+  if (!sizeLine) return [];
+  const parts = partsOf(section);
+  const problems = [];
+  const problem = (line, rule, message) => problems.push({ line, rule, message });
+  const byId = new Map(parts.map((part) => [part.id, part]));
+
+  for (const { id, line, reason, after } of parts) {
+    if (parts.length > 1 && !reason) {
+      problem(line, 'split-reason', `${id} does not say why it is separate; open its "Why separate" cell with ${Object.keys(REASONS).join(', ')}, or join it to another part`);
+    }
+    if (reason === 'shared part' && !parts.some((part) => part.id !== id && part.after.includes(id))) {
+      problem(line, 'split-shared', `${id} is a shared part and no part names it in After; name it as a blocker, or drop it`);
+    }
+    if (reason === 'join' && new Set(after.filter((blocker) => blocker !== id && byId.has(blocker))).size < 2) {
+      problem(line, 'split-join', `${id} is a join and its After names fewer than 2 parts; name each part it joins`);
+    }
+  }
+
+  const reached = (from) => {
+    const seen = new Set();
+    const next = [...from.after];
+    for (let id = next.pop(); id !== undefined; id = next.pop()) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      next.push(...(byId.get(id)?.after ?? []));
+    }
+    return seen;
+  };
+  parts.forEach((b, i) => {
+    for (const a of parts.slice(0, i)) {
+      if (reached(a).has(b.id) || reached(b).has(a.id)) continue;
+      const shared = a.paths.flatMap((p) => b.paths.flatMap((q) => {
+        const [x, y] = [p, q].map(plainPath);
+        if (x === y) return [`\`${q}\``];
+        return holds(x, y) || holds(y, x) ? [`\`${p}\` and \`${q}\``] : [];
+      }));
+      if (shared.length) problem(b.line, 'split-files', `${a.id} and ${b.id} may be built at once and both name ${shared.join(', ')}; move the file, or put one after the other`);
+    }
+  });
+
+  const size = expectedSize(sizeLine.text);
+  if (!size) {
+    problem(sizeLine.line, 'split-count', 'the size line does not read "Expected size: <n> changed lines in <n> layer(s)", with "and <n> slice(s)" when it has any');
+  } else if (parts.length < 2 || parts.every(({ reason }) => reason)) {
+    const layers = parts.filter(({ reason }) => (REASONS[reason] ?? 'layer') === 'layer').length;
+    if (layers !== size.layers || parts.length - layers !== size.slices) {
+      const [stated, listed] = [[size.layers + size.slices, size.layers], [parts.length, layers]].map(([sliceCount, n]) => partsWords({ sliceCount, layers: n }));
+      problem(sizeLine.line, 'split-count', `the size line states ${stated}; the parts listed below it make ${listed}`);
+    }
+  }
+  return problems;
 }
 
 /**

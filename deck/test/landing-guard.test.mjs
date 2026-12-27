@@ -3,7 +3,7 @@
  * A3, A4; ADR 0111). What the user presses decides nothing past the stored landing state: a
  * landed or running gate2 refuses a second Sign off on its thread and runs nothing, a second gate2
  * in the same repository waits for the first, a landing a restarted deck finds running reads interrupted,
- * and one past 30 minutes is killed by the handle the daemon holds. Every spawn is injected.
+ * and one with no test running for 30 minutes is killed by the handle the daemon holds. Every spawn is injected.
  */
 
 import './no-open.mjs';
@@ -17,7 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { KIND_GATE2, KIND_QUESTION, NOT_YET, SIGN_OFF } from '../items.mjs';
-import { LANDING_TIMEOUT_MS, startLanding } from '../landing.mjs';
+import { startLanding } from '../landing.mjs';
 import { LANDING_INTERRUPTED, addReply, beginLanding, interruptLandings, listItems, postItem, registerRun, setSlices, settleLanding } from '../store.mjs';
 import { renderThreadPage } from '../ui/render.mjs';
 import { deckOnAPort, tempDeck, withTicket } from '../testUtils.mjs';
@@ -185,26 +185,36 @@ test('the start-up sweep settles every running landing interrupted, and a second
   assert.equal(fake.children.length, 0);
 });
 
-test('a landing past 30 minutes is killed by its handle and settles NOT landed: timed out after 30 min', (t) => {
+test('a landing is stopped 30 minutes after the last touch of its clock, never while a run lives', (t) => {
   tempDeck(t);
+  const MIN = 60_000;
+  const start = 1_800_000_000_000;
+  t.mock.timers.enable({ apis: ['Date'], now: start });
   const fake = aSpawn();
   const timers = [];
   const killed = [];
   const clock = { setTimeout: (fire, ms) => timers.push({ fire, ms }), clearTimeout: () => {} };
   const gate = aGate2(aCheckout(t));
+  let file;
+  const spawn = (_node, _args, { env }) => ((file = env.PILOT_CLOCK), fake.spawn());
 
-  startLanding(gate.id, { spawn: fake.spawn, env: {}, clock, kill: (child) => killed.push(child) });
-  assert.equal(LANDING_TIMEOUT_MS, 30 * 60_000);
-  assert.deepEqual(timers.map(({ ms }) => ms), [LANDING_TIMEOUT_MS]);
-  assert.equal(reread(gate.id).landing.state, 'running');
+  startLanding(gate.id, { spawn, env: {}, clock, kill: (child) => killed.push(child) });
+  assert.ok(fs.existsSync(file), 'the clock starts with the landing');
+  assert.deepEqual(timers.map(({ ms }) => ms), [30 * MIN]);
 
+  fs.utimesSync(file, new Date(start + 29 * MIN), new Date(start + 29 * MIN));
+  t.mock.timers.setTime(start + 30 * MIN);
   timers[0].fire();
+  assert.deepEqual([killed.length, timers[1]?.ms, reread(gate.id).landing.state], [0, 29 * MIN, 'running']);
+
+  t.mock.timers.setTime(start + 59 * MIN);
+  timers[1].fire();
   assert.deepEqual(killed, [fake.children[0]], 'the held child, by its handle');
   assert.equal(reread(gate.id).landing.state, 'refused');
-  assert.equal(deckLines(gate.id).at(-1), 'NOT landed: timed out after 30 min');
+  assert.equal(deckLines(gate.id).at(-1), 'NOT landed: stopped after 30 min with no test running');
 
   fake.exit(null);
-  assert.equal(deckLines(gate.id).at(-1), 'NOT landed: timed out after 30 min', 'the killed child settles nothing more');
+  assert.equal(deckLines(gate.id).at(-1), 'NOT landed: stopped after 30 min with no test running', 'the killed child settles nothing more');
 });
 
 test('the page offers no Sign off after NOT landed or an interrupted landing, nor while running or landed', (t) => {

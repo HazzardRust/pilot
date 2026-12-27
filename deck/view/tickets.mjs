@@ -17,15 +17,17 @@ import {
   ticketQueueOf,
 } from '../items.mjs';
 import { laneOf, runnableYellowOf } from '../lanes.mjs';
+import { partsWords } from '../../scripts/plan-size.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
 import { ticketLabelOf } from '../ui/render-rail.mjs';
 import { ticketMarks } from './ticket-marks.mjs';
 
-/** The page's three queues, in its order and under its headings (ticket-states spec 3). */
+/** The page's three queues, in its order and under its headings (ticket-states spec 3), and the small jobs while there are any. */
 const QUEUES = [
   ['red', 'Red'],
   ['yellow', 'Yellow'],
   ['green', 'Green'],
+  ['small', 'Small jobs'],
 ];
 
 export function ticketsView(reads, query = {}) {
@@ -48,17 +50,15 @@ export function ticketsView(reads, query = {}) {
     const tickets = ticketQueueOf(items, repo, colour);
     const pendingTo = lanes[colour]?.pending ?? null;
     // A main-lane switch pending locks its own lane's arrows (ticket-state-accents spec 14).
-    const locked = colour !== 'yellow' && pendingTo !== null;
+    const locked = colour === 'small' || (colour !== 'yellow' && pendingTo !== null);
     const swapOf = (ticket) =>
-      colour === 'yellow'
+      colour === 'small' ? null : colour === 'yellow'
         ? ticket.id === coPilot ? null : ticket.id === coPilotPendingTo ? 'pending' : coPilotPendingTo ? 'locked' : 'idle'
         : marked.has(ticket.id) || isLanding(ticket, items) ? null : ticket.id === pendingTo ? 'pending' : isPaused(ticket) ? null : pendingTo ? 'locked' : 'idle';
     // The page row's further lines (`renderTicketRow`): `next`, live, re-cut, questions, size, artefact, threads, spec.
     const head = lanes[colour] ? nextTicketOf(items, repo, colour) : yellowHead;
     const rows = tickets.map((ticket, index) => {
       const asked = openQuestionsOf(items, ticket.id);
-      // The size is the signed plan's alone; a ticket's own stored count is never drawn (edge-cases-in-plans E12, E15).
-      const slices = ticket.plan ? ticket.plan.sliceCount : null;
       return {
         id: ticket.id,
         name: ticket.title,
@@ -71,7 +71,8 @@ export function ticketsView(reads, query = {}) {
         live: ticket.live === true && !isLanding(ticket, items),
         recut: ticket.recut && colour === 'red' ? String(ticket.recut.why ?? '') : null,
         questions: { count: asked.length, blocking: asked.filter(isBlocking).length },
-        slices: Number.isInteger(slices) ? slices : null,
+        // The signed plan's alone; a ticket's own stored count is never drawn (edge-cases-in-plans E12, E15).
+        parts: Number.isInteger(ticket.plan?.sliceCount) ? partsWords(ticket.plan) : null,
         size: sizeOf(ticket),
         artefact: ticket.plan
           ? { name: String(ticket.plan.artefact), gate1: ticket.plan.gate1, ...(ticket.plan.planVersion && { version: String(ticket.plan.planVersion).slice(0, 7) }) }
@@ -83,7 +84,7 @@ export function ticketsView(reads, query = {}) {
       };
     });
     return { colour, label, rows };
-  });
+  }).filter(({ colour, rows }) => colour !== 'small' || rows.length > 0);
   return { repo, groups, running };
 }
 

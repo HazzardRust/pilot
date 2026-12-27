@@ -441,7 +441,7 @@ test('a gate1 and a gate2 post each write the store once and read no file', asyn
   const design = withTicket({ artefact: 'docs/design/x/architecture.md', sha: '18a7d20', locked: 1, slices: '| S1 |' }, repo);
   deckSnapshot();
 
-  const gate1 = await storeUse(() => runTool('deck_post', { kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo, run: run.id, ...design }));
+  const gate1 = await storeUse(() => runTool('deck_post', { kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo, run: run.id, ...design }));
 
   assert.equal(listItems().filter((item) => item.kind === KIND_GATE1).length, 1);
 

@@ -66,7 +66,7 @@ test('a re-cut of a table-less plan is refused', (t) => {
   // A re-cut ticket's gate1 is refused the same way (L9): no mark exempts it.
   const { id } = postStored({ kind: 'ticket', title: 'The ticket', body: 'x', repo: work, state: 'red', recut: { from: at.whole, why: 're-cut check due', at: new Date().toISOString() } });
   takeLive(id);
-  const post = () => callTool('deck_post', { kind: KIND_GATE1, title: 'Gate 1', body: `Changed since ${at.whole.slice(0, 7)}: §2.\nBase: pilot`, repo: work, artefact: ARTEFACT, sha: at.tableless, branch: 'design/x', locked: 1, slices: '| S1 |', sliceCount: 1, surface: false, ticket: id }, { lineageTimeout: GIT_SLOW_MS });
+  const post = () => callTool('deck_post', { kind: KIND_GATE1, title: 'Gate 1', body: `Changed since ${at.whole.slice(0, 7)}: §2.\nBase: pilot\nExpected size: 100 changed lines in 1 layer`, repo: work, artefact: ARTEFACT, sha: at.tableless, branch: 'design/x', locked: 1, slices: '| S1 |', sliceCount: 1, surface: false, ticket: id }, { lineageTimeout: GIT_SLOW_MS });
   assert.throws(post, refused('no ### 2.1 Edge cases table'));
   assert.equal(listItems().filter((item) => item.kind === KIND_GATE1).length, 0, 'no gate1 stored');
 });

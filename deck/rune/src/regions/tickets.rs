@@ -97,8 +97,9 @@ struct Row {
     live: bool,
     recut: Option<String>,
     questions: Questions,
-    slices: Option<u32>,
-    /// What stands for a slice count before a plan is signed; the view's words, drawn as given.
+    /// The signed plan's layers and slices, the view's words, drawn as given.
+    parts: Option<String>,
+    /// What stands for them before a plan is signed; the view's words, drawn as given.
     size: Option<String>,
     artefact: Option<Artefact>,
     threads: Vec<Thread>,
@@ -465,9 +466,9 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
         state = state.child(badge("blocking", dark).key(key));
     }
     body = body.child(state);
-    if let Some(n) = r.slices {
-        let plural = if n == 1 { "" } else { "s" };
-        body = body.child(said(format!("{n} slice{plural}"), t.text_secondary));
+    if let Some(parts) = &r.parts {
+        let key = format!("ticket-{}-parts", r.id);
+        body = body.child(said(parts, t.text_secondary).key(key));
     }
     if let Some(size) = &r.size {
         let key = format!("ticket-{}-size", r.id);

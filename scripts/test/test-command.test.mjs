@@ -57,7 +57,7 @@ const pilot = (cwd, ...args) => {
 
 test('--test is a usage error', (t) => {
   const work = scratch(t);
-  assert.deepEqual(pilot(work, 'land', '--test', 'x'), { code: 1, out: '', err: 'usage: pilot land\n' });
+  assert.deepEqual(pilot(work, 'land', '--test', 'x'), { code: 1, out: '', err: 'usage: pilot land [--signed <sha>]\n' });
   assert.deepEqual(pilot(work, 'sync', '--test', 'x'), { code: 1, out: '', err: 'usage: pilot sync\n' });
   assert.deepEqual(pilot(work, 'integrate', '--test', 'x'), {
     code: 1,

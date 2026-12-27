@@ -103,10 +103,10 @@ A typical run:
 
 1. You describe the work to `pilot:pilot`, and it asks how deep to go: functionality, technical detail too, or no questions.
 2. **The grilling** puts each decision to you with a recommended answer.
-3. `pilot:pilot-architect` writes the plan and cuts it into slices, each a small piece that works end to end.
+3. `pilot:pilot-architect` writes the plan as one layer, a whole piece one agent builds. It splits the work only for a stated reason, such as size.
 4. You sign **Gate 1**, and the ticket queues to be built.
-5. `pilot:pilot-co-pilot` takes the ticket and starts each slice as soon as the ones it depends on are in.
-6. `pilot:pilot-implementer` builds one slice in its own worktree, tests it, and has a fresh agent review it.
+5. `pilot:pilot-co-pilot` takes the ticket and starts each part as soon as the ones it depends on are in.
+6. `pilot:pilot-implementer` builds one part in its own worktree, tests it, and has a fresh agent review it.
 7. `pilot:pilot-fundamentalist` reviews the whole feature's design, beside a bug finder and, when the change calls for it, a security reviewer.
 8. `pilot:pilot-qa` runs the finished feature, fixes what the reviews found, and gives you a walkthrough.
 9. You sign **Gate 2**, and the feature lands on your pilot branch.
@@ -167,11 +167,11 @@ flowchart TD
   pilot -->|"a decision you asked to be taught"| teacher
   pilot -->|"the draft spec"| grilling
   grilling -->|"your answers"| architect
-  architect -->|"the plan, cut into slices"| gate1
+  architect -->|"the plan"| gate1
   gate1 -->|"the signed plan"| coPilot
-  coPilot -->|"one slice"| implementer
+  coPilot -->|"one layer or slice"| implementer
   implementer <-->|"the change; back: a review"| helpers
-  implementer -->|"the reviewed slice, merged by the co-pilot"| feat
+  implementer -->|"the reviewed work, merged by the co-pilot"| feat
   feat -->|"the whole feature, once"| fundamentalist
   feat -->|"the same diff"| sweep
   fundamentalist <-->|"changed lines; back: measurements"| evidence
@@ -204,7 +204,7 @@ flowchart TD
 
 **Building**
 
-- **Vertical slices**: each slice works end to end, so mistakes show early and stay small.
+- **Built in layers**: one agent builds a whole piece and shows its first behaviour on real data before the rest; a plan is split only for a stated reason.
 - **Three lanes**: one ticket plans, one builds and one concludes at the same time.
 - **Layered review**: a language reviewer reads every slice; design, bug and security reviewers read the whole feature.
 - **Models by role**: Opus for judgement, Sonnet for routine work, Haiku for fixed checks, with a cap on live agents.

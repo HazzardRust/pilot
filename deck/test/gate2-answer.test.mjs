@@ -57,7 +57,7 @@ test('the exemplar with the checks below has no gap, and posts unedited on a pla
   tempDeck(t);
   const ticket = takeLive(postItem({ kind: KIND_TICKET, title: 'Plain', body: shapedTicketBody('plain'), repo: REPO }).id);
   const gate = postItem({
-    kind: KIND_GATE1, title: 'Gate 1', body: 'The artefact.\nBase: pilot', repo: REPO, artefact: 'docs/design/x/architecture.md',
+    kind: KIND_GATE1, title: 'Gate 1', body: 'The artefact.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, artefact: 'docs/design/x/architecture.md',
     sha: '31efcb0', locked: 1, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', ticket: ticket.id, surface: false,
   });
   addReply(gate.id, SIGN_OFF);

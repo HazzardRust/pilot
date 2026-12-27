@@ -48,7 +48,7 @@ The slice file's `## Behaviours` (or, in an older slice file, its `## Tests`) is
 - **unasked-for**: behaviour in the diff that no line of the slice asked for;
 - **wrong**: a behaviour that looks delivered but whose implementation is wrong.
 
-Quote the behaviour's line in `Evidence`. Report a missing test only for a `test` behaviour, or for one marked otherwise that is deterministic logic. For each new test, name the `pilot:test-design` anti-pattern it trips, if any. A slice with no slice file is reported as one row: "no spec available"; never infer the spec from the diff under review.
+Quote the behaviour's line in `Evidence`. Report a missing test only for a `test` behaviour, or for a bug fix with no test that fails without it. For each new test, name the `pilot:test-design` anti-pattern it trips, if any. A slice with no slice file is reported as one row: "no spec available"; never infer the spec from the diff under review.
 
 ## Report
 

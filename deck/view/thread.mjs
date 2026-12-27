@@ -16,8 +16,10 @@ import { stepCommandWord } from '../walkthrough-shape.mjs';
 import { GATE_NAMES, STATE_BUCKETS, stepsOwedOf } from '../ui/render-cards.mjs';
 import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
 
-const HELD_ID = /(\/thread\/)?\b(itm_[0-9a-f]{12})\b/g;
-const titleOf = (items, id) => itemNamed(items, id)?.title;
+// An id, alone or as a thread's path; or a whole web address, taken first and kept as typed: a title put in place
+// of its path leaves an address that goes nowhere (links-open spec 6).
+const HELD_ID = /https?:\/\/[^\s<]*|(\/thread\/)?\b(itm_[0-9a-f]{12})\b/g;
+const titleOf = (items, id) => (id === undefined ? undefined : itemNamed(items, id)?.title);
 
 /** Plain text with each id of an item the deck holds read as that item's title, for a field drawn as plain text. */
 export const plainTitled = (text, items) =>
@@ -80,7 +82,7 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})/;
  * Markdown with each id of an item the deck holds written as a link to its thread, the title its text (A4), as the
  * page's `withTitles` chip opens it. An id not held stays as written; in code (a span, a fence, closed or not, an
  * indented block) the title goes in plain; in a written link's text it is the title escaped, and a destination, a
- * reference definition, an autolink or a bare URL stays as written.
+ * reference definition, an autolink or a web address, in code and link text too, stays as written.
  */
 export function titled(text, items) {
   const lines = String(text ?? '').split('\n');

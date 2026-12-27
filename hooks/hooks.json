@@ -133,7 +133,7 @@
             "timeout": 5
           }
         ],
-        "description": "Trace a co-pilot's stop as one stopped row in the hand-off trace, with its agent id and the deck's co-pilot ticket; prints nothing and never blocks",
+        "description": "Trace a co-pilot's stop as one stopped row in the hand-off trace, with its agent id and the deck's co-pilot ticket, and record every crew agent's stop on its run; prints nothing and never blocks",
         "id": "subagent-stop:co-pilot:trace"
       }
     ],
