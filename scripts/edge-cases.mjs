@@ -92,7 +92,7 @@ function numbersIn(text) {
 const isRow = (text) => text.trimStart().startsWith('|');
 
 /** The document's lines, fence map and the index range of a `## <n>` section's body. */
-function read(markdown) {
+export function read(markdown) {
   const lines = String(markdown).replace(/(?:\r?\n)+$/, '').split(/\r?\n/);
   const inFence = fenced(lines);
   const body = (heading) => {
@@ -105,41 +105,60 @@ function read(markdown) {
   return { lines, inFence, body };
 }
 
+/** The index of the first line in §2 that `heading` matches, and the range of that subsection's body; null when there is none. */
+export function subsection(doc, heading) {
+  const [from, to] = doc.body(SECTION_TWO);
+  let at = from;
+  while (at < to && (doc.inFence[at] || !heading.test(doc.lines[at]))) at++;
+  if (at >= to) return null;
+  let end = at + 1;
+  while (end < to && (doc.inFence[end] || !/^#{2,3} /.test(doc.lines[end]))) end++;
+  return { heading: at, range: [at + 1, end] };
+}
+
 /** §2 split at the edge heading: the spec part's range and the edge subsection's range, or null. */
 function parts(doc) {
   const [from, to] = doc.body(SECTION_TWO);
-  let heading = -1;
-  for (let i = from; i < to && heading === -1; i++) if (!doc.inFence[i] && EDGE_HEADING.test(doc.lines[i])) heading = i;
-  if (heading === -1) return { spec: [from, to], edge: null, heading };
-  let end = heading + 1;
-  while (end < to && (doc.inFence[end] || !/^#{2,3} /.test(doc.lines[end]))) end++;
-  return { spec: [from, heading], edge: [heading + 1, end], heading };
+  const edge = subsection(doc, EDGE_HEADING);
+  if (!edge) return { spec: [from, to], edge: null, heading: -1 };
+  return { spec: [from, edge.heading], edge: edge.range, heading: edge.heading };
 }
 
-/** The edge table's rows, or null when the subsection holds no unfenced table. */
-function tableRows(doc, [from, to]) {
-  const { lines, inFence } = doc;
+/**
+ * The first unfenced table in a range, or null: per body row its 1-based `line` and its `row`, the cells under the
+ * field `columns` gives their header (lower case, emphasis dropped), a cell under any other header left out.
+ */
+export function tableIn({ lines, inFence }, [from, to], columns) {
   let head = -1;
   for (let i = from; i + 1 < to && head === -1; i++) {
     if (!inFence[i] && isRow(lines[i]) && TABLE_RULE.test(lines[i + 1].trim())) head = i;
   }
   if (head === -1) return null;
-  const fields = cells(lines[head]).map((name) => COLUMNS[name.replace(/[*_]/g, '').trim().toLowerCase()]);
+  const fields = cells(lines[head]).map((name) => columns[name.replace(/[*_]/g, '').trim().toLowerCase()]);
   const rows = [];
   for (let i = head + 2; i < to && !inFence[i] && isRow(lines[i]); i++) {
-    const row = { id: '', spec: '', category: '', where: '', says: '', next: '', slices: '', evidence: '' };
+    const row = {};
     cells(lines[i]).forEach((cell, k) => {
       if (fields[k]) row[fields[k]] = cell;
     });
-    rows.push({
+    rows.push({ line: i + 1, row });
+  }
+  return rows;
+}
+
+/** The edge table's rows, or null when the subsection holds no unfenced table. */
+function tableRows(doc, range) {
+  const blank = { id: '', spec: '', category: '', where: '', says: '', next: '', slices: '', evidence: '' };
+  return tableIn(doc, range, COLUMNS)?.map(({ line, row: found }) => {
+    const row = { ...blank, ...found };
+    return {
       ...row,
       id: row.id.replace(/[*_`]/g, ''),
       spec: numbersIn(row.spec),
       slices: row.slices.match(SLICE) ?? [],
-      line: i + 1,
-    });
-  }
-  return rows;
+      line,
+    };
+  }) ?? null;
 }
 
 /** §2's `### 2.1 Edge cases` table rows, in order; [] when there is no unfenced table. */
@@ -209,7 +228,7 @@ function noneFound(doc, [from, to]) {
 }
 
 /** §8's slice ids, the first cell of each table row that opens with `S<n>`. */
-function planSlices(doc) {
+export function planSlices(doc) {
   const [from, to] = doc.body(SECTION_EIGHT);
   const ids = new Set();
   for (let i = from; i < to; i++) {
