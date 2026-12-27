@@ -17,6 +17,7 @@ import { renderThreadPage } from '../ui/render.mjs';
 import { shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.resolve('D:/work/surface');
+const PICTURE = { id: 'med_0123456789ab', type: 'image/png', name: 'side.png', bytes: 1, url: '/media/itm_0123456789ab/med_0123456789ab.png' };
 const ARTEFACT = 'docs/design/x/architecture.md';
 const QA = 'pilot:pilot-qa';
 const refused = (pattern) => (error) => error instanceof DeckRefusal && pattern.test(error.message);
@@ -25,8 +26,8 @@ const redTicket = () => takeLive(postItem({ kind: KIND_TICKET, title: 'Wide', bo
 
 const gate1 = (ticket, extra = {}) =>
   postItem({
-    kind: KIND_GATE1, title: 'Gate 1', body: 'The artefact.\nFonts: Inter\nColour means: red is blocked\nReference: VS Code\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, artefact: ARTEFACT,
-    sha: '31efcb0', locked: 1, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', ticket: ticket.id, ...extra,
+    kind: KIND_GATE1, title: 'Gate 1', body: 'The artefact.\nFonts: Inter\nColour means: red is blocked\nReference: side bar: side.png\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, artefact: ARTEFACT,
+    sha: '31efcb0', locked: 1, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', ticket: ticket.id, files: [PICTURE], ...extra,
   });
 
 /** The ticket, re-read, once a gate1 with `extra` is signed off. */
