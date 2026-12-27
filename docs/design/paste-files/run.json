@@ -9,27 +9,54 @@
   "slices": [
     {
       "slice": "S1 Ctrl+V attaches in the web reply boxes",
-      "state": "planned"
+      "state": "pushed 127684e, real-clipboard look waits for the user's yes",
+      "branch": "slice/paste-files-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-paste-files-s1",
+      "at": "2026-12-27T22:40:41.261Z",
+      "sha": "127684e468a80eca3768a460b1196f0554e20718"
     },
     {
       "slice": "S2 The deck takes any format and only hands it back",
-      "state": "planned"
+      "state": "pushed f90e0cd",
+      "branch": "slice/paste-files-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-paste-files-s2",
+      "at": "2026-12-27T22:47:52.079Z",
+      "sha": "f90e0cde955d8ad816fab4706fa7db32cdbdfcb7"
     },
     {
       "slice": "S3 Ctrl+V attaches in Rune's reply box and chat",
-      "state": "planned"
+      "state": "pushed 82de3e9, real-clipboard look waits for the user's go",
+      "branch": "slice/paste-files-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-paste-files-s3",
+      "at": "2026-12-27T23:03:58.200Z",
+      "sha": "82de3e9d0ea851b1957a849c13d27024fbd6d40f"
     },
     {
       "slice": "S4 Rune shows and downloads the new formats",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S2",
         "S3"
-      ]
+      ],
+      "branch": "slice/paste-files-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-paste-files-s4",
+      "at": "2026-12-27T22:43:24.693Z"
     }
   ],
-  "next": "User owes gate1 itm_bba8b5bfeec9 and itm_e9e93b738a9d (relay to co-pilot a9b3b8a3b7e5eb3d9, live on itm_2318753690b8, fixing S3's import). deck-in-memory landed 3aff3f84, report done. Yellow next: itm_7c670d46a26d (line 14 = added slice), itm_70fd73309b49, itm_54f03933ff50, itm_a58df08cb7b8. In a landing run no other tests; a lander after Needs attention is deaf 55 min.",
-  "updatedAt": "2026-12-25T10:05:28.184Z",
+  "findings": [
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "MEDIUM deck/ui/render-media.mjs:50: the download beside a text file saves an agent's script under a runnable name",
+      "fixed": "f90e0cde955d8ad816fab4706fa7db32cdbdfcb7"
+    }
+  ],
+  "next": "Integrating S2 (f90e0cde). S4 building. S1 (127684e4) and S3 (82de3e9d) are green and wait only for the clipboard pass, which starts only when main passes on the user's \"go\" from itm_2d0e15695904. S3's scratch deck stays up on port 54996, pid 27564.",
+  "note": {
+    "text": "For the Gate 2 table, assumed: the user's own files keep their names, an agent's `fix.bat` becomes `fix.bat.txt` (A3). Assumed: Shape the look skipped. The clipboard pass for S1 and S3 is on hold for the user's yes. Standing yes for each pilot integrate, one at a time.",
+    "at": "2026-12-27T22:47:52.090Z"
+  },
+  "updatedAt": "2026-12-27T23:03:58.217Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -83,6 +110,239 @@
       "kind": "drain",
       "what": "lander.mjs and landing-replies.mjs read in the pilot to learn what wakes a lander",
       "size": 14000
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "pilot wait exits 1 on a single deck timeout instead of retrying, which wakes the pilot for nothing",
+      "evidence": "twice on 2026-12-25 (tasks bqls13uoj, brlspxekq); the deck answered in under 20 ms when checked just after"
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "a landing that merged seconds before the 30 minute limit is reported as NOT landed, and a second landing starts",
+      "evidence": "itm_a71fcf1a732e: PR 298 merged 23:01:49Z as 2517f2af, timeout posted 23:02:06Z",
+      "size": 30
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "the build lane showed as released while its co-pilot was live, so the stop hook asked for a second co-pilot",
+      "evidence": "itm_7c670d46a26d at 2026-12-25T22:33Z, after a grant at 20:21Z with no crew-handoff item"
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "a replan is refused when the plan names a slice the user added after Gate 1, and the only way offered is a new Gate 1",
+      "evidence": "itm_7c670d46a26d at e9f12c9b: `§2, §8 changed since a40a83f; deck_ticket recut`"
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "deck_resolve closes a live implementing ticket without a refusal, and the pilot has no way to undo it",
+      "evidence": "itm_70fd73309b49 closed 2026-12-26T04:05:58Z, seconds after its co-pilot was granted"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a replan says unchanged when a landing removed the rule a signed decision acts on",
+      "evidence": "itm_70fd73309b49: L11 sets the short path at 300 lines, 0e10e1cd had deleted the short path"
+    },
+    {
+      "kind": "drain",
+      "what": "a deck listener that wakes every 50 minutes with nothing new, each with a progress check and an update",
+      "size": 25000
+    },
+    {
+      "kind": "drain",
+      "what": "the gate2 comment read three times to follow one landing",
+      "size": 9000
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot deck --help runs the command instead of printing help, against the user's own deck",
+      "evidence": "S1, 2026-12-27: run with the installed pilot; the deck on 4321 stayed pid 18132, at most its window came forward"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add leaves a tree untagged when several slices add theirs at the same moment",
+      "evidence": "S1: `found 2 new trees, not one; the tree, if added, is untagged`; a prune by run may miss pilot-slice-paste-files-s1"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the gate does not say what it selected until it ends, so ruling out a full suite meant reading process arguments",
+      "evidence": "S1 at 127684e4: `deferred: selection is 40508 characters of argv, over 24000`; 47 of 865 test files ran"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a scratch deck started from a script closes when its parent process exits",
+      "evidence": "S2, 2026-12-27: one restart"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot deck --help has no help text and reports on the user's own deck; a second agent hit it",
+      "evidence": "S3, 2026-12-27: no new window or process started, by its own check"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "cargo clippy --all-targets was red on the feature branch, and the slice gate does not run clippy",
+      "evidence": "S3: deck/rune/tests/deck/layout.rs:474 at 81f45b0f; fixed in 82de3e9d"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "127684e468a80eca3768a460b1196f0554e20718",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a3f1ec2a503e6d618 0/0/0/1/0 0 0 0 0",
+        "Evidence: B1 test: the same file pasted and dropped gives equal url, method, headers, body and chip",
+        "Evidence: B2 test: false and no chip for text plus one picture, and for an empty copy; true for a copied file whose name is also the text",
+        "Evidence: B3 test: false at 4,096 bytes of two-byte characters; at 4,097 one upload, `pasted-text-1.txt`, exact text with its CRLF",
+        "Evidence: B4 test: `pasted-image-1.png`, `pasted-image-2.png`; `holiday.png` keeps its name",
+        "Evidence: B5 test: MAX_BYTES + 1 makes no upload and a red chip \"big.zip is 50 MB. Files can be at most 50 MB.\"; a fifth file gives the note; the same file again is refused",
+        "Evidence: B6 test: `mediaLines` gives 4,096 bytes whole and 4,097 as a head; MAX_BYTES equals the largest of LIMITS' kinds. It already holds on this base (audio and video are 50 MB), not only after S2",
+        "Evidence: B7 look: **real clipboard pending**. Synthetic paste events in real Chrome on a scratch deck: picture, file and long text attach in thread, card and chat; short text and cells stay with the box. Thread and chat replies were sent and drawn; the card's was not sent. E9 (6 MB text) and E10 (credential) showed their red sentences in the thread"
+      ]
+    },
+    "S2": {
+      "at": "f90e0cde955d8ad816fab4706fa7db32cdbdfcb7",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a91658e62d2d0fc5f 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:typescript-reviewer a82ec2052f23092bc 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:security-reviewer a1883c61a5952c9a8 0/0/1/0/0 0 0 1 0",
+        "Evidence: B1 test: `ingest` stored a PDF, ZIP, DOCX, EXE, HEIC and UTF-16 text byte for byte as .pdf, .zip, .zip, .bin, .bin, .bin",
+        "Evidence: B2 test: `limitRefusal` gave 415 for a program named `shot.png`, with E13's sentence",
+        "Evidence: B3 test: 50 MB taken; one byte more is 413 \"big.pdf is 50 MB. Files can be at most 50 MB.\"; an empty PDF is 400; of two uploads crossing the ticket's 200 MB, one is refused",
+        "Evidence: B4 test: an agent's ZIP is 415 with nothing left, its MP4 and text are taken; an agent's `fix.bat` is stored as `fix.bat.txt` and its PNG-prefixed `tool.jar` as `tool.jar.png`; its `run.log` and the user's own `fix.bat` are unchanged. The naming test was red at 1c525c4d. It also covers `fix.BAT. .`, `RUN.LOG`, `Makefile`, `photo.jpeg` and `run.mp4`.",
+        "Evidence: B5 test: PDF and EXE answer `application/octet-stream` and `attachment` with no filename; HTML and SVG answer `text/plain`; all four carry `nosniff` and `sandbox` on GET, HEAD and Range",
+        "Evidence: B6 look: in headless Chrome 159 on a scratch deck (port 4397), a PDF, ZIP, DOCX, EXE and HTML file were dropped, sent and downloaded, each under its own name with an equal sha256. The HTML opened as source, its script did not run. The EXE was a copy of Windows' `where.exe`, never started",
+        "Evidence: B7 test: a new format is a download link with no `target`; a text file has its link plus a download; a hostile name is escaped and its direction marks removed",
+        "Evidence: B8 test: one line for a 50 MB PDF and ZIP with none of the marker; missing file and hostile name as E16 and E17"
+      ]
+    },
+    "S3": {
+      "at": "82de3e9d0ea851b1957a849c13d27024fbd6d40f",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:rust-reviewer a44cd59b54e307e68 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 test: files give a chip each even with text and a picture beside them; text beside a picture returns false; a lone picture is pasted-image-1.png and its PNG bytes arrive at the stand-in deck",
+        "Evidence: B2 test: 4,096 bytes returns false; 4,097 becomes pasted-text-1.txt with the same bytes sent",
+        "Evidence: B3 test: `paste_content` in the reply text, the part after a table, a table cell and the chat adds a chip to that box only",
+        "Evidence: B4 test: a folder, five files and a repeat give the same chips and notes pasted as dropped; a long text with 4 held gets the note",
+        "Evidence: B5 test: a sparse file one byte over 50 MB gives a red chip and no request, pasted and dropped; Retry on a stopped picture sends the same bytes",
+        "Evidence: B6 look: real clipboard pending"
+      ]
+    }
+  },
+  "gate1At": "2026-12-27T03:42:50.312Z",
+  "agents": [
+    {
+      "agent": "co-pilot",
+      "start": "2026-12-27T22:29:19.765Z",
+      "id": "a93608d619d734353"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S1",
+      "start": "2026-12-27T22:31:26.147Z",
+      "end": "2026-12-27T22:40:54.335Z",
+      "id": "a1e7317f212b8ceff"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S2",
+      "start": "2026-12-27T22:31:34.012Z",
+      "end": "2026-12-27T22:47:35.635Z",
+      "id": "a2ca7888fb0c450d1"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S3",
+      "start": "2026-12-27T22:31:42.715Z",
+      "id": "a61985ae2d4320978",
+      "end": "2026-12-27T23:03:54.138Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S1",
+      "start": "2026-12-27T22:36:45.428Z",
+      "id": "a3f1ec2a503e6d618",
+      "end": "2026-12-27T22:37:34.623Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S2",
+      "start": "2026-12-27T22:36:52.668Z",
+      "id": "a91658e62d2d0fc5f",
+      "end": "2026-12-27T22:37:49.893Z"
+    },
+    {
+      "agent": "security-reviewer",
+      "slice": "S2",
+      "start": "2026-12-27T22:41:06.531Z",
+      "end": "2026-12-27T22:42:47.940Z",
+      "id": "a1883c61a5952c9a8"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S4",
+      "start": "2026-12-27T22:43:17.778Z",
+      "id": "a897c6c047c615285"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S2",
+      "start": "2026-12-27T22:43:48.599Z",
+      "id": "a82ec2052f23092bc",
+      "end": "2026-12-27T22:44:23.510Z"
+    },
+    {
+      "agent": "rust-reviewer",
+      "slice": "S3",
+      "start": "2026-12-27T22:46:06.106Z",
+      "id": "a44cd59b54e307e68",
+      "end": "2026-12-27T22:56:55.112Z"
+    },
+    {
+      "agent": "rust-reviewer",
+      "slice": "S4",
+      "start": "2026-12-27T22:56:12.736Z",
+      "id": "ad3ee6ae61a4e784e",
+      "end": "2026-12-27T22:56:48.148Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/paste-files-s1",
+      "sha": "127684e468a80eca3768a460b1196f0554e20718",
+      "scope": "selected 47 of 865 test files since 81f45b0; deferred: selection is 40508 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.37,
+      "at": "2026-12-27T22:39:07.987Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/paste-files-s2",
+      "sha": "1c525c4d020778a90038729e06013c5cbb7e38d3",
+      "scope": "selected 51 of 865 test files since 81f45b0; deferred: selection is 52832 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.39,
+      "at": "2026-12-27T22:40:23.633Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/paste-files-s2",
+      "sha": "f90e0cde955d8ad816fab4706fa7db32cdbdfcb7",
+      "scope": "selected 51 of 865 test files since 81f45b0; deferred: selection is 52832 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.78,
+      "at": "2026-12-27T22:47:18.000Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/paste-files-s3",
+      "sha": "82de3e9d0ea851b1957a849c13d27024fbd6d40f",
+      "scope": "selected 44 of 864 test files since 81f45b0",
+      "exit": 0,
+      "minutes": 3.33,
+      "at": "2026-12-27T23:02:46.552Z"
     }
   ]
 }
