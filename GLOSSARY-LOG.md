@@ -137,3 +137,4 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-26 | merge-rules | removed | Suite proof |
 | 2026-12-26 | merge-rules | removed | CI proof |
 | 2026-12-26 | merge-rules | removed | Review stand-in |
+| 2026-12-27 | standard-steps | added | Standard step |
