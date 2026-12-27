@@ -395,9 +395,9 @@ test("a dropped part stops the slice until the user's own answer, read at the ve
   const naming = (id) => run.write({ 'slices/S1.md': cutSlice.replace('## Interface', `Cut: detail, ${id}\n\n## Interface`) });
   const timed = asked();
   naming(timed);
-  refused(/not a question on this ticket where the user picked an option/);
+  refused(/not a question on this ticket where the user picked "Drop it" over the recommended option/);
   takeDefault(timed);
-  refused(/not a question on this ticket where the user picked an option/);
+  refused(/not a question on this ticket where the user picked "Drop it" over the recommended option/);
   const elsewhere = asked({ ticket: 'itm_ffffffffffff' });
   addReply(elsewhere, 'Drop it');
   naming(elsewhere);
@@ -419,7 +419,7 @@ test("a dropped part stops the slice until the user's own answer, read at the ve
   assert.equal(done.ok, true, done.line);
 });
 
-/** `allowed(...presses)`: whether a new question, after `presses` on it, lets run `x` cut `detail`; `more` changes the question. */
+/** `allowed(presses, more)`: whether a new question, after `presses` on it, lets run `x` cut `detail`; `more` changes the question. */
 function cutQuestion(t) {
   const { work, at } = pictureRun(t);
   const dir = path.join(work, 'docs', 'design', 'x');
@@ -439,7 +439,7 @@ function cutQuestion(t) {
 const say = (text) => (id) => addReply(id, text);
 const resolve = (id) => resolveItem(id, 'Dropping it.');
 
-test('only a picked option that is not the recommended one allows a cut', (t) => {
+test('only "Drop it", picked over the recommended option, allows a cut', (t) => {
   const allowed = cutQuestion(t);
   const image = { path: 'shot.png', name: 'shot.png' };
   const refused = ['no', 'No, keep it', 'what does detail do?', 'build it as signed', 'Build it as signed', 'Teach me', 'Assume the default', 'Drop it?'];
@@ -453,6 +453,16 @@ test('only a picked option that is not the recommended one allows a cut', (t) =>
 
   assert.equal(allowed([say('Drop it')]), true);
   assert.equal(allowed([say('Drop it\n\nNobody uses it.')]), true, 'with a note');
+});
+
+test('a third option allows no cut', (t) => {
+  const allowed = cutQuestion(t);
+  assert.equal(allowed([say('Build it later')], { options: ['Build it as signed', 'Drop it', 'Build it later'] }), false);
+});
+
+test('"Build it as signed" picked over a recommended "Drop it" allows no cut', (t) => {
+  const allowed = cutQuestion(t);
+  assert.equal(allowed([say('Build it as signed')], { recommended: 'Drop it' }), false);
 });
 
 test('a reopened question allows no cut until it is answered again', (t) => {
