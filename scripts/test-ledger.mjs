@@ -126,7 +126,7 @@ const ranFull = (row, command) => (row.since === null ? row.command === 'npm tes
  * when its tree is the same, or differs by the run record of `slug` alone (`recordAlone`). The newest run that speaks decides: a red one of any size runs the tests, a green one is reused when it
  * was a full run, or ran `command`'s own selection since the same code, with nothing left out that `scope` needs.
  * With no such run, `proof()`, `provenTree`'s answer, stands for a full one; for other code, the tests run since its tree.
- * A row of an injected command, another platform or another node says nothing. With no `slug`, only the exact tree counts.
+ * A row of an injected command, another platform, another node or an `unfinished` run (test-turns spec 8) says nothing. With no `slug`, only the exact tree counts.
  */
 export function testsFor({ cwd, tree, since = null, command, home, scope = null, slug = null, proof }) {
   const answers = new Map();
@@ -147,7 +147,7 @@ export function testsFor({ cwd, tree, since = null, command, home, scope = null,
   const redElsewhere = () => reds.find((one) => alike(one.tree, tree) !== null);
   const wasRed = (row) => ({ reused: false, since, line: `tests run: the last run of this code was red (${named(row)})` });
   for (const row of rows.reverse()) {
-    if (row.since === 'injected' || row.platform !== hostPlatform() || row.node !== nodeMajor()) continue;
+    if (row.unfinished === true || row.since === 'injected' || row.platform !== hostPlatform() || row.node !== nodeMajor()) continue;
     const green = row.exit === 0;
     if (row.tree !== tree && (slug === null || row.slug !== slug)) {
       // A red one from another branch, or none, is compared only once a green run or a proof is about to be taken past it.

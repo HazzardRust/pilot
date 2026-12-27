@@ -11,6 +11,7 @@ import { hostFor } from '../deck/host.mjs';
 import { provenTree } from './checks.mjs';
 import { NO_TEST, runTests, testCommand } from './integrate.mjs';
 import { sendFact } from './send-fact.mjs';
+import { failingPart } from './test-failures.mjs';
 import { headOf, ledgerHome, slugOf, testsFor, worktreeTree } from './test-ledger.mjs';
 
 /** QA reuses CI's proof of the tip (L6, A3); false makes QA ledger-only. */
@@ -105,8 +106,7 @@ export function testCli(argv, { cwd = process.cwd(), home, host, print = console
     print(`tests green: ${counts}${scope}; ${run.minutes} min`);
     return 0;
   }
-  const failing = run.failing.length ? `; failing: ${run.failing.slice(0, 3).join(', ')}` : '';
-  print(`tests red: ${counts}${failing}; ${run.minutes} min; log ${run.log}`);
+  print(`tests red: ${counts}${failingPart(run.failures)};${run.minutes} min; log ${run.log}`);
   return typeof run.status === 'number' ? run.status : 1;
 }
 
