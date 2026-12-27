@@ -63,6 +63,11 @@ None found: 3, 5, 8; categories tried: empty, repeated, at and past a limit.
 | A `trim` inside the bar, and `none fits` | Self-right lands it; the analysis ends. | As the first row. |
 | Anything past the bar, a redesign included | The case goes to the opportunity analyst. | The pair. |
 
+### 2.3 Added while building: S3, a slow scratch deck still stops
+
+- **What was wrong**: `pilot deck --stop` could refuse to stop a scratch deck. The caller had reused a connection the deck had already closed after 5 s idle; the deck itself was not slow.
+- **What changed**: the stop asks on a fresh connection each time, and waits up to 10 s for a deck that does answer late. It was not in the signed plan.
+
 ## 3. Findings
 
 - `deck/question-shape.mjs` `proposalShapeGaps(body, { proposal })` is the deck's one check on a proposal's body, called once, from
