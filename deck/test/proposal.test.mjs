@@ -150,6 +150,14 @@ test('no redesign is refused', (t) => {
   assert.equal(proposals().length, 0, 'nothing refused was stored');
 });
 
+test('the refusal names the missing half', () => {
+  const noRedesign = /\(no whole Redesign: line/;
+  const noCheapest = /\(no whole Cheapest: line/;
+  assert.match(gapsOf([])[0], /\(neither line is there\)/);
+  for (const lines of [[CHEAPEST], [CHEAPEST, 'It holds for every row.', REDESIGN], [CHEAPEST, 'Redesign: none fits']]) assert.match(gapsOf(lines)[0], noRedesign, lines.join(' / '));
+  for (const lines of [[REDESIGN], [CHEAPEST.replace('repair, ', ''), REDESIGN], [CHEAPEST, REDESIGN, REDESIGN]]) assert.match(gapsOf(lines)[0], noCheapest, lines.join(' / '));
+});
+
 test('the refusal can be copied', (t) => {
   tempDeck(t);
   const { PAIR_SAMPLE } = questionShape;

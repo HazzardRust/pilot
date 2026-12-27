@@ -50,15 +50,20 @@ const CHEAPEST = new RegExp(`^Cheapest:[ \\t]*(?:trim|repair),[ \\t]*[^;\\s][^;]
 const REDESIGN = new RegExp(`^Redesign:[ \\t]*handles [^;]*\\S like [^;]*\\S instead of [^;\\s][^;]*${COSTED}`);
 const NONE_FITS = /^Redesign:[ \t]*none fits,[ \t]*\S.* fails:[ \t]*\S/;
 
-const PAIR_GAP = `a pair for each cause: a whole Cheapest: line with its whole Redesign: line directly under it (not tried, <why> may stand for the numbers; Redesign: none fits, <shape looked at> fails: <fact> for the second line). Copy these two lines and put in your own:\n${PAIR_SAMPLE}`;
+const pairGap = (lacks) => `a pair for each cause (${lacks}): a whole Cheapest: line with its whole Redesign: line directly under it (not tried, <why> may stand for the numbers; Redesign: none fits, <shape looked at> fails: <fact> for the second line). Copy these two lines and put in your own:\n${PAIR_SAMPLE}`;
 
-/** Whether `body` holds at least one pair, each half whole and beside its other (analyst-redesign spec 1 to 4). */
-function pairsHold(body) {
+/** What `body` lacks of its pairs, each half whole and beside its other (analyst-redesign spec 1 to 4, E2), or null: its first broken pair's missing half. */
+function pairLack(body) {
   const lines = body.split('\n').map((line) => line.trim());
   const isHalf = (line) => /^(?:Cheapest|Redesign):/.test(line);
   const opens = (at) => CHEAPEST.test(lines[at] ?? '');
   const closes = (at) => REDESIGN.test(lines[at] ?? '') || NONE_FITS.test(lines[at] ?? '');
-  return lines.some(isHalf) && lines.every((line, at) => !isHalf(line) || (opens(at) && closes(at + 1)) || (closes(at) && opens(at - 1)));
+  if (!lines.some(isHalf)) return 'neither line is there';
+  const broken = lines.findIndex((line, at) => isHalf(line) && !(opens(at) && closes(at + 1)) && !(closes(at) && opens(at - 1)));
+  if (broken === -1) return null;
+  return opens(broken) || (lines[broken].startsWith('Redesign:') && !closes(broken))
+    ? 'no whole Redesign: line directly under a Cheapest: line'
+    : 'no whole Cheapest: line directly above a Redesign: line';
 }
 
 /**
@@ -70,8 +75,8 @@ export function proposalShapeGaps(body, { proposal, author } = {}) {
   if (proposal !== true) return [];
   const first = body.split('\n').find((line) => line.trim() !== '')?.trim() ?? '';
   const asks = !first.startsWith('|') && first.includes('?');
-  const paired = !ANALYSTS.has(authorKind(author)) || pairsHold(body);
-  return [...(asks ? [] : [PROPOSAL_GAP]), ...(paired ? [] : [PAIR_GAP])];
+  const lacks = ANALYSTS.has(authorKind(author)) ? pairLack(body) : null;
+  return [...(asks ? [] : [PROPOSAL_GAP]), ...(lacks === null ? [] : [pairGap(lacks)])];
 }
 
 /** The costly classes a blocking question may name on its `Bar:` line (blocking-bar spec 1, A2). */
