@@ -481,7 +481,8 @@ fn pane(
                 .padding(space::pad)
                 // The pane's inset is taken off the sides, so the contents keep their place.
                 .px(space::pad - theme::RING_ROOM)
-                .child(content(s, name, cx)),
+                // A shut or folded pane shows nothing, so it builds nothing.
+                .children((open && !is_folded).then(|| content(s, name, cx))),
         );
     // The pane clips, so it insets its sides by `RING_ROOM` and its heading's ring draws whole (L4).
     let mut pane = col()
