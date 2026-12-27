@@ -12,7 +12,7 @@ We decided that one big test run at a time runs on a machine, through pilot in a
 landing's tests, or a selection of more than 200 test files; a smaller selection starts at once. Among waiting runs a
 landing goes first, then first come, first served.
 
-Two gates could run at once before (process-gc L8), and no selection took a slot (ADR 0166 L9); this amends both. It
+Two gates could run at once before (process-gc spec 5), and no selection took a slot (ADR 0166 L9); this amends both. It
 also amends ADR 0309, which gave each test run of a landing 30 minutes: one is now stopped after 10 minutes with no new
 output, or after 90 in all.
 
