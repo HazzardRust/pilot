@@ -17,13 +17,13 @@
     },
     {
       "slice": "S2",
-      "state": "pushed 15e227cc, reviewed; integrating",
+      "state": "integrated",
       "after": [
         "S1"
       ],
       "branch": "slice/picture-first-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s2",
-      "at": "2026-12-27T15:58:10.916Z",
+      "at": "2026-12-27T16:14:13.459Z",
       "sha": "15e227cc10a3ecc9ad961c9bb11f7bb4c401b9e5"
     },
     {
@@ -39,13 +39,13 @@
     },
     {
       "slice": "S4",
-      "state": "pushed acda3f74, reviewed",
+      "state": "pushed acda3f74, reviewed; integrating",
       "after": [
         "S1"
       ],
       "branch": "slice/picture-first-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s4",
-      "at": "2026-12-27T15:49:24.006Z",
+      "at": "2026-12-27T16:14:13.459Z",
       "sha": "acda3f74a1ff6dc5ff9260420cd36982c880e126"
     },
     {
@@ -125,12 +125,12 @@
       "fixed": "0de29ecd"
     }
   ],
-  "next": "Integrate S2, then S4, S5, S3, S8, S6, S7, S9, one large run at a time; then a full pilot test, pilot checks on every leg, then fundamentalist, bug finder, security reviewer and QA. Red only on load-sensitive tests: stop, tell main. READ FIRST C:/Users/jrylk/.claude/pilot/plans/pilot-72a2ee5c5fae/repo-tools/pilot-handover.md, last section: Gate 2 list, review points.",
+  "next": "Integrate S4, then S5, S3, S8, S6, S7, S9, one large run at a time; then a full pilot test, pilot checks on every leg, then fundamentalist, bug finder, security reviewer and QA. Red only on load-sensitive tests: stop, tell main. READ FIRST C:/Users/jrylk/.claude/pilot/plans/pilot-72a2ee5c5fae/repo-tools/pilot-handover.md, last section: Gate 2 list, review points.",
   "note": {
-    "text": "S1 is integrated at 1e7465b, 1173 pass, 0 fail. S2 is being integrated; S4, S5, S3, S8, S6, S7, S9 follow one at a time.",
-    "at": "2026-12-27T15:58:10.930Z"
+    "text": "S1 and S2 are integrated, tip 899704f, 2307 pass, 0 fail; CI green on S1's commit. S4 is being integrated; S5, S3, S8, S6, S7, S9 follow one at a time.",
+    "at": "2026-12-27T16:14:13.467Z"
   },
-  "updatedAt": "2026-12-27T15:58:10.930Z",
+  "updatedAt": "2026-12-27T16:14:13.467Z",
   "friction": [
     {
       "agent": "pilot:pilot-implementer",
@@ -903,6 +903,15 @@
       "exit": 0,
       "minutes": 7.19,
       "at": "2026-12-27T15:57:46.504Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/picture-first",
+      "sha": "1e7465baec1b8349e676c284915ca1093fba8e56",
+      "scope": "selected 242 of 865 test files since 1e7465b; deferred: tests past a hub",
+      "exit": 0,
+      "minutes": 15.37,
+      "at": "2026-12-27T16:13:45.397Z"
     }
   ]
 }
