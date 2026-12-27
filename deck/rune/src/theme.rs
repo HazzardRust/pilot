@@ -475,14 +475,30 @@ pub fn empty(sentence: &str, key: &str, dark: bool) -> El {
 /// `thread_table::fences` reads it from the source; a block the source and rune-kit disagree on,
 /// one not `thread_table::copyable`, an indented block, and inline code get none. Only a source
 /// with a fence takes the frame, which, like the link handler, turns off rune-kit's parse cache.
+///
+/// Built once and kept while its source and `dark` are the same: a view run draws every message.
+/// Anything else the drawing comes to depend on must join the memo's version, or it draws stale.
 pub fn markdown(source: impl Into<String>, dark: bool) -> El {
+    use std::hash::{DefaultHasher, Hash, Hasher};
     let source: std::rc::Rc<str> = source.into().into();
+    let mut hash = DefaultHasher::new();
+    source.hash(&mut hash);
+    let hash = hash.finish();
+    // The source is in the version too, since a caller may key the element itself.
+    rune::memo(format!("markdown-{hash:x}"), (hash, dark), || {
+        markdown_built(source, dark)
+    })
+}
+
+fn markdown_built(source: std::rc::Rc<str>, dark: bool) -> El {
+    #[cfg(test)]
+    tests::BUILT.with(|n| n.set(n.get() + 1));
     let drawn = crate::thread_table::draws_breaks(&source);
     let mut md = Markdown::new(drawn).selectable(true);
     if ["](", "://", "www."].iter().any(|s| source.contains(s)) {
         md = md.on_link_tx(open_link);
     }
-    // Drawn every view build: a body with no fence marker pays one scan and no parse.
+    // A body with no fence marker pays one scan and no parse.
     let fences = match source.contains("```") || source.contains("~~~") {
         true => crate::thread_table::fences(&source),
         false => Vec::new(),
@@ -619,5 +635,76 @@ pub mod space {
         pub state_ch: f32,
         pub time_ch: f32,
         pub gap: f32,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app::State;
+    use rune::{Cx, Env, Runtime, col};
+    use std::cell::Cell;
+
+    thread_local! {
+        /// How many times this thread has built a markdown source.
+        pub static BUILT: Cell<usize> = const { Cell::new(0) };
+    }
+
+    /// The query's repository stands in for the messages, a `|` between two; each is in a column of
+    /// its own, as the regions draw them.
+    fn messages(s: &State, _: &mut Cx<State>) -> El {
+        let said = s.query.run.clone().unwrap_or_default();
+        said.split('|').enumerate().fold(col(), |all, (i, one)| {
+            all.child(col().key(format!("m-{i}")).child(markdown(one, true)))
+        })
+    }
+
+    /// One body under a key of its own, as a thread's is.
+    fn keyed(s: &State, _: &mut Cx<State>) -> El {
+        let body = s.query.run.clone().unwrap_or_default();
+        col().child(markdown(body, true).key("body"))
+    }
+
+    fn window(view: fn(&State, &mut Cx<State>) -> El, said: &str) -> Runtime<State> {
+        let mut state = State::default();
+        state.query.run = Some(said.into());
+        let mut rt = Runtime::new(state, view, (800.0, 600.0), Env::new(true, 1.0));
+        rt.frame(0.0);
+        rt
+    }
+
+    fn texts(rt: &Runtime<State>) -> Vec<String> {
+        rt.elements()
+            .into_iter()
+            .filter(|e| !e.exiting)
+            .filter_map(|e| e.text)
+            .collect()
+    }
+
+    #[test]
+    fn markdown_is_built_again_only_when_its_source_changes() {
+        let mut rt = window(messages, "first|second [link](https://example.com)");
+        let built = BUILT.with(Cell::get);
+        rt.invalidate();
+        rt.frame(1.0 / 60.0);
+        assert_eq!(BUILT.with(Cell::get), built, "unchanged, built again");
+
+        for view in [messages, keyed] {
+            let mut rt = window(view, "first");
+            assert_eq!(texts(&rt), ["first"]);
+            rt.update(|s, _| s.query.run = Some("second".into()));
+            rt.frame(1.0);
+            assert_eq!(texts(&rt), ["second"], "drew stale");
+        }
+    }
+
+    #[test]
+    fn equal_messages_all_draw_on_every_view_run() {
+        let mut rt = window(messages, "same|same|same");
+        for _ in 0..3 {
+            assert_eq!(texts(&rt), ["same", "same", "same"]);
+            rt.invalidate();
+            rt.frame(1.0 / 60.0);
+        }
     }
 }
