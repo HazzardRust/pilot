@@ -22,8 +22,16 @@ import os from 'node:os';
 import path from 'node:path';
 
 const { integrate, main } = await import('../integrate.mjs');
+const { signedGaps } = await import('../signed-parts.mjs');
 const { installCommand } = await import('../install-packages.mjs');
 const { githubHost } = await import('../../deck/host-github.mjs');
+const { KIND_QUESTION, KIND_TICKET } = await import('../../deck/items.mjs');
+const { addReply, closeItem, reopenItem, resolveItem } = await import('../../deck/store.mjs');
+const { archiveOld } = await import('../../deck/store-archive.mjs');
+const { readDeck, writeDeck } = await import('../../deck/store-core.mjs');
+const { takeDefault } = await import('../../deck/store-defaults.mjs');
+const { postStored, tempDeck } = await import('../../deck/testUtils.mjs');
+const { savePlan } = await import('../plan-home.mjs');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
@@ -336,4 +344,164 @@ test('a base-only call reads no run record', (t) => {
   const result = integrate(undefined, { cwd: work, test: passing, ...quiet, push: false });
 
   assert.equal(result.ok, true, result.line);
+});
+
+const ARCHITECTURE = '## 2. Spec\n\n## 8. Slices\n\n| Slice | Title |\n|---|---|\n| S1 | The first slice |\n';
+const signedSlice = '# S1 The first slice\n\n## Interface\n\n```\nthreadView(id): { title, detail?: object, body }\n```\n';
+const cutSlice = signedSlice.replace(' detail?: object,', '');
+const HOUR = 3_600_000;
+
+/** Run `x` on a deck of the test's own, its plan written to `dir`: `write` puts files there, `ticket` posts the ticket with `plan`. */
+function pictureRun(t) {
+  const deck = tempDeck(t);
+  const { work, before } = scratchRepos(t);
+  const at = (dir) => ({
+    write(files) {
+      for (const [name, text] of Object.entries({ 'architecture.md': ARCHITECTURE, ...files })) {
+        fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+        fs.writeFileSync(path.join(dir, name), text);
+      }
+    },
+    ticket(plan) {
+      const { id } = postStored({ kind: KIND_TICKET, title: 'x', body: 'x', repo: work, state: 'yellow', plan });
+      fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({ slug: 'x', ticket: id, slices: [{ slice: 'S1 The first slice', branch: 'slice/a' }] }));
+      return id;
+    },
+  });
+  const slice = () => integrate('slice/a', { cwd: work, test: passing, ...quiet, push: false });
+  const refused = (why) => {
+    const result = slice();
+    assert.equal(result.ok, false, result.line);
+    assert.match(result.line, why);
+    assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'HEAD is where it was');
+    assert.equal(fs.existsSync(path.join(work, '.git', 'MERGE_HEAD')), false, 'no merge in progress');
+  };
+  return { deck, work, at, slice, refused };
+}
+
+test("a dropped part stops the slice until the user's own answer, read at the version a private plan was signed at", (t) => {
+  const { deck, work, at, slice, refused } = pictureRun(t);
+  git(work, 'config', 'pilot.plans', 'x-0123456789ab');
+  const run = at(path.join(deck, 'plans', 'x-0123456789ab', 'x'));
+  run.write({ 'slices/S1.md': signedSlice });
+  const signed = savePlan({ repo: work, slug: 'x' }).version;
+  run.write({ 'slices/S1.md': cutSlice });
+  const replanned = savePlan({ repo: work, slug: 'x' }).version;
+  const sha = git(work, 'rev-parse', 'HEAD');
+  const ticket = run.ticket({ artefact: 'plans/x/architecture.md', sha, planVersion: replanned, signed: { sha, planVersion: signed } });
+  refused(/^NOT integrated slice\/a: S1 dropped the interface name `detail`: build it as signed; .*not pushed$/);
+
+  const asked = (more) => postStored({ kind: KIND_QUESTION, title: 'Drop detail?', body: 'x', repo: work, ticket, options: ['Build it as signed', 'Drop it'], recommended: 'Build it as signed', postedAt: new Date(Date.now() - HOUR).toISOString(), ...more }).id;
+  const naming = (id) => run.write({ 'slices/S1.md': cutSlice.replace('## Interface', `Cut: detail, ${id}\n\n## Interface`) });
+  const timed = asked();
+  naming(timed);
+  refused(/not a question on this ticket where the user picked "Drop it" over the recommended option/);
+  takeDefault(timed);
+  refused(/not a question on this ticket where the user picked "Drop it" over the recommended option/);
+  const elsewhere = asked({ ticket: 'itm_ffffffffffff' });
+  addReply(elsewhere, 'Drop it');
+  naming(elsewhere);
+  refused(/not a question on this ticket/);
+
+  const answered = asked();
+  naming(answered);
+  for (const press of [() => addReply(answered, 'Teach me'), () => closeItem(answered), () => reopenItem(answered), () => addReply(answered, 'Build it as signed\n\nI use it.')]) {
+    press();
+    refused(/not a question on this ticket/);
+  }
+  addReply(answered, 'Drop it');
+  // Closed long ago with its ticket, both are in the archive alone.
+  const store = readDeck();
+  for (const item of store.items) Object.assign(item, { resolvedAt: '2026-01-01T00:00:00.000Z', resolution: 'Done.', notice: false });
+  writeDeck(store);
+  assert.ok(archiveOld().moved.includes(answered));
+  const done = slice();
+  assert.equal(done.ok, true, done.line);
+});
+
+/** `allowed(presses, more)`: whether a new question, after `presses` on it, lets run `x` cut `detail`; `more` changes the question. */
+function cutQuestion(t) {
+  const { work, at } = pictureRun(t);
+  const dir = path.join(work, 'docs', 'design', 'x');
+  const run = at(dir);
+  run.write({ 'slices/S1.md': signedSlice });
+  git(work, 'add', 'docs');
+  git(work, 'commit', '-qm', 'plan');
+  const sha = git(work, 'rev-parse', 'HEAD');
+  const ticket = run.ticket({ artefact: 'docs/design/x/architecture.md', sha, signed: { sha } });
+  return (presses, more) => {
+    const { id } = postStored({ kind: KIND_QUESTION, title: 'Drop detail?', body: 'x', repo: work, ticket, options: ['Build it as signed', 'Drop it'], recommended: 'Build it as signed', ...more });
+    for (const press of presses) press(id);
+    run.write({ 'slices/S1.md': cutSlice.replace('## Interface', `Cut: detail, ${id}\n\n## Interface`) });
+    return signedGaps({ cwd: work, found: { record: { ticket }, dir }, n: 'S1' }).length === 0;
+  };
+}
+const say = (text) => (id) => addReply(id, text);
+const resolve = (id) => resolveItem(id, 'Dropping it.');
+
+test('only "Drop it", picked over the recommended option, allows a cut', (t) => {
+  const allowed = cutQuestion(t);
+  const image = { path: 'shot.png', name: 'shot.png' };
+  const refused = ['no', 'No, keep it', 'what does detail do?', 'build it as signed', 'Build it as signed', 'Teach me', 'Assume the default', 'Drop it?'];
+  assert.deepEqual(refused.filter((text) => allowed([say(text)])), []);
+  assert.equal(allowed([(id) => addReply(id, '', [image])]), false, 'a file with no words');
+  assert.equal(allowed([closeItem]), false, 'a Close');
+  assert.equal(allowed([say('Assume the default')], { blocking: true }), false, 'the default of a blocking question');
+  assert.equal(allowed([say('Build it as signed')], { recommended: undefined }), false, 'no recommended option');
+  assert.equal(allowed([say('Drop it')], { recommended: undefined }), false, 'no recommended option to turn down');
+  assert.equal(allowed([say('Drop it'), say('wait, keep it')]), false, 'typed after the pick');
+
+  assert.equal(allowed([say('Drop it')]), true);
+  assert.equal(allowed([say('Drop it\n\nNobody uses it.')]), true, 'with a note');
+});
+
+test('a third option allows no cut', (t) => {
+  const allowed = cutQuestion(t);
+  assert.equal(allowed([say('Build it later')], { options: ['Build it as signed', 'Drop it', 'Build it later'] }), false);
+});
+
+test('"Build it as signed" picked over a recommended "Drop it" allows no cut', (t) => {
+  const allowed = cutQuestion(t);
+  assert.equal(allowed([say('Build it as signed')], { recommended: 'Drop it' }), false);
+});
+
+test('a reopened question allows no cut until it is answered again', (t) => {
+  const allowed = cutQuestion(t);
+  const drop = say('Drop it');
+  assert.equal(allowed([drop, closeItem]), true, 'closed by the user, the pick stands');
+  assert.equal(allowed([drop, resolve]), true, 'closed by the pilot, the pick stands');
+
+  assert.equal(allowed([drop, closeItem, reopenItem]), false, 'the user closed it and reopened it');
+  assert.equal(allowed([drop, resolve, reopenItem]), false, 'the user reopened the close of the pilot');
+  assert.equal(allowed([drop, closeItem, reopenItem, closeItem]), false, 'closed again by the user, unanswered');
+  assert.equal(allowed([drop, closeItem, reopenItem, resolve]), false, 'closed again by the pilot, unanswered');
+  assert.equal(allowed([drop, resolve, reopenItem, closeItem]), false, 'the pilot closed it, then the user, unanswered');
+
+  assert.equal(allowed([drop, closeItem, reopenItem, drop]), true, 'answered again');
+});
+
+test('a plan or a store that cannot be read stops the slice, and a plan signed before drops were checked does not', (t) => {
+  const { deck, work, at, slice, refused } = pictureRun(t);
+  const run = at(path.join(work, 'docs', 'design', 'x'));
+  run.write({ 'slices/S1.md': cutSlice });
+  const gone = 'f'.repeat(40);
+  const plan = { artefact: 'docs/design/x/architecture.md', sha: gone };
+  run.ticket({ ...plan, signed: { sha: gone } });
+  refused(/the signed plan cannot be read \(.+\): repair it and run again/);
+  const record = path.join(work, 'docs', 'design', 'x', 'run.json');
+  const named = JSON.parse(fs.readFileSync(record, 'utf8'));
+  fs.writeFileSync(record, JSON.stringify({ ...named, ticket: 'itm_ffffffffffff' }));
+  refused(/the ticket itm_ffffffffffff is not in the deck's store/);
+
+  const good = process.env.PILOT_DECK_DIR;
+  process.env.PILOT_DECK_DIR = path.join(deck, 'broken');
+  fs.mkdirSync(process.env.PILOT_DECK_DIR);
+  fs.writeFileSync(path.join(process.env.PILOT_DECK_DIR, 'deck.json'), '{"items": [');
+  refused(/the deck's store cannot be read/);
+  assert.deepEqual(fs.readdirSync(process.env.PILOT_DECK_DIR), ['deck.json'], 'and it is left as it was');
+  process.env.PILOT_DECK_DIR = good;
+
+  run.ticket(plan);
+  const done = slice();
+  assert.equal(done.ok, true, done.line);
 });

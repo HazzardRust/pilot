@@ -175,8 +175,12 @@ The one slice whose Interface block states a seam; any other slice names it as `
 _Avoid_: Defining slice, source slice
 
 **Seam change**:
-An implementer's request to alter an Interface block, sent to `main` as the replacement block; the pilot decides it and edits the owning slice file.
+An implementer's request to alter an Interface block, sent to `main` as the replacement block; the pilot decides it and edits the block in place, in the owning slice file.
 _Avoid_: Interface drift, signature tweak
+
+**Drop**:
+Leaving out an interface name, a behaviour or a function the signed plan gives a slice. Only the user's own answer allows it, named on the slice file's `Cut:` line; a part renamed or moved to a later slice is not dropped.
+_Avoid_: Descope, trim
 
 **API surface**:
 Every entry point one kind of caller crosses into a module or system, with what it promises; the whole a changed part is read against (`skills/api-design`). It is `codebase-design`'s Interface seen from one kind of caller.
