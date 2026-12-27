@@ -232,8 +232,8 @@ function statusOf(url, limitMs) {
  * port. `steps` gets `send`, which resolves to a command's result or `{ refused }`, and `listen`, which names the one
  * reader of events. Resolves like `spawnSync`, to `{ status }` or `{ error }`, the browser stopped at `limitMs`.
  */
-async function driveBrowser(browser, args, limitMs, steps, start = spawn) {
-  const child = start(browser, [...args, '--remote-debugging-pipe'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
+async function driveBrowser(browser, args, limitMs, steps, spawnBrowser = spawn) {
+  const child = spawnBrowser(browser, [...args, '--remote-debugging-pipe'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
   const ended = new Promise((done) => {
     child.on('error', (error) => done({ error }));
     child.on('exit', (status) => done({ status }));
@@ -303,7 +303,7 @@ async function openSignIn(browser, args, page, limitMs) {
  * request is open, or when the time runs out. An event stream never ends, so it does not count as open. Resolves as
  * `driveBrowser` does; a page still loading at the end is photographed as it is and said on `err`.
  */
-async function takePicture(browser, args, url, out, limitMs, { start, err }) {
+async function takePicture(browser, args, url, out, limitMs, { spawnBrowser, err }) {
   const until = Date.now() + limitMs - PICTURE_MS;
   let unfinished = false;
   const result = await driveBrowser(browser, args, limitMs, async (send, listen) => {
@@ -342,7 +342,7 @@ async function takePicture(browser, args, url, out, limitMs, { start, err }) {
     const { data, refused } = await tab('Page.captureScreenshot', { format: 'png' });
     if (!data) throw new Error(`the browser took no picture (${refused})`);
     writeFileSync(out, Buffer.from(data, 'base64'));
-  }, start);
+  }, spawnBrowser);
   if (unfinished && result.status === 0) {
     err.write(`pilot look: the time ran out before ${url} was seen to finish loading, so ${out} can lack what came later; look at it\n`);
   }
@@ -403,7 +403,7 @@ function snapWeb({ surface, route, mode, out, spawn, err }) {
  * page refuses until then. `--virtual-time-budget` never ends on a page with an open event stream, and
  * `--timeout` only bounds the load: its picture lacked all that the page fetched after.
  */
-async function snapRunning({ surface, route, mode, out, err, at, signIn, openFirst, start }) {
+async function snapRunning({ surface, route, mode, out, err, at, signIn, openFirst, spawnBrowser }) {
   const address = at ?? surface.open.url;
   if (address === undefined) throw new Error('no address: pass --at <url>, or set open.url in the surface.json');
   const url = localUrl(address, route);
@@ -431,7 +431,7 @@ async function snapRunning({ surface, route, mode, out, err, at, signIn, openFir
       const signedIn = await openFirst(browser, args([]), pathToFileURL(signInFile).href, left());
       if (signedIn.error || signedIn.status !== 0) return signedIn;
     }
-    return takePicture(browser, args([]), url.href, out, left(), { start, err });
+    return takePicture(browser, args([]), url.href, out, left(), { spawnBrowser, err });
   });
 }
 
@@ -466,7 +466,7 @@ function emptyPicture(out, err) {
  * there and the reason on `err`. `at` overrides a running surface's address; `signIn` is a local page
  * opened first.
  */
-export async function snap(surface, screen, mode, out, { at, signIn, spawn = spawnSync, openFirst = openSignIn, spawnBrowser: start, err = process.stderr } = {}) {
+export async function snap(surface, screen, mode, out, { at, signIn, spawn = spawnSync, openFirst = openSignIn, spawnBrowser, err = process.stderr } = {}) {
   if (!Object.hasOwn(surface.screens, screen)) {
     throw new Error(`no screen ${screen}; this surface has ${Object.keys(surface.screens).join(', ')}`);
   }
@@ -477,7 +477,7 @@ export async function snap(surface, screen, mode, out, { at, signIn, spawn = spa
   const target = resolve(out);
   // An earlier capture left at `out` would pass for this one when the process writes nothing.
   rmSync(target, { force: true });
-  return checked(await ADAPTERS[surface.open.kind]({ surface, route: surface.screens[screen], mode, out: target, spawn, err, at, signIn, openFirst, start }), target, err);
+  return checked(await ADAPTERS[surface.open.kind]({ surface, route: surface.screens[screen], mode, out: target, spawn, err, at, signIn, openFirst, spawnBrowser }), target, err);
 }
 
 /** The `{ status, out }` of a capture that ended with `result`: 0 with a drawn picture at `target`, or not 0 with none there and the reason on `err`. */
