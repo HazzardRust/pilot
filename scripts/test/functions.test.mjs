@@ -38,6 +38,8 @@ test('a function with no slice and no reason is refused', () => {
 test('a function outside the one table is refused, never skipped', () => {
   gapsAre(table(GOOD, '', '| F2 | home | pin | screen | |'), /^17 the function row at line 17 is outside the first table/);
   gapsAre(table(GOOD, '', 'The thread:', '', ...HEAD, '| F2 | thread | reply | screen | S1 |'), /^21 .*outside the first table/);
+  gapsAre(table(GOOD, '', '### Thread', '', ...HEAD, '| F2 | thread | reply | screen | |'), /^21 .*outside the first table/);
+  gapsAre(table(GOOD, 'F2 | home | pin | screen | |', '| F3 | home | sort | screen | |'), /^16 .*outside the first table/, /^17 .*outside the first table/);
 });
 
 test('a plan with no screen says so in one line', () => {

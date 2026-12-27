@@ -10,8 +10,8 @@ const HEADING = /^###\s+2\.2\.?\s+Functions\s*$/i;
 const COLUMNS = { '#': 'id', screen: 'screen', function: 'function', seen: 'seen', 'built by': 'built' };
 const ID = /^F[1-9]\d*$/;
 const NO_SCREEN = /^No screen:\s*(.*)$/;
-/** A line that opens with a function id in a cell, wherever it stands. */
-const FUNCTION_ROW = /^\s*\|\s*[*_`]*F\d+[*_`]*\s*\|/;
+/** A line that opens with a function id in a cell, with or without the row's leading pipe. */
+const FUNCTION_ROW = /^\s*\|?\s*[*_`]*F\d+[*_`]*\s*\|/;
 const SEEN = /\bscreen\b|\bcode\s+\S/i;
 const LEFT_OUT = /^[*_`]*left out:[*_`]*\s*(.*)$/i;
 const BUILT = /^\[?(S\d+)(?:\]\([^)]*\))?$/;
@@ -22,7 +22,7 @@ const plain = (cell) => cell.replace(/[*_`]/g, '').trim();
 function listOf(doc) {
   const found = subsection(doc, HEADING);
   if (!found) return null;
-  const { heading, range: [from, to] } = found;
+  const { heading, range: [from, to], sectionEnd } = found;
   const rows = tableIn(doc, [from, to], COLUMNS)?.map(({ line, row }) => {
     const { id = '', screen = '', function: what = '', seen = '', built = '' } = row;
     const leftOut = LEFT_OUT.exec(built)?.[1].trim() ?? '';
@@ -30,7 +30,7 @@ function listOf(doc) {
   }) ?? null;
   const at = doc.lines.findIndex((text, i) => i >= from && i < to && !doc.inFence[i] && NO_SCREEN.test(text.trim()));
   const none = at === -1 ? null : { line: at + 1, why: NO_SCREEN.exec(doc.lines[at].trim())[1] };
-  return { heading, range: [from, to], rows, none };
+  return { heading, from, sectionEnd, rows, none };
 }
 
 /** §2.2's rows in order, `slice` or `leftOut` being `''` when the row gives the other; [] with no unfenced table. */
@@ -48,14 +48,15 @@ export function functionGaps(markdown) {
   const list = listOf(doc);
   const either = 'write the table, or "No screen: <why>"';
   if (!list) return [{ line: 1, message: `no ### 2.2 Functions section in §2: ${either}` }];
-  const { heading, range: [from, to], rows, none } = list;
+  const { heading, from, sectionEnd, rows, none } = list;
   const gaps = [];
   const gap = (line, message) => gaps.push({ line, message });
   if (none && none.why === '') gap(none.line, '"No screen:" owes a reason; write "No screen: <why>"');
   if (none && rows) gap(none.line, 'a function table and a "No screen:" line; keep one');
   if (!none && !rows?.length) gap(heading + 1, `### 2.2 Functions lists no function (a fenced table is not read): ${either}`);
   const inTable = new Set((rows ?? []).map(({ line }) => line));
-  for (let i = from; i < to; i++) {
+  // To the end of §2: a `### <screen>` heading ends the section, and the rows below it would go unread.
+  for (let i = from; i < sectionEnd; i++) {
     if (!doc.inFence[i] && !inTable.has(i + 1) && FUNCTION_ROW.test(doc.lines[i])) gap(i + 1, `the function row at line ${i + 1} is outside the first table; keep every function in one table`);
   }
   const slices = planSlices(doc);

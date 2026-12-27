@@ -105,7 +105,7 @@ export function read(markdown) {
   return { lines, inFence, body };
 }
 
-/** The index of the first line in §2 that `heading` matches, and the range of that subsection's body; null when there is none. */
+/** The index of the first line in §2 that `heading` matches, and the range of that subsection's body, and where §2 ends; null when there is none. */
 export function subsection(doc, heading) {
   const [from, to] = doc.body(SECTION_TWO);
   let at = from;
@@ -113,7 +113,7 @@ export function subsection(doc, heading) {
   if (at >= to) return null;
   let end = at + 1;
   while (end < to && (doc.inFence[end] || !/^#{2,3} /.test(doc.lines[end]))) end++;
-  return { heading: at, range: [at + 1, end] };
+  return { heading: at, range: [at + 1, end], sectionEnd: to };
 }
 
 /** §2 split at the edge heading: the spec part's range and the edge subsection's range, or null. */
