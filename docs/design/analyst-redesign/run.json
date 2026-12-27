@@ -9,10 +9,10 @@
   "slices": [
     {
       "slice": "S1 The deck refuses an analyst's proposal with no redesign",
-      "state": "failed gate: checks red at e1149a4 on ubuntu-latest: gate (ubuntu-latest)",
+      "state": "integrated",
       "branch": "slice/analyst-redesign-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-analyst-redesign-s1",
-      "at": "2026-12-27T03:51:31.227Z",
+      "at": "2026-12-27T06:05:39.022Z",
       "sha": "4939f809df82496f8e74430adaa013ff8472c793"
     },
     {
@@ -29,15 +29,15 @@
     },
     {
       "slice": "S3 A slow scratch deck still stops (added)",
-      "state": "pushed 512b073",
+      "state": "integrated",
       "branch": "slice/analyst-redesign-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-analyst-redesign-s3",
-      "at": "2026-12-27T05:26:59.519Z",
+      "at": "2026-12-27T06:05:39.022Z",
       "sha": "512b073cc5cf3babed01b31a4578aa4659049587"
     }
   ],
-  "next": "S3 (512b073) then S2 (68abc43) are being integrated in one command. When S2 prints its sha: full CI wait on the tip, base check, then the fundamentalist, bug finder, security reviewer and QA in one message.",
-  "updatedAt": "2026-12-27T05:34:35.064Z",
+  "next": "S3 is integrated at 0d0bd44, S1 at e1149a4. S2 (68abc43) is being integrated. Once it prints its sha: tell main first (it orders the suites), then full CI wait, base check, and the fundamentalist, bug finder, security reviewer and QA in one message.",
+  "updatedAt": "2026-12-27T06:05:39.030Z",
   "friction": [
     {
       "agent": "pilot",
@@ -351,6 +351,15 @@
       "exit": 1,
       "minutes": 35.69,
       "at": "2026-12-27T05:07:47.541Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/analyst-redesign",
+      "sha": "f0b28ce67cef814a5d5f2f490ad10027284088c6",
+      "scope": "selected 167 of 863 test files since f0b28ce; deferred: tests past a hub",
+      "exit": 0,
+      "minutes": 26.25,
+      "at": "2026-12-27T06:01:47.398Z"
     }
   ]
 }
