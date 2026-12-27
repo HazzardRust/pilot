@@ -28,8 +28,10 @@ fn window(height: Option<f32>) -> Runtime<State> {
         "chat": { "id": "itm_chat", "messages": messages },
         "tickets": { "repo": repo, "groups": [{ "colour": "red", "label": "Red", "rows": rows }] },
     });
-    let mut prefs = Prefs::default();
-    prefs.open_panels = ["~", "chat", "tickets"].map(String::from).into();
+    let mut prefs = Prefs {
+        open_panels: ["~", "chat", "tickets"].map(String::from).into(),
+        ..Prefs::default()
+    };
     let folds = prefs.folds.entry(repo.into()).or_default();
     folds.insert("red".into());
     if let Some(height) = height {
