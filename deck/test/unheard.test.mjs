@@ -83,7 +83,8 @@ test('an active architect with no wait loses its reply at 30 s', async (t) => {
   architectBusy();
   const handed = fallbackFor(ALPHA).claim();
   assert.deepEqual(handed.map((reply) => reply.text), ['Merge these']);
-  assert.match(handed[0].fallback, new RegExp(`^unheard by architect: start a pilot:pilot-architect agent on ${item.id}`));
+  assert.match(handed[0].fallback, /^unheard by architect: .*pilot:pilot-architect/);
+  assert.ok(handed[0].fallback.includes(item.id), 'and names the thread');
   assert.equal(ownerOf(stored(item.id)), 'pilot', "the thread is the pilot's now, however busy the architect");
 });
 

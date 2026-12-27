@@ -91,14 +91,14 @@ export function agentsToStart(items, repo, isLive) {
 
 /**
  * What a reply handed over by the fallback says beside its text (ADR 0045), so the pilot knows it holds another kind's
- * thread: which agent to start on it, and how the thread goes over. Every path that hands the pilot one prints this as
+ * thread: which agent to message, or start when none answers, and how the thread goes over. Every path that hands the pilot one prints this as
  * given. `unheard`: the owner was busy, and never picked the reply up. A kind that cannot be handed the thread is not named to start.
  */
 export function fallbackNote({ itemId, kind, owner }, unheard) {
   const passed = passesTo(owner, kind);
   const start = passed || (HELPER_KINDS.includes(owner) && kind !== KIND_STEPS)
-    ? `start a pilot:pilot-${owner} agent on ${itemId}, or SendMessage the one you have live` +
-      (passed ? `, and pass it the thread with deck_reply and to: "${owner}"` : '') +
+    ? `SendMessage ${itemId} to your running pilot:pilot-${owner} agent first, and start one on it only when none answers` +
+      (passed ? `; pass it the thread with deck_reply and to: "${owner}"` : '') +
       '; answer it yourself only when that agent cannot be started.'
     : null;
   if (unheard) return `unheard by ${owner}` + (start ? `: ${start}` : '');

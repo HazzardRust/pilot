@@ -20,9 +20,10 @@ The default says who to start and locks nothing. The owner (ADR 0041) still says
 rules (ADR 0277) are unchanged, so a thread the pilot holds goes to its agent by a pass. We rejected making the default
 the owner at post, because every reply on a pilot's own question would then wait 30 seconds for an agent nobody started.
 
-The session start lists each open thread whose default agent has none of its kind live, and the pilot fills its empty
-lanes before it works through them. A reply that fell back to the pilot (ADR 0045) names the agent to start; the pilot
-answers it only when that agent cannot be started.
+The session start lists each open thread whose default agent has none of its kind seen lately, and the pilot fills its
+empty lanes before it works through them. A reply that fell back to the pilot (ADR 0045) names the thread's agent; the
+pilot answers it only when that agent cannot be started. An agent can outlive a `/clear` or a deck restart unseen, so in
+both the pilot messages a running one first and starts one only when none answers, which keeps one writer on a branch.
 
 **Consequences**: liveness is per kind and repository, so one live QA hides a second ticket's walkthrough from the list
 until it ends. A report is a record and is never listed, and a steps thread keeps the explorer the deck starts for it.

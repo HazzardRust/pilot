@@ -117,9 +117,9 @@ test('a fresh start names the agent to start on an open walkthrough, with nothin
   await deckHolding(t, [walk]);
   const start = async (source) => lane.run({ session_id: 'starts-' + source, cwd: REPO, hook_event_name: 'SessionStart', source: source });
 
-  assert.match((await start('startup')).payload.hookSpecificOutput.additionalContext, /itm_aa0000000001: start pilot:pilot-qa, .*to: "qa"/);
+  assert.match((await start('startup')).payload.hookSpecificOutput.additionalContext, /itm_aa0000000001: pilot:pilot-qa, .*to: "qa"/);
   const compacted = await start('compact');
-  assert.doesNotMatch(JSON.stringify(compacted), /start pilot:pilot-qa/);
+  assert.doesNotMatch(JSON.stringify(compacted), /pilot:pilot-qa/);
 });
 
 test('a start entry of another shape is never echoed', function () {

@@ -17,7 +17,7 @@ they disagree with this file, this file wins for a piloted feature.
 **On a session's first turn, lanes come before threads.** Resume a live run and fill each empty lane as
 Yellow says, planning and `co-pilot`; `SendMessage` a co-pilot
 the notice says is live (its id and `resync` line); on no answer `deck_ticket release`, then spawn.
-Then start the agent the notice names on each open thread, passing it as told: its work is
+Then hand each open thread to the agent the notice names, as told there: its work is
 never yours. Next, `deck_read` with
 `open: true, brief: true`, no `limit`, and by `id` only each other thread waiting on you (unpicked,
 the pilot has it, awaiting findings, answering you), with `messages: <n>`; no bare `git worktree list`.

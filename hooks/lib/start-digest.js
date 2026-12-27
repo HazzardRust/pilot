@@ -70,12 +70,13 @@ const START_KINDS = ['qa', 'teacher', 'auditor', 'architect', 'problem-analyst',
 function startsNotice(served) {
   const rows = (Array.isArray(served) ? served : []).filter((s) => s && isId(s.id) && START_KINDS.includes(s.agent));
   if (rows.length === 0) return null;
-  return 'Agents to start: each open thread below is a crew agent\'s, and none of that kind is live. If you are the pilot: ' +
-    'fill your empty lanes first, then start the agent named on each thread, one agent per kind and ticket and within ' +
-    'your budget, briefed with the thread\'s id. Do none of its work yourself, and answer such a thread only when its ' +
-    'agent cannot be started. One you still have live gets a `SendMessage` instead.\n' +
-    rows.slice(0, MAX_IDS).map((s) => s.id + ': start pilot:pilot-' + s.agent +
-      (s.pass === true ? ', then pass it the thread: `deck_reply` with `to: "' + s.agent + '"`' : '')).join('\n') +
+  return 'Agents to start: each open thread below is a crew agent\'s, and none of that kind was seen lately; one may still be ' +
+    'running after a `/clear` or a deck restart. If you are the pilot: fill your empty lanes first. Then `SendMessage` ' +
+    'each thread\'s id to a running agent of the kind named on it, and spawn none beside one that answers; only when none ' +
+    'answers, start one, one agent per kind and ticket and within your budget, briefed with the thread\'s id. Do none of ' +
+    'its work yourself, and answer such a thread only when its agent cannot be started.\n' +
+    rows.slice(0, MAX_IDS).map((s) => s.id + ': pilot:pilot-' + s.agent +
+      (s.pass === true ? ', and pass it the thread: `deck_reply` with `to: "' + s.agent + '"`' : '')).join('\n') +
     (rows.length > MAX_IDS ? '\n(' + (rows.length - MAX_IDS) + ' more: `deck_read` with `open: true`)' : '');
 }
 

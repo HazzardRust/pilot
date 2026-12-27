@@ -85,17 +85,18 @@ test('the default locks nothing', (t) => {
   assert.throws(() => pass('pilot:pilot', 'architect'), /only a question or a report passes/);
 });
 
-test('an unpicked reply names the agent to start', () => {
+test('an unpicked reply names the agent and the thread', () => {
   const walk = { itemId: 'itm_0123456789ab', kind: 'walkthrough', owner: 'qa' };
   for (const unheard of [true, false]) {
     const note = fallbackNote(walk, unheard);
-    assert.match(note, /start a pilot:pilot-qa agent on itm_0123456789ab/);
+    assert.match(note, /pilot:pilot-qa/);
+    assert.match(note, /itm_0123456789ab/);
     assert.match(note, /to: "qa"/);
   }
   const lesson = fallbackNote({ ...walk, kind: 'lesson', owner: 'teacher' }, false);
   assert.match(lesson, /pilot:pilot-teacher/);
   assert.doesNotMatch(lesson, /to: "teacher"/, 'a thread never passes to the teacher');
-  assert.doesNotMatch(fallbackNote({ ...walk, kind: 'steps', owner: 'explorer' }, false), /start a/, 'the deck starts a steps thread\'s explorer');
+  assert.doesNotMatch(fallbackNote({ ...walk, kind: 'steps', owner: 'explorer' }, false), /pilot:pilot-explorer/, 'the deck starts a steps thread\'s explorer');
 });
 
 test('a fresh pilot is told which agent to start', (t) => {
