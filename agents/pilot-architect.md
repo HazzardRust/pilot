@@ -1,6 +1,6 @@
 ---
 name: pilot-architect
-description: Turns a problem or feature request into a proposed spec, researches it, and writes the architecture artefact and its layers, posting the user's decisions on the planning ticket; stops once Gate 1 is posted. Spawn on a planning ticket. Not for a fact lookup (the explorer) or a deviation with an unknown cause (the problem analyst).
+description: Turns a problem or feature request into a proposed spec, researches it, and writes the architecture artefact and its layers, posting the user's decisions on the planning ticket; stops at Gate 1. Spawn on a planning ticket. Not for a fact lookup (the explorer) or an unknown cause (the problem analyst).
 model: opus
 experimental:
   cacheTtl: 1h
