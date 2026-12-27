@@ -16,6 +16,8 @@ import { asFile, tempDeck } from '../testUtils.mjs';
 import { playWrites, portable } from './fixtures/deck-writes.mjs';
 
 const RECORDED = JSON.parse(fs.readFileSync(new URL('./fixtures/deck-writes.json', import.meta.url), 'utf8'));
+// Recorded before a post stored its default agent; the replayed posts store one.
+for (const item of RECORDED.stored.items) if (['ticket', 'question', 'report'].includes(item.kind)) item.defaultAgent = 'pilot';
 
 /** A store directory whose `deck.json` is a real deck, the one the recorded writes leave. */
 const aRealStore = (t) => {

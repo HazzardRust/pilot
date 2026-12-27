@@ -405,6 +405,10 @@ _Avoid_: Hold list, blockers
 The agents live for a deck, observed from their tool calls by the context guard hook and held in the daemon's memory; live means a tool call within the liveness window.
 _Avoid_: Agent list, registry, process table
 
+**Default agent**:
+The agent a fresh pilot starts on a thread, stored when the thread is posted. It locks nothing: the owner is still whose the replies are.
+_Avoid_: Owner, assignee
+
 **Delivery**:
 The moment `deck_wait` gives the user's reply to the session that asked, recorded on the reply as `deliveredAt`.
 _Avoid_: Hand-off (that is the context sense)

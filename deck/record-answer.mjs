@@ -10,10 +10,12 @@
  * through the snapshot throws instead of reaching the next reader.
  */
 
+import { seenLive } from './agents.mjs';
 import { successorDue } from './crew-handoff.mjs';
 import { pauseOf } from './deck-pause.mjs';
 import { digestsOf } from './digest.mjs';
 import { KIND_CHAT, sameRepo, stateOf } from './items.mjs';
+import { agentsToStart } from './items-pass.mjs';
 import { lanesOf } from './lanes.mjs';
 import { idleRecordOf } from './listen-idle.mjs';
 import { offMain } from './off-main.mjs';
@@ -79,6 +81,8 @@ export function recordAnswer(query, deck = deckSnapshot()) {
     owed, work: workSince(items, repo),
     ...idleRecordOf(items, repo, coPilot, deck), // its `wakes` are left untaken: nothing here marks a reply
     digests: digestsOf(items, repo, owed), openThreads: openThreadsOf(items, repo),
+    // The agents a fresh pilot starts, none while the deck is paused (ADR 0310).
+    starts: pauseOf(deck) === null ? agentsToStart(items, repo, (kind) => seenLive(repo, kind)) : [],
   };
 }
 
