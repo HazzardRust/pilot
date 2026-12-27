@@ -24,6 +24,7 @@ The session start lists each open thread whose default agent has none of its kin
 empty lanes before it works through them. A reply that fell back to the pilot (ADR 0045) names the thread's agent; the
 pilot answers it only when that agent cannot be started. An agent can outlive a `/clear` or a deck restart unseen, so in
 both the pilot messages a running one first and starts one only when none answers, which keeps one writer on a branch.
+While the user has the deck paused, the start names no agent, as it names no next ticket.
 
 **Consequences**: liveness is per kind and repository, so one live QA hides a second ticket's walkthrough from the list
 until it ends. A report is a record and is never listed, and a steps thread keeps the explorer the deck starts for it.
