@@ -171,17 +171,47 @@ export function walkthroughPlanGaps(ticket, kind, body = '', items = []) {
   return list?.kind === KIND_QUESTION && list.ticket === ticket.id ? [] : ["QA's walkthrough on a surface plan names its difference list, a question on its ticket: Differences: itm_…"];
 }
 
-/** The look lines a surface gate1 owes (ui-design-workflow spec 10, L3). */
-const LOOK_LINES = ['Fonts:', 'Colour means:', 'Reference:'];
+/** What each look line a surface gate1 owes says after its label (ui-design-workflow spec 10, L3; picture-first spec 3, A5). */
+const LOOK_LINES = { 'Fonts:': '<what>', 'Colour means:': '<what>', 'Reference:': '<screen>: <file.png>[, <what to copy>]' };
+const NO_PICTURE = '`Reference: none, <why>` when there is nothing to picture';
+
+/** What each `Reference:` line in `body` says, its label off. */
+const referencesIn = (body) => String(body).split('\n').map((line) => line.trim()).filter((line) => line.startsWith('Reference:')).map((line) => line.slice('Reference:'.length).trim());
+
+/** The screen and picture one reference names, or `undefined`: a file name may hold a comma, so it ends at its `.png`. */
+function pictureOf(said) {
+  const [, screen, file] = /^([^:]*[^:\s])\s*:\s*(\S.*?\.png)\s*(?:,.*)?$/i.exec(said) ?? [];
+  return screen === undefined ? undefined : { screen, file };
+}
+
+/** The picture each `Reference: <screen>: <file.png>` line of a gate1's `body` names, in order, a screen named twice kept twice (picture-first spec 3, E9). */
+export const picturesOf = (body) => referencesIn(body).map(pictureOf).filter((picture) => picture !== undefined);
 
 /**
- * What a gate1 still owes when its plan has a surface (ui-design-workflow spec 10, L3, A2): a body line for each of
- * the fonts, what colour means and a reference per region, so the user reads the look at Gate 1. None otherwise.
+ * What a gate1 still owes when its plan has a surface (ui-design-workflow spec 10, L3, A2; picture-first spec 3, E7): a
+ * body line for the fonts and for what colour means, and per changed screen a reference whose picture is among `files`,
+ * the post's attached descriptors, so the user sees the look at Gate 1. None otherwise.
  */
-export function surfaceGate1Gaps(surface, body) {
+export function surfaceGate1Gaps(surface, body, files = []) {
   if (surface !== true) return [];
-  return LOOK_LINES.filter((label) => linesStarting(String(body), label) === 0)
-    .map((label) => `a gate1 with a surface carries a \`${label} <what>\` line in its body`);
+  const owed = Object.entries(LOOK_LINES).filter(([label]) => linesStarting(String(body), label) === 0)
+    .map(([label, says]) => `a gate1 with a surface carries a \`${label} ${says}\` line in its body${label === 'Reference:' ? `, or ${NO_PICTURE}` : ''}`);
+  const worded = referencesIn(body).filter((said) => !pictureOf(said) && !/^none\s*,\s*\S/i.test(said))
+    .map((said) => `\`Reference: ${said}\` names no picture: write \`Reference: ${LOOK_LINES['Reference:']}\`, or ${NO_PICTURE}`);
+  const attached = new Set(files.filter(({ type }) => type.startsWith('image/')).map(({ name }) => name));
+  const missing = picturesOf(body).filter(({ file }) => !attached.has(file))
+    .map(({ screen, file }) => `the screen ${screen} has no attached picture named ${file}: attach it and post again`);
+  return [...owed, ...worded, ...missing];
+}
+
+/**
+ * What a signed gate1's plan keeps of the signing (picture-first spec 8, 10; A9): `signed`, the plan as signed, which a
+ * replan leaves alone, and `screens`, each pictured screen once, `[]` when it had nothing to picture. No `screens` on a
+ * plan with no surface, nor on a gate1 posted before pictures were owed, which would read as nothing to picture.
+ */
+export function signingOf({ surface, body, files, sha, planVersion }) {
+  const pictured = surface === true && surfaceGate1Gaps(surface, body, files).length === 0;
+  return { ...(pictured && { screens: [...new Set(picturesOf(body).map(({ screen }) => screen))] }), signed: { sha, ...(planVersion && { planVersion }) } };
 }
 
 /**
