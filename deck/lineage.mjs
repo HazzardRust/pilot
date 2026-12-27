@@ -14,7 +14,7 @@ import { runRef, runRemote, shortRef } from '../scripts/remotes.mjs';
 import { ledgerHome, testsFor } from '../scripts/test-ledger.mjs';
 import { assumedIds, unverdicted, verdictsOf } from '../scripts/verdicts.mjs';
 import { checkGit } from './gate2-base.mjs';
-import { picturesOf } from './gate2-evidence.mjs';
+import { picturesOf, saysNoPicture } from './gate2-evidence.mjs';
 import { SHA_FIELD } from './items-bounds.mjs';
 import { RUN_BASE, repoOf } from './runs.mjs';
 import { DeckRefusal } from './store.mjs';
@@ -85,15 +85,15 @@ const screenKey = (name) => name.replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim
 
 /**
  * What a gate1's `body` still owes about the functions of its plan (picture-first spec 9; A8): a
- * `Left out: F<n> <function>, <why>` line per function no slice builds, a `Reference:` line per screen listed, and a
- * list in place of `No screen:` when the plan has a `surface`.
+ * `Left out: F<n> <function>, <why>` line per function no slice builds, a `Reference:` line per screen listed unless one
+ * says `none, <why>` (A5), and a list in place of `No screen:` when the plan has a `surface`.
  */
 export function gate1FunctionGaps(markdown, body, surface) {
   const rows = functionRows(markdown);
   if (rows.length === 0) return surface ? ['the plan says "No screen:" and the post says surface: true; list the functions in §2.2, or post surface: false'] : [];
   const told = new Set(body.split('\n').flatMap((line) => /^Left out:\s*(F\d+)\s+[^\s,].*,\s*\S/.exec(line.trim())?.[1] ?? []));
   const pictured = new Set(picturesOf(body).map(({ screen }) => screenKey(screen)));
-  const screens = new Map(rows.map(({ screen }) => [screenKey(screen), screen]));
+  const screens = new Map(saysNoPicture(body) ? [] : rows.map(({ screen }) => [screenKey(screen), screen]));
   return [
     ...rows.filter((row) => row.leftOut && !told.has(row.id)).map((row) => `${row.id} is left out and the body does not say so: add a line "Left out: ${row.id} ${row.function}, ${row.leftOut}"`),
     ...[...screens].filter(([key]) => !pictured.has(key)).map(([, screen]) => `the screen ${screen} is in §2.2 and has no picture: add a line "Reference: ${screen}: <file.png>" and attach the file`),

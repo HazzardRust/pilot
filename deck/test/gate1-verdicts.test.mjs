@@ -189,9 +189,16 @@ test('the user sees what is left out before signing', () => {
   const unseen = gaps(`Reference: home: home.png\n${TOLD}`);
   assert.equal(unseen.length, 1);
   assert.match(unseen[0], /^the screen Thread .*"Reference: Thread: <file.png>"/);
-  assert.equal(gaps(`Reference: none, the app no longer starts\n${TOLD}`).length, 2, 'a listed screen was seen, so it has a picture');
   assert.deepEqual(gaps('', false, section6()), []);
   assert.match(gaps('', true, section6()).join(), /"No screen:".*surface: true/);
+});
+
+test('a reason stands in for the pictures of the listed screens', () => {
+  const gaps = (body, md = LISTED) => gate1FunctionGaps(md, body, true);
+  assert.deepEqual(gaps(`Reference: none, the app no longer starts\n${TOLD}`), []);
+  for (const bare of ['none', 'none,', 'none ,']) assert.equal(gaps(`Reference: ${bare}\n${TOLD}`).length, 2, bare);
+  assert.match(gaps('Reference: none, the app no longer starts').join(), /^F2 is left out/);
+  assert.match(gaps('Reference: none, the app no longer starts', section6()).join(), /"No screen:".*surface: true/);
 });
 
 test('a gate1 whose plan or body is silent about a function is refused', (t) => {
