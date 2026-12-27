@@ -6,7 +6,7 @@
  * becomes an `href` only when it is `http` or `https` (the rules `render-parts.mjs` states for the deck).
  */
 
-import { KIND_STEPS, accentOf, isOpen, lastSaidAt, newestSaidFirst, ownerOf } from '../items.mjs';
+import { KIND_STEPS, accentOf, isOpen, lastSaidAt, messagesOf, newestSaidFirst, ownerOf } from '../items.mjs';
 import { foldedOf, queueOf, shownOf } from '../status.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
 import { pilotStateOf } from '../pilot-state.mjs';
@@ -358,7 +358,7 @@ function renderStep(step, glyph, label, all) {
  * with no tab shows the arrows and no name.
  *
  * A thread that is not in the queue — settled, or a chat — has no place in it:
- * › is the queue's first, and ‹ goes nowhere for a chat (see `all` below for
+ * a chat's › is the queue's first and its ‹ goes nowhere (see `all` below for
  * a settled thread). The `<nav>` is a live region, so
  * a thread posted or settled while this page is open moves the arrows through
  * the generic swap, with no script of its own.
@@ -379,9 +379,9 @@ function renderStep(step, glyph, label, all) {
  *
  * `all` is the toggle, carried in the thread's address as in the tab's: under
  * it the walk is the overview's whole list — the queue, then what is settled
- * in its day sections — so a settled thread has its place and its X/N. The
- * queue is that list's head, so a settled thread under Open steps back to the
- * queue's last and on to its first: either arrow lands on an open thread.
+ * in its day sections — so a settled thread has its place and its X/N. Under
+ * Open a settled thread steps from the place it had while open, past either end
+ * round to the other: either arrow lands on an open thread.
  */
 function renderThreadNav(item, items, tab, all = false, tabs = []) {
   const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item));
@@ -407,13 +407,20 @@ export const sameDeckAs = (tabs, tab, item) => (each) => (tab ? tabFor(tabs, eac
  */
 export function threadWalk(item, items, all, sameDeck) {
   // Cards, then the fold: the order home draws them in, so X/N counts both (nothing-hidden A6).
-  const open = [...shownOf(queueOf(items), items), ...foldedOf(queueOf(items), items)].filter(sameDeck);
+  const walked = (threads) => [...shownOf(queueOf(threads), threads), ...foldedOf(queueOf(threads), threads)].filter(sameDeck);
+  const open = walked(items);
   const full = [...open, ...daySections(items.filter((each) => !isOpen(each))).flatMap((day) => day.items).filter(sameDeck)];
   const list = all ? full : open;
   const same = (each) => each.id === item.id;
   const at = list.findIndex(same);
-  const prev = at !== -1 ? list[at - 1] : full.some(same) ? list.at(-1) : undefined;
-  const next = at !== -1 ? list[at + 1] : list[0];
+  if (at !== -1) return { prev: list[at - 1], next: list[at + 1], at, list };
+  // A closed thread steps from the place it had while open, its close and the close's own message left out;
+  // past either end, round to the other.
+  const was = { ...item, resolvedAt: undefined, replies: messagesOf(item).filter((message) => message.repliedAt !== item.resolvedAt) };
+  const place = walked(items.map((each) => (same(each) ? was : each)));
+  const from = place.findIndex(same);
+  const prev = place[from - 1] ?? (full.some(same) ? list.at(-1) : undefined);
+  const next = place[from + 1] ?? list[0];
   return { prev, next, at, list };
 }
 

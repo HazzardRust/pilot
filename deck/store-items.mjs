@@ -41,7 +41,7 @@ import { EVENT } from '../hooks/lib/deck-events.js';
 import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { expectedSize } from '../scripts/plan-size.mjs';
 import { sameRepo } from './runs.mjs';
-import { ownerRefusal, passRefusal } from './items-pass.mjs';
+import { defaultAgentAtPost, ownerRefusal, passRefusal } from './items-pass.mjs';
 import { gateHolds } from './gate-holds.mjs';
 import { keptWorktree, landingReply } from './landing-replies.mjs';
 import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
@@ -88,7 +88,7 @@ export function refusePoster(kind, author) {
 }
 
 /** Post one item to the deck. Returns the stored item. `reads` is what git already answered for a gate2 (`readGate`); what it lacks is read here. `within(deck, item)` runs just before the one write, on the deck it stores. `held` is a deck the caller just read, written here. */
-export function postItem({ kind, title, body, author, longer, files = [], mediaOwner, ...given }, reads, within, held) {
+export function postItem({ kind, title, body, author, longer, files = [], mediaOwner, defaultAgent, ...given }, reads, within, held) {
   requireText('kind', kind);
   if (!KIND_SHAPE.test(kind)) {
     throw new DeckRefusal(`kind must be a short name like question or walkthrough, not ${JSON.stringify(kind)}`);
@@ -169,6 +169,7 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
   };
 
   const deck = held ?? readDeck();
+  item.defaultAgent = defaultAgentAtPost(item, defaultAgent, deck.items);
   refuseSecondAnalysis(deck.items, item);
   refuseOverOpenQuestions(deck, item);
   const ticket = ticketNamedBy(deck, item);
