@@ -10,10 +10,10 @@ The base and PR target is `hazzardrust-pilot` (cf8ba780 at the re-cut), as `pilo
 Remote: origin
 
 ## Gate
-`pilot test`. It runs past the 600 s tool limit, so use `run_in_background`. One full run at a time on this machine, and only on the pilot's word. `scripts/gate.mjs` caps the processes a full run may start and is near its cap: new tests run in-process and start no browser. Deck `.mjs` files stay at most 800 lines (`deck/test/facades.test.mjs`); `store-items.mjs` is at 796.
+`pilot test`. It runs past the 600 s tool limit, so use `run_in_background`. One full run at a time on this machine, and only on the pilot's word. `scripts/gate.mjs` caps the processes a full run may start and is near its cap: new tests run in-process and start no browser. Deck `.mjs` files stay at most 800 lines (`deck/test/facades.test.mjs`); `store-items.mjs` is at 798.
 
 ## Order
-S1 alone. No other slice starts before the user's pick on the trial.
+S1 first. The user picked A, so S2, S4 and S5 may start after S1.
 
 ## Test deck
 Never the user's deck on port 4321, and no window on the desktop. `pilot deck --scratch --seed-run docs/design/deck-media/run.json` starts one; `pilot deck --stop <pid>` with the pid it printed ends it. Rune is captured with `--snap`, which opens no window.
