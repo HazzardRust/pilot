@@ -52,8 +52,8 @@ function freePort(port) {
  * `fetch`'s pool: a pooled one the deck closed while this process was blocked fails the next request at once.
  */
 async function healthPid(port, timeoutMs = 1000) {
-  // `http.get` would read a missing port as 80.
-  if (!Number.isInteger(port)) return null;
+  // `http.get` would read a missing port, or 0, as 80.
+  if (!Number.isInteger(port) || port <= 0) return null;
   try {
     const response = await new Promise((resolve, reject) => {
       const options = { host: DECK_HOST, port, path: '/api/health', agent: false, signal: AbortSignal.timeout(timeoutMs) };
