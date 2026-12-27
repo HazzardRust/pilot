@@ -107,7 +107,7 @@ test("only the user's own answer allows a cut", () => {
   const asked = [];
   assert.deepEqual(dropped(cut, {}, (id) => asked.push(id) > 0), []);
   assert.deepEqual(asked, ['itm_0123456789ab']);
-  assert.match(dropped(cut)[0], /itm_0123456789ab is not a question on this ticket that the user answered\): build it as signed/);
+  assert.match(dropped(cut)[0], /itm_0123456789ab is not a question on this ticket where the user agreed to it, over its default to build it as signed\): build it as signed/);
   assert.match(dropped(saying('Cut: detail'), {}, () => true)[0], /`detail`: build it as signed/, 'names no question');
 });
 

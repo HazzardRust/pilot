@@ -5,14 +5,14 @@
  *
  *   Renamed: <old> -> <new>            the new name stands in the Interface block or the Behaviours, for that one alone
  *   Moved: <name or F<n>> -> S<n>      a slice of §8 whose file carries it, and is held to it from then on
- *   Cut: <name or F<n>>, itm_<id>      a question on this ticket that the user answered
+ *   Cut: <name or F<n>>, itm_<id>      a question on this ticket that the user answered, not with its default
  *
  * Names are compared, not meaning (A12). `signedGaps` reads both plans and the deck for `pilot integrate`, and writes nothing.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { KIND_QUESTION, TEACH_ME, messagesOf } from '../deck/items.mjs';
+import { ASSUME_DEFAULT, CLOSED, KIND_QUESTION, REOPENED, TEACH_ME, chosenOf, messagesOf } from '../deck/items.mjs';
 import { archivedItem } from '../deck/store-archive.mjs';
 import { readDeck, readOnlyStore } from '../deck/store-core.mjs';
 import { planSlices, read } from './edge-cases.mjs';
@@ -83,7 +83,7 @@ const carries = (parts, part) => stands(parts, part) || parts.listed.includes(pa
 
 /** Why a reason line does not excuse its part, or '' when it does. */
 function refusalOf({ kind, part, to }, { was, is, now, n, answered }) {
-  if (kind === 'Cut') return answered(to) ? '' : `${to} is not a question on this ticket that the user answered`;
+  if (kind === 'Cut') return answered(to) ? '' : `${to} is not a question on this ticket where the user agreed to it, over its default to build it as signed`;
   if (kind === 'Moved') {
     if (to === n || !planSlices(read(now.architecture)).has(to)) return `${to} is not another slice in §8`;
     return carries(partsOf(now, to), part) ? '' : `${to}'s file does not carry it`;
@@ -97,7 +97,7 @@ function refusalOf({ kind, part, to }, { was, is, now, n, answered }) {
 
 /**
  * Each signed part slice `n` of `now` lacks with no reason that holds, as a line saying to build it as signed; [] when
- * nothing is missing. A part another slice moved here is owed too. `answered` says whether the user answered a question.
+ * nothing is missing. A part another slice moved here is owed too. `answered` says whether the user agreed to it in a question.
  */
 export function droppedParts(signed, now, n, answered) {
   if (signed.slices[n] !== undefined && now.slices[n] === undefined) return [`${n} was signed with a slice file, and it is gone: put it back`];
@@ -124,7 +124,17 @@ export function droppedParts(signed, now, n, answered) {
   return [...added.map((heading) => `${n} has an added section "${heading.trim()}": edit the Interface block in place`), ...gaps];
 }
 
-/** `read`'s answer, or its failure named as `what` that cannot be read. */
+/**
+ * Whether the user's own last answer on a question turns down its default, which is to build the part as signed: a
+ * Close or a `Teach me` answers nothing, and a Reopen takes back what was answered before it.
+ */
+function agreed(item) {
+  const pressed = (reply, ...options) => chosenOf({ options, replies: [reply] }) !== null;
+  const answer = messagesOf(item).findLast((reply) => reply?.from === 'user' && !pressed(reply, CLOSED, TEACH_ME));
+  return answer !== undefined && !pressed(answer, REOPENED, ASSUME_DEFAULT, item.recommended);
+}
+
+/** `body`'s answer, or its failure named as `what` that cannot be read. */
 function reading(what, body) {
   try {
     return body();
@@ -172,6 +182,6 @@ export function signedGaps({ cwd, found, n }) {
   const now = reading("the run's plan", () => planIn(found.dir));
   return droppedParts(signed, now, n, (question) => {
     const item = itemOf(question);
-    return item?.kind === KIND_QUESTION && item.ticket === id && messagesOf(item).some(({ from, text }) => from === 'user' && text !== TEACH_ME);
+    return item?.kind === KIND_QUESTION && item.ticket === id && agreed(item);
   });
 }

@@ -215,7 +215,7 @@ No slice is merged by hand: `pilot integrate` is the gate that checks evidence.
 The pilot holds every question the crew sends `main` in
 the queue with whatever is left from step 3 and posts them as `question`
 items with the asking implementing ticket as `ticket`, sharpest first; `deck_read` by `id` with
-`messages: <n>` brings back what the user typed while the pilot was doing something else. The
+`messages: <n>` brings back what the user typed meanwhile. The
 user answers on the deck;
 the pilot relays by `SendMessage` to the agent that asked. A seam change is
 the pilot's: edit the Interface block in place and `pilot plan save <slug>` (an old-style run's is committed on `feat/<slug>`); ask the

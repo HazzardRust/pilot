@@ -25,7 +25,7 @@ const { integrate, main } = await import('../integrate.mjs');
 const { installCommand } = await import('../install-packages.mjs');
 const { githubHost } = await import('../../deck/host-github.mjs');
 const { KIND_QUESTION, KIND_TICKET } = await import('../../deck/items.mjs');
-const { addReply } = await import('../../deck/store.mjs');
+const { addReply, closeItem, reopenItem } = await import('../../deck/store.mjs');
 const { archiveOld } = await import('../../deck/store-archive.mjs');
 const { readDeck, writeDeck } = await import('../../deck/store-core.mjs');
 const { takeDefault } = await import('../../deck/store-defaults.mjs');
@@ -394,18 +394,20 @@ test("a dropped part stops the slice until the user's own answer, read at the ve
   const naming = (id) => run.write({ 'slices/S1.md': cutSlice.replace('## Interface', `Cut: detail, ${id}\n\n## Interface`) });
   const timed = asked();
   naming(timed);
-  refused(/not a question on this ticket that the user answered/);
+  refused(/not a question on this ticket where the user agreed to it/);
   takeDefault(timed);
-  refused(/not a question on this ticket that the user answered/);
+  refused(/not a question on this ticket where the user agreed to it/);
   const elsewhere = asked({ ticket: 'itm_ffffffffffff' });
   addReply(elsewhere, 'Yes');
   naming(elsewhere);
   refused(/not a question on this ticket/);
 
   const answered = asked();
-  addReply(answered, 'Teach me');
   naming(answered);
-  refused(/not a question on this ticket/);
+  for (const press of [() => addReply(answered, 'Teach me'), () => closeItem(answered), () => reopenItem(answered), () => addReply(answered, 'Build it as signed\n\nI use it.')]) {
+    press();
+    refused(/not a question on this ticket/);
+  }
   addReply(answered, 'Yes');
   // Closed long ago with its ticket, both are in the archive alone.
   const store = readDeck();
