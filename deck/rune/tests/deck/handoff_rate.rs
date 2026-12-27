@@ -107,14 +107,14 @@ fn the_handoff_rate_icon_opens_a_pane_of_day_rows() {
     for want in ["Crew", "Ticket", "itm_aaaa00000001", "itm_bbbb00000002"] {
         assert!(shown.iter().any(|t| t == want), "no {want:?} in {shown:?}");
     }
-    // Every pane is drawn, shut ones closed to nothing: the reports list once is the Reports pane's own,
-    // twice would be the layout's fallback arm drawing it in the Hand-offs pane.
+    // The Reports pane is shut and builds none of its contents, so a reports list here would be the
+    // layout's fallback arm drawing it in the Hand-offs pane.
     let lists = rt
         .elements()
         .into_iter()
         .filter(|e| !e.exiting && e.key.as_deref() == Some("reports"))
         .count();
-    assert_eq!(lists, 1, "the Hand-offs pane drew the reports list");
+    assert_eq!(lists, 0, "the Hand-offs pane drew the reports list");
 }
 
 /// `key`'s height once its motion settles.
