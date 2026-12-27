@@ -9,25 +9,35 @@
   "slices": [
     {
       "slice": "S1 The deck refuses an analyst's proposal with no redesign",
-      "state": "pushed 4939f80",
+      "state": "failed gate: checks red at e1149a4 on ubuntu-latest: gate (ubuntu-latest)",
       "branch": "slice/analyst-redesign-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-analyst-redesign-s1",
+      "at": "2026-12-27T03:51:31.227Z",
       "sha": "4939f809df82496f8e74430adaa013ff8472c793"
     },
     {
       "slice": "S2 Both methods look for the redesign",
-      "state": "pushed 68abc43",
+      "state": "pushed, not integrated: slice/analyst-redesign-s2: taking base hazzardrust-pilot stopped (fatal: You have not concluded your merge (MERGE_HEAD exists).); not pushed",
       "after": [
-        "S1"
+        "S1",
+        "S3 A slow scratch deck still stops (added)"
       ],
       "branch": "slice/analyst-redesign-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-analyst-redesign-s2",
-      "at": "2026-12-27T03:36:48.067Z",
+      "at": "2026-12-27T05:11:01.315Z",
       "sha": "68abc430e18a44d22312ae91aa7d1c766a2e2899"
+    },
+    {
+      "slice": "S3 A slow scratch deck still stops (added)",
+      "state": "pushed 512b073",
+      "branch": "slice/analyst-redesign-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-analyst-redesign-s3",
+      "at": "2026-12-27T05:26:59.519Z",
+      "sha": "512b073cc5cf3babed01b31a4578aa4659049587"
     }
   ],
-  "next": "When S1's integration prints its sha, integrate slice/analyst-redesign-s2 (68abc43); then one review of the whole feature, and QA.",
-  "updatedAt": "2026-12-27T03:38:10.751Z",
+  "next": "S3 (512b073) then S2 (68abc43) are being integrated in one command. When S2 prints its sha: full CI wait on the tip, base check, then the fundamentalist, bug finder, security reviewer and QA in one message.",
+  "updatedAt": "2026-12-27T05:34:35.064Z",
   "friction": [
     {
       "agent": "pilot",
@@ -153,6 +163,41 @@
       "agent": "pilot:pilot-co-pilot",
       "what": "S1's integration runs the full suite for over 20 minutes, and S2 was built, reviewed and pushed inside that wait",
       "evidence": "integrate started 03:15Z, still running 03:38Z; S2 pushed 03:37Z"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a CI red on one timing test the feature does not touch; likely a freed port taken by another test, not reproduced",
+      "evidence": "deck/test/run-look.test.mjs:254, 'reported in' after 1263 ms where the deck comes up at 2000 ms; run 52051938524, 7196 pass, 1 fail; green at 0202b98f"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "stopping a scratch deck asks its health once with a 1 s limit and calls a slow answer 'not a scratch deck', so a busy machine turns a whole integration red; S3 fixes it",
+      "evidence": "deck/scratch.mjs:47 and :217; 3 logs: S1's integrate of 26 Dec, S2's at 03:40Z 27 Dec, a self-right's test run at 03:03Z"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a second integration of a prompt-only slice went red on machine load: scratch decks took over 10 s to start",
+      "evidence": "20261227T040218171Z-slice-analyst-redesign-s2.log: 2275 pass, 2 fail; other projects' dev server, vitest and CI runner were live on the machine afterwards"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "'a start with no deck reports in after the bound' still frees a port and relies on nobody taking it, a smaller form of the same race",
+      "evidence": "deck/test/run-look.test.mjs, deadPort(); left as out of scope"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the co-pilot first blamed a slow deck; the real cause is a pooled connection the deck closes after 5 s idle while the test blocks on git, so the next request fails with ECONNRESET and reads as 'not a scratch deck'. The wrong guess cost one integration of about 35 minutes",
+      "evidence": "probe on Node 26.12.1: blocked 7000 ms gives ECONNRESET in 13 ms, a fresh connection works; deck 19788's log shows 614 ms held at most"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a red integrate could not undo its own merge because the test run had rewritten a file's timestamp, and left the feature worktree mid-merge",
+      "evidence": "'reset failed (Entry deck/rune/src/layout.rs not uptodate)'; the file's content equals HEAD"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "other callers that fetch a deck after blocking for over 5 s have the same stale-connection trap; only healthPid is fixed",
+      "evidence": "S3's report; the probe on Node 26.12.1"
     }
   ],
   "trailers": {
@@ -186,6 +231,20 @@
         "Evidence: B8 run: own share in tokens, opportunity 6215.25 to 6463.5 (+248.25), problem 5984 to 6215.5 (+231.5), cap 250",
         "Evidence: gate: the slice's 3 test files with proposal.test.mjs and ticket-making.test.mjs, 57 pass, 0 fail, S1 merged in; no full suite run before integration"
       ]
+    },
+    "S3": {
+      "at": "512b073cc5cf3babed01b31a4578aa4659049587",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE; its one LOW fixed in 512b073c, two lines not re-reviewed",
+        "Review: pilot:typescript-reviewer adecdcfafb70ba3be 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 test: a deck whose health answer takes 1.5 s is still stopped; red before, green after",
+        "Evidence: B1 run: a port with no listener is refused after 34 ms, the process left alive",
+        "Evidence: B2 run: a second server on the freed port reproduced CI's 'reported in'; run-look.test.mjs 52 of 52 with the port held",
+        "Evidence: B3 run: one 30 s start limit; the scratch test files pass",
+        "Evidence: B4 test: 'a deck that closed the connection a blocked caller left idle is still stopped' red at 36c37e6c 5 of 5, green after",
+        "Evidence: B4 run: a real scratch deck stopped after its caller blocked 7 s, twice; before the fix that gave ECONNRESET",
+        "Fixes: gate (ubuntu-latest): ci"
+      ]
     }
   },
   "gate1At": "2026-12-23T23:49:33.395Z",
@@ -215,6 +274,20 @@
       "start": "2026-12-27T03:35:29.722Z",
       "id": "a01777b9424a31304",
       "end": "2026-12-27T03:36:22.788Z"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S3",
+      "start": "2026-12-27T04:01:52.159Z",
+      "end": "2026-12-27T05:34:30.506Z",
+      "id": "af00864fec810325b"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S3",
+      "start": "2026-12-27T04:05:42.382Z",
+      "id": "adecdcfafb70ba3be",
+      "end": "2026-12-27T05:25:06.139Z"
     }
   ],
   "tests": [
@@ -235,6 +308,49 @@
       "exit": 1,
       "minutes": 34.12,
       "at": "2026-12-26T09:17:19.651Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/analyst-redesign",
+      "sha": "afe2a6375b0a68f58da3830d33467c6a715a922e",
+      "scope": "selected 230 of 863 test files since afe2a63; deferred: tests past a hub",
+      "exit": 0,
+      "minutes": 25.24,
+      "at": "2026-12-27T03:40:14.359Z"
+    },
+    {
+      "where": "ci",
+      "branch": "feat/analyst-redesign",
+      "sha": "e1149a42243acd7f250815f599750e5b1c67c857",
+      "exit": 1,
+      "at": "2026-12-27T03:47:40.732Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/analyst-redesign",
+      "sha": "e1149a42243acd7f250815f599750e5b1c67c857",
+      "scope": "selected 221 of 863 test files since e1149a4; deferred: tests past a hub",
+      "exit": 1,
+      "minutes": 18.9,
+      "at": "2026-12-27T03:59:45.776Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/analyst-redesign",
+      "sha": "e1149a42243acd7f250815f599750e5b1c67c857",
+      "scope": "selected 221 of 863 test files since e1149a4; deferred: tests past a hub",
+      "exit": 1,
+      "minutes": 18.24,
+      "at": "2026-12-27T04:20:32.636Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/analyst-redesign",
+      "sha": "f0b28ce67cef814a5d5f2f490ad10027284088c6",
+      "scope": "selected 167 of 863 test files since e1149a4; deferred: tests past a hub",
+      "exit": 1,
+      "minutes": 35.69,
+      "at": "2026-12-27T05:07:47.541Z"
     }
   ]
 }
