@@ -61,7 +61,7 @@
     },
     {
       "slice": "S6",
-      "state": "pushed 4b7cd287, reviewed",
+      "state": "pushed 4b7cd287, reviewed; integrating",
       "after": [
         "S3",
         "S4",
@@ -70,7 +70,7 @@
       ],
       "branch": "slice/picture-first-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s6",
-      "at": "2026-12-27T15:49:24.006Z",
+      "at": "2026-12-27T17:33:37.619Z",
       "sha": "4b7cd28706e45610ab1fe69b9c0fe1c92d406a30"
     },
     {
@@ -88,7 +88,7 @@
     },
     {
       "slice": "S8",
-      "state": "pushed cbe960dd, reviewed; integrating again",
+      "state": "integrated",
       "after": [
         "S4",
         "S5",
@@ -96,7 +96,7 @@
       ],
       "branch": "slice/picture-first-s8",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-picture-first-s8",
-      "at": "2026-12-27T17:23:00.690Z",
+      "at": "2026-12-27T17:33:37.619Z",
       "sha": "cbe960dd3fa7a82593dd4bb7fa086e0319a4b7ec"
     },
     {
@@ -137,12 +137,12 @@
       "fixed": "0de29ecd"
     }
   ],
-  "next": "Integrate S8, then S6, S7, S9, one large run at a time; then a full pilot test, pilot checks on every leg, then fundamentalist, bug finder, security, QA. Gate 2 also lists S10, added: two timing tests. READ FIRST C:/Users/jrylk/.claude/pilot/plans/pilot-72a2ee5c5fae/repo-tools/pilot-handover.md, last section.",
+  "next": "Integrate S6, then S7, S9, one large run at a time; then a full pilot test, pilot checks on every leg, then fundamentalist, bug finder, security, QA. Gate 2 also lists S10, added: two timing tests. READ FIRST C:/Users/jrylk/.claude/pilot/plans/pilot-72a2ee5c5fae/repo-tools/pilot-handover.md, last section.",
   "note": {
-    "text": "S1 to S5 and S10 are integrated, tip 4502ab9, 986 pass, 0 fail. S8 is being integrated again now that the Rune test is fixed. S6, S7 and S9 follow.",
-    "at": "2026-12-27T17:23:00.694Z"
+    "text": "S1 to S5, S8 and S10 are integrated, tip f437a52, 1443 pass, 0 fail; CI green at 4502ab9. S6 is being integrated; S7 and S9 follow.",
+    "at": "2026-12-27T17:33:37.627Z"
   },
-  "updatedAt": "2026-12-27T17:23:00.694Z",
+  "updatedAt": "2026-12-27T17:33:37.627Z",
   "friction": [
     {
       "agent": "pilot-implementer",
@@ -1011,6 +1011,15 @@
       "exit": 0,
       "minutes": 9.2,
       "at": "2026-12-27T17:22:38.188Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/picture-first",
+      "sha": "4502ab9ba6402dfe169fe60741d1ac3edb6da10b",
+      "scope": "selected 159 of 867 test files since 4502ab9; deferred: tests past a hub",
+      "exit": 0,
+      "minutes": 10.16,
+      "at": "2026-12-27T17:33:14.461Z"
     }
   ]
 }
