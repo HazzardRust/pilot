@@ -1312,7 +1312,7 @@ form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
 .player-name { min-width: 0; overflow-wrap: anywhere; }
 .bigger, .download { align-self: auto; display: inline-flex; flex: none; border: 0; padding: 0.25rem; color: inherit; }
 .bigger:hover, .bigger:focus-visible, .download:hover, .download:focus-visible { color: CanvasText; }
-.media figcaption svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.bigger svg, .download svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.4; }
 /* A file that will not load says so inside the space it had, so nothing under it moves (deck-media spec 21). A picture has
    no size until it loads, so its box is never smaller than the message. */
 .media-box { position: relative; }
