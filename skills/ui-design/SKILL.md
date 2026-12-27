@@ -51,10 +51,10 @@ The worked web example is `fixtures/surface-web/`.
    picture of the user's screen. Exit 0 prints the PNG's path; 1 names what failed; 2 is a usage error.
    Make the folder `--out` names first: a missing one fails as "the capture wrote no" picture.
 3. Where the slice names a `Picture:`, join it to your capture of the same screen, the picture first, and
-   look. A picture that holds both modes takes both captures after it:
+   look. A picture that holds both modes takes both captures after it, one mode takes one:
 
    ```
-   pilot look pair <picture>.png <screen>.png --out <screen>-pair.png
+   pilot look pair <picture>.png <screen>-light.png <screen>-dark.png --out <screen>-pair.png
    ```
 
    It takes 2 to 4 PNGs from any tool, scales them to one height and labels each with its file name, so it works

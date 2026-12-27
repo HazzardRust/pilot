@@ -18,8 +18,9 @@ picture beside the capture, at the same size and in the same mode; a pair from `
 
 ## Function rows
 
-Write one line per function, below the findings table and above the verdict line, for each id on the slice's
-`Functions:` line and each function of the reference that the plan's §2.2 does not list:
+These lines are the one addition to the review contract's report. Write one per function, below the findings table and
+above the verdict line, for each id on the slice's `Functions:` line and each function of the reference that the plan's
+§2.2 does not list:
 
 ```
 Function: F2: built: <where seen>

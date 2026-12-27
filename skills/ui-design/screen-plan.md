@@ -74,6 +74,7 @@ Functions: F1-F2
 
 One `Picture:` line per screen the slice changes, and in `Functions:` exactly the ids §2.2 gives that slice. With
 nothing to picture, `Picture: none, <why>` stands in for the first three, and `Functions: none, <why>` for the last.
+A slice with no `look` behaviour that §2.2 names in `Built by` carries its `Functions:` line too.
 
 The gate1 on `surface: true` carries, each on its own line of the body:
 

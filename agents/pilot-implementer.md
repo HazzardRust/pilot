@@ -171,7 +171,7 @@ One message to your addressee when the branch is pushed (under `local`, committe
 - what the slice lets a user do now, the spec lines that delivers, and the files it owns
 - one evidence row per behaviour, `B<k> <kind>: <what was seen>`, which the pilot records as an `Evidence:` trailer
 - one row per pictured screen, `Pair: <screen>: <absolute path>, opened <reference> before the first edit`, and the
-  reviewer's `Function:` rows
+  reviewer's `Function:` rows; the absolute path goes in this message only, never in a commit
 - each reviewer's findings, what was done about each, and its `Verdict:` line verbatim
 - one row per reviewer spawn, `Review: <reviewer> <agentId> <C>/<H>/<M>/<L>/<P> <confirmed> <refuted> <fixed> <argued>`:
   `<reviewer>` the subagent type as spawned (`pilot:typescript-reviewer`), `<agentId>` the id its spawn
