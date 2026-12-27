@@ -84,7 +84,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `lineage.mjs` | the gate1 lineage check: refuses a design-docs-only post whose branch is not on pilot's lineage |
 | `listen-idle.mjs` | `listenIdleOf`, the one idle rule of a repository's listener: idle, since, and the let-go time `/api/record` serves as `idle` (idle-listen L2) |
 | `liveness.mjs` | whether a run's session is still there, by its pid and that process's start; in the daemon the list is read off main and the view worker is told the verdicts (deck-never-blocks L3-L5) |
-| `look.mjs` | `pilot look`: reads a surface's `surface.json` and captures a screen by route with argv-started processes, a page running on this machine included, refusing one that did not draw; `apply` lays a playground export onto the token file |
+| `look.mjs` | `pilot look`: reads a surface's `surface.json` and captures a screen by route with argv-started processes, a page running on this machine included, once what it loads has arrived, refusing one that did not draw; `apply` lays a playground export onto the token file |
 | `machine.mjs` | `machine.json`: the store's machine-bound state (sessions, leases, switches, live tickets, landing pids) and root overrides |
 | `media-attach.mjs` | `attachPaths`: an agent's `files` paths, realpath'd, allowed only under the repository's worktrees or a Claude scratchpad, secret names refused, copied in through `ingest` all or nothing; `withFiles` wraps `deck_post` and `deck_reply` in `runTool` (deck-media S3) |
 | `media-lines.mjs` | `mediaLines`: a message's files as an agent reads them, an absolute path, name, type and size each, a text whole up to 4 KB or its first 20 lines in 1,500 chars, read from disk when handed over (deck-media S4) |

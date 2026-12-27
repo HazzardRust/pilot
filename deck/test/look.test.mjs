@@ -8,10 +8,12 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
 import { localUrl, look, readSurface, snap as snapReal } from '../look.mjs';
@@ -66,6 +68,30 @@ function recorder(shot = 'drawn') {
     return { status: 0 };
   };
   return { calls, spawn };
+}
+
+/**
+ * A browser's stand-in on the debugging pipe, for a running page: records each start in `calls` and, once the page is
+ * opened, runs `page(emit, show)`. `emit` sends one event; the picture is `before` until `show()`, and `drawn` after.
+ */
+function pipeBrowser(page = (emit, show) => { show(); emit('Page.loadEventFired'); }, before = 'blank') {
+  const calls = [];
+  const spawnBrowser = (command, args, options) => {
+    calls.push({ command, args, options });
+    const [toBrowser, fromBrowser] = [new PassThrough(), new PassThrough()];
+    const child = Object.assign(new EventEmitter(), { pid: 1, stdio: [null, null, null, toBrowser, fromBrowser], kill: () => child.emit('exit', null) });
+    let shown = before;
+    const say = (message) => fromBrowser.write(`${JSON.stringify(message)}\0`);
+    toBrowser.setEncoding('utf8').on('data', (text) => {
+      for (const { id, method } of text.split('\0').filter(Boolean).map((m) => JSON.parse(m))) {
+        say({ id, result: method === 'Page.captureScreenshot' ? { data: readFileSync(picture(shown), 'base64') } : {} });
+        if (method === 'Page.navigate') page((event, params = {}) => say({ method: event, params }), () => { shown = 'drawn'; });
+        if (method === 'Browser.close') child.emit('exit', 0);
+      }
+    });
+    return child;
+  };
+  return { calls, spawnBrowser };
 }
 
 const BROWSER = join(tmpdir(), 'fake-chromium');
@@ -225,8 +251,8 @@ test("only this machine's own addresses are taken", async () => {
   }
 
   const surface = readSurface(surfaceFile(RUNNING));
-  const { calls, spawn } = recorder();
-  const refused = (screen, options, why) => assert.rejects(withBrowser(() => snap(surface, screen, 'light', shot(), { spawn, openFirst: spawn, ...options })), why);
+  const { calls, spawnBrowser } = pipeBrowser();
+  const refused = (screen, options, why) => assert.rejects(withBrowser(() => snap(surface, screen, 'light', shot(), { spawnBrowser, openFirst: spawnBrowser, ...options })), why);
   await refused('home', { at: 'http://example.com' }, /only this machine's own/);
   await refused('away', { at: 'http://127.0.0.1:1' }, /leaves/);
   await refused('home', {}, /no address/);
@@ -238,7 +264,7 @@ test("only this machine's own addresses are taken", async () => {
 test('a running page is opened with the outside shut', async () => {
   const file = surfaceFile(RUNNING);
   const surface = readSurface(file);
-  const { calls, spawn } = recorder();
+  const { calls, spawnBrowser } = pipeBrowser();
   const signIns = [];
   const openFirst = async (command, args, page, limitMs) => {
     signIns.push({ args, page, limitMs });
@@ -247,31 +273,29 @@ test('a running page is opened with the outside shut', async () => {
   };
   const signIn = join(file, '..', 'index.html');
   await withServer(401, async (at) => {
-    const result = await withBrowser(() => snap(surface, 'home', 'dark', shot(), { spawn, openFirst, at, signIn }));
+    const result = await withBrowser(() => snap(surface, 'home', 'dark', shot(), { spawnBrowser, openFirst, at, signIn }));
     assert.equal(result.status, 0, result.err);
-    assert.equal(calls[0].args.at(-1), `${at}/`);
   });
   assert.equal(calls.length, 1);
-  assert.ok(calls[0].args.some((a) => a.startsWith('--timeout=')));
+  assert.ok(calls[0].args.includes('--headless') && calls[0].args.includes('--remote-debugging-pipe') && calls[0].options.windowsHide);
   // The sign-in opens under the same limits and in the same profile, by its path.
   assert.match(signIns[0].page, /^file:\/\/.*\/ui\/index\.html$/);
   const profileOf = (args) => args.find((a) => a.startsWith('--user-data-dir='));
   assert.equal(profileOf(signIns[0].args), profileOf(calls[0].args));
   assert.equal(existsSync(profileOf(calls[0].args).slice('--user-data-dir='.length)), false);
-  // One 10 s limit holds both starts: the picture has only what the sign-in left.
-  assert.ok(signIns[0].limitMs <= 10_000 && calls[0].options.timeout < signIns[0].limitMs);
+  assert.ok(signIns[0].limitMs <= 10_000);
   for (const args of [signIns[0].args, calls[0].args]) {
     assert.ok(args.includes('--proxy-server=127.0.0.1:9'));
     assert.ok(args.includes('--proxy-bypass-list=<-loopback>;127.0.0.1;localhost;[::1]'));
     assert.ok(args.includes('--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost, EXCLUDE ::1'));
-    assert.ok(!args.some((a) => a.startsWith('--virtual-time-budget') || a === '--allow-file-access-from-files'));
+    assert.ok(!args.some((a) => a.startsWith('--virtual-time-budget') || a.startsWith('--remote-debugging-port') || a === '--allow-file-access-from-files'));
   }
 });
 
 test('a page that answers with an error is refused', async () => {
   const surface = readSurface(surfaceFile(RUNNING));
-  const { calls, spawn } = recorder();
-  const capture = (at) => withBrowser(() => snap(surface, 'home', 'light', shot(), { spawn, at }));
+  const { calls, spawnBrowser } = pipeBrowser();
+  const capture = (at) => withBrowser(() => snap(surface, 'home', 'light', shot(), { spawnBrowser, at }));
   const gone = await withServer(500, async (at) => {
     const result = await capture(at);
     assert.equal(result.status, 1);
@@ -289,8 +313,8 @@ test('an empty picture is refused, on every kind', async () => {
   await withServer(200, async (url) => {
     for (const [kind, over] of Object.entries(kinds)) {
       const surface = readSurface(surfaceFile(over));
-      const { calls, spawn } = recorder('blank');
-      const result = await withBrowser(() => snap(surface, 'home', 'light', shot(), { spawn, at: kind === 'running' ? url : undefined }));
+      const { calls, spawn, spawnBrowser } = kind === 'running' ? pipeBrowser((emit) => emit('Page.loadEventFired')) : recorder('blank');
+      const result = await withBrowser(() => snap(surface, 'home', 'light', shot(), { spawn, spawnBrowser, at: kind === 'running' ? url : undefined }));
       assert.equal(calls.length, 1);
       assert.equal(result.status, 1, kind);
       assert.match(result.err, /did not draw: 0\.00% .* under 2%/);
@@ -315,16 +339,63 @@ test('a capture that is stopped, or writes nothing, fails with its reason', asyn
   assert.match(none.err, /wrote no/);
 });
 
+test('a capture waits for what the page loads, and says when it could not', async () => {
+  const request = (emit, requestId, type = 'Fetch') => emit('Network.requestWillBeSent', { requestId, type, frameId: 'main' });
+  const loaded = (emit) => emit('Page.loadEventFired');
+  const stall = () => { for (const end = Date.now() + 400; Date.now() < end;); };
+  // Each page, whether it is shown whole, and whether it is said to be unfinished.
+  const pages = {
+    'an answer after 3 s': [(emit, show) => { request(emit, 'a'); loaded(emit); setTimeout(() => { show(); emit('Network.loadingFinished', { requestId: 'a' }); }, 3_000); }, false],
+    'a second request after 3 s': [(emit, show) => {
+      loaded(emit);
+      setTimeout(() => request(emit, 'a'), 3_000);
+      setTimeout(() => { emit('Network.loadingFailed', { requestId: 'a' }); request(emit, 'b'); }, 3_600);
+      setTimeout(() => { show(); emit('Network.loadingFinished', { requestId: 'b' }); }, 4_200);
+    }, false],
+    'content with no request after 3 s': [(emit, show) => { loaded(emit); setTimeout(show, 3_000); }, false],
+    'an open event stream': [(emit, show) => {
+      request(emit, 'a', 'EventSource');
+      request(emit, 'b');
+      emit('Network.responseReceived', { requestId: 'b', response: { mimeType: 'text/event-stream' } });
+      loaded(emit);
+      show();
+    }, false],
+    'an answer that never comes': [(emit, show) => { request(emit, 'a'); loaded(emit); show(); }, true],
+    'requests that keep coming': [(emit, show) => {
+      loaded(emit);
+      show();
+      let count = 0;
+      const again = setInterval(() => {
+        // Answered at once, so that none is open when the time runs out.
+        request(emit, 'a');
+        emit('Network.loadingFinished', { requestId: 'a' });
+        // The stall starts between two requests, so the next look at the page is due before the next request is read.
+        if ((count += 1) === 45) setTimeout(stall, 50);
+      }, 110);
+      setTimeout(() => clearInterval(again), 9_000);
+    }, true],
+    'a load that never ends': [(emit, show) => show(), true],
+  };
+  const surface = readSurface(surfaceFile(RUNNING));
+  await withServer(200, (at) => withBrowser(() => Promise.all(Object.entries(pages).map(async ([name, [page, unfinished]]) => {
+    const from = Date.now();
+    const result = await snap(surface, 'home', 'light', shot(), { spawnBrowser: pipeBrowser(page).spawnBrowser, at });
+    assert.equal(result.status, 0, `${name}: ${result.err}`);
+    assert.equal(/the time ran out before/.test(result.err), unfinished, `${name}: ${result.err}`);
+    assert.ok(Date.now() - from < 10_000, name);
+  }))));
+});
+
 test('a sign-in that is stopped at the limit takes no picture and leaves no profile', async () => {
   const file = surfaceFile(RUNNING);
-  const { calls, spawn } = recorder();
+  const { calls, spawnBrowser } = pipeBrowser();
   let profile;
   const openFirst = async (command, args) => {
     profile = args.find((a) => a.startsWith('--user-data-dir=')).slice('--user-data-dir='.length);
     return { error: Object.assign(new Error('late'), { code: 'ETIMEDOUT' }) };
   };
   const signIn = join(file, '..', 'index.html');
-  const result = await withServer(401, (at) => withBrowser(() => snap(readSurface(file), 'home', 'light', shot(), { spawn, openFirst, at, signIn })));
+  const result = await withServer(401, (at) => withBrowser(() => snap(readSurface(file), 'home', 'light', shot(), { spawnBrowser, openFirst, at, signIn })));
   assert.equal(result.status, 1);
   assert.match(result.err, /took too long/);
   assert.equal(calls.length, 0);
@@ -335,8 +406,8 @@ test('look snap prints the picture it took, and refuses a flag without its value
   const file = surfaceFile(RUNNING);
   const io = { text: '', write(t) { this.text += t; } };
   const out = shot();
-  const { spawn } = recorder();
-  const code = await withServer(200, (at) => withBrowser(() => look(['snap', file, 'home', '--at', at, '--out', out], { spawn, out: io, err: io })));
+  const { spawnBrowser } = pipeBrowser();
+  const code = await withServer(200, (at) => withBrowser(() => look(['snap', file, 'home', '--at', at, '--out', out], { spawnBrowser, out: io, err: io })));
   assert.deepEqual([code, io.text], [0, `${out}\n`]);
-  assert.equal(await look(['snap', file, 'home', '--at'], { spawn, out: io, err: io }), 2);
+  assert.equal(await look(['snap', file, 'home', '--at'], { spawnBrowser, out: io, err: io }), 2);
 });
