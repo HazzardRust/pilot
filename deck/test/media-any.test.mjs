@@ -98,6 +98,25 @@ test('an agent may not attach a download-only file (E15)', async (t) => {
   assert.equal((await upload(owner, MP4, 'run.mp4', 'pilot-qa')).type, 'video/mp4', 'and a recording');
 });
 
+test("an agent's file never keeps an ending that could run, and the user's keeps its own", async (t) => {
+  tempDeck(t);
+  const owner = aThread();
+  const png = fs.readFileSync(path.join(import.meta.dirname, '..', 'rune', 'assets', 'icon.png'));
+  const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32)]);
+  const script = Buffer.from('@echo off\n');
+  for (const [name, bytes, by, shown] of [
+    ['fix.bat', script, 'pilot-qa', 'fix.bat.txt'],
+    ['fix.BAT. .', script, 'pilot-qa', 'fix.BAT.txt'], // Windows drops trailing dots and spaces when it saves
+    ['tool.jar', Buffer.concat([png, ZIP]), 'pilot-qa', 'tool.jar.png'],
+    ['run.log', script, 'pilot-qa', 'run.log'],
+    ['RUN.LOG', script, 'pilot-qa', 'RUN.LOG'],
+    ['Makefile', script, 'pilot-qa', 'Makefile'],
+    ['photo.jpeg', jpg, 'pilot-qa', 'photo.jpeg'],
+    ['run.mp4', MP4, 'pilot-qa', 'run.mp4'],
+    ['fix.bat', script, 'user', 'fix.bat'],
+  ]) assert.equal((await upload(owner, bytes, name, by)).name, shown, `${name} from ${by}`);
+});
+
 test('a download-only file is always an attachment, and HTML and SVG are plain text', async (t) => {
   const base = await deckOnAPort(t);
   const item = aThread();

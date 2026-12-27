@@ -20,7 +20,9 @@ ADR 0297, whose store, limits, routes and clean-up stand; its list of extensions
   enters a header; the page's link gives the browser the name.
 - **HTML, SVG and script files stay text.** Their source opens in a tab as `text/plain`, with a download beside it.
 - **Only the user can attach a download-only file.** An agent gives the path in words. Letting agents attach one would let
-  a download hand the user a program an agent fetched.
+  a download hand the user a program an agent fetched. For the same reason an agent's picture, MP4 or text whose name has
+  an ending that does not fit its bytes gets the fitting one added, so `fix.bat` is shown and saved as `fix.bat.txt`. This
+  covers `deck_post` and `deck_reply`, not a process that holds the deck's secret and uploads as the user.
 
 We rejected a named list of formats, which needs a change for each new one; 25 MB and 100 MB as the limit; sending every
 text file as a download; and looking inside archives, which is where an archive bomb would do harm.
