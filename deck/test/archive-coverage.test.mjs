@@ -31,6 +31,7 @@ const globOf = (pattern) =>
 const NOT_A_STORE_FILE = new Map([
   ['../package.json', 'the plugin manifest, read for its version'],
   ['package.json', 'a repository manifest the spawn root looks for'],
+  ['package-lock.json', 'a repository\'s lockfile, left out of the layers comparison\'s line count'],
   ['hooks.json', 'the hooks manifest'],
   ['hooks/hooks.json', 'the hooks manifest'],
   ['settings.json', 'Claude Code\'s own settings file'],

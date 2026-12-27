@@ -537,7 +537,7 @@ fn the_kind_line_holds_in_the_real_window() {
             .as_secs(),
         240,
     );
-    let window = |width: f32| {
+    let named = |code: &str, width: f32| {
         let thread = serde_json::json!({
             "title": "Which port?",
             "kindLine": { "accent": "plain", "state": "waiting on you", "tone": "unacknowledged",
@@ -567,6 +567,7 @@ fn the_kind_line_holds_in_the_real_window() {
         }
         rt
     };
+    let window = |width: f32| named(code, width);
     let (wide, rt) = (window(1280.0), window(800.0));
     let all = rt.elements();
     let live = |k: &str| {
@@ -640,7 +641,7 @@ fn the_kind_line_holds_in_the_real_window() {
         state.rect
     );
     assert!(
-        shown.rect[2] <= 25.0,
+        shown.rect[2] <= 65.0,
         "the code is not cut: {:?}",
         shown.rect
     );
@@ -664,6 +665,14 @@ fn the_kind_line_holds_in_the_real_window() {
         ticket[2] > 0.0 && (whole_code[2] - full).abs() <= 0.5,
         "at 1280 the ticket line {ticket:?} and the code {whole_code:?}, whole {full}"
     );
+    // A repository's name of a few letters is whole at both widths.
+    for short in ["kettle", "deckhand"] {
+        let widths = [1280.0, 800.0].map(|w| rect_of(&named(short, w), short)[2]);
+        assert!(
+            (widths[0] - widths[1]).abs() < 0.5,
+            "{short} is cut at 800: {widths:?}"
+        );
+    }
     for glyph in ["‹", "›", "12/14"] {
         let (at, whole) = (rect_of(&rt, glyph), rect_of(&wide, glyph));
         assert!(

@@ -34,7 +34,7 @@ import { summonExplorer } from './explorer-summons.mjs';
 import { ensureLander, ensureLanderSoon } from './lander.mjs';
 import { startLanding } from './landing.mjs';
 import { markRequest } from './hold-log.mjs';
-import { recordAnswer } from './record-answer.mjs';
+import { recordAnswer, withPlanDir } from './record-answer.mjs';
 import { answerOpen } from './launch.mjs';
 import { openDeck } from './open.mjs';
 import { selectItems } from './read.mjs';
@@ -48,24 +48,25 @@ import {
 import { clearStarting, startSession } from './session.mjs';
 import {
   DeckRefusal, addDeck, addReply, archivedItem, coPilotFor, clearAllNotices, clearNotice, closeItem, createThread, currentSeq,
-  dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckLanes, deckSnapshot,
+  dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckSnapshot,
   moveTicket, cancelSwitch, refuseLaneSwitch, requestSwitch,
   recordsFor, registerRun, releaseCoPilot, removeDeck, reopenItem, setBudget, storedTabFor,
 } from './store.mjs';
-import { addedOf, decksOf } from './store-core.mjs';
+import { addedOf } from './store-core.mjs';
 import { noteCoPilotAgent } from './store-tickets.mjs';
 import { queueView } from './tickets.mjs';
 import { renderDeckPage, renderHomePage, renderThreadPage } from './ui/render.mjs';
 import { readUsage } from './usage.mjs';
 import { SCREENS } from './view/index.mjs';
 import { viewReply } from './view-pool.mjs';
-import { readDeck } from './view/reads.mjs';
+import { pageLanes, readDeck } from './view/reads.mjs';
 import { seeThread } from './view/thread.mjs';
 import { stepRoute } from './step-route.mjs';
 import { deckUrl } from './tools.mjs';
 import { healthOf } from './health.mjs';
 import { logRefusal } from './refusal-log.mjs';
 import { exitRoute } from './exit-route.mjs';
+import { factRoute } from './facts.mjs';
 import { filesOfForm, mediaRoute } from './media-route.mjs';
 import { pauseRoute } from './pause-route.mjs';
 import { writeTurn } from './write-line.mjs';
@@ -156,7 +157,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
 
   if (request.method === 'GET' && pathname === '/items') {
     const deck = deckSnapshot(); // one read for the page (press-read-once L2)
-    return send(response, 200, 'text/html; charset=utf-8', renderDeckPage(deck.items, listRuns(deck), listAgents(), deckLanes()));
+    return send(response, 200, 'text/html; charset=utf-8', renderDeckPage(deck.items, listRuns(deck), listAgents(), pageLanes()));
   }
 
   /**
@@ -213,16 +214,15 @@ async function route(request, response, open, start, land, exit, guard, summon) 
       response,
       200,
       'text/html; charset=utf-8',
-      // The deck numbers are handed in, as the home route hands them to the strip: the nav names the thread's
-      // deck `D‹n›` between its arrows (spec 15). `all=1` is the toggle here too: which list the arrows and X/N walk.
+      // `all=1` is the toggle here too: which list the arrows and X/N walk.
       // A refused press's reason (L3): drawn only for a same-origin navigation, the 303 from our
       // own POST, never for a link from elsewhere or a typed URL. Not for the page's own refresh
       // either: it fetches `location.href`, so a crafted link's query would come back same-origin.
-      renderThreadPage(item, deck.items, listRuns(deck), listAgents(), decksOf(deck), query.get('all') === '1', addedOf(deck),
+      renderThreadPage(item, deck.items, listRuns(deck), listAgents(), query.get('all') === '1', addedOf(deck),
         request.headers['sec-fetch-site'] === 'same-origin' && request.headers['sec-fetch-mode'] === 'navigate'
           ? query.get('refused')
           : null,
-        deckLanes(), !deck.items.includes(item)),
+        pageLanes(), !deck.items.includes(item)),
     );
   }
 
@@ -577,6 +577,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
   }
 
   if (request.method === 'GET' && pathname === '/api/health') return sendJson(response, 200, healthOf());
+  if (isWrite && pathname === '/api/fact') return factRoute(request, response); // what a hook or command saw (run-facts S1)
   if (isWrite && pathname === '/api/exit') return exitRoute(request, response, { exit });
   if (isWrite && pathname === '/step') return stepRoute(request, response); // a human step's tick, behind isTrustedOrigin above
   if (isWrite && (pathname === '/pause' || pathname === '/api/pause')) return pauseRoute(request, response, { api: pathname === '/api/pause', ownPage: fromOwnPage(request) });
@@ -596,7 +597,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
   }
 
   // The newest run record written in this directory and what its clients read beside it: `deck/record-answer.mjs`.
-  if (request.method === 'GET' && pathname === '/api/record') return sendJson(response, 200, recordAnswer(query));
+  if (request.method === 'GET' && pathname === '/api/record') return sendJson(response, 200, await withPlanDir(recordAnswer(query), query.get('repo')));
 
   /**
    * `pilot budget` setting the agent split (pilot-branch L27, A12). A local CLI's only: it sends no Origin,
@@ -646,8 +647,8 @@ async function route(request, response, open, start, land, exit, guard, summon) 
    * sends the token the server itself put on its readout rather than anything
    * read off the address bar (L32) — a thread page has no `?run=` of its own and
    * is still a page of one deck. Read here and decided nowhere else, exactly as
-   * `run` is on `/`: a value naming no deck is answered with no `ctx`, which is
-   * the same answer the overview gets and is never another deck's figure.
+   * `run` is on `/`: a value naming no deck is answered `ctx unknown`, never
+   * another deck's figure.
    */
   if (request.method === 'GET' && pathname === '/api/usage') {
     return sendJson(response, 200, readUsage(query.get('run')));
@@ -676,12 +677,10 @@ async function route(request, response, open, start, land, exit, guard, summon) 
    * observed, and a `deck_agents` tool would put it in the agents' own hands.
    * The hook posts it the way it posts everything, over the HTTP path it already
    * has — so the ESM/CommonJS seam this package has refused to cross twice stays
-   * uncrossed.
-   *
-   * The refusal is translated here the way `store.mjs` translates a run's, so a
-   * malformed heartbeat is a 400 rather than a 500 and the lane, which ignores
-   * every answer it gets, carries on regardless. Whether the page is told is the
-   * roster's own decision and not this route's.
+   * uncrossed. The refusal is translated here the way `store.mjs` translates a
+   * run's, so a malformed heartbeat is a 400 rather than a 500 and the lane, which
+   * ignores every answer it gets, carries on regardless. Whether the page is told is
+   * the roster's own decision and not this route's.
    */
   if (isWrite && pathname === '/api/agents') {
     const heartbeat = await readJsonBody(request);

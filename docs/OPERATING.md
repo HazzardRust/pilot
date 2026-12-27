@@ -23,6 +23,8 @@ A run needs only `pilot start`; the rest is what the agents call under it. Who r
 | `pilot wait` | every agent that owns a thread | in the background, to hear your reply |
 | `pilot tickets` | the architect | at a run's start, to read the red queue |
 | `pilot ready` | the co-pilot | to name the slices that can start |
+| `pilot small --ticket <itm_id>` | a small job's builder | to measure its branch: whether it is still small, or has to ask you |
+| `pilot state --ticket <itm_id>` | any agent, or you | to read a job: each part and its age, what waits and why, each agent's stop or last sign of life, the last red check, the note. The tools record all but the note |
 | `pilot integrate` | the co-pilot (and QA, or the pilot) | to merge each slice into `feat/<slug>` |
 | `pilot integrate --trial` | QA | before its gate2, to try the feature's tip on your pilot branch; merges nothing into it |
 | `pilot pr --ticket <itm_id>` | the deck | after a gate1, each `deck_status` of its ticket, and QA's walkthrough or gate2 comment, to open or update the feature PR and QA's one comment on it |
@@ -53,21 +55,39 @@ To turn the block off, start with `PILOT_CLASSIFIER_ENV`=off set in the environm
 
 ## Which tests run when
 
-The full suite (`npm test`, every test file) runs once per feature, at `pilot land`. Every step before it tests only the selection: the test files the diff touches, the tests that import a changed module (directly or through others), the tests that name a changed file, and the whole-tree tests. `npm run test:changed -- --since=<ref>` runs that selection and prints `selected <n> of <m> test files since <sha7>`; where the diff touches `package.json`, the lockfile, the gate, the selector, or a script no test reaches, it runs the full suite and prints `full suite: <reason>`. Only a full run takes a gate slot.
+The full suite (`npm test`, every test file) runs once per feature, at `pilot land`, unless that code already passed it. Every step before it tests only the selection: the test files the diff touches, the tests that import a changed module (directly or through others), the tests that name a changed file, and the whole-tree tests. `npm run test:changed -- --since=<ref>` runs that selection and prints `selected <n> of <m> test files since <sha7>`; where the diff touches `package.json`, the lockfile, the gate, the selector, or a script no test reaches, it runs the full suite and prints `full suite: <reason>`. Only a full run takes a gate slot.
 
-A ticket whose signed plan has 2 slices or fewer takes the **short path**: the pilot builds it itself, with no co-pilot, fundamentalist, evidence runner or QA, so that landing run is its only full suite, and the pilot's gate2 (one `Verdict:` line per slice, a `Gate:` line, and a walkthrough when the plan has `surface: true`) is your one press. On a full run, QA posts a walkthrough unless the signed plan has `surface: false`; on `surface: false` its checks table rides in the gate2, again your one press. A walkthrough or report step that is a command shows its shell and directory above it: commands run in PowerShell on Windows, your login shell elsewhere, unless a step names another.
+Every ticket with a signed plan takes the full run, whatever its slice count.
+
+A **small job** has no plan and holds no lane: up to 300 changed lines outside tests, two at once in a repository, one builder and one separate reviewer. It starts beside whatever is building and lands only on your Sign off. If it outgrows 300 lines, it asks you. Work on sign-in, permissions, secrets or data that cannot be recovered is never small. The Tickets page lists small jobs under their own heading, and the Status page shows what each is doing.
+
+For a ticket with a signed plan, QA posts a walkthrough unless the signed plan has `surface: false`; on `surface: false` its checks table rides in the gate2, and the gate2 is your one press. A walkthrough or report step that is a command shows its shell and directory above it: commands run in PowerShell on Windows, your login shell elsewhere, unless a step names another.
 
 | Step | Runs |
 | --- | --- |
 | a slice's phase gate | the selection at slice scope (`PILOT_TEST_SCOPE=slice`): a trigger file, a script no test reaches or an overlong selection runs the matched files and the whole-tree tests, cargo does not run (its row says `cargo: skipped`; integrate takes that row and runs no cargo, which runs at CI and at land), and the scope line ends `; deferred: <reason>, ...` |
 | the fix round, QA, the lander's resolution | the selection (`npm run test:changed`), wide |
-| `pilot integrate` (the slice, the base, a resumed merge) | the selection since the start of the merge, wide: what the phase gate deferred runs here |
+| `pilot integrate` (the slice, the base, a resumed merge) | the selection since the start of the merge, at merge scope (`PILOT_TEST_SCOPE=merge`): imports are not followed past an unchanged file that more than 100 tests reach, nor is that file's name matched, unless a changed script has no test short of one; a changed `.md` file adds the tests that quote its top folder. A trigger file, a script no test reaches or an overlong selection runs the full suite. The scope line ends `; deferred: tests past a hub`, and only another integrate reuses that run |
 | `pilot sync` | the selection, wide |
-| `pilot land`'s merge of the feature into your pilot branch | the full suite, once |
+| `pilot land`'s merge of the feature into your pilot branch | the full suite, once; since the tree green CI proved, the selection |
+
+Tests run only when what they check has changed. Each step above, and the gate1 check, first asks for the newest run of the same code on this computer, and says in one line what it did:
+
+- `tests reused: qa 533df25 (same code)`: a green run already covers what the step needs, so none starts. A run that tested everything covers any step; a slice's or a merge's selection never covers a landing. Green CI covers QA and a landing.
+- `tests reused: qa 533df25 (only the run record changed)`: the one file that differs is the run's own `docs/design/<slug>/run.json`. Any other change, another feature's record included, runs the tests.
+- `tests run: <why>`: no green run of this code, or the last one was red.
 
 A repository with no `test:changed` script, or one tested by `git config pilot.test`, runs its own full test command at every step. The Linux referee and CI run `node scripts/gate.mjs`, full, unchanged (ADR 0166).
 
-A Fix proof (ADR 0244) runs its Proof test under `node --test --` unless the repository names its own runner with `git config pilot.fixproof "<cmd> [{file}]"`, for example `node node_modules/vitest/vitest.mjs run {file}`. It is read from the repository's own config only (`--local --no-includes`), split at whitespace with no quoting, and spawned by argv with no shell: the Proof test takes the place of a `{file}` argument, or is appended. A Windows `.cmd` shim such as `npx` does not start without a shell, so name `node` and the CLI's script; a command that does not start is refused, naming that. With it set, a `*.spec.*` file is a Proof test too (ADR 0282).
+## Small breaks fix themselves
+
+A self-right is one agent the deck starts for a small break: CI red on your pilot branch or on a feature branch no crew holds, or a small cause the problem analyst confirmed. It asks you nothing and needs no Sign off (Gate 2 in `rules/vertical-execution.md`). While it runs, Tickets shows one line for it, with nothing to press.
+
+- **What lands.** One merge commit, on your pilot branch, once the change is inside the bar, a second agent has read it, CI is green on that exact commit and the tests pass on the merge. A fix to a feature branch is pushed there before its checks run, and that branch still waits for your Gate 2. It never lands on main. Closing reports gets one line: what broke, what changed, the commit. To undo a fix on your pilot branch, `git revert -m 1 <sha>`; on a feature branch, `git revert` its commits.
+- **What does not.** A fix past the bar or refused by the second agent goes nowhere, and one still red in CI after 3 tries never reaches your pilot branch. Each becomes a `Case:` report for the opportunity analyst, who brings you one proposal.
+- **Pausing it.** Press Pause deck on the deck's page, or run `pilot deck --pause on`; `pilot deck --pause off` resumes. This pauses the whole deck, in every repository: self-right has no switch of its own. While the deck is paused no self-right agent starts; one already running finishes.
+- **Changing the bar.** The limits are `BAR` in `scripts/self-right-bar.mjs`. Change them there and in the one sentence that states them in both `agents/pilot-problem-analyst.md` and `agents/pilot-opportunity-analyst.md`. The same script holds the protected paths, which no self-right may touch.
+- **On a scratch deck** it is off unless `PILOT_SELF_RIGHT=1` is set in that deck's environment.
 
 ## Your pilot branch
 
@@ -151,12 +171,15 @@ On device 2, in PowerShell on Windows or your login shell elsewhere:
 
 ### Moving the store to another device
 
-To carry the deck's tickets, threads, chats and run records to a new machine, export on the old one and import on the
+To carry the deck's tickets, threads, chats, run records and private plans to a new machine, export on the old one and import on the
 new one. Nothing syncs them (ADR 0230): a bundle moves only when you move it.
 
 1. On the old device: `pilot store export [<file>] [--logs]`. It writes one bundle of the portable store, never the
    secret, the pids or a backup, and prints each open run's worktree that holds work not on its remote (uncommitted
    changes or unpushed commits). Push those first; export writes the bundle either way. `--logs` adds the deck's logs.
+   Plans travel with every saved version, and export saves the unsaved ones first.
+   An open ticket whose signed plan the run store no longer holds is named, and the bundle does not hold that plan.
+   Export then refuses to replace an existing file, so your last good bundle stays: name another file.
 2. The old device's queue is now handed over: its next deck start warns that it may be owned elsewhere, and
    `pilot doctor` shows an `exported` row with the time.
 3. Copy the bundle to the new device. Install pilot and clone the repository there as `### Setting up a second
@@ -164,7 +187,10 @@ new one. Nothing syncs them (ADR 0230): a bundle moves only when you move it.
 4. On the new device, with no deck running: `pilot store import <bundle> --dry-run` prints what the import would
    write and writes nothing. Then `pilot store import <bundle>`. `home` maps to this home and a drive root to the
    same drive; any other root needs `--root <name>=<path>`. Over a store that already holds data, add `--replace`:
-   the old files are set aside under `replaced-<date>/`, never overwritten.
+   the old files are set aside under `replaced-<date>/`, never overwritten. A repository's plans already on this device
+   are set aside the same way when the bundle carries that repository's, and left alone when it does not.
+   A repository finds its plans by its origin address. One with no origin, or whose address has changed, does not:
+   import prints a `git config --local pilot.plans <key>` line for each repository's plans; run it in that clone.
 5. Rebuild the worktrees: import prints one `git -C <repo> worktree add <worktree> <branch>` line for each open run
    whose worktree is missing here, and creates none. Run the ones you want.
 6. Start the deck. Runs have no session, leases are released, and a landing that was running reads `interrupted on
@@ -234,8 +260,9 @@ rewrites them.
 ## Releasing the Rune deck
 
 A plugin install fetches the Rune deck CI built for its version, checked against the pin it ships in
-`deck/rune/release.json`. To release: run `npm run bump <x.y.z>` and land it on your pilot branch
-(`<owner>-pilot`). The push runs Rune release, which builds the three binaries, publishes release
+`deck/rune/release.json`. To release: run `npm run release`, which commits the next
+patch version on your pilot branch (`<owner>-pilot`) and pushes it; `npm run release -- minor`, `major` or
+`<x.y.z>` picks another. The push runs Rune release, which builds the three binaries, publishes release
 `v<x.y.z>` holding them, and commits the pin to the pilot branch before it publishes; main gets the pin
 with the release PR. A version already published builds nothing, a push to any other branch releases
 nothing, and a `plugin.json` and `package.json` that disagree fail the run. If the pilot branch moved

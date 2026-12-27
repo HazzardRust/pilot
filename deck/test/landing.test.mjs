@@ -18,8 +18,8 @@ import { fileURLToPath } from 'node:url';
 
 import { KIND_GATE2, SIGN_OFF } from '../items.mjs';
 import { landingSpawnOptions, startLanding } from '../landing.mjs';
-import { listItems, postItem, registerRun, setSlices, storeFile } from '../store.mjs';
-import { deckOnAPort, tempDeck, withTicket } from '../testUtils.mjs';
+import { listItems, postItem, registerRun, setSlices } from '../store.mjs';
+import { deckOnAPort, savesFail, tempDeck, withTicket } from '../testUtils.mjs';
 
 const PILOT_BIN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'bin', 'pilot.mjs');
 const reread = (id) => listItems().find((item) => item.id === id);
@@ -108,8 +108,8 @@ test('a Sign off press on a gate2 spawns node <bin>/pilot.mjs land with the reco
   assert.equal(options.cwd, worktree);
   assert.equal(options.shell, false);
   assert.equal(options.windowsHide, true);
-  // Its own process group off Windows, so a timeout can kill the whole tree by the group (F4).
-  assert.equal(options.detached, process.platform !== 'win32');
+  // Its own process group off Windows, so a timeout can kill the whole tree by the group (F4); on Windows it outlives the deck.
+  assert.equal(options.detached, true);
   assert.ok(!Object.keys(options.env).some((name) => name.toUpperCase() === 'CLAUDECODE'), "the parent session's markers are dropped");
 });
 
@@ -282,12 +282,10 @@ test('a running landing that cannot be written runs nothing', (t) => {
   const fake = aSpawn();
   const { repo, worktree } = aCheckout(t);
   const gate = aGate2(repo, { worktree });
-  // The store's next write goes through this temporary file: a directory in its place fails it.
-  const blocked = `${storeFile()}.${process.pid}.tmp`;
-  fs.mkdirSync(blocked);
-  t.after(() => fs.rmSync(blocked, { recursive: true, force: true }));
+  const full = savesFail();
 
   startLanding(gate.id, { spawn: fake.spawn, env: {} });
+  assert.ok(full.tries() > 0, 'the running landing was tried');
   assert.equal(fake.calls.length, 0, 'nothing spawned');
   assert.equal(reread(gate.id).landing, undefined);
 });

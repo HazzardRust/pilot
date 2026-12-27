@@ -18,6 +18,7 @@ import { hostPlatform } from '../../hooks/lib/platform.js';
 import { unpackBundle } from '../store-bundle.mjs';
 import { exportStore, importStore } from '../store-move.mjs';
 import { registerRun } from '../store.mjs';
+import { closeStore } from '../store-rows.mjs';
 import { tempDeck } from '../testUtils.mjs';
 
 const MAX = 64 * 1024 * 1024;
@@ -30,6 +31,7 @@ function exported(t) {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-bundle-')), 'moved.pilotstore');
   t.after(() => fs.rmSync(path.dirname(file), { recursive: true, force: true }));
   assert.equal(exportStore([file], { git: () => ({ status: 0, stdout: '', stderr: '' }), out: () => {}, err: () => {} }), 0);
+  closeStore(dir);
   fs.rmSync(dir, { recursive: true, force: true });
   return fs.readFileSync(file);
 }

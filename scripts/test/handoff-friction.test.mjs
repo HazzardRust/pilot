@@ -75,7 +75,7 @@ test('the hand-off commits them', async (t) => {
   const first = [{ agent: 'pilot-implementer', what: 'the suite takes four minutes', evidence: 'npm test: 241s', size: 4 }];
   const second = [{ kind: 'drain', what: 'the artefact read whole', size: 9 }];
 
-  callTool('deck_status', { run: run.id, slug: 'x', worktree: work, slices: [], friction: first });
+  callTool('deck_status', { run: run.id, slug: 'x', artefact: 'docs/design/x/architecture.md', worktree: work, slices: [], friction: first });
   callTool('deck_status', { run: run.id, slug: 'x', slices: [], friction: second });
   await stubDeck(t, work);
   const result = await handoff({ cwd: work, env: {} });

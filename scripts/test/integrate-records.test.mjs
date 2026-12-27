@@ -3,6 +3,8 @@
  * wrote beside run.json, and nothing else (spec 3; L5).
  */
 
+import './lib/fake-home.mjs';
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

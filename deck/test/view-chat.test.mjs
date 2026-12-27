@@ -43,7 +43,7 @@ const readsOf = (items) => ({
 
 /** What the page's Chat panel draws for `run`: the form's thread id and each message's byline word and text, in order. */
 function pageChat(reads, run) {
-  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const tab = tabFor(tabs, run);
   const html = renderStrips(tab, tabs, reads.items, {});
   const id = /<form class="chat"[^>]*>\s*<input type="hidden" name="id" value="([^"]+)"/.exec(html)?.[1];

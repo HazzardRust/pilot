@@ -19,9 +19,10 @@ import { exitRoute } from '../exit-route.mjs';
 import { KIND_GATE2, SIGN_OFF } from '../items.mjs';
 import { adoptLandings, closeLandedAtStart, landingsRunning, startLanding, startQueued } from '../landing.mjs';
 import { DeckRefusal, addReply, dismissItem, interruptLandings, listItems, postItem, registerRun, setSlices } from '../store.mjs';
-import { tempDeck, withTicket } from '../testUtils.mjs';
+import { savesFail, tempDeck, withTicket } from '../testUtils.mjs';
 import { renderThreadPage } from '../ui/render.mjs';
-import { holdWrites, writeTurn } from '../write-line.mjs';
+import { writeTurn } from '../write-line.mjs';
+import { holdLine } from './fixtures/held-line.mjs';
 
 const reread = (id) => listItems().find((item) => item.id === id);
 const deckLines = (id) => reread(id).replies.filter((message) => message.author === 'deck').map((message) => message.text);
@@ -195,7 +196,7 @@ test('a landed gate2 frees the queue at once', async (t) => {
 });
 
 /** One landing running and one queued behind it, with the write line held: after `settle`, the gap before the queued one starts lasts until `end`. */
-function heldLine(t) {
+async function heldLine(t) {
   tempDeck(t);
   const fake = aSpawn();
   const checkout = aCheckout(t);
@@ -204,8 +205,7 @@ function heldLine(t) {
   const before = landingsRunning();
   start(first);
   start(second);
-  let open;
-  holdWrites(new Promise((resolve) => (open = resolve)));
+  const open = await holdLine();
   const settle = (child = 0) => (recorded(second, checkout), fake.exit(fake.children[child], 1));
   const end = () => (open(), writeTurn());
   /** The second's state, the third's, the `land` children spawned, and the landings counted. */
@@ -215,7 +215,7 @@ function heldLine(t) {
 
 // deck-never-blocks S17 (B2): the idle check reads the same count.
 test('the gap before a queued landing starts counts as a landing, so an exit in it is refused', async (t) => {
-  const { settle, end, now } = heldLine(t);
+  const { settle, end, now } = await heldLine(t);
   const answer = {};
   const request = Object.assign(Readable.from(['{"version":"999.0.0"}']), { headers: { 'content-type': 'application/json' } });
   const asked = exitRoute(request, { writeHead: (status) => (answer.status = status), end: () => (answer.at = now()) }, { exit: () => assert.fail('the deck closed') });
@@ -230,7 +230,7 @@ test('the gap before a queued landing starts counts as a landing, so an exit in 
 });
 
 test('a third Sign off in the gap may start first, and the queued one starts at the next settle', async (t) => {
-  const { third, start, settle, end, now } = heldLine(t);
+  const { third, start, settle, end, now } = await heldLine(t);
   settle();
   start(third);
   await end();
@@ -242,7 +242,7 @@ test('a third Sign off in the gap may start first, and the queued one starts at 
 });
 
 test('a queued landing dismissed in the gap never starts', async (t) => {
-  const { second, settle, end, now } = heldLine(t);
+  const { second, settle, end, now } = await heldLine(t);
   settle();
   dismissItem(second.id);
   await end();
@@ -250,7 +250,7 @@ test('a queued landing dismissed in the gap never starts', async (t) => {
 });
 
 test('a deck that closes in the gap leaves the queued landing for the next start', async (t) => {
-  const { second, settle, end } = heldLine(t);
+  const { second, settle, end } = await heldLine(t);
   settle();
   const closed = process.env.PILOT_DECK_DIR;
   tempDeck(t);
@@ -265,20 +265,14 @@ test('a deck that closes in the gap leaves the queued landing for the next start
 
 // deck-never-blocks Q5: before, each pass of the loop tried it again, for ever.
 test('a queued landing whose refusal cannot be stored is tried once, and starts at the next stored settle', async (t) => {
-  const { settle, end, now } = heldLine(t);
+  const { settle, end, now } = await heldLine(t);
   await end();
   t.mock.method(console, 'error', () => {});
-  const { renameSync } = fs;
-  let tries = 0;
-  const full = t.mock.method(fs, 'renameSync', (from, to) => {
-    if (path.basename(to) !== 'deck.json') return renameSync(from, to);
-    tries += 1;
-    throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
-  });
+  const full = savesFail();
   startQueued({ env: { PILOT_DECK_NO_LAND: '1' } }); // refused before it spawns
   for (let pass = 0; pass < 5; pass += 1) await writeTurn();
-  full.mock.restore();
-  assert.equal(tries, 1);
+  full.end();
+  assert.equal(full.tries(), 1);
   assert.deepEqual(now(), ['queued', undefined, 1, 1], 'only the first landing is counted');
 
   settle();

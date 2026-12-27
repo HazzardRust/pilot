@@ -5,6 +5,7 @@
  */
 
 import path from 'node:path';
+import { tailOf } from './credential.mjs';
 import { DEFAULT_BUDGET, checkBudget } from './budget.mjs';
 import {
   KIND_TICKET,
@@ -25,6 +26,8 @@ import {
 } from './items.mjs';
 import { answeredBy } from './items-answer.mjs';
 import { passedAt } from './items-pass.mjs';
+import { smallJobsOf } from './small.mjs';
+import { itemNamed } from './item-index.mjs';
 import {
   MAX_RUNS,
   RunRefusal,
@@ -48,7 +51,6 @@ import {
   MAX_WAIT_REPLIES,
   addChat,
   decksOf,
-  findCredential,
   isLiveCoPilot,
   isMap,
   mintDeckNumber,
@@ -126,7 +128,7 @@ export function ownerFilter(kind) {
       items = deckSnapshot().items;
       queueMicrotask(() => (items = null));
     }
-    const item = items.find((candidate) => candidate.id === reply?.itemId);
+    const item = itemNamed(items, reply?.itemId);
     // A parked green ticket's walkthrough: its QA agent has ended, so the reply is the live pilot's.
     const parked = parkedTicketOf(items, reply) !== undefined;
     if (parked && kind !== 'pilot') return false;
@@ -537,17 +539,14 @@ export function createThread({ name, repo }) {
  * goes with it on the next registration, exactly as its row on the page does. Items
  * are not runs and are never discarded (L14).
  *
- * `feature` is what the run is called on the deck, and it is the one part of the call
- * that is *not* replaced wholesale: a call that omits it keeps the name the run already
- * had (A2). The pilot names its run once and posts tables many times, and clearing the
- * name on every table would flicker the tab back to the directory it was started in —
- * which is the whole complaint this feature answers.
+ * `feature` is what the run is called in its record and status heading, and it is the one
+ * part of the call that is *not* replaced wholesale: a call that omits it keeps the name
+ * the run already had (A2). The pilot names its run once and posts tables many times.
  *
- * What comes back is the table and the number of the deck it was posted to, because
- * that is what the tool's answer tells the agent it is working in (spec 10). The
- * number is minted here as well as at registration, from the one counter: a session
- * that registered before this slice existed still has its run row, so this is where
- * its directory is first seen and there is nothing to fall back to.
+ * What comes back is the table and the record. The directory is numbered here as well as
+ * at registration, since the numbers' map is the folders Create offers (status-line-tabs
+ * A8): a session that registered before there were numbers still has its run row, so this
+ * is where its directory is first seen.
  */
 export function setSlices(runId, slices, feature, given = {}) {
   if (typeof runId !== 'string' || runId.trim() === '') {
@@ -597,14 +596,11 @@ export function setSlices(runId, slices, feature, given = {}) {
   // found above in the stored list rather than the served one, so a run that has
   // gone stale or been dismissed can still post one and come back (D12).
   touchRuns(deck, run.repo, run.id);
-  const number = mintDeckNumber(deck, run.repo);
+  mintDeckNumber(deck, run.repo);
   const record = fields === null ? null : upsertRecord(deck, run, table, fields, name);
   writeDeck(deck);
-  return { deckNumber: number, slices: table, record };
+  return { slices: table, record };
 }
-
-/** The most of land's line a feature row keeps: its last this many characters (clean-landing S8). */
-const MAX_LANDING_NOTE = 300;
 
 /**
  * A landing's outcome on the ticket's feature row, the row named by its record's slug (clean-landing
@@ -618,13 +614,14 @@ export function noteLanding(repo, ticketId, { ok, line }, unwritten) {
   const record = recordsOf(deck).findLast((entry) => entry?.repo === repoKey(repo) && entry?.record?.ticket === ticketId)?.record;
   if (typeof record?.slug !== 'string') return;
   const said = String(line ?? '').replace(/\s+/g, ' ').trim().replace(/(^|\s)NOT landed: /, (_, space) => (space ? '; ' : ''));
-  const credential = findCredential(said);
-  const note = credential ? `its output was withheld: it looks like ${credential}` : said.slice(-MAX_LANDING_NOTE);
+  const note = tailOf(said);
   // `ok` unset is the begin (gate2-frees-lane spec 2): the row reads the line as it is, `landing started in <worktree>`.
   const row = { slice: record.slug, state: ok == null ? note : `${ok ? 'landed' : 'refused'}: ${note}` };
+  // A small job is built on its feature branch itself, so nothing integrates its part: the landing does.
+  const built = ok ? (record.slices ?? []).filter((each) => each.branch !== undefined && each.branch === record.branch).map(({ slice }) => ({ slice, state: 'merged' })) : [];
   const noted = (table) => {
     try {
-      return mergeSliceTable(table, [row]);
+      return mergeSliceTable(table, [...built, row]);
     } catch (err) {
       if (!(err instanceof SliceRefusal)) throw err;
       console.error(`[deck] the landing note could not reach a table: ${err.message}`);
@@ -685,7 +682,9 @@ function upsertRecord(deck, run, table, fields, name) {
  */
 export function recordFor(repo, deck = readDeck()) {
   const { key } = recordHomeOf(deck, repo);
-  const mine = (entry) => entry?.repo === key;
+  // An open small job's is beside the run, never the run the session is on (small.mjs).
+  const beside = new Set(smallJobsOf(deck.items, repo).map((job) => job.id));
+  const mine = (entry) => entry?.repo === key && !beside.has(entry.record?.ticket);
   return recordsOf(deck).findLast(mine)?.record ?? null;
 }
 
@@ -733,9 +732,9 @@ export function yellowHeadOf(dir, deck = readDeck()) {
   const { key } = recordHomeOf(deck, dir);
   const ticket = deck.items.find((item) => item?.kind === KIND_TICKET && typeof item.repo === 'string' && repoKey(item.repo) === key && isOpen(item) && stateOf(item) === 'yellow' && item.plan);
   if (!ticket) return null;
-  const { artefact, branch, sha, sliceCount } = ticket.plan;
+  const { artefact, branch, sha, planVersion, sliceCount } = ticket.plan;
   const record = recordsOf(deck).findLast((entry) => entry?.repo === key && entry?.record?.ticket === ticket.id)?.record ?? null;
-  return { ticket: { id: ticket.id, title: ticket.title }, plan: { artefact, branch, sha, sliceCount }, record };
+  return { ticket: { id: ticket.id, title: ticket.title }, plan: { artefact, branch, sha, ...(planVersion && { planVersion }), sliceCount }, record };
 }
 
 /**

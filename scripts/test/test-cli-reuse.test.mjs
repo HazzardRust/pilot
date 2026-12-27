@@ -70,7 +70,7 @@ test('a proved tip starts no test', (t) => {
   const out = [];
   assert.equal(qa(repo, hostOf(repo.cwd, jobs(tree)), out), 0);
   assert.deepEqual(repo.runs(), [], 'no test process');
-  assert.equal(out.at(-1), `tests reused: ci proved ${tree.slice(0, 7)} on 3 jobs`);
+  assert.equal(out.at(-1), `tests reused: ci proved ${tree.slice(0, 7)} on 3 jobs (same code)`);
 });
 
 test('two jobs prove nothing', (t) => {
@@ -92,7 +92,7 @@ test('a proved tree that differs runs only the difference', (t) => {
   const out = [];
   assert.equal(qa(repo, hostOf(repo.cwd, jobs(behind)), out), 0);
   assert.deepEqual(repo.runs(), [[`--since=${behind}`]]);
-  assert.ok(out.includes(`ci proved ${behind.slice(0, 7)} on 3 jobs`), 'the proof it ran since is printed');
+  assert.equal(out[0], `tests run: no green run of this code; ci proved ${behind.slice(0, 7)} on 3 jobs`, 'the proof it ran since is printed');
 });
 
 test('an integrate row does not stand for QA', (t) => {
@@ -133,4 +133,36 @@ test('inside the suite with no home, no ledger is read', (t) => {
   const out = [];
   assert.equal(testCli(['--as', 'implementer'], { cwd: repo.cwd, print: (line) => out.push(line) }), 0);
   assert.equal(repo.runs().length, 1, 'the home ledger answered nothing: the suite ran');
+});
+
+/** Writes `docs/design/<slug>/run.json` in `cwd` and commits it. */
+const record = (cwd, slug, text) => {
+  fs.mkdirSync(path.join(cwd, 'docs', 'design', slug), { recursive: true });
+  fs.writeFileSync(path.join(cwd, 'docs', 'design', slug, 'run.json'), text);
+  return commit(cwd, `chore(${slug}): run record`);
+};
+
+// landing-fixes S11 B1: the run's own record is no new code; anything else is.
+test('a new run record is no new code to QA', async (t) => {
+  const cases = [
+    ['the record alone', (cwd) => record(cwd, 'demo', '{"n":2}\n'), 'only the run record changed'],
+    ['one more file', (cwd) => (fs.writeFileSync(path.join(cwd, 'c.txt'), 'other\n'), record(cwd, 'demo', '{"n":2}\n')), null],
+    ["another feature's record", (cwd) => record(cwd, 'else', '{"n":2}\n'), null],
+  ];
+  for (const [name, change, why] of cases) {
+    await t.test(name, (t) => {
+      const repo = feature(t);
+      const proved = record(repo.cwd, 'demo', '{"n":1}\n');
+      const out = [];
+      assert.equal(qa(repo, null, out), 0);
+      assert.equal(repo.runs().length, 1);
+      change(repo.cwd);
+
+      assert.equal(qa(repo, null, out), 0);
+
+      assert.equal(repo.runs().length, why === null ? 2 : 1, out.join('\n'));
+      if (why !== null) assert.equal(out.at(-1), `tests reused: qa ${proved.slice(0, 7)} (${why})`);
+      else assert.ok(out.at(-2).startsWith('tests run: '), out.join('\n'));
+    });
+  }
 });

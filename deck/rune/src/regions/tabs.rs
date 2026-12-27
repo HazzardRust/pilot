@@ -1,4 +1,4 @@
-//! The header's tab strip: Overview, then one tab per deck, each its code, name, open count and
+//! The header's tab strip: Overview, then one tab per deck, each its name, open count and
 //! ended mark as the view resolved them (`deck/view/tabs.mjs`), the chosen one in full ink. A press
 //! asks the deck for that tab's view. The last tab, `+`, opens a box for a directory path whose Add
 //! posts it as typed, trimmed, to `/add-deck`: the daemon alone checks it (deck-polish L4), and its
@@ -19,8 +19,6 @@ use crate::theme::{self, space};
 
 /// A tab name of this many characters or fewer is never cut by a crowded strip.
 const KEPT_CH: usize = 8;
-/// A glyph's advance as a share of the mono face's size, rounded up so a kept name is never short.
-const KEPT_ADVANCE: f32 = 0.7;
 
 /// The `act::send` key of the add-deck box's Add, which is also its button's.
 const ADD: &str = "add-deck-add";
@@ -60,7 +58,6 @@ impl Local {
 
 #[derive(Debug, Deserialize)]
 struct Tab {
-    code: String,
     name: String,
     /// The deck a press asks for; none on the overview.
     #[serde(default)]
@@ -136,7 +133,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
     // VS Code's tabs (rune-polish S8): the strip is a band of its own colour, the chosen tab is the
     // page itself risen from it with rounded top corners, and the rest take no fill of their own.
     let band = theme::roles(dark).tab_band;
-    // A strip too narrow for every tab at its least (code, kept name, count) wraps onto a next line
+    // A strip too narrow for every tab at its least (kept name, count) wraps onto a next line
     // rather than run a name over its neighbour (QA at 800 px, 2026-11-30). A tab moves down only
     // whole, so a tab alone on a line too short for it is the one that cuts its name.
     let strip = row()
@@ -165,20 +162,23 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
             .items_center()
             .gap(space::within)
             .px(space::s4)
-            .py(space::s3)
-            .child(text(tab.code.to_uppercase()).font(face).color(ink));
-        if tab.name != tab.code {
+            .py(space::s3);
+        let words = tab.name.to_uppercase();
+        if tab.repo.is_none() {
+            // The overview's own word is never cut.
+            one = one.child(text(words).font(face).color(ink));
+        } else {
             // The strip shrinks a tab by its share; a short name keeps its room, a long one gives up
             // the rest of its width as "…" (DESIGN.md §3 "One line, cut with an ellipsis").
-            let kept = tab.name.chars().count().min(KEPT_CH) as f32 * face.size * KEPT_ADVANCE;
-            // A tab with no name to cut (the overview) keeps its whole width.
+            let head: String = words.chars().take(KEPT_CH).collect();
+            let kept = rune::text::measure(&head, &[], face, None).0;
             one = one.shrink().child(
-                text(tab.name.to_uppercase())
+                text(words)
+                    .font(face)
+                    .color(ink)
                     .key(format!("tab-{i}-name"))
                     .truncate()
-                    .min_w(kept)
-                    .font(face)
-                    .color(ink),
+                    .min_w(kept),
             );
         }
         // `.ended` keeps its case: a word about the deck, not a second name for it.

@@ -19,7 +19,7 @@ const byOf = (message) =>
 
 /** `query` is `{ run }`, the address's deck; null lands where the page lands. */
 export function chatView(reads, { run = null } = {}) {
-  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   const chat = tab && reads.items.find((item) => item.kind === KIND_CHAT && sameRepo(item.repo, tab.repo));
   // The threads Create opened for this deck, open and closed alike, each as the page's link to it.

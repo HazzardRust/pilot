@@ -100,8 +100,15 @@ let sharedDir = null;
 // Registered at load: `after` called inside a test would end the deck with that test.
 test.after(async function () {
   await Promise.all(sharedStops.map(function (stop) { return stop(); }));
-  if (sharedDir !== null) fs.rmSync(sharedDir, { recursive: true, force: true });
+  if (sharedDir !== null) await removeStore(sharedDir);
 });
+
+/** A test that wrote to the store itself holds its database open, and Windows removes no open file. */
+async function removeStore(dir) {
+  const { closeStore } = await import('../../deck/store-rows.mjs');
+  closeStore(dir);
+  fs.rmSync(dir, { recursive: true, force: true });
+}
 
 async function deckFor(t) {
   if (sharedDeck === null) {
@@ -136,7 +143,7 @@ async function ownDeckFor(t) {
   pointAt(t, dir);
   t.after(async function () {
     await Promise.all(stops.map(function (stop) { return stop(); }));
-    fs.rmSync(dir, { recursive: true, force: true });
+    await removeStore(dir);
   });
   return spawnDeck(dir, stops);
 }
@@ -286,8 +293,9 @@ const replyInBrowser = async function (port, id, text) {
  * thread — the fact the card's bar is rendered from, read off the store itself
  * because asking the deck for it over a tool call would be another hand-off.
  */
-function handedOver(deck, id) {
-  const stored = JSON.parse(fs.readFileSync(path.join(deck.dir, 'deck.json'), 'utf8'));
+async function handedOver(deck, id) {
+  const { storeText } = await import('../../deck/store-text.mjs');
+  const stored = JSON.parse(storeText(deck.dir));
   const item = stored.items.find(function (one) { return one.id === id; });
   assert.ok(item, 'the deck is still holding ' + id);
   return (item.replies || []).some(function (reply) {
@@ -391,6 +399,7 @@ test('the PostToolUse process names its modules up front, in order', function ()
       './agent-roster.js',
       'plain-pickup', // audit-fixes S5: inline in post-tool.js
       './spawn-trace.js', // crew-handoff-trace S3
+      './run-facts.js', // run-facts S1
       './release-wait.js', // idle-listen S6
       './reply-recall.js', // lost-reply-recovered S3
     ]
@@ -876,8 +885,8 @@ test('a reply this session never received is not recorded as having reached it',
 
   await toolCall(home, deck.port);
 
-  assert.equal(handedOver(deck, mine), true, 'what this session was handed is recorded');
-  assert.equal(handedOver(deck, theirs), false, 'and the other run\'s reply is not');
+  assert.equal(await handedOver(deck, mine), true, 'what this session was handed is recorded');
+  assert.equal(await handedOver(deck, theirs), false, 'and the other run\'s reply is not');
 });
 
 test('another repository\'s chatter does not starve this one\'s reply', async function (t) {
@@ -1130,7 +1139,7 @@ test('an item another repository posted does not block this session\'s stop', as
   const released = await stopping(home, deck.port);
   assert.equal(released.out, '', 'a pilot in one repository is not held by another repository\'s thread');
   assert.equal(
-    handedOver(deck, theirs),
+    await handedOver(deck, theirs),
     false,
     'and the gate, which reads the whole deck, hands another run\'s reply to nobody',
   );
@@ -1221,7 +1230,7 @@ async function seedGate1(deck, repo) {
     const ticket = store.postItem({ kind: 'ticket', title: 'The ticket', body: shapedTicketBody(), repo: repo });
     takeLive(ticket.id);
     return store.postItem({
-      kind: 'gate1', title: 'Gate 1', body: 'The design.\nBase: pilot', repo: repo, ticket: ticket.id,
+      kind: 'gate1', title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: repo, ticket: ticket.id,
       artefact: 'docs/design/x/architecture.md', sha: '0305827', locked: 3, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', surface: false,
     });
   } finally {

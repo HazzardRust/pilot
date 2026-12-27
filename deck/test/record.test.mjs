@@ -28,6 +28,9 @@ import { FINISHED_CLEAN } from '../runs.mjs';
 
 const { listItems, listRuns, postItem, recordFor, registerRun, setSlices } = await import('../store.mjs');
 const { nextRecord, recordFields } = await import('../runs.mjs');
+
+/** A table's rows as they were sent, without when the deck saw each state change (run-facts S1). */
+const asSent = (rows) => rows.map(({ at, ...row }) => row);
 const { mergeSliceTable } = await import('../status.mjs');
 const { callTool, TOOLS } = await import('../server.mjs');
 
@@ -95,7 +98,7 @@ test("deck_status's answer is one line under 200 bytes, and never echoes the rec
 
   assert.equal(answer.content.length, 1, 'one block');
   const [{ text }] = answer.content;
-  assert.match(text, /^D1: /);
+  assert.match(text, /^2 slices saved; /);
   assert.doesNotMatch(text, /\n/, 'one line');
   assert.ok(Buffer.byteLength(text) < 200, `${Buffer.byteLength(text)} bytes`);
   assert.doesNotMatch(text, /feat\/run-record|updatedAt/, 'no echo of the record');
@@ -148,7 +151,7 @@ test('the record holds every field the spec names, and no thread ids (L5, L6)', 
   assert.equal(record.artefact, 'docs/design/run-record/architecture.md');
   assert.deepEqual(record.findings, FINDINGS);
   assert.equal(record.next, 'S2 draft PR open; wait for its review, then integrate.');
-  assert.deepEqual(record.slices, [
+  assert.deepEqual(asSent(record.slices), [
     {
       slice: 'S1',
       state: 'integrated at 733afa1',
@@ -179,7 +182,7 @@ test('a later call updates only the rows it names and keeps every field it leave
   });
   const record = recordFor(MINE);
 
-  assert.deepEqual(record.slices, [
+  assert.deepEqual(asSent(record.slices), [
     handoffStatus(run).slices[0],
     { slice: 's2', state: 'integrated', after: ['S1'], branch: 'slice/2-record', pr: 76 },
     { slice: 'S3', state: '', after: ['S2'] },
@@ -197,7 +200,7 @@ test('a row sent with drop: true is removed, and a full table still lands as sen
   const full = handoffStatus(run);
   callTool('deck_status', full);
   callTool('deck_status', full);
-  assert.deepEqual(recordFor(MINE).slices, full.slices, 'the same full table twice is that table');
+  assert.deepEqual(asSent(recordFor(MINE).slices), full.slices, 'the same full table twice is that table');
 
   assert.throws(
     () => callTool('deck_status', { run: run.id, slug: 'run-record', slices: [{ slice: 'S1', drop: true }] }),
@@ -243,7 +246,7 @@ test('a directory with no record is served none, and one run is not served anoth
   const run = registerRun({ repo: MINE, pid: process.pid });
   callTool('deck_status', handoffStatus(run));
 
-  assert.deepEqual(await served(base, THEIRS), { record: null, yellow: null, budget: 5, coPilot: null, lanes: { planning: 'planning: empty', concluding: 'concluding: empty', coPilot: 'co-pilot: none', stageClause: 'Planning: empty. Concluding: empty', yellowClause: 'Yellow: empty', refusal: null, blocked: null }, owed: [], work: { landings: 0, designs: 0, since: null }, idle: { idle: true, since: null, letGoAt: null, limitMinutes: 60, wakes: [] }, listening: false, digests: { digests: [], more: [] }, openThreads: { ids: [] } });
+  assert.deepEqual(await served(base, THEIRS), { record: null, yellow: null, budget: 5, coPilot: null, lanes: { planning: 'planning: empty', concluding: 'concluding: empty', coPilot: 'co-pilot: none', stageClause: 'Planning: empty. Concluding: empty', yellowClause: 'Yellow: empty', refusal: null, blocked: null }, owed: [], work: { landings: 0, designs: 0, since: null }, idle: { idle: true, since: null, letGoAt: null, limitMinutes: 60, wakes: [] }, listening: false, digests: { digests: [], more: [] }, openThreads: { ids: [] }, starts: [] });
   const missing = await fetch(`${base}/api/record`);
   assert.equal(missing.status, 400, 'a request naming no directory is refused');
 });
@@ -468,6 +471,6 @@ test('a finish that does not chain names none', (t) => {
 
   const [{ text }] = callTool('deck_status', { run: run.id, slug: 'feature-one', slices: [], principles: NOT_RUN, finished: FINISHED_CLEAN }).content;
 
-  assert.match(text, /^D\d+: /);
+  assert.match(text, /^0 slices saved; /);
   assert.doesNotMatch(text, /chained/);
 });

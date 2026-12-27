@@ -181,7 +181,7 @@ test('main prints the main line, and unknown with the reason when gh fails', (t)
   git(a, 'config', 'pilot.test', passing);
   const none = mainSays([], { cwd: a, git: gitIn(a), host: fakeGh([{ number: 11, headRefName: 'feat/a', headRefOid: git(a, 'rev-parse', 'HEAD') }]).host });
   assert.equal(none.code, 0);
-  assert.match(none.out, /^landed feat\/a on pilot at [0-9a-f]{7}\nno ci proof: 0 gate jobs, fewer than 3\nmain gets pilot: #900 \(opened\)\n$/);
+  assert.match(none.out, /^tests run: no green run of this code; no ci proof: 0 gate jobs, fewer than 3\nlanded feat\/a on pilot at [0-9a-f]{7}\nmain gets pilot: #900 \(opened\)\n$/);
 
   const failing = () => {
     throw new Error('no GitHub host');

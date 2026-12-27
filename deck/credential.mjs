@@ -132,3 +132,12 @@ export function findCredential(text) {
   }
   return null;
 }
+
+/** The most of a command's line a slice row keeps: its last this many characters (clean-landing S8). */
+const MAX_TAIL = 300;
+
+/** The tail of a command's line for a slice row, withheld whole when it holds a credential. */
+export function tailOf(said) {
+  const credential = findCredential(said);
+  return credential ? `its output was withheld: it looks like ${credential}` : said.slice(-MAX_TAIL);
+}

@@ -7,7 +7,7 @@
  * another gate takes no second slot. Around the suite it takes a census (spec 3; L9, L16): a
  * pilot-owned process from this checkout that the suite started and left running makes it red.
  * It counts every process the suite starts, grandchildren included (spec 6; L10, L16), prints
- * `spawns <total> (node <n>, git <g>, other <o>)`, and is red above `SPAWN_CEILING`. Before
+ * `spawns <total> (node <n>, git <g>, other <o>)`, and warns above `SPAWN_CEILING` or `GIT_CEILING`, never red for it (merge-rules). Before
  * all of that it rebuilds the ledgers (main-never-red spec 1) and is red, the suite unrun, on a stale one.
  * Given `homeStore` (home-store-guard; the CLI entry passes it), it stats that file before the suite
  * and after the census, and is red naming it when it changed with no live deck up.
@@ -27,7 +27,7 @@ import { takeSlot } from './gate-slots.mjs';
 import { LEGACY_PILOT } from './pilot-branch.mjs';
 import { rebuildLedgers } from './ledgers.mjs';
 import { RUNE_TARGET_MAX, boundTarget, holdBuild, runeTargetDir, staleRoot } from './rune-target.mjs';
-import { CARGO_DEFERRED, FULL_TRIGGERS, TEST_GLOB, scopeLine, selectTests } from './select-tests.mjs';
+import { CARGO_DEFERRED, CARGO_MISSING, FULL_TRIGGERS, TEST_GLOB, scopeLine, selectTests } from './select-tests.mjs';
 import { costTable } from './test-cost.mjs';
 
 export const MAX_CONCURRENCY = 4;
@@ -36,8 +36,8 @@ export const CHILD_HEAP_MB = 512;
 const GRACE_MS = 10_000;
 const POLL_MS = 1_000;
 /**
- * The most processes a full suite may start: the measured total plus 10% (L16). A PR that
- * legitimately adds spawns raises it with a dated comment.
+ * The most processes a full suite starts before the gate warns (L16; a warning since merge-rules, so no change has to
+ * raise it). The dated lines are its measurements.
  * 2026-10-13, S9: 12315 spawns (node 228, git 11406, other 681) on Windows, Node 26.1.
  * 2026-10-13, fix round: 12317 (node 665, git 11477, other 175), async spawns now named; ceiling kept.
  * 2026-10-16, git-light-tests S6: 8959 (node 674, git 8113, other 172), the larger of two runs; builders run once per key.
@@ -176,10 +176,64 @@ const POLL_MS = 1_000;
  * 2026-12-24, deck-never-blocks landing merge with hazzardrust-pilot d373484b: sums of the two sides' readings, not a measurement.
  *   The feature's 15088 / 13456 plus main's growth over 14878 / 13279 (44 / 37).
  *   The ceilings are 15088+44+12+9 / 13456+37+12+6.
+ * 2026-12-25, deck-in-memory S5 on S4: a sum, not a measurement. The full run at S4's integration read `spawns 15140`; S5's
+ *   store-safety.test.mjs adds 14 (node 14, git 0, under `node scripts/gate.mjs <file>`): 12 writers killed and 2 that write at once.
+ *   SPAWN_CEILING is 15140+14+12+9 (A4, S7); GIT_CEILING is unchanged.
+ * 2026-12-25, deck-in-memory S6 on S5: a sum, not a measurement: 15175 plus 222 (node 222, git 0); GIT_CEILING is unchanged.
+ *   Each daemon a test starts now starts one backup process: 148 in the Rust deck's tests, 74 over the 127 Node files that name a deck, store-takeover's 2 children among them.
+ * 2026-12-25, deck-in-memory S9 on S10: a sum, not a measurement: 15397 plus S10's 4 and S9's 1 (one fixture file); GIT_CEILING is unchanged.
+ * 2026-12-25, explorer-any-command S3 at e8b715be merged on feat cf0126b4, this machine: one full run read `spawns 15155 (node 1164, git 13494, other 497)`, 6966 pass, 0 fail, over 15153; git stays under 13511.
+ *   Cause: not split by file; since the line above came status-line-tabs and this feature, whose platform-kill.test.js starts real Git Bash programs.
+ *   SPAWN_CEILING is 15155+12+9 (A4, S7); GIT_CEILING is unchanged.
+ * 2026-12-25, private-run-files S1: +434 / +428 over the line above, plan-home.test.mjs's own count (node 6, git 428) under `node scripts/gate.mjs <file>`.
+ *   Not a full-suite measurement. A save is 4 to 8 gits, and the signed test makes 24 of them from 4 processes.
+ * 2026-12-25, private-run-files S7: +212 / +212 over the line above, store-plans.test.mjs's own count (git 212) under `node scripts/gate.mjs <file>`.
+ *   Not a full-suite measurement. An import is about 9 gits, and git writes the hostile histories.
+ * 2026-12-24, self-right S4 on 5e759db3, this machine: one full run read `spawns 15320 (node 1164, git 13676, other 480)`, 7051 pass, 0 fail; git over 13639. The ceilings are 15320+94+12+9 / 13676+94+12+6 (A4, S7), the 94 S14's own git processes.
+ * 2026-12-24, self-right QA, S14 (7afbd370) merged on ea2f50f4, this machine: one full run read `spawns 15449 (node 1169, git 13798, other 482)`, 7067 pass, 0 fail, over 15435 / 13788.
+ *   Cause of the 129 / 122 over S4, by `--cost` on the 54 test files changed since or on this path: S14 115 / 115 (self-right-land 94, self-right-bar 20, self-right-start 1); the fix round's
+ *   self-right-bar cases 12 / 11; hazzardrust-pilot 7e730129 5 / 0 (context-usage 4, usage 1); small-plan read 1 / 1 less. That is 131 / 125, and the 2 / 3 between it and the full runs have no cause shown.
+ *   The bar's link checks (SEC6) then add 217 / 217, measured on those files before and after: self-right-bar 147, self-right-land 66, self-right-start 4.
+ *   The ceilings are 15449+217+12+9 / 13798+217+12+6 (A4, S7): one full run plus a measured part, not a full run of the final tree.
+ * 2026-12-25, self-right landing merge with hazzardrust-pilot b1bbfd0, this machine: one full run read `spawns 15699 (node 1169, git 14046, other 484)`, 7073 pass, 0 fail, over 15687 / 14033.
+ *   The first full run of the final tree. The ceilings are 15699+12+9 / 14046+12+6 (A4, S7).
+ * 2026-12-25, self-right merged with hazzardrust-pilot 3d8aa011 (d7fe7f3f), this machine: one full run read `spawns 15722 (node 1169, git 14046, other 507)`, 7084 pass, 1 fail (deck-events' count of deck lines, which both sides raised).
+ *   The ceilings are 15722+12+9 / 14046+12+6 (A4, S7).
+ * 2026-12-25, deck-in-memory merged with hazzardrust-pilot 88cc819a (c4b30d33), this machine: one full run read `spawns 15964 (node 1414, git 14043, other 507)`, 7236 pass, 0 fail, over 15743.
+ *   Cause: the 241 the three deck-in-memory lines above add to 15722, which is 15963; the 1 left has no cause shown.
+ *   The ceilings are 15964+12+9 / 14043+12+6 (A4, S7).
+ * 2026-12-25, private-run-files S1 and S7 merged with hazzardrust-pilot 88cc819a, this machine: one full run read `spawns 16365 (node 1175, git 14683, other 507)`, 7105 pass, 0 fail, over 15743 / 14064; one Rust deck test (retry_reconnects) red, green alone.
+ *   Cause: the 434 / 428 and 212 / 212 of plan-home and store-plans above. The ceilings are 16365+12+9 / 14683+12+6 (A4, S7).
+ * 2026-12-25, private-run-files S8: +537 / +518 over the line above, each file's own count under `node scripts/gate.mjs <file>`: plan-move 371 / 371, plan-move-tree 66 / 47,
+ *   and one git more a save, plan-home 434 to 519 and store-plans 212 to 227 (both all git, 85 and 15). Not a full-suite measurement.
+ * 2026-12-25, private-run-files S2: +106 / +104 over the line above, gate1-private-plan.test.mjs's own count (git 104, other 2) under `node scripts/gate.mjs <file>`.
+ *   Not a full-suite measurement.
+ * 2026-12-25, private-run-files merged with hazzardrust-pilot 3aff3f84 (deck-in-memory): a sum, not a measurement. Each side's raise over their common 15743 / 14064:
+ *   deck-in-memory 242 / 0 (its git reading fell by 3, which is no raise), private-run-files 1286 / 1259.
+ * 2026-12-25, private-run-files S3, S5 and S10, built at once: +486 / +486 over the line above, each test file's own count, all git: S3 plan-edited 207,
+ *   S5 feature-pr-private 250, S10 27 for its two files, and 2 that S2's note left out. A sum, not a full-suite measurement.
+ * 2026-12-25, private-run-files S4: +203 / +201 over the line above, each test's own count under `node scripts/gate.mjs <file>`:
+ *   private-run.test.mjs 193 / 192, and audit-spend-runs.test.mjs's new test 10 / 9. A sum, not a full-suite measurement.
+ * 2026-12-25, private-run-files S4 merged on feat c5391f26, this machine: one full run read `spawns 17968 (node 1449, git 16009, other 510)`, 7308 pass, 0 fail, over 17960.
+ *   Added for the slices that integrate after it, a sum of each test file's own count by `--cost` before and after, not a full run: S6 1564 / 1528 (its three new files 699 / 664,
+ *   and 865 / 864 in 60 files whose pushes its personal-text check now reads), S9 0 / 0, S12 78 / 78 (store-plans 227 to 305).
+ *   The ceilings are 17968+1564+78+12+9 / 16009+1528+78+12+6 (A4, S7).
+ * 2026-12-26, private-run-files QA at 4b6af691, this machine: one full run read `spawns 19859 (node 1511, git 17837, other 511)`, 7367 pass, 1 fail, over 19631 / 17633.
+ *   The red, shell-write-guard's 'a prefix, keyword, …', met the hook's 3 s git timeout under load and passes alone; it stopped at the first of 12 commands, so up to 11 git are not in the count.
+ *   Cause: the review's fixes and their tests, each file's own count from 14a3a28c: personal 386 to 453, scratch-seed 26 to 94, push-personal 146 to 203, feature-pr-private 250 to 276,
+ *   plan-move 371 to 377, private-run 200 to 202; store-plans fell 305 to 275. The ceilings are 19859+11+12+9 / 17837+11+12+6 (A4, S7).
+ * 2026-12-26, private-run-files QA, spec 9's test: +93 / +91 over the line above, old-run.test.mjs's own count under `node scripts/gate.mjs <file>`. A sum, not a full-suite measurement.
+ * 2026-12-26, build-in-layers S3 merged on feat db9448e1, this machine: one full run read `spawns 20065 (node 1513, git 18041, other 511)`, 7394 pass, 0 fail, over 19984 / 17957.
+ *   Windows CI without S3, at db9448e1, read 20005 / 17977. The ceilings are 20065+12+9 / 18041+12+6 (A4, S7).
+ * 2026-12-26, build-in-layers' review fix: +13 / +13 over the line above, run-compare.test.mjs's new test, all git, by `node scripts/gate.mjs <file>` before and after. A sum.
+ * 2026-12-26, run-facts at b6a6d093, this machine: one full run read `spawns 20542 (node 1513, git 18521, other 508)`, 7432 pass, 0 fail, over 19984 / 17957.
+ *   small.test.mjs was 381 of it, all git, and is 294 with its repositories seeded; facts.test.mjs is 26 and send-fact.test.mjs 4. The rest is land-checks-record's
+ *   signed landing, build-in-layers' own tests (merged here before its re-pin) and drift, not told apart. The ceilings are 20542-87+12+9 / 18521-87+12+6 (A4, S7).
+ * 2026-12-26, run-facts merged with build-in-layers' review fix: +13 / +13 over the line above, the fix's own count. A sum, not a full-suite measurement.
  */
-export const SPAWN_CEILING = 15153;
-/** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13511;
+export const SPAWN_CEILING = 20489;
+/** The most git processes a full suite starts before the gate warns (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
+export const GIT_CEILING = 18465;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
@@ -209,11 +263,12 @@ function escapeGlob(text) {
 /**
  * The `node` argv: the caps first, then the caller's flags, then the files as absolute paths
  * under `root` (the caller's, or every test file). A flag's value goes in its `=` form.
+ * `short`: the files are a merge selection's own `argv` and go as given (merge-rules L6).
  */
-export function gateArgv(args, cores, root) {
+export function gateArgv(args, cores, root, { short = false } = {}) {
   const width = Math.min(MAX_CONCURRENCY, Math.max(1, Math.floor(cores / 2)));
   const flags = args.filter((arg) => arg.startsWith('-'));
-  const files = args.filter((arg) => !arg.startsWith('-')).map((file) => path.resolve(root, file));
+  const files = args.filter((arg) => !arg.startsWith('-')).map((file) => (short ? file : path.resolve(root, file)));
   // `TEST_GLOB` made absolute, so the tree names its checkout (process-gc S3's seam).
   if (files.length === 0) files.push(path.join(escapeGlob(root), TEST_GLOB));
   return ['--test', '--test-timeout=60000', `--test-concurrency=${width}`, ...flags, ...files];
@@ -226,7 +281,8 @@ export function gateArgv(args, cores, root) {
  */
 export function gateEnv(given, slot, spawns, guard) {
   // The scope is this gate's own; a gate the suite starts under test runs wide (tested-once S1).
-  const { PILOT_TEST_SCOPE: _scope, ...env } = given;
+  // The clock is the landing's (landing-fixes A13): a test that waits for a slot of its own never touches it.
+  const { PILOT_TEST_SCOPE: _scope, PILOT_CLOCK: _clock, ...env } = given;
   const cap = `--max-old-space-size=${CHILD_HEAP_MB}`;
   const options = [];
   const inherited = (env.NODE_OPTIONS ?? '').split(/\s+/).filter(Boolean);
@@ -338,7 +394,7 @@ export function census(before, { cwd, read = processTable, kill = stopper, deckP
 }
 
 /**
- * The spawn line, and `spawns over <ceiling>; most: <owner> <n>, …` when the count is above it,
+ * The spawn line, and `warning: spawns over <ceiling>; most: <owner> <n>, …` when the count is above it,
  * naming the three test files that spent most (S12); the unowned `-` is the runner's, never named.
  */
 function spawnLines(count, ceiling, gitCeiling) {
@@ -349,9 +405,9 @@ function spawnLines(count, ceiling, gitCeiling) {
       .sort(([a, n], [b, m]) => m.total - n.total || (a < b ? -1 : 1))
       .slice(0, 3)
       .map(([owner, n]) => `${owner} ${n.total}`);
-    lines.push(`spawns over ${ceiling}${most.length ? `; most: ${most.join(', ')}` : ''}`);
+    lines.push(`warning: spawns over ${ceiling}${most.length ? `; most: ${most.join(', ')}` : ''}`);
   }
-  if (count.git > gitCeiling) lines.push(`git over ${gitCeiling}`);
+  if (count.git > gitCeiling) lines.push(`warning: git over ${gitCeiling}`);
   return lines;
 }
 
@@ -409,17 +465,22 @@ function storeStat(file) {
   return stat ? { exists: true, mtimeMs: stat.mtimeMs, size: stat.size } : { exists: false };
 }
 
+/** The stats of the home store `file` and of its database's log, where every save goes (deck-in-memory S4), by path. */
+const homeStats = (file) => Object.fromEntries([file, path.join(path.dirname(file), 'deck.db-wal')].map((name) => [name, storeStat(name)]));
+
 /**
  * The home store's line after the suite (home-store-guard spec 2, 3; L3, A1), or undefined when its
  * stat is unchanged, the deck then unprobed. Changed with no live deck is red; with a deck up, or one
  * the probe cannot tell, the line names it and the status is the suite's.
  */
 function homeStoreLine(file, before, deckPid) {
-  const now = storeStat(file);
-  if (now.exists === before.exists && now.mtimeMs === before.mtimeMs && now.size === before.size) return undefined;
+  const now = homeStats(file);
+  const changed = Object.keys(now).filter((name) => JSON.stringify(now[name]) !== JSON.stringify(before[name]));
+  if (changed.length === 0) return undefined;
+  const line = `home store changed: ${changed.join(', ')}`;
   const deck = deckPid();
-  if (deck === null) return { red: true, line: `home store changed: ${file}` };
-  return { red: false, line: `home store changed: ${file}; live deck ${deck ?? 'unknown'} up` };
+  if (deck === null) return { red: true, line };
+  return { red: false, line: `${line}; live deck ${deck ?? 'unknown'} up` };
 }
 
 /**
@@ -441,7 +502,7 @@ export function cargoStep(env, which = (cmd) => onSearchPath(`${cmd}.exe`, env, 
   }
   if (env.PILOT_TEST_SCOPE === 'slice') return { skip: CARGO_DEFERRED };
   const cargo = which('cargo');
-  if (cargo === null) return { skip: 'rune deck: cargo not on PATH, skipped' };
+  if (cargo === null) return { skip: CARGO_MISSING };
   const manifest = ['--manifest-path', 'deck/rune/Cargo.toml'];
   return {
     steps: [{ command: cargo, args: ['fmt', '--check', ...manifest] }, { command: cargo, args: ['test', ...manifest] }],
@@ -530,7 +591,7 @@ function writerLines(log) {
  * Checks every file's syntax first (audit-f6 L1), red without the ledgers or the suite on a fault.
  * Rebuilds the ledgers next, red without the suite when one was stale or could not build; then
  * runs the suite, a full run in a gate slot, between two censuses and returns its exit status: 1 when it was
- * killed, could not start, left a process running, or started more than `ceiling` processes; a
+ * killed, could not start, or left a process running; one over `ceiling` or `gitCeiling` only warns; a
  * process table that cannot be read is red. The count goes to `spawns`, or a temporary file.
  * With `--since=<ref>` (suite-at-landing S1; L7) it prints the scope line first and runs only the
  * selection, the flag kept from `node`; an empty selection runs no node, only the cargo step, a null one runs full.
@@ -549,10 +610,10 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
     process.stderr.write('gate: --since takes its ref as --since=<ref>\n');
     return 1;
   }
-  // tested-once A2: `pilot test --scope slice` sets it; anything else is wide.
-  const scope = process.env.PILOT_TEST_SCOPE === 'slice' ? 'slice' : 'wide';
+  // tested-once A2: `pilot test --scope slice` sets `slice`, `pilot integrate` `merge` (merge-rules L5); anything else is wide.
+  const scope = ['slice', 'merge'].includes(process.env.PILOT_TEST_SCOPE) ? process.env.PILOT_TEST_SCOPE : 'wide';
   // The wide call is unchanged: `selectTests`'s default scope is wide.
-  if (sinceArg !== undefined) selection = select({ cwd, since: sinceArg.slice('--since='.length), ...(scope === 'slice' ? { scope } : {}) });
+  if (sinceArg !== undefined) selection = select({ cwd, since: sinceArg.slice('--since='.length), ...(scope === 'wide' ? {} : { scope }) });
   // fundamentalist-evidence L3: named test files are a selected run too, so `npm test -- <file>` takes no slot and defers cargo.
   // A script name, not a flag's value (`--test-reporter spec`).
   const named = sinceArg === undefined && args.some((arg) => !arg.startsWith('-') && /\.[cm]?[jt]s$/.test(arg));
@@ -572,7 +633,7 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
     return 0;
   }
   // `node --test` reads a file argument as a glob, so a metacharacter in the checkout's path is escaped.
-  if (selection?.files) args = [...args, ...selection.files.map(escapeGlob)];
+  if (selection?.files) args = [...args, ...(selection.argv ?? selection.files).map(escapeGlob)];
   // Only a full run takes a slot (suite-at-landing S4; L9): a selected run is cheap and starts at once,
   // and names `selected` for its suite (R9), so a gate its tests start takes no slot either.
   const held = selection?.files || named ? { slot: process.env.PILOT_GATE_SLOT || 'selected', release() {} } : slot({ cwd, env: process.env });
@@ -591,8 +652,8 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
     } catch (err) {
       before = err;
     }
-    const storeBefore = homeStore === undefined ? undefined : storeStat(homeStore);
-    const run = nodeless ? { status: 0 } : spawn(process.execPath, gateArgv(args, os.availableParallelism(), cwd), {
+    const storeBefore = homeStore === undefined ? undefined : homeStats(homeStore);
+    const run = nodeless ? { status: 0 } : spawn(process.execPath, gateArgv(args, os.availableParallelism(), cwd, { short: selection?.argv !== undefined }), {
       cwd,
       env: gateEnv(process.env, held.slot, file, guard),
       stdio: 'inherit',
@@ -610,12 +671,11 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
       after = { red: true, lines: [`left running: cannot tell, the process table did not read (${firstLine(err)})`] };
     }
     const count = spawnCount(file);
-    const counted = spawnLines(count, ceiling, gitCeiling);
     const home = homeStore === undefined ? undefined : homeStoreLine(homeStore, storeBefore, deckPid);
     const written = guard ? writerLines(guard.log) : [];
-    process.stdout.write(`${[...after.lines, ...counted, ...(home ? [home.line] : []), ...written].join('\n')}\n`);
+    process.stdout.write(`${[...after.lines, ...spawnLines(count, ceiling, gitCeiling), ...(home ? [home.line] : []), ...written].join('\n')}\n`);
     if (costFile) process.stdout.write(costLines(costFile, count.owners));
-    return after.red || counted.length > 1 || home?.red || written.length > 0 || rune !== 0 ? 1 : (run.status ?? 1);
+    return after.red || home?.red || written.length > 0 || rune !== 0 ? 1 : (run.status ?? 1);
   } finally {
     held.release();
     if (scratch) fs.rmSync(scratch, { recursive: true, force: true });

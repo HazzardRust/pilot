@@ -488,6 +488,24 @@ fn a_heading_folds_its_pane_and_keeps_it_open() {
     assert!(!Prefs::load(&dir).folded_panels.contains("notifications"));
 }
 
+/// Every pane is built on every view run, so one that shows nothing must mount none of its contents.
+#[test]
+fn a_shut_or_folded_pane_mounts_none_of_its_contents() {
+    let mounted = |prefs: Prefs| {
+        window(notices(1), prefs)
+            .elements()
+            .into_iter()
+            .filter_map(|e| e.text)
+            .any(|t| t.contains("notice 0"))
+    };
+
+    assert!(mounted(all_open(size::side_default)), "open, no contents");
+    assert!(!mounted(Prefs::default()), "shut, its contents are mounted");
+    let mut folded = all_open(size::side_default);
+    folded.folded_panels.insert("notifications".into());
+    assert!(!mounted(folded), "folded, its contents are mounted");
+}
+
 /// QA e: the first pane's heading and the first icon start where the centre's header does, 40 px
 /// under the title bar's rule (deck.css `--top`).
 #[test]
@@ -634,11 +652,14 @@ fn the_frame_is_a_drag_band_with_the_content_below_it() {
     rt.update(|s, _| {
         s.view.regions.insert(
             "usage".into(),
-            serde_json::json!({ "ctx": "173k", "ctxBand": "fine", "session": 2, "weekly": 93 }),
+            serde_json::json!({ "line": [
+                { "key": "ses", "pct": "2%", "band": "fine", "detail": null, "until": null },
+                { "key": "wk", "pct": "93%", "band": "high", "detail": "2d 19h", "until": null },
+            ] }),
         );
     });
     rt.frame(1.5);
-    for key in ["brand", "usage-weekly"] {
+    for key in ["brand", "usage-wk"] {
         let r = rects(&rt, key).0;
         let (x, y) = (r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
         rt.pointer_move(x, y);

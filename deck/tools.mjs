@@ -95,10 +95,8 @@ export const MAX_WAIT_MS = 55 * 60 * 1000;
 export const DEFAULT_WAIT_MS = 55_000;
 
 /**
- * The longest name the pilot may give its run. A tab is read at a glance in a strip
- * that holds every run on the machine, so a name is a feature's name and not a
- * sentence about it; forty characters is the width at which two or three tabs still
- * fit beside the Overview.
+ * The longest name the pilot may give its run. It heads the run's status, which is read
+ * at a glance, so it is a feature's name and not a sentence about it.
  *
  * It is declared here rather than in `deck/runs.mjs`, which validates against it (D9 of run-tabs),
  * because both halves need it and `runs.mjs` is on the daemon's side of the boundary
@@ -185,8 +183,10 @@ export const TOOLS = [
         },
         longer: { type: 'string', description: `${kindsWith('longer')} only: why its body needs over ${MAX_WALKTHROUGH_BODY_LINES} lines` },
         dir: { type: 'string', description: `${kindsWith('dir')} only: absolute; steps' cwd or a ticket's worktree` },
-        shell: { type: 'string', description: `${kindsWith('shell')} only: its commands' shell` },
-        ticket: { type: 'string', description: `${kindsWith('ticket')} only: its ticket` },
+        shell: { type: 'string', description: `${kindsWith('shell')} only` },
+        ticket: { type: 'string', description: `${kindsWith('ticket')} only` },
+        // Who a fresh pilot starts on it (ADR 0310): a wrong one's refusal names those it may be, unspent here (prompt pins).
+        defaultAgent: { type: 'string' },
         artefact: { type: 'string' },
         locked: { type: 'integer', minimum: 0 },
         slices: { type: 'string' },
@@ -195,6 +195,7 @@ export const TOOLS = [
         branch: { type: 'string' },
         pr: { type: 'string' },
         sha: { type: 'string' },
+        planVersion: { type: 'string' },
         checks: { type: 'string' },
         walkthrough: { type: 'string' },
         // QA's checks for the feature PR; its bound is the store's (MAX_QA_COMMENT_CHARS), unspent here (prompt pins).
@@ -270,15 +271,15 @@ export const TOOLS = [
       'matched by slice takes the cells sent, a new one is appended, { slice, drop: true } ' +
       "removes one. Yours is rendered from the slice's open item, so attach items with " +
       "deck_post's slice. after draws the graph. Name feature on the first call. A " +
-      'record field left out keeps its value. Name worktree once and the deck writes ' +
-      'docs/design/<slug>/run.json there on every call; pilot integrate commits it. Answers in one line.',
+      'record field left out keeps its value. Name worktree once, with artefact: every call writes ' +
+      'run.json to the run folder, or an old-style run\'s to that worktree. Answers in one line.',
     inputSchema: {
       type: 'object',
       properties: {
         feature: {
           type: 'string',
           maxLength: MAX_FEATURE_CHARS,
-          description: "what this run builds, as your artefact words it: your tab's name. Kept once sent; never sent, the tab is your directory",
+          description: "what this run builds, as your artefact words it: it heads your status. Kept once sent",
         },
         slug: {
           type: 'string',
@@ -325,6 +326,7 @@ export const TOOLS = [
         step: { type: 'string', maxLength: MAX_HUMAN_STEP_CHARS, description: 'a human step, one line, never a secret' },
         strike: { type: 'object', description: "pilot only: {step: the record's 1-based number, why: one line}" }, // why's 300 cap is withHumanStep's refusal, at no prompt cost
         next: { type: 'string', maxLength: MAX_STATE_CHARS, description: 'the next move, one line' },
+        note: { type: 'string', maxLength: MAX_STATE_CHARS, description: 'what runs, what waits and why' },
         finished: {
           type: 'string',
           maxLength: MAX_STATE_CHARS,
@@ -372,9 +374,11 @@ export const TOOLS = [
       type: 'object',
       properties: {
         id: { type: 'string' },
-        action: { enum: ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts'] },
+        action: { enum: ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts', 'small', 'full'] },
+        sensitive: { type: 'boolean' },
         verdicts: { type: 'string' },
         sha: { type: 'string' },
+        planVersion: { type: 'string' },
         author: AUTHOR,
       },
       required: ['id', 'action'],

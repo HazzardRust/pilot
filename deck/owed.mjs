@@ -9,6 +9,7 @@
  */
 
 import { successorOwedOf } from './crew-handoff.mjs';
+import { namingIn } from './item-index.mjs';
 import { KIND_CHAT, KIND_GATE1, KIND_GATE2, KIND_REPORT, KIND_TICKET, KIND_USER, isOpen, isRecord, lastSaid, liveTicketOf, sameRepo, threadState } from './items.mjs';
 import { isReadPast } from '../hooks/lib/deck-events.js';
 
@@ -37,14 +38,14 @@ const isHeld = (item) => !isRecord(item) && threadState(item) === 'the pilot has
 /** An open ticket whose gate2 landed (never-stuck spec 1) and no report names yet (human-steps L6): its closing report is owed. */
 export function isReportOwed(ticket, items) {
   return ticket?.kind === KIND_TICKET && isOpen(ticket) &&
-    items.some((item) => item?.kind === KIND_GATE2 && item.ticket === ticket.id && item.landing?.state === 'landed') &&
-    !items.some((item) => item?.kind === KIND_REPORT && item.ticket === ticket.id);
+    namingIn(items, ticket.id).some((item) => item?.kind === KIND_GATE2 && item.ticket === ticket.id && item.landing?.state === 'landed') &&
+    !namingIn(items, ticket.id).some((item) => item?.kind === KIND_REPORT && item.ticket === ticket.id);
 }
 
 /** The live red ticket with no gate1 open on it (never-stuck spec 2): an architect is owed. Read off the items, never a guess at agents. */
 const isArchitectOwed = (ticket, items) =>
   ticket === liveTicketOf(items, ticket.repo, 'red') &&
-  !items.some((item) => item?.kind === KIND_GATE1 && isOpen(item) && item.ticket === ticket.id);
+  !namingIn(items, ticket.id).some((item) => item?.kind === KIND_GATE1 && isOpen(item) && item.ticket === ticket.id);
 
 /**
  * `repo`'s owed threads, `[{ id, line, why }]` in store order, pure; a ticket's line is its title. Then, last, each

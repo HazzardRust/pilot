@@ -222,11 +222,11 @@ export function pilotBranchRow({ git, host }) {
 }
 
 /** A design path in a ticket body; its segment is held to `SLUG` before it is used anywhere. */
-const DESIGN_PATH = /docs\/design\/([^/\s]+)\//g;
+const DESIGN_PATH = /(?:docs\/design\/|(?<![\w./\\-])plans\/(?=[^/\s]+\/architecture\.md))([^/\s]+)\//g;
 /** The most held slugs one row reads (each costs a few `git ls-remote` and Host calls); past it, the rest are named unread. */
 const MAX_HELD = 20;
 /**
- * The slugs this deck holds (two-devices L5): each `docs/design/<slug>/` an open ticket's body names, `SLUG`-checked,
+ * The slugs this deck holds (two-devices L5): each `docs/design/<slug>/` or private plan an open ticket's body names, `SLUG`-checked,
  * once each in the order named, minus the slugs of this deck's own run records, which are its runs and no clash.
  * `view` is `readTickets`'s open view, whose shape it has checked.
  */

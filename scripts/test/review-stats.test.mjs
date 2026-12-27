@@ -4,6 +4,8 @@
  * `agentId` (code-review-overhaul spec 15). Runs from before the rows existed carry only
  * `Reviewed-by:`: their verdicts are counted and their tokens joined by reviewer type and month.
  */
+import './lib/fake-home.mjs';
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

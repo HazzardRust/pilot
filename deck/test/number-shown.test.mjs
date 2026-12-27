@@ -1,150 +1,79 @@
 /**
- * Slice S4 of deck-workspace: the number where the user reads it (spec 10).
+ * status-line-tabs S4 (spec 5; L8, A8): the store numbers a folder and nothing shows the number. Every page, every
+ * region of the Rune window's view and `deck_status`'s answer are read whole off a deck with two numbered folders.
  *
- * S3 minted the number and proved it never moves; this is the half the user
- * sees. A tab reads `D1 pilot` — the number beside the label and never instead
- * of it, so the strip and the panels under it go on saying one name
- * (`deck/tabs.mjs`).
- *
- * The page is *given* the numbers rather than reading them: one store read per
- * page, made where the page is served, and a renderer that still opens no file.
- * That is why a page rendered without them draws no number at all, which is
- * also the shape of the case below.
- *
- * Numbering is lazy (A5), so a directory that has not registered since the
- * upgrade has no number yet. Its tab reads the label alone: `D?` on a tab would
- * be the deck naming something it does not know.
- *
- * Every test takes its own store directory. Nothing here may touch the real
- * store or port 4321: this machine runs a real deck.
+ * Every test takes its own store directory and port: this machine runs a real deck on 4321.
  */
 
 import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 
-import { deckOnAPort, storedDeck, tempDeck } from '../testUtils.mjs';
+import { deckOnAPort } from '../testUtils.mjs';
 
-const { listDeckNumbers, listItems, listStoredRuns, registerRun, storeFile } =
-  await import('../store.mjs');
-const { repoKey } = await import('../runs.mjs');
-const { tabsOf } = await import('../tabs.mjs');
-const { renderHomePage } = await import('../ui/render.mjs');
+const { listDeckNumbers, postItem, registerRun, resolveItem } = await import('../store.mjs');
+const { callTool } = await import('../server.mjs');
+const { REGIONS } = await import('../view/index.mjs');
 
 const MINE = path.join('D:', 'work', 'pilot');
 const THEIRS = path.join('D:', 'work', 'kettle');
 
-/**
- * The same directory with its drive letter in the other case, which is a
- * spelling only Windows has and only Windows folds. Off Windows the path is
- * itself, so the case below asks the question the platform actually answers.
- */
-const otherCase = (dir) =>
-  process.platform === 'win32'
-    ? dir.replace(/^[A-Za-z]:/, (drive) => (drive === drive.toLowerCase() ? drive.toUpperCase() : drive.toLowerCase()))
-    : dir;
+/** A deck number as it was drawn: `D1`, alone or before a name. */
+const NUMBER = /\bD\d/;
 
-/** The strip, and the words in each of its links — which is what a tab reads. */
-const stripOf = (page) => page.split(/<nav class="runs-strip"[^>]*>/)[1].split('</nav>')[0];
+const runQuery = (repo) => `run=${encodeURIComponent(repo)}`;
 
-const labelsIn = (page) =>
-  [...stripOf(page).matchAll(/<a [^>]*>(.*?)<span class="count">/g)].map((link) => link[1]);
+test('no page or view region holds a deck number', async (t) => {
+  const base = await deckOnAPort(t);
+  for (const repo of [MINE, THEIRS]) registerRun({ repo, pid: process.pid });
+  assert.deepEqual(Object.values(listDeckNumbers()), [1, 2], 'the store still numbers both (A8)');
+  const mine = postItem({ kind: 'signoff', title: 'Merge it', body: 'the pilot body', repo: MINE });
+  const theirs = postItem({ kind: 'question', title: 'Which valve?', body: 'the kettle body', repo: THEIRS });
+  const settled = postItem({ kind: 'signoff', title: 'Built', body: 'the pilot report', repo: MINE });
+  resolveItem(settled.id, 'read');
 
-/** The overview, drawn the way the route draws it: the numbers read once, here. */
-const overview = () => renderHomePage(listItems(), listStoredRuns(), null, false, listDeckNumbers());
+  const pages = ['/?run=', '/?run=&all=1', `/?${runQuery(MINE)}`, `/?${runQuery(THEIRS)}`, '/items',
+    ...[mine, theirs, settled].map((item) => `/thread/${item.id}`)];
+  for (const at of pages) {
+    // Without the inlined stylesheet and the templates' comments, which cite old decisions as `D8`.
+    const page = (await (await fetch(base + at)).text()).replace(/<style>[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, '');
+    assert.match(page, /the (pilot|kettle) /, `${at} was drawn`);
+    assert.doesNotMatch(page, NUMBER, at);
+  }
 
-/**
- * A deck written before S3: a run row a session is still holding, and no `decks`
- * map at all. This is the upgrade as it actually happens — the daemon restarts
- * with numbering in it and the session in that directory does not.
- */
-const aDeckWithoutNumbers = (at = new Date().toISOString()) => ({
-  version: 1,
-  items: [
-    {
-      id: 'itm_0123456789ab',
-      kind: 'question',
-      title: 'Which port?',
-      body: '4321?',
-      repo: MINE,
-      postedAt: at,
-      replies: [],
-    },
-  ],
-  runs: [
-    { id: 'run_000000000001', repo: MINE, pid: process.pid, startedAt: at, lastSeenAt: at },
-  ],
-  seq: 4,
+  const views = ['screen=home&run=', `screen=home&${runQuery(MINE)}`, `screen=home&${runQuery(THEIRS)}&all=1`, 'screen=items',
+    ...[mine, theirs].map((item) => `screen=thread&id=${item.id}`)];
+  for (const query of views) {
+    const { regions } = await (await fetch(`${base}/api/view?${query}`)).json();
+    assert.deepEqual(Object.keys(regions).sort(), Object.keys(REGIONS).sort(), 'every region answered');
+    for (const [name, region] of Object.entries(regions)) assert.doesNotMatch(JSON.stringify(region), NUMBER, `${name} at ${query}`);
+  }
 });
 
-test('a tab reads its deck number in front of the name it already had', (t) => {
-  tempDeck(t);
-
-  registerRun({ repo: MINE, pid: process.pid });
-  registerRun({ repo: THEIRS, pid: process.pid });
-
-  assert.deepEqual(labelsIn(overview()), ['Overview', 'D1 pilot', 'D2 kettle']);
+test('deck_status answers with the slices saved and no deck number', async (t) => {
+  await deckOnAPort(t);
+  for (const repo of [MINE, THEIRS]) {
+    const run = registerRun({ repo, pid: process.pid });
+    const { text } = callTool('deck_status', { slug: 'a-run', run: run.id, slices: [{ slice: 'S1 strip', state: 'planned' }] }).content[0];
+    assert.match(text, /^1 slice saved; /);
+    assert.doesNotMatch(text, NUMBER);
+  }
 });
 
-test('a deck that has not registered since S3 reads its label alone (A5)', (t) => {
-  tempDeck(t);
-  fs.writeFileSync(storeFile(), JSON.stringify(aDeckWithoutNumbers()), 'utf8');
+test("every `code` an older Rune window reads is the tab's name", async (t) => {
+  const base = await deckOnAPort(t);
+  for (const repo of [MINE, THEIRS]) registerRun({ repo, pid: process.pid });
+  const item = postItem({ kind: 'question', title: 'Which valve?', body: 'the kettle body', repo: THEIRS });
+  const regionsAt = async (query) => (await (await fetch(`${base}/api/view?${query}`)).json()).regions;
 
-  const page = overview();
-
-  assert.deepEqual(labelsIn(page), ['Overview', 'pilot'], 'the label, and no placeholder in front of it');
-  assert.doesNotMatch(stripOf(page), /D\d/, 'and no number belonging to anyone else');
-});
-
-test('a number the mint never hands out is no number at all', (t) => {
-  tempDeck(t);
-  // Numbering starts at D1 (S3), so 0 and -1 can only have been hand-edited in —
-  // and `deck.json` is plain JSON a human is invited to look at. A tab draws the
-  // label alone rather than `D0 pilot`, which would name a deck that is not there.
-  registerRun({ repo: MINE, pid: process.pid });
-  registerRun({ repo: THEIRS, pid: process.pid });
-  const deck = storedDeck();
-  deck.decks[repoKey(MINE)] = 0;
-  deck.decks[repoKey(THEIRS)] = -1;
-  fs.writeFileSync(storeFile(), JSON.stringify(deck), 'utf8');
-
-  assert.deepEqual(labelsIn(overview()), ['Overview', 'pilot', 'kettle'], 'both tabs read their label alone');
-  // Asked of the tab and not of the strip: the strip hides a `0` by truthiness
-  // whatever `numberOf` answers, so a strip with no `D0` in it is evidence of
-  // the renderer and not of the rule. `null` is the answer the rule owes.
+  const home = await regionsAt('screen=home&run=');
   assert.deepEqual(
-    tabsOf(listStoredRuns(), listItems(), listDeckNumbers()).map((tab) => tab.number),
-    [null, null],
-    'and neither hand-edited figure is a number either tab could draw',
+    home.tabs.tabs.map((tab) => [tab.code, tab.name]),
+    [['Overview', 'Overview'], ['pilot', 'pilot'], ['kettle', 'kettle']],
   );
-});
-
-test('the number follows the directory, however the run row spells it', (t) => {
-  tempDeck(t);
-  // Three processes write this path and they agree on the characters, not
-  // always on the separators or, on Windows, the case (`repoKey`). A tab looked
-  // up by its raw `repo` would lose its number on a trailing slash.
-  registerRun({ repo: MINE + path.sep, pid: process.pid });
-
-  assert.deepEqual(labelsIn(overview()), ['Overview', 'D1 pilot']);
-
-  // The case of the drive letter is the other spelling `repoKey` folds away,
-  // and the one a second process is most likely to arrive with. A fold that
-  // stopped folding would mint D2 here and leave the user with two decks where
-  // there is one directory.
-  registerRun({ repo: otherCase(MINE), pid: process.pid });
-
-  assert.deepEqual(labelsIn(overview()), ['Overview', 'D1 pilot'], 'the drive letter in the other case is the same deck');
-});
-
-test('the deck the daemon serves carries the number on its tab', async (t) => {
-  const origin = await deckOnAPort(t);
-  registerRun({ repo: MINE, pid: process.pid });
-
-  const page = await (await fetch(`${origin}/`)).text();
-
-  assert.match(page, /D1 pilot/, 'the route reads the numbers and hands them to the page');
+  assert.equal(home.queue.cards[0].tab.code, 'kettle');
+  assert.equal((await regionsAt(`screen=thread&id=${item.id}`)).thread.nav.code, 'kettle');
+  assert.equal((await regionsAt(`screen=home&${runQuery(MINE)}`)).strip.tab.code, 'pilot');
 });

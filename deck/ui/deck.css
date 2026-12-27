@@ -132,8 +132,8 @@ body[data-item] .checkout-banner {
 }
 
 /*
- * The header's centre on a thread: `‹ D3 ›`, the arrows either side of the
- * code of the thread's deck (spec 15, L20). An end the walk cannot go past is
+ * The header's centre on a thread: `‹ pilot ›`, the arrows either side of the
+ * name of the thread's tab (spec 15, L20), cut with an ellipsis when long. An end the walk cannot go past is
  * drawn quiet. It is placed by the thread page's header grid below, in the
  * flow, so a long kind line wraps beside it instead of running under it.
  */
@@ -141,9 +141,13 @@ body[data-item] .checkout-banner {
   align-items: baseline;
   display: flex;
   gap: 0.75rem;
+  justify-content: center;
+  /* Both arrows and a short name: a narrow page cuts the name no further. */
+  min-width: 6rem;
 }
 
 .threads a, .threads span { text-decoration: none; }
+.threads > a:not(:first-child, :last-child) { max-width: min(40ch, 25vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .threads > :is(a, span):first-child, .threads > :is(a, span):last-child { font-size: 1.25rem; line-height: 1; }
 .threads [aria-disabled] { color: var(--quiet); }
 
@@ -244,12 +248,17 @@ body[data-item] [data-live='reply'] {
   width: 100%;
 }
 
+/* A tab too long for a whole line is cut in its name, so its marks and its count stay. */
 .runs-strip a {
   color: var(--quiet);
+  display: flex;
   letter-spacing: 0.08em;
+  max-width: 100%;
   text-decoration: none;
   text-transform: uppercase;
 }
+
+.runs-strip .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .runs-strip a[aria-current] { box-shadow: inset 0 -1px currentColor; color: inherit; }
 
@@ -265,8 +274,8 @@ body[data-item] [data-live='reply'] {
 .add-deck input { font: inherit; width: 24rem; max-width: 60vw; }
 .add-deck button { padding: 0.1rem 0.75rem; }
 .add-deck .refused, .strip.right .refused { margin: 0; color: var(--state-waiting); }
-/* A refused press on its thread (deck-press-feedback L1), over the reply box. */
-#reply + .refused { color: var(--state-waiting); }
+/* A refused press on its thread (deck-press-feedback L1), over the reply box, or in the form it was pressed in; an arrow's on its ticket's row. */
+#reply + .refused, form > .refused, .tickets-list li > .refused { color: var(--state-waiting); }
 
 /*
  * How many open items are waiting behind a tab: a number set off from the name
@@ -278,51 +287,34 @@ body[data-item] [data-live='reply'] {
 .count { margin-left: 0.5rem; }
 
 /*
- * The usage readout: how full the context window is, and how much of the
- * five-hour and weekly limits is gone (spec 11). Its own line under the
- * heading, the way the strip of runs takes one, because it is three readings
- * and squeezing them beside the title would push the link off the end of it on
- * a narrow window.
- *
- * Quiet, and no colour of its own. The status line bands these figures green to
- * red because it is one line in a terminal and a band is the only way it can
- * shout; the page has room to say the number, and colouring it would be the
- * only coloured thing the deck draws.
+ * The usage line, in the words and the colours of the status line in the
+ * terminal (spec 2 of status-line-tabs): one grey, and only the percentages bold
+ * and coloured. Its own line under the heading, the way the strip of runs takes
+ * one. A narrow window breaks it between segments, and inside one only where the
+ * segment alone is wider than its column.
  */
 .usage {
   color: var(--quiet);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.25rem;
   margin: 0;
   width: 100%;
 }
 
-.usage b { font-weight: 600; }
+.usage [data-usage] { display: inline-block; }
+.usage strong { font-weight: 700; }
 
 /*
- * The three figures, banded the way the status line in the terminal bands them:
- * "I was more talking about the CTX and WEEKLY, the same way it turns to red in
- * my console if it reaches past 95%" (the walkthrough of 2026-09-19). The
- * thresholds are the hook's and `usage.mjs` puts the class on, one figure at a
- * time; the reset lines beside them stay quiet, because a time is not a level.
- *
- * This reverses S11, which decided the page would not band these at all on the
- * grounds that a terminal line has no room to say the number and the page does.
- * It is still the only colour the deck draws.
- *
- * `light-dark()` because the background is the system's: the first of each pair
- * is for a light one and the second for a dark one. A browser without it leaves
- * the figures the colour they have always been, which is what this replaced.
+ * The bands, decided in `hooks/lib/usage-line.js`; `ui/js/usage.mjs` puts the
+ * class on. `light-dark()` because the background is the system's: the first of
+ * each pair is for a light one and the second for a dark one. A browser without
+ * it leaves the figures grey.
  */
 .usage-fine { color: light-dark(#15803d, #86efac); }
 .usage-warm { color: light-dark(#a16207, #fde047); }
-.usage-high { color: light-dark(#b91c1c, #fca5a5); font-weight: 700; }
+.usage-high { color: light-dark(#b91c1c, #fca5a5); }
 
 .usage-critical {
   background: light-dark(#b91c1c, #7f1d1d);
   color: light-dark(#fff, #fee2e2);
-  font-weight: 700;
   padding: 0 0.3rem;
 }
 
@@ -339,6 +331,7 @@ body[data-item] [data-live='reply'] {
 
 /* A ticket's state in the usage readout's own three colours (ticket-states L8). */
 .ticket-state[data-state="green"], .ticket-queue[data-queue="green"] > summary { color: light-dark(#15803d, #86efac); }
+.ticket-state[data-state="small"], .ticket-queue[data-queue="small"] > summary { color: light-dark(#1d4ed8, #93c5fd); }
 .ticket-state[data-state="yellow"], .ticket-queue[data-queue="yellow"] > summary { color: light-dark(#a16207, #fde047); }
 .ticket-state[data-state="red"], .ticket-queue[data-queue="red"] > summary { color: light-dark(#b91c1c, #fca5a5); }
 /* A ticket's state badge (ticket-states L8): its state's colour beside its title. */
@@ -361,8 +354,8 @@ body[data-item] [data-live='reply'] {
 .tickets-list li[data-state] > .next { display: block; margin-left: 0; }
 .tickets-list li[data-state] > a:first-of-type { display: block; font-weight: 600; }
 .tickets-list li[data-state] > a:first-of-type + span { margin-left: 0; }
-.tickets-list li[data-state] > .ticket-slices, .tickets-list li[data-state] > .short-path, .tickets-list li[data-state] > .artefact { display: block; margin-left: 0; }
-.tickets-list li[data-state] > .ticket-slices, .tickets-list li[data-state] > .short-path { color: var(--quiet); }
+.tickets-list li[data-state] > .ticket-slices, .tickets-list li[data-state] > .artefact { display: block; margin-left: 0; }
+.tickets-list li[data-state] > .ticket-slices { color: var(--quiet); }
 /* The row's right edge (ticket-state-accents walkthrough): up at the top, play in the middle, down at the bottom. */
 .tickets-list li[data-state] > .controls { bottom: 0.55rem; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; position: absolute; right: 0; top: 0.55rem; }
 .tickets-list .controls form.move { display: contents; }
@@ -777,6 +770,10 @@ button {
  * asked for (spec 6) rather than a word broken in half to avoid one.
  */
 .slices .slice { font-weight: 600; }
+/* What the tools recorded, quiet beside what the part is (run-facts S2). */
+.slices .detail, .run-status .facts { color: var(--quiet); }
+.run-status .facts { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+.run-status .facts li { overflow-wrap: anywhere; padding: 0.15rem 0; }
 
 /*
  * The rail of bookmarks: notifications, chat, the status table with its tree
@@ -1151,6 +1148,8 @@ form.session p { overflow-wrap: anywhere; }
 #tickets .tickets-state { display: contents; }
 .tickets-state > form.make-tickets { padding-bottom: 0.6rem; }
 .tickets-state > :not(form.make-tickets) { grid-column: 1 / -1; }
+/* A running self-right (self-right spec 9): a line to read, nothing to press. */
+.tickets-state > .self-right { color: var(--quiet); margin: 0 0 0.6rem; overflow-wrap: anywhere; }
 
 .tickets-list, .reports-list { list-style: none; margin: 0; padding: 0; }
 .tickets-list li, .reports-list li { border-bottom: 1px solid var(--rule); padding: 0.55rem 0; }

@@ -21,13 +21,14 @@
 import { isReadPast, readDeckLine } from '../hooks/lib/deck-events.js';
 import { pathKey as repoKey } from '../hooks/lib/platform.js';
 import { crewWaitingOf } from './crew-wait.mjs';
+import { liveIn, namingIn, ticketNamed, ticketsIn } from './item-index.mjs';
 import {
-  DISMISSED_BY_USER, KIND_STEPS, SIGN_OFF, NOT_YET, SHA_FIELD, URL_FIELD, LOGIN_FIELD, SCREENS_FIELD, SLICE_FIELD, REPO_FIELD, NEXT_FIELD, DIR_FIELD, WORKDIR_FIELD, SHELL_FIELD, COMMENT_FIELD, CHECKS_FIELD,
+  DISMISSED_BY_USER, KIND_STEPS, KIND_TICKET, SIGN_OFF, NOT_YET, SHA_FIELD, PLAN_VERSION_FIELD, URL_FIELD, LOGIN_FIELD, SCREENS_FIELD, SLICE_FIELD, REPO_FIELD, NEXT_FIELD, DIR_FIELD, WORKDIR_FIELD, SHELL_FIELD, COMMENT_FIELD, CHECKS_FIELD,
 } from './items-bounds.mjs';
 
 export {
   MAX_OPTIONS, MAX_SCREENS, SIGN_OFF, TEACH_ME, ASSUME_DEFAULT, CLOSED_WITH, REOPENED,
-  DISMISSED_BY_USER, CLOSED_BY_USER, CLOSED, NOT_YET, stepParts, MAX_SLICE_CHARS, KIND_STEPS,
+  DISMISSED_BY_USER, CLOSED_BY_USER, CLOSED, NOT_YET, stepParts, MAX_SLICE_CHARS, KIND_STEPS, KIND_TICKET,
 } from './items-bounds.mjs';
 
 export const KIND_QUESTION = 'question';
@@ -61,17 +62,8 @@ export const KIND_CHAT = 'chat';
  */
 export const KIND_USER = 'user';
 
-/**
- * Run chaining (L2-L4): a ticket is agreed work stored for a later run, its title
- * its name and its body its spec; a hand-off is what a pilot leaves for the
- * session after it. The daemon posts a *chain* hand-off, one carrying `next`,
- * when a run finishes cleanly with a ticket open (`deck/chain.mjs`). A ticket is in
- * `KINDS` (S3); a hand-off is known but not in `KINDS` (thread-types-phase L4).
- */
-export const KIND_TICKET = 'ticket';
-
 /** A ticket's state (ticket-states spec 1, L3, L8): stored on the ticket, written only by the store's transitions in `postItem` and `resolveItem`, in the same write as the event. */
-export const TICKET_STATES = Object.freeze(['red', 'yellow', 'green', 'closed']);
+export const TICKET_STATES = Object.freeze(['red', 'yellow', 'green', 'small', 'closed']);
 
 /** A ticket's state. A resolved ticket is closed whatever it stores, so one resolved by hand never reads live; one stored before states existed reads red while open (L12). */
 export function stateOf(ticket) {
@@ -213,13 +205,13 @@ const WALKTHROUGH_FIELDS = [SLICE_FIELD, REPO_FIELD, WORKDIR_FIELD, URL_FIELD, L
 const TICKET_ID_FIELD = { name: 'ticket', shape: /^itm_[0-9a-f]+$/, means: 'an item id' };
 const GATE1_FIELDS = [
   { name: 'artefact', required: true },
-  SHA_FIELD,
+  SHA_FIELD, PLAN_VERSION_FIELD,
   { name: 'locked', required: true, count: true },
   { name: 'slices', required: true },
   // The plan's design branch and its slice count (L7); `slices` stays the table.
   { name: 'sliceCount', required: true, count: true },
   { name: 'branch', required: true },
-  // Whether the plan changes a screen (short-path A2): named on every gate1 (walkthrough-surface L1).
+  // Whether the plan changes a screen: named on every gate1 (walkthrough-surface L1).
   { name: 'surface', flag: true },
   // The ticket it plans: an open red ticket.
   { ...TICKET_ID_FIELD, required: true },
@@ -246,7 +238,7 @@ const SPECS = {
     options: false,
     fields: [SLICE_FIELD, REPO_FIELD, ...GATE1_FIELDS],
     buttons: [SIGN_OFF, NOT_YET],
-    note: 'Gate 1: Sign off approves the design and its slices, and the crew builds with you away. Not yet keeps it open.',
+    note: 'Gate 1: Sign off approves the design and its parts, and the crew builds with you away. Not yet keeps it open.',
   },
   [KIND_GATE2]: {
     options: false,
@@ -403,6 +395,9 @@ export function waiterKind(author) {
 /** A message a wait or a read hands `to` (three-lanes L7): the user's, a short landing's `deck` line to the pilot alone, and a taken default to whoever owns it (never-stuck spec 10). */
 export const handsTo = (reply, to) => reply?.from === 'user' || (reply?.from === 'deck' && (to === 'pilot' || reply.default === true));
 
+/** The kinds that are the pilot's whoever posted them. */
+export const PILOTS_OWN = Object.freeze([KIND_CHAT, KIND_USER, KIND_TICKET, KIND_GATE1]);
+
 /**
  * Whose thread this is. A chat and a user thread are the pilot's whoever
  * wrote in them, and so is a ticket whoever posted it: the chain and `deck_resolve`
@@ -411,7 +406,7 @@ export const handsTo = (reply, to) => reply?.from === 'user' || (reply?.from ===
  * author kind of an item stored before owners existed (A2), else the pilot.
  */
 export function ownerOf(item) {
-  if ([KIND_CHAT, KIND_USER, KIND_TICKET, KIND_GATE1].includes(item?.kind)) return 'pilot';
+  if (PILOTS_OWN.includes(item?.kind)) return 'pilot';
   return asOwner(item?.owner) ?? asOwner(item?.author) ?? 'pilot';
 }
 
@@ -551,29 +546,23 @@ export const isChainHandoff = (item, repo) => item?.kind === KIND_HANDOFF && typ
  * `takeTicket` holds; with no state, the first live. A closed ticket is never live, whatever it carries.
  */
 export function liveTicketOf(items, dir, state) {
-  return items.find(
+  return liveIn(items).find(
     (item) =>
       item?.kind === KIND_TICKET && item.live === true && isOpen(item) && sameRepo(item.repo, dir) && (state === undefined || stateOf(item) === state) &&
       !isLanding(item, items),
   );
 }
 
-const SHORT_PATH_MAX = 2; // the most slices a short-path ticket's signed plan may have (short-path L2)
-/** A short-path ticket (short-path L2, A3): its signed plan is `SHORT_PATH_MAX` slices or fewer; read from the plan alone, never stored. */
-export function isShortPath(ticket) {
-  return Number.isInteger(ticket?.plan?.sliceCount) && ticket.plan.sliceCount <= SHORT_PATH_MAX;
-}
-
 /**
- * A landing ticket (gate2-frees-lane spec 1, L1): open, green, and its newest gate2 holds the user's Sign off, read
+ * A landing ticket (gate2-frees-lane spec 1, L1): open, green or a small job, and its newest gate2 holds the user's Sign off, read
  * from the stored press and never stored itself. Nothing un-presses (§4): a later Not yet or the gate2's close leaves
  * it landing, since the press already filled its lane; a Dismiss before any landing, or a pivot to yellow, ends it.
  * Held by no lane, whatever its stored `live`.
  */
 export function isLanding(ticket, items) {
-  if (ticket?.kind !== KIND_TICKET || !isOpen(ticket) || stateOf(ticket) !== 'green') return false;
-  const gate2 = items.findLast((item) => item?.kind === KIND_GATE2 && item.ticket === ticket.id);
-  if (!gate2 || gate2.resolution === DISMISSED_BY_USER) return false;
+  if (ticket?.kind !== KIND_TICKET || !isOpen(ticket) || !['green', 'small'].includes(stateOf(ticket))) return false;
+  const gate2 = namingIn(items, ticket.id).findLast((item) => item?.kind === KIND_GATE2 && item.ticket === ticket.id);
+  if (!gate2 || gate2.resolution === DISMISSED_BY_USER || gate2.postedAt < ticket.smallAt) return false;
   return messagesOf(gate2).some((message) => message?.from === 'user' && chosenOf({ options: gate2.options, replies: [message] }) === SIGN_OFF);
 }
 
@@ -594,7 +583,7 @@ const timeOf = (stamp) => (typeof stamp === 'string' ? Date.parse(stamp) : NaN);
  * the chain share; `queueOf` is the overview's. Red by default: the chain takes the red head.
  */
 export function ticketQueueOf(items, repo, state = 'red') {
-  return items.filter((item) => item?.kind === KIND_TICKET && isOpen(item) && sameRepo(item.repo, repo) && stateOf(item) === state);
+  return ticketsIn(items).filter((item) => item?.kind === KIND_TICKET && isOpen(item) && sameRepo(item.repo, repo) && stateOf(item) === state);
 }
 
 /**
@@ -619,10 +608,9 @@ export const waitingOn = (ticket, items) => unansweredBlockers(items, ticket.id)
  * first ticket of `state` named by an open question, else that stage's head.
  */
 export function nextTicketOf(items, repo, state) {
-  const asked = new Set(items.filter((item) => item?.kind === KIND_QUESTION && isOpen(item)).map((item) => item.ticket));
-  const first = (pick = () => true) =>
-    items.find((item) => item?.kind === KIND_TICKET && isOpen(item) && item.live !== true && sameRepo(item.repo, repo) && stateOf(item) === state && !isPaused(item) && !isLanding(item, items) && pick(item));
-  return first((ticket) => asked.has(ticket.id)) ?? first();
+  const queued = ticketsIn(items).filter(
+    (item) => item?.kind === KIND_TICKET && isOpen(item) && item.live !== true && stateOf(item) === state && sameRepo(item.repo, repo) && !isPaused(item) && !isLanding(item, items));
+  return queued.find((ticket) => openQuestionsOf(items, ticket.id).length > 0) ?? queued[0];
 }
 
 /**
@@ -646,7 +634,7 @@ export const laneOfState = (state) => Object.keys(LANE_STATES).find((lane) => LA
 export function switchOf(items, repo, switching, lane) {
   if (lane === 'main') return switchOf(items, repo, switching, 'planning') ?? switchOf(items, repo, switching, 'concluding');
   const inStates = (id, states) =>
-    items.some((item) => item?.kind === KIND_TICKET && item.id === id && isOpen(item) && sameRepo(item.repo, repo) && states.includes(stateOf(item)));
+    ticketsIn(items).some((item) => item?.kind === KIND_TICKET && item.id === id && isOpen(item) && sameRepo(item.repo, repo) && states.includes(stateOf(item)));
   const sound = (record, fromStates) =>
     record !== null && typeof record === 'object' && typeof record.at === 'string' && inStates(record.to, LANE_STATES[lane]) && (record.from === null || inStates(record.from, fromStates))
       ? record
@@ -672,8 +660,8 @@ export function coPilotStateOf(items, repo, coPilotTicket, switching) {
  */
 export function isBehind(item, items) {
   if (!item?.ticket) return false;
-  const ticket = items.find((each) => each?.kind === KIND_TICKET && each.id === item.ticket);
-  if (!ticket || !isOpen(ticket) || stateOf(ticket) === 'yellow' || isPaused(ticket)) return false;
+  const ticket = ticketNamed(items, item.ticket);
+  if (!ticket || !isOpen(ticket) || ['yellow', 'small'].includes(stateOf(ticket)) || isPaused(ticket)) return false;
   // Behind only its own stage's hand (three-lanes spec 4): a planning ticket never hides a concluding one's threads.
   return inHandOf(items, ticket.repo, stateOf(ticket))?.id !== ticket.id;
 }
@@ -684,9 +672,8 @@ export function isBehind(item, items) {
  */
 export function ticketWornBy(item, items) {
   if (item?.kind === KIND_TICKET) return item;
-  const named = (id) => items.find((each) => each?.kind === KIND_TICKET && each.id === id);
-  const ticket = item?.ticket ? named(item.ticket) : undefined;
-  return ticket?.mergedInto === undefined ? ticket : named(ticket.mergedInto);
+  const ticket = item?.ticket ? ticketNamed(items, item.ticket) : undefined;
+  return ticket?.mergedInto === undefined ? ticket : ticketNamed(items, ticket.mergedInto);
 }
 
 /**
@@ -699,6 +686,7 @@ export function accentOf(item, items) {
   const ticket = ticketWornBy(item, items);
   if (!ticket) return 'blue';
   const state = stateOf(ticket);
+  if (state === 'small') return 'blue';
   return state === 'closed' ? 'plain' : state;
 }
 
@@ -713,15 +701,16 @@ export function standingOf(ticket, items, coPilotTicket) {
   if (!isOpen(ticket)) return 'closed';
   if (ticket.id === coPilotTicket) return 'co-pilot';
   if (isPaused(ticket)) return 'paused';
-  if (isLanding(ticket, items)) return items.some((each) => each?.kind === KIND_STEPS && each.ticket === ticket.id && isOpen(each)) ? STEPS_WAITING : 'landing';
+  if (isLanding(ticket, items)) return namingIn(items, ticket.id).some((each) => each?.kind === KIND_STEPS && each.ticket === ticket.id && isOpen(each)) ? STEPS_WAITING : 'landing';
   // In hand on its own stage's lane (three-lanes spec 4); a yellow ticket off the co-pilot is never in hand.
   const state = stateOf(ticket);
+  if (state === 'small') return 'small job'; // on no lane, and never parked
   return state !== 'yellow' && inHandOf(items, ticket.repo, state)?.id === ticket.id ? 'in hand' : 'parked';
 }
 
 /** The open questions that name this ticket (ticket-states spec 17, L22): its green-phase grilling. */
 export function openQuestionsOf(items, ticketId) {
-  return items.filter((item) => item?.kind === KIND_QUESTION && isOpen(item) && item.ticket === ticketId);
+  return namingIn(items, ticketId).filter((item) => item?.kind === KIND_QUESTION && isOpen(item) && item.ticket === ticketId);
 }
 
 /** An open question that holds a signoff or a gate1: any but a proposal (yellow-lane spec 6, L4). */
@@ -739,7 +728,7 @@ const isLegacyReady = (item) => item.kind === KIND_QUESTION && /^Mark (?:#\d+|th
 
 /** The one gate2 rule, read by its post, its Sign-off press and its close alike (yellow-lane spec 5, L3): the ids of the ticket's open blocking items, a legacy ready question aside. */
 export function gate2Blockers(items, ticketId) {
-  return items.filter((item) => isBlocking(item) && item.ticket === ticketId && !isLegacyReady(item)).map((item) => item.id);
+  return namingIn(items, ticketId).filter((item) => isBlocking(item) && item.ticket === ticketId && !isLegacyReady(item)).map((item) => item.id);
 }
 
 /** A message from the user on `item`: the answer the yield, the resume and the co-pilot lane read alike (blocked-yellow-yields A1). */
@@ -747,7 +736,7 @@ export const isAnswered = (item) => messagesOf(item).some((message) => message?.
 
 /** The ids of `ticketId`'s open blocking items no user message answers yet (blocked-yellow-yields spec 2, 3): what still holds it. */
 export function unansweredBlockers(items, ticketId) {
-  return items.filter((item) => isBlocking(item) && item.ticket === ticketId && !isAnswered(item)).map((item) => item.id);
+  return namingIn(items, ticketId).filter((item) => isBlocking(item) && item.ticket === ticketId && !isAnswered(item)).map((item) => item.id);
 }
 
 /**

@@ -147,5 +147,5 @@ test('the alert and the deck agree on the file', async function (t) {
     else process.env.PILOT_USAGE_FILE = previous;
   });
   const { readUsage } = await import(pathToFileURL(path.join(__dirname, '..', '..', 'deck', 'usage.mjs')).href);
-  assert.strictEqual(readUsage().session.pct, 61, 'the deck read what the writer wrote');
+  assert.strictEqual(readUsage().line.find((segment) => segment.key === 'ses').pct, '61%', 'the deck read what the writer wrote');
 });

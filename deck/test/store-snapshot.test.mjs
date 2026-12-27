@@ -20,7 +20,7 @@ const { viewOf } = await import('../view/index.mjs');
 const REPO = path.join('D:', 'work', 'snapshot');
 const ask = (title) => postItem({ kind: 'question', title, body: 'A or B', repo: REPO, author: '' });
 
-test('a view and five parked waits share one parse per change', (t) => {
+test('a view and five parked waits parse nothing after a change made here', (t) => {
   tempDeck(t);
   ask('First');
   deckSnapshot();
@@ -30,7 +30,7 @@ test('a view and five parked waits share one parse per change', (t) => {
   viewOf(readDeck(), { screen: 'home' });
   for (let wait = 0; wait < 5; wait += 1) repliesSince(0, Infinity);
 
-  assert.equal(snapshotParses() - before, 1);
+  assert.equal(snapshotParses() - before, 0);
 });
 
 test('an unchanged store is not re-read', (t) => {

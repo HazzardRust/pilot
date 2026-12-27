@@ -29,7 +29,7 @@ const aReport = (ticket) => postItem({ kind: KIND_REPORT, title: 'Closing report
 const runs = () => [{ ...registerRun({ repo: REPO, pid: process.pid }), feature: 'x' }];
 const overview = () => renderHomePage(listItems(), runs(), null, false, {}, {}, Date.now());
 const tabPage = () => renderHomePage(listItems(), runs(), REPO, false, {}, {}, Date.now());
-const threadPage = (item) => renderThreadPage(item, listItems(), runs(), {}, {}, false, []);
+const threadPage = (item) => renderThreadPage(item, listItems(), runs(), {}, false, []);
 
 /** Whether the page lists this thread as a card above the fold, or inside it (nothing-hidden spec 1): its heading links it. */
 const heading = (item) => `<h2><a href="/thread/${item.id}">`;

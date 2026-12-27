@@ -10,14 +10,19 @@
  * through the snapshot throws instead of reaching the next reader.
  */
 
+import { seenLive } from './agents.mjs';
 import { successorDue } from './crew-handoff.mjs';
 import { pauseOf } from './deck-pause.mjs';
 import { digestsOf } from './digest.mjs';
-import { KIND_CHAT, sameRepo } from './items.mjs';
+import { KIND_CHAT, sameRepo, stateOf } from './items.mjs';
+import { agentsToStart } from './items-pass.mjs';
 import { lanesOf } from './lanes.mjs';
 import { idleRecordOf } from './listen-idle.mjs';
+import { offMain } from './off-main.mjs';
 import { owedThreadsOf } from './owed.mjs';
 import { openWindow } from './read.mjs';
+import { runState } from './run-state.mjs';
+import { linesAllowed } from './small.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
 import { budgetFor, coPilotFor, recordForTicket, resumableRecordFor, yellowHeadOf } from './store-runs.mjs';
 import { workSince } from './work.mjs';
@@ -31,6 +36,22 @@ function yellowFor(repo, deck) {
   const coPilot = coPilotFor(repo, deck);
   if (coPilot === null || !(coPilot.live || successorDue(deck.items, coPilot.ticket, repo))) return null;
   return yellowHeadOf(repo, { ...deck, items: deck.items.filter(({ id }) => id === coPilot.ticket) });
+}
+
+/**
+ * `answer` with its private yellow plan's run folder on this machine (private-run-files S10), found off main since
+ * `planHome` runs git (ADR 0298). A folder that cannot be found is left out, and the rest is still served.
+ */
+export async function withPlanDir(answer, repo) {
+  if (!answer.yellow?.plan.planVersion) return answer; // an old-style plan is read where it is committed
+  const { plan } = answer.yellow;
+  try {
+    const dir = await offMain('../scripts/plan-home.mjs', 'planDir', { repo, artefact: plan.artefact });
+    return { ...answer, yellow: { ...answer.yellow, plan: { ...plan, dir } } };
+  } catch (err) {
+    console.error(`[deck] no run folder for the plan ${plan.artefact} of ${repo}: ${err.message}`);
+    return answer;
+  }
 }
 
 /** The record answer for `query` (`repo`, and `ticket` when asked for), read off `deck`. Throws `DeckRefusal` as each helper does. */
@@ -53,10 +74,15 @@ export function recordAnswer(query, deck = deckSnapshot()) {
   const coPilot = coPilotFor(repo, deck);
   const owed = owedThreadsOf(items, repo, coPilot);
   return {
-    ...found, budget: budgetFor(repo, deck).main, coPilot, lanes: lanesOf(repo, deck),
+    // A ticket's record as `pilot state` prints it (run-facts spec 4).
+    ...found, ...(ticket !== null && found.record && { state: runState(found.record) }),
+    // How many lines a small job may change, for `pilot small`.
+    ...(found.ticket && stateOf(found.ticket) === 'small' && { small: linesAllowed(deck.items, found.ticket) }), budget: budgetFor(repo, deck).main, coPilot, lanes: lanesOf(repo, deck),
     owed, work: workSince(items, repo),
     ...idleRecordOf(items, repo, coPilot, deck), // its `wakes` are left untaken: nothing here marks a reply
     digests: digestsOf(items, repo, owed), openThreads: openThreadsOf(items, repo),
+    // The agents a fresh pilot starts, none while the deck is paused (ADR 0310).
+    starts: pauseOf(deck) === null ? agentsToStart(items, repo, (kind) => seenLive(repo, kind)) : [],
   };
 }
 

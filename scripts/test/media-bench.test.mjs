@@ -12,6 +12,7 @@ import { after, before, describe, it } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { benchMedia, summary } from '../media-bench.mjs';
+import { storeText } from '../../deck/store-text.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const PER_MEDIA_BYTES = 300; // the budget one descriptor may add to deck.json (deck-media spec 6)
@@ -52,9 +53,9 @@ describe('media-bench', () => {
   });
 
   it('the source store is left as it was', async () => {
-    const before = fs.readFileSync(path.join(store, 'deck.json'));
+    const before = storeText(store);
     await benchMedia({ store, media: 5, runs: 2 });
-    assert.deepEqual(fs.readFileSync(path.join(store, 'deck.json')), before);
+    assert.deepEqual(storeText(store), before);
     assert.equal(fs.existsSync(path.join(store, 'media')), false);
   });
 });

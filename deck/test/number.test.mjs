@@ -2,12 +2,11 @@
  * Slice S3 of deck-workspace: every deck has a number (spec 10, L2).
  *
  * A deck is one working directory's tab and everything under it, and until now
- * nothing in the deck said *which* one it was except a directory name. The
- * number is the name a human can say out loud — "S2 in D4" — so the only thing
- * that matters about it is that it does not move. That is what is tested here,
+ * nothing in the deck said *which* one it was except a directory name. No page
+ * shows the number (status-line-tabs L8); its map is the folders Create offers,
+ * so what matters about it is that it does not move. That is what is tested here,
  * and it is tested against the store rather than a page, because the identity is
- * minted in the store and every later slice only draws what the store already
- * decided.
+ * minted in the store.
  *
  * The three ways a number could move are the three tests: the same directory
  * registering twice (a restarted session is a new pid, and a run row is a fresh
@@ -33,9 +32,10 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { storeText } from '../store-text.mjs';
 import { tempDeck } from '../testUtils.mjs';
 
-const { dismissRun, listDeckNumbers, registerRun, storeFile } = await import('../store.mjs');
+const { dismissRun, listDeckNumbers, registerRun, storeDir, storeFile } = await import('../store.mjs');
 const { repoKey } = await import('../runs.mjs');
 const { callTool } = await import('../server.mjs');
 
@@ -187,42 +187,30 @@ test('a deck written before this slice reads, and numbers from the next registra
 
   assert.equal(numberOf(MINE), 1, 'and the first registration after this slice numbers it');
   assert.equal(
-    JSON.parse(fs.readFileSync(storeFile(), 'utf8')).items.filter((item) => item.kind !== 'chat').length,
+    JSON.parse(storeText(storeDir())).items.filter((item) => item.kind !== 'chat').length,
     1,
     'without dropping anything the old deck was holding (the registration adds its chat beside it)',
   );
 });
 
-test('a session that registered before this slice is told its number when it posts a table', (t) => {
+test('a session that registered before this slice is numbered when it posts a table', (t) => {
   tempDeck(t);
   // The upgrade as it actually happens: the daemon is restarted with this slice in
   // it, and the session in that directory is not — it is holding a run id from a
   // registration that minted nothing, and the next thing it does is post a table.
   fs.writeFileSync(storeFile(), JSON.stringify(aDeckWithoutNumbers()), 'utf8');
 
-  assert.match(
-    statusAnswer({ id: 'run_000000000001' }),
-    /^D1: /,
-    'so a table is the first sight of that directory, and names it rather than nothing',
-  );
-  assert.equal(numberOf(MINE), 1, 'and the number it was told is the one the deck kept');
+  assert.equal(numberOf(MINE), undefined, 'nothing has numbered it yet');
+  assert.match(statusAnswer({ id: 'run_000000000001' }), /^1 slice saved; /, 'the answer names no number (status-line-tabs L8)');
+  assert.equal(numberOf(MINE), 1, 'and the table is the first sight of that directory, so Create offers it');
 });
 
-test('deck_status names the deck, and names the same one after a restart', (t) => {
+test('a table posted after a restart keeps its directory\'s number, and no answer says it', (t) => {
   tempDeck(t);
 
-  const theirs = registerRun({ repo: THEIRS, pid: process.pid });
-  const mine = registerRun({ repo: MINE, pid: process.pid });
-
-  assert.match(
-    statusAnswer(theirs),
-    /^D1: /,
-    'the answer opens with the deck the table was posted to',
-  );
-  assert.match(statusAnswer(mine), /^D2: /);
-  assert.match(
-    statusAnswer(registerRun({ repo: THEIRS, pid: process.pid })),
-    /^D1: /,
-    'and a session restarted in that directory is told the same number',
-  );
+  for (const repo of [THEIRS, MINE, THEIRS]) {
+    assert.match(statusAnswer(registerRun({ repo, pid: process.pid })), /^1 slice saved; /, 'the answer opens with what was saved');
+    assert.equal(numberOf(THEIRS), 1, 'and the first directory keeps its number, restarted or not');
+  }
+  assert.equal(numberOf(MINE), 2);
 });

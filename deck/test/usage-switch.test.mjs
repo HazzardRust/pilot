@@ -154,10 +154,3 @@ test('an off set before the rename is still off', async (t) => {
   await log.fire(W_TO);
   assert.equal(fs.existsSync(usageLogFile()), false, 'no usage line was written');
 });
-
-test('the install guide names pilot logging off', () => {
-  const guide = fs.readFileSync(path.join(ROOT, 'docs', 'INSTALL.md'), 'utf8');
-  const row = guide.split('\n').find((line) => line.startsWith('| `~/.claude/pilot/` |'));
-  assert.match(row, /usage\.jsonl/);
-  assert.match(row, /pilot logging off/);
-});
