@@ -12,8 +12,9 @@ We decided that one big test run at a time runs on a machine, through pilot in a
 landing's tests, or a selection of more than 200 test files; a smaller selection starts at once. Among waiting runs a
 landing goes first, then first come, first served.
 
-This amends ADR 0135 L8, which let two gates run at once, and ADR 0166 L9, under which no selection took a slot. It
-amends ADR 0309 L9: a landing's test run is stopped after 10 minutes with no new output or 90 in all, not after 30.
+Two gates could run at once before (process-gc L8), and no selection took a slot (ADR 0166 L9); this amends both. It
+also amends ADR 0309, which gave each test run of a landing 30 minutes: one is now stopped after 10 minutes with no new
+output, or after 90 in all.
 
 **Why**: two landings on one day were stopped at 30 minutes, the second with 6,511 tests passed and none failed. Of
 runs of the whole suite over 10 minutes, 28 of 67 were red beside another such run and 26 of 83 alone.
