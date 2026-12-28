@@ -237,6 +237,7 @@ pub fn draw(
         .iter()
         .map(|one| (one.id.clone(), one.writes))
         .collect();
+    let noticed: Vec<String> = view.notices.iter().map(|one| one.id.clone()).collect();
     panel = panel.child(
         theme::control(text("Mark all seen"), dark)
             .key("notifications-mark-all")
@@ -249,7 +250,8 @@ pub fn draw(
                     .iter()
                     .for_each(|(id, writes)| seen_drawn(s, id, *writes));
                 keep(&s.prefs);
-                clear(s, CLEAR_ALL, DeckAction::ClearNotices);
+                let ids = noticed.clone();
+                clear(s, CLEAR_ALL, DeckAction::ClearNotices { ids });
             }),
     );
     // Mark all seen's own refusal; its prefs half is the window's and has already happened.
