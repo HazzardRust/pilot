@@ -171,7 +171,8 @@ fn message_row(
         stamp = stamp.help(at);
     }
     // Every message as typed (QA-F2, L3), the user's and an agent's alike.
-    let said = theme::markdown_as_typed(message.text, dark);
+    // One selection with the list's, not one of its own, so it runs from message to message.
+    let said = theme::markdown_as_typed(message.text, dark).selection_group(false);
     let mut one = col()
         .w_full()
         .gap(space::within)

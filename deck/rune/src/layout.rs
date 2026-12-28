@@ -295,12 +295,17 @@ fn kept(s: &State, panel: &'static str, cx: &mut Cx<State>) -> El {
         chat.then(regions::queue::this_minute),
         chat && s.view.screen == s.query.screen,
     );
-    let mut build = || col().w_full().grow(1.0).child(content(s, panel, cx));
+    // The region's own name, which Rune gives a kept element and its check wants on a new one.
+    let name = format!("panel-{panel}-kept");
+    let mut build = || {
+        let kept = col().key(name.clone()).w_full().grow(1.0);
+        kept.child(content(s, panel, cx))
+    };
     // Not Chat yet: its pictures and players change in a cache `media::poll` borrows for writing each tick.
     if chat {
         return build();
     }
-    region_with(format!("panel-{panel}-kept"), key, build)
+    region_with(name.clone(), key, build)
 }
 
 fn content(s: &State, panel: &str, cx: &mut Cx<State>) -> El {
