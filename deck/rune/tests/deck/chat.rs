@@ -220,7 +220,8 @@ fn a_send_the_deck_does_not_take_keeps_the_draft_and_says_why() {
         .regions
         .chat
         .refused
-        .clone()
+        .as_ref()
+        .cloned()
         .expect("the refusal is kept");
     assert!(!refused.is_empty());
     let texts: Vec<String> = rt.elements().into_iter().filter_map(|e| e.text).collect();

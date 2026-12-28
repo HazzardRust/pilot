@@ -6,6 +6,7 @@ use std::cell::Cell;
 use std::process::Command;
 use std::time::{Duration, UNIX_EPOCH};
 
+use pilot_deck::act::{self, Action};
 use pilot_deck::app::{self, State};
 use pilot_deck::client::Regions;
 use pilot_deck::regions::queue::{since, this_minute};
@@ -152,14 +153,28 @@ fn one_change_builds_one_pane_again() {
         for quiet in ["same", "idle", "drag"] {
             assert_eq!(built(quiet), [""; 0], "{quiet}");
         }
+        assert_eq!(built("said"), ["panel-chat-kept"]);
+        // Tickets and Notifications show the posts in flight, so they build again; the chat has no part in it.
+        assert!(!built("answer").contains(&"panel-chat-kept"), "answer");
         return;
     }
     let _held = ENV.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    let with = |listed: &[&str]| merged(&[numbered(2), tickets(&["a", "b"], ""), reports(listed)]);
+    // The chat's ages move on with the minute: none may start while this runs.
+    while this_minute() != since_minute(5) {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let with = |listed: &[&str]| {
+        merged(&[
+            numbered(2),
+            tickets(&["a", "b"], ""),
+            reports(listed),
+            chat(3),
+        ])
+    };
     let mut rt = window(
         with(&["a"]),
-        &["notifications", "tickets", "reports"],
-        800.0,
+        &["notifications", "chat", "tickets", "reports"],
+        1200.0,
     );
     eprintln!("step changed");
     rt.update(|s, _| land(s, with(&["b", "a"])));
@@ -184,7 +199,32 @@ fn one_change_builds_one_pane_again() {
         rt.pointer_move(x, y + step as f32);
         rt.frame(FRAME);
     }
+    eprintln!("step said");
+    rt.update(|s, _| land(s, merged(&[with(&["b", "a"]), chat(4)])));
+    rt.frame(FRAME);
+    assert!(found(&rt, "line 3").is_some(), "the new message is drawn");
+    eprintln!("step answer");
+    rt.update(|s, _| {
+        act::send(&mut s.pending, "queue-x", Action::Close { id: "x".into() });
+    });
+    while rt.state.pending.is_sent("queue-x") {
+        std::thread::sleep(Duration::from_millis(20));
+        rt.update(|s, tx| {
+            app::poll(s, 0.0, tx);
+        });
+        rt.frame(FRAME);
+    }
     eprintln!("step end");
+}
+
+/// The start of the minute it will be in `secs` seconds.
+fn since_minute(secs: u64) -> std::time::SystemTime {
+    let then = std::time::SystemTime::now() + Duration::from_secs(secs);
+    let past = then
+        .duration_since(UNIX_EPOCH)
+        .expect("a clock past 1970")
+        .as_secs();
+    UNIX_EPOCH + Duration::from_secs(past - past % 60)
 }
 
 /// Each drag runs the view once a move, on home and on a thread page.

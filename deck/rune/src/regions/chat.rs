@@ -7,7 +7,7 @@
 
 use crate::theme::type_;
 use rune::tok;
-use rune::{Cx, El, GrowthSpec, ScrollSpec, TextEdit, Tx, col, row, text, text_input};
+use rune::{Cx, El, GrowthSpec, ScrollSpec, TextEdit, Tracked, Tx, col, row, text, text_input};
 use serde::Deserialize;
 
 use super::media::{self, Chip, Descriptor, MediaCache, chips_of};
@@ -30,17 +30,21 @@ const SEND: &str = "chat-send";
 
 /// The chat's own view state: the half-typed draft, whether the reader is at the bottom, the text of
 /// the send in flight, and the deck's word on the last refused send.
+///
+/// The draft is in the kept pane's key instead of `Tracked`: Rune borrows a drawn field's text for writing at
+/// every view run, which would build the pane again each time.
 #[derive(Debug, Default)]
 pub struct Local {
     pub draft: TextEdit,
+    /// Not drawn, so not `Tracked`.
     pub at_bottom: bool,
-    pub refused: Option<String>,
+    pub refused: Tracked<Option<String>>,
     /// The files dropped on the box, each for the chat thread it was dropped on (deck-media S21).
-    pub chips: Vec<Chip>,
+    pub chips: Tracked<Vec<Chip>>,
     /// The note under the chips, by the chat thread it was raised on: a fifth file was not taken (E3).
-    pub notes: HashMap<String, Option<String>>,
+    pub notes: Tracked<HashMap<String, Option<String>>>,
     /// The chat thread the send that is out goes to, its words and its chips.
-    sending: Option<(String, String, Vec<u64>)>,
+    sending: Tracked<Option<(String, String, Vec<u64>)>>,
 }
 
 impl Local {
@@ -108,7 +112,7 @@ fn send(s: &mut State, id: &str) {
     {
         return;
     }
-    let c = &mut *s.regions.chat;
+    let c = &mut s.regions.chat;
     let said = c.draft.text.trim().to_string();
     let (chips, files): (Vec<u64>, Vec<String>) = media::taken(chips_of(&c.chips, id)).unzip();
     if (said.is_empty() && files.is_empty())
@@ -117,8 +121,8 @@ fn send(s: &mut State, id: &str) {
     {
         return;
     }
-    c.refused = None;
-    c.sending = Some((id.into(), c.draft.text.clone(), chips));
+    *c.refused = None;
+    *c.sending = Some((id.into(), c.draft.text.clone(), chips));
     let reply = Action::Reply {
         id: id.into(),
         text: said,
@@ -143,7 +147,7 @@ pub fn answered(c: &mut Local, key: &str, refused: Option<String>) {
             c.chips.retain(|chip| !files.contains(&chip.key));
             c.notes.remove(&id);
         }
-        Some(reason) => c.refused = Some(reason),
+        Some(reason) => *c.refused = Some(reason),
     }
 }
 
@@ -294,7 +298,7 @@ pub fn draw(
     let mut panel = col().key("chat").gap(space::within).on_drop_files(
         move |s: &mut State, paths: &[std::path::PathBuf], _: &mut Tx| {
             media::drop_files(s, &drop_at, paths, |r| {
-                let chat = &mut *r.chat;
+                let chat = &mut r.chat;
                 let note = chat.notes.entry(drop_at.clone()).or_default();
                 (&mut chat.chips, note)
             })
@@ -315,7 +319,7 @@ pub fn draw(
         panel = panel.child(media::chips_el(chips, note, dark));
     }
     panel = panel.child(send_button);
-    if let Some(reason) = &local.refused {
+    if let Some(reason) = &*local.refused {
         panel = panel.child(theme::content(
             text(reason)
                 .font(type_::CAPTION)

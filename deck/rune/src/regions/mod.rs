@@ -29,11 +29,12 @@ use rune::Tracked;
 pub struct Locals {
     pub agents: agents::Local,
     pub archive: archive::Local,
-    pub chat: Tracked<chat::Local>,
+    /// `Tracked` field by field.
+    pub chat: chat::Local,
     pub graph: Tracked<graph::Local>,
     pub history: history::Local,
     /// The pictures drawn under messages, by media id, kept across view refetches (deck-media A10).
-    pub media: media::MediaCache,
+    pub media: Tracked<media::MediaCache>,
     pub notifications: Tracked<notifications::Local>,
     pub queue: queue::Local,
     pub reply: reply::Local,

@@ -8,7 +8,7 @@ use std::f32::consts::FRAC_PI_2;
 
 use crate::theme::type_;
 use rune::tok;
-use rune::{Cursor, Cx, Drag, El, Phase, Tx, col, el, icon, row, text};
+use rune::{Cursor, Cx, Drag, El, Phase, Tracked, Tx, col, el, icon, row, text};
 use rune_kit::glyphs;
 use serde::Deserialize;
 
@@ -143,7 +143,7 @@ fn send(s: &mut State, key: &str, action: DeckAction) {
 
 /// The deck's answer to a write sent from here (`key` names the control): a refusal or a failure is
 /// said, and a move that was not taken lifts its gate at once.
-pub fn answered(local: &mut Local, key: &str, refused: Option<String>) {
+pub fn answered(local: &mut Tracked<Local>, key: &str, refused: Option<String>) {
     if !key.starts_with("ticket") {
         return;
     }

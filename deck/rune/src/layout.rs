@@ -276,8 +276,8 @@ fn count(s: &State, panel: &str) -> usize {
 }
 
 /// A pane's contents, built again only when what it shows changed (rune-memory L7): its regions' stamps, the
-/// theme, for Chat the minute its ages are measured from and whether the centre's thread is this screen's,
-/// and the `Tracked` state it reads. Its handlers hold ids alone (L10), since nothing checks those.
+/// theme, for Chat the minute its ages are measured from, its draft and whether the centre's thread is this
+/// screen's, and the `Tracked` state it reads. Its handlers hold ids alone (L10), since nothing checks those.
 fn kept(s: &State, panel: &'static str, cx: &mut Cx<State>) -> El {
     if s.blind() {
         return el();
@@ -292,20 +292,15 @@ fn kept(s: &State, panel: &'static str, cx: &mut Cx<State>) -> El {
     let key = (
         names.map(|name| s.view.regions.stamp(name)),
         cx.system_dark(),
-        chat.then(regions::queue::this_minute),
+        chat.then(|| (regions::queue::this_minute(), &s.regions.chat.draft)),
         chat && s.view.screen == s.query.screen,
     );
     // The region's own name, which Rune gives a kept element and its check wants on a new one.
     let name = format!("panel-{panel}-kept");
-    let mut build = || {
+    region_with(name.clone(), key, || {
         let kept = col().key(name.clone()).w_full().grow(1.0);
         kept.child(content(s, panel, cx))
-    };
-    // Not Chat yet: its pictures and players change in a cache `media::poll` borrows for writing each tick.
-    if chat {
-        return build();
-    }
-    region_with(name.clone(), key, build)
+    })
 }
 
 fn content(s: &State, panel: &str, cx: &mut Cx<State>) -> El {

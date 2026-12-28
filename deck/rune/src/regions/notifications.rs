@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use crate::theme::type_;
 use rune::tok;
-use rune::{Color, Cx, El, GrowthSpec, Span, col, rich, row, text};
+use rune::{Color, Cx, El, GrowthSpec, Span, Tracked, col, rich, row, text};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -114,7 +114,7 @@ fn clear(s: &mut State, key: &str, action: DeckAction) {
 }
 
 /// A notice write answered: a refusal's words go under the control that sent it.
-pub fn answered(n: &mut Local, key: &str, refused: Option<String>) {
+pub fn answered(n: &mut Tracked<Local>, key: &str, refused: Option<String>) {
     let ours = key == CLEAR_ALL || key.starts_with(CLEAR);
     if let (true, Some(reason)) = (ours, refused) {
         n.refused.insert(key.into(), reason);
