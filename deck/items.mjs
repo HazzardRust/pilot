@@ -395,6 +395,9 @@ export function waiterKind(author) {
 /** A message a wait or a read hands `to` (three-lanes L7): the user's, a short landing's `deck` line to the pilot alone, and a taken default to whoever owns it (never-stuck spec 10). */
 export const handsTo = (reply, to) => reply?.from === 'user' || (reply?.from === 'deck' && (to === 'pilot' || reply.default === true));
 
+/** The kinds that are the pilot's whoever posted them. */
+export const PILOTS_OWN = Object.freeze([KIND_CHAT, KIND_USER, KIND_TICKET, KIND_GATE1]);
+
 /**
  * Whose thread this is. A chat and a user thread are the pilot's whoever
  * wrote in them, and so is a ticket whoever posted it: the chain and `deck_resolve`
@@ -403,7 +406,7 @@ export const handsTo = (reply, to) => reply?.from === 'user' || (reply?.from ===
  * author kind of an item stored before owners existed (A2), else the pilot.
  */
 export function ownerOf(item) {
-  if ([KIND_CHAT, KIND_USER, KIND_TICKET, KIND_GATE1].includes(item?.kind)) return 'pilot';
+  if (PILOTS_OWN.includes(item?.kind)) return 'pilot';
   return asOwner(item?.owner) ?? asOwner(item?.author) ?? 'pilot';
 }
 
