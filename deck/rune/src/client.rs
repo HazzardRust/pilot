@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
+use crate::held::Part;
 use crate::prefs::{ArchiveSort, Column};
 
 /// The deck's own port when `PILOT_DECK_PORT` names none (`deck/tools.mjs` `DECK_PORT`).
@@ -266,6 +267,29 @@ impl Client {
         response
             .body_mut()
             .read_json::<View>()
+            .map_err(|err| Error::Http(err.to_string()))
+    }
+
+    /// One part of the open threads changed since the mark `since` (rune-memory L2); a deck older than
+    /// this answers 404.
+    pub fn threads(&self, since: &str, from: u32) -> Result<Part> {
+        let mut response = self
+            .agent
+            .get(format!("{}/api/view", self.base))
+            .query("screen", "threads")
+            .query("since", since)
+            .query("from", from.to_string())
+            .header("Authorization", format!("Bearer {}", self.read_secret()?))
+            .call()
+            .map_err(|err| Error::Http(err.to_string()))?;
+        if response.status() != 200 {
+            return Err(Error::Status(response.status().as_u16()));
+        }
+        response
+            .body_mut()
+            .with_config()
+            .limit(MEDIA_LIMIT)
+            .read_json::<Part>()
             .map_err(|err| Error::Http(err.to_string()))
     }
 

@@ -96,6 +96,13 @@ fn visit(s: &mut State, query: Query) {
     if let Some(live) = &s.live {
         live.ask(&query);
     }
+    // A reply the deck took, left before the view that lists it, is there on a quick return.
+    let reply = &s.regions.reply;
+    if let (Some(live), Some(id), Some(echo), None) =
+        (&s.live, &s.query.id, reply.echo(), &reply.sent)
+    {
+        live.held().said(id, echo);
+    }
     // Each thread has its own reply box: words typed here never post on another, the box left is
     // kept for its thread's return (spec 14), and the last thread's box is not drawn while the next
     // one's view is on its way.
@@ -108,6 +115,10 @@ fn visit(s: &mut State, query: Query) {
             query.id.as_deref(),
         );
         s.view.regions.remove("reply");
+    }
+    // A held screen draws on the press; the answer just asked for then replaces it (rune-memory spec 1).
+    if let Some(live) = &s.live {
+        live.held().show(&query, &mut s.view);
     }
     s.query = query;
 }
