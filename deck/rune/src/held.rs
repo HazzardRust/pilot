@@ -120,27 +120,27 @@ impl Held {
 
     /// Draws `query` into the view in hand, if it is held: a thread's two regions, beside the side panes
     /// already there; a home's centre, or the whole of another deck's.
-    pub fn show(&self, query: &Query, view: &mut View) -> bool {
+    pub fn show(&self, query: &Query, view: &mut View) {
         if query.screen == "home" {
             let Some((_, home)) = self.homes.iter().find(|(home, _)| same_home(home, query)) else {
-                return false;
+                return;
             };
             if deck_of(home) != deck_of(view) {
                 *view = home.clone();
-                return true;
+                return;
             }
             for name in CENTRE {
                 let region = home.regions.get(name).cloned().unwrap_or_default();
                 view.regions.insert(name.into(), region);
             }
             view.screen = home.screen.clone();
-            return true;
+            return;
         }
         let (Some(id), "thread") = (&query.id, query.screen.as_str()) else {
-            return false;
+            return;
         };
         let Some(mut ahead) = self.threads.get(id).cloned() else {
-            return false;
+            return;
         };
         if let Some((after, text)) = self.said.get(id)
             && let Some(messages) = ahead.thread["messages"].as_array_mut()
@@ -154,6 +154,5 @@ impl Held {
         view.screen = "thread".into();
         view.regions.insert("thread".into(), ahead.thread);
         view.regions.insert("reply".into(), ahead.reply);
-        true
     }
 }
