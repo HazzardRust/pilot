@@ -116,15 +116,16 @@ function landing(t, test, limitMs) {
 }
 
 test("two runs that together pass the limit land, the landing's clock touched through both", (t) => {
-  const { main, feature, pilot } = landing(t, script(t, 'setTimeout(() => {}, 4200);'), 8000);
   const clock = path.join(scratch(t), 'clock');
+  // Each run ends at the first touch of the landing's clock past its own 4.2 s; with none, its limit stops it and the merge throws.
+  const touched = script(t, `const mtime = (file) => fs.statSync(file).mtimeMs;
+const past = mtime(process.env.PILOT_CLOCK) + 4200;
+while (mtime(process.argv[2]) <= past) await new Promise((resolve) => setTimeout(resolve, 100));`, clock);
+  const { main, feature, pilot } = landing(t, touched, 8000);
   process.env.PILOT_CLOCK = clock;
   t.after(() => delete process.env.PILOT_CLOCK); // the gate gives its tests none
 
-  for (const merge of [main, feature]) {
-    merge();
-    assert.ok(Date.now() - fs.statSync(clock).mtimeMs < 4000, 'touched until the run ended');
-  }
+  for (const merge of [main, feature]) merge();
   assert.equal(pilot(), 'Merge feat/x');
   assert.equal(fs.readFileSync(clock, 'utf8'), 'testing main\ntesting feature\n', 'each run said what it tests (S6)');
 });
