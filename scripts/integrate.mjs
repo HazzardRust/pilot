@@ -122,13 +122,15 @@ function recordedOf(found, slice) {
 
 /**
  * `pass` and `fail` from a `node --test` summary, spec (ℹ) or TAP (#); null when absent. The
- * last of each: the run's own summary closes the output, after any a test printed.
+ * last of each: the run's own summary closes the output, after any a test printed. A test out of time is
+ * `cancelled` there, which counts as a fail.
  */
 function countsOf(output) {
   const last = (re) => [...output.matchAll(re)].at(-1)?.[1];
   const pass = last(/^\s*[#ℹ]\s*pass\s+(\d+)/gm);
   const fail = last(/^\s*[#ℹ]\s*fail\s+(\d+)/gm);
-  return pass === undefined || fail === undefined ? null : `${pass} pass, ${fail} fail`;
+  const cancelled = last(/^\s*[#ℹ]\s*cancelled\s+(\d+)/gm) ?? 0;
+  return pass === undefined || fail === undefined ? null : `${pass} pass, ${Number(fail) + Number(cancelled)} fail`;
 }
 
 /**

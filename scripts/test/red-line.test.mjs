@@ -201,6 +201,8 @@ test('the counts are the last summary in the output, not one a test printed earl
   const home = scratch(t, 'home');
   const twice = `node -e "console.log('ℹ pass 6'); console.log('ℹ fail 0'); console.log('ℹ pass 900'); console.log('ℹ fail 1')"`;
   assert.equal(runTests(scratch(t, 'cwd'), twice, { label: 'twice', home }).counts, '900 pass, 1 fail');
+  const late = `node -e "console.log('ℹ pass 6'); console.log('ℹ fail 1'); console.log('ℹ cancelled 2')"`;
+  assert.equal(runTests(scratch(t, 'cwd'), late, { label: 'late', home }).counts, '6 pass, 3 fail', 'a test out of time is a fail');
 });
 
 test('pilot sync --test is a usage error', (t) => {
