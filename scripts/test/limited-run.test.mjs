@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const { lateLine, limitedRun, stopRun } = await import('../limited-run.mjs');
 const { mergeIntoPilot } = await import('../sync.mjs');
@@ -26,11 +27,11 @@ function script(t, text, ...args) {
   return `node "${file}" ${args.map((arg) => `"${arg}"`).join(' ')} && echo done`;
 }
 
-function run(t, command, limitMs, env = process.env) {
+function run(t, command, limitMs, env = process.env, quietMs = undefined) {
   const cwd = scratch(t);
   const fd = fs.openSync(path.join(cwd, 'log'), 'w');
   try {
-    return limitedRun(command, { cwd, env, fd, limitMs });
+    return limitedRun(command, { cwd, env, fd, limitMs, quietMs });
   } finally {
     fs.closeSync(fd);
   }
@@ -85,8 +86,38 @@ test('waiting for a turn does not count', (t) => {
 takeSlot({ dir: process.argv[2], slots: 1, cwd: '.', wait: 20_000, env: { PILOT_CLOCK: process.env.PILOT_CLOCK } }).release();`, dir);
   const from = Date.now();
 
-  assert.equal(run(t, waits, 4000).status, 0);
+  assert.equal(run(t, waits, 4000, process.env, 4000).status, 0);
   assert.ok(Date.now() - from > 4000, 'it waited past the limit');
+});
+
+test('a quiet run is stopped, a working one is not', (t) => {
+  const prints = (ms) => script(t, `const end = Date.now() + ${ms};
+while (Date.now() < end) {
+  console.log('still working');
+  await new Promise((resolve) => setTimeout(resolve, 500));
+}`);
+
+  const silent = run(t, script(t, HANG), undefined, process.env, 5000);
+  assert.deepEqual([silent.status, silent.error.code, silent.error.limit], [null, 'ETIMEDOUT', 'quiet']);
+  assert.match(silent.error.message, /^printed nothing for \S+ min and was stopped$/);
+
+  assert.equal(run(t, prints(8000), undefined, process.env, 5000).status, 0, 'printed past the quiet limit');
+
+  const endless = run(t, prints(30_000), 4000, process.env, 20_000);
+  assert.deepEqual([endless.error?.code, endless.error?.limit], ['ETIMEDOUT', 'total'], 'one that hangs while printing meets the other limit');
+  assert.match(endless.error.message, /^ran past its \S+ min and was stopped$/);
+});
+
+test('a computer asleep for an hour stops nothing', (t) => {
+  // The runner's clock alone jumps, at its third look.
+  const jump = path.join(scratch(t), 'jump.mjs');
+  fs.writeFileSync(jump, `const now = performance.now.bind(performance);
+let looks = 0;
+if (process.argv[1]?.endsWith('limited-run.mjs')) performance.now = () => now() + ((looks += 1) < 3 ? 0 : 3_600_000);
+`);
+  const env = { ...process.env, NODE_OPTIONS: `--import ${pathToFileURL(jump).href}` };
+
+  assert.equal(run(t, script(t, 'setTimeout(() => {}, 5000);'), 60_000, env, 60_000).status, 0);
 });
 
 test("the landing's clock file comes back within 5 seconds, and the exit is the command's own", (t) => {

@@ -251,6 +251,37 @@ test('a red run past a new record cancels CI proof too', (t) => {
   assert.equal(answer.since, null);
 });
 
+test('a stopped landing says nothing of the code, unless a test failed, it was quiet, or an older run was red', (t) => {
+  const { cwd, sha } = repo(t);
+  const tree = worktreeTree(cwd);
+  const hang = path.join(tmp(t, 'hang'), 'hang.mjs');
+  fs.writeFileSync(hang, "console.log(process.argv[2]);\nsetTimeout(() => {}, 30_000);\n");
+  const asked = (home) => testsFor({ cwd, tree, home, command: CMD, slug: 'demo', proof: () => ({ tree, line: 'ci proved x' }) });
+  const land = (home, says, limits) => runTests(cwd, `node "${hang}" "${says}"`, { label: 'stopped', where: 'land', home, slot: false, ...limits });
+  const red = `tests run: the last run of this code was red (land ${sha.slice(0, 7)})`;
+  const total = { limitMs: 3000 };
+
+  const home = tmp(t, 'home');
+  land(home, '✔ a pass (1ms)', total);
+  assert.deepEqual([rowsOf(home)[0].exit, rowsOf(home)[0].unfinished], ['ETIMEDOUT', true]);
+  assert.equal(asked(home).line, 'tests reused: ci proved x (same code)');
+
+  const failed = tmp(t, 'home');
+  land(failed, '✖ broken (1ms)', total);
+  assert.equal(asked(failed).line, red, 'a failed test');
+
+  const quiet = tmp(t, 'home');
+  land(quiet, '✔ a pass (1ms)', { quietMs: 3000 });
+  assert.equal(asked(quiet).line, red, 'a quiet stop');
+
+  // As a pilot from before the mark wrote it.
+  const unmarked = tmp(t, 'home');
+  recordRun(row({ sha, tree }, { where: 'land', exit: 'ETIMEDOUT' }), { home: unmarked });
+  assert.equal(asked(unmarked).line, red, 'a row without the mark');
+  recordRun(row({ sha, tree }, { where: 'sync', exit: 'ETIMEDOUT', unfinished: true }), { home: unmarked });
+  assert.equal(asked(unmarked).line, red, 'an older red run still decides');
+});
+
 test('a run on a computer with no cargo is not a complete one', (t) => {
   const { cwd } = repo(t);
   const home = tmp(t, 'home');

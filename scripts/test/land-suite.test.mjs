@@ -8,6 +8,7 @@
 
 import { gitFixture } from './lib/git-fixture.mjs';
 import { repos, land, fakeGh, git, commitFile, mainSays } from './lib/land-repos.mjs';
+import { scratch } from './lib/scratch.mjs';
 import { seed as seedHistory } from './lib/seed.mjs';
 import { MERGE_DEFERRED, scopeLine } from '../select-tests.mjs';
 import { recordRun } from '../test-ledger.mjs';
@@ -93,10 +94,21 @@ test('a proved landing on a pilot that moved runs the selection since the proved
   const { work, trace, tree } = suiteOnPilot(t);
   movePilot(work);
   const { host, calls } = fakeGh([{ number: 7, headRefName: 'feat/a' }]);
+  // A turn folder of its own, whose dead holder only a run that takes the turn removes.
+  const tmp = scratch(t);
+  const turns = path.join(tmp, 'pilot-gate-slots');
+  fs.mkdirSync(turns);
+  fs.writeFileSync(path.join(turns, 'slot-0.json'), JSON.stringify({ pid: 999_999_991, dir: 'C:/gone', since: '2026-10-12T00:00:00.000Z' }));
+  const { PILOT_GATE_SLOT, TEMP, TMP, TMPDIR } = process.env;
+  Object.assign(process.env, { PILOT_GATE_SLOT: '', TEMP: tmp, TMP: tmp, TMPDIR: tmp });
+  t.after(() => {
+    for (const [name, value] of Object.entries({ PILOT_GATE_SLOT, TEMP, TMP, TMPDIR })) value === undefined ? delete process.env[name] : (process.env[name] = value);
+  });
 
   const said = mainSays([], { cwd: work, git: (args) => git(work, ...args), host: proving(host, tree) });
 
   assert.equal(said.code, 0, said.out);
+  assert.deepEqual(fs.readdirSync(turns), [], "a landing's selection takes the turn, whatever its size, and frees it");
   assert.deepEqual(fs.readFileSync(trace, 'utf8').trim().split('\n'), [`changed --since=${tree}`]);
   assert.match(said.out, new RegExp(`^tests run: no green run of this code; ci proved ${tree.slice(0, 7)} on 3 jobs$`, 'm'));
   assert.match(bodyOf(calls), new RegExp(`; ci proved ${tree.slice(0, 7)} on 3 jobs, then 12 pass, 0 fail$`), 'the PR is not told the full suite ran');
