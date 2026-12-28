@@ -535,3 +535,18 @@ fn a_chats_ages_move_on_by_the_minute() {
     assert_eq!(next, "5m");
     assert!(found(&rt, &format!("pilot · {age}")).is_some(), "not {age}");
 }
+
+/// A message the pilot writes between the draw and the press was never shown, so × and Mark all seen leave
+/// its thread listed.
+#[test]
+fn a_press_marks_seen_only_what_was_drawn() {
+    let _held = ENV.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let open = |writes: u32| json!({ "notifications": { "open": [{ "id": "a", "title": "Open a", "writes": writes }] } });
+    for name in ["open-0-clear", "notifications-mark-all"] {
+        for (landed, listed) in [(3, false), (4, true)] {
+            let rt = pressed(&open(3), &open(landed), "notifications", name, |_| {});
+            assert_eq!(rt.state.prefs.seen.get("a"), Some(&3), "{name}: {landed}");
+            assert_eq!(found(&rt, "Open a").is_some(), listed, "{name}: {landed}");
+        }
+    }
+}

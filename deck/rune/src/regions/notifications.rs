@@ -90,7 +90,7 @@ pub fn shown(prefs: &Prefs, id: &str, writes: u32) -> bool {
     prefs.seen.get(id).is_none_or(|&seen| seen < writes)
 }
 
-/// Marks a thread seen at the pilot's write count it has now.
+/// Marks a thread seen at `writes`, a count of the pilot's writes on it.
 pub fn mark_seen(prefs: &mut Prefs, id: &str, writes: u32) {
     prefs.seen.insert(id.to_string(), writes);
 }
@@ -233,7 +233,10 @@ pub fn draw(
         return panel;
     }
 
-    let listed: Vec<String> = unseen.iter().map(|one| one.id.clone()).collect();
+    let listed: Vec<(String, u32)> = unseen
+        .iter()
+        .map(|one| (one.id.clone(), one.writes))
+        .collect();
     panel = panel.child(
         theme::control(text("Mark all seen"), dark)
             .key("notifications-mark-all")
@@ -242,7 +245,9 @@ pub fn draw(
             .role("button")
             .disabled(pending.is_sent(CLEAR_ALL))
             .on_press(move |s: &mut State| {
-                listed.iter().for_each(|id| seen_now(s, id));
+                listed
+                    .iter()
+                    .for_each(|(id, writes)| seen_drawn(s, id, *writes));
                 keep(&s.prefs);
                 clear(s, CLEAR_ALL, DeckAction::ClearNotices);
             }),
@@ -284,10 +289,11 @@ fn find<'a>(s: &'a State, list: &str, id: &str) -> Option<&'a Value> {
     all.iter().find(|one| one["id"] == id)
 }
 
-/// Marks thread `id` seen at the pilot's write count it has now, if the pane still lists it.
-fn seen_now(s: &mut State, id: &str) {
-    if let Some(one) = find(s, "open", id).and_then(|one| Open::deserialize(one).ok()) {
-        mark_seen(&mut s.prefs, id, one.writes);
+/// Marks thread `id` seen at `writes`, the pilot's write count it was drawn with, if the pane still lists it: what
+/// the pilot wrote since was never shown.
+fn seen_drawn(s: &mut State, id: &str, writes: u32) {
+    if find(s, "open", id).is_some() {
+        mark_seen(&mut s.prefs, id, writes);
     }
 }
 
@@ -305,7 +311,7 @@ fn item(s: &State, list: &str, at: usize, id: &str, dark: bool) -> Option<El> {
             format!("{} · {}", one.title, one.tab)
         };
         let drop = move |s: &mut State| {
-            seen_now(s, &to);
+            seen_drawn(s, &to, one.writes);
             keep(&s.prefs);
         };
         let key = format!("open-{at}");
