@@ -87,7 +87,7 @@ test('red: nothing merged, committed or pushed, and the failing tests are named'
   const result = integrate('slice/a', { cwd: work, test: failing, ...quiet });
 
   assert.equal(result.ok, false);
-  assert.match(result.line, /^NOT integrated slice\/a: slice\/a merged red: 2 pass, 1 fail; failing: broken thing; log .+\.log; not pushed$/);
+  assert.match(result.line, /^NOT integrated slice\/a: slice\/a merged red: 2 pass, 1 fail; failing: broken thing \(unexplained\); log .+\.log; not pushed$/);
   assert.deepEqual(result.failing, ['broken thing']);
   assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'no commit');
   assert.equal(git(work, 'status', '--porcelain'), '', 'the merge was undone');

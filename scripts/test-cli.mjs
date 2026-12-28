@@ -106,7 +106,7 @@ export function testCli(argv, { cwd = process.cwd(), home, host, print = console
     print(`tests green: ${counts}${scope}; ${run.minutes} min`);
     return 0;
   }
-  print(`tests red: ${counts}${failingPart(run.failures)};${run.minutes} min; log ${run.log}`);
+  print(`tests red: ${counts}${failingPart(run.failures)}; ${run.minutes} min; log ${run.log}`);
   return typeof run.status === 'number' ? run.status : 1;
 }
 

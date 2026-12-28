@@ -1,6 +1,6 @@
 /**
- * A third gate waits for a slot (process-gc spec 5, S6; L8, L15). At most two gates hold a
- * gate slot at once, machine-wide; a third says once whose it waits on and starts when one
+ * A second gate waits for its turn (process-gc spec 5, S6; L8, L15; test-turns spec 1, 2, 7). One gate holds the
+ * slot at once, machine-wide; the next says once whose it waits on and starts when it
  * frees, a dead holder's slot is taken over, and a gate inside a gate takes no second slot.
  */
 
@@ -8,6 +8,8 @@ import './lib/fake-home.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -24,42 +26,107 @@ function scratch(t, name) {
 const never = () => assert.fail('took the slot without waiting, so it must never sleep');
 const files = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir) : []);
 
-test('two holders, the third waits and says so', (t) => {
+test('one holder, the second waits and says so', (t) => {
   const dir = scratch(t, 'locks');
   const env = {};
   const alive = () => true;
   const first = takeSlot({ dir, cwd: 'C:/repo/a', env, alive, sleep: never });
-  const second = takeSlot({ dir, cwd: 'C:/repo/b', env, alive, sleep: never });
-  assert.equal(GATE_SLOTS, 2);
-  assert.deepEqual([first.slot, second.slot, first.waited, second.waited], [0, 1, false, false]);
+  assert.equal(GATE_SLOTS, 1);
+  assert.deepEqual([first.slot, first.waited], [0, false]);
 
+  const { since } = JSON.parse(fs.readFileSync(path.join(dir, 'slot-0.json'), 'utf8'));
   const said = [];
   let sleeps = 0;
   const sleep = (ms) => {
     assert.ok(ms > 0, 'it sleeps between looks, never spins');
     if (++sleeps === 2) first.release();
   };
-  const third = takeSlot({ dir, cwd: 'C:/repo/c', env, alive, sleep, say: (line) => said.push(line) });
+  const second = takeSlot({ dir, cwd: 'C:/repo/b', env, alive, sleep, say: (line) => said.push(line) });
 
-  assert.deepEqual(said, [`gate: waiting for a slot: pid ${process.pid} in C:/repo/a, pid ${process.pid} in C:/repo/b`], 'once, naming both holders');
+  assert.deepEqual(said, [`gate: waiting for a slot: pid ${process.pid} in C:/repo/a since ${since}`], 'once, naming the holder');
   assert.equal(sleeps, 2);
-  assert.deepEqual([third.slot, third.waited], [0, true], 'the freed slot');
+  assert.deepEqual([second.slot, second.waited], [0, true], 'the freed slot');
   second.release();
-  third.release();
   assert.deepEqual(files(dir), [], 'a released slot leaves nothing behind');
 });
 
-test("a dead holder's slot is taken over", (t) => {
-  const dir = scratch(t, 'locks');
-  const dead = 999_999_991;
-  fs.writeFileSync(path.join(dir, 'slot-0.json'), JSON.stringify({ pid: dead, dir: 'C:/gone', since: '2026-10-12T00:00:00.000Z' }));
-  fs.writeFileSync(path.join(dir, 'slot-1.json'), JSON.stringify({ pid: process.pid, dir: 'C:/live', since: new Date().toISOString() }));
+/** Resolves once `check` answers, and fails naming `what` after 60 s. */
+async function until(check, what) {
+  for (const end = Date.now() + 60_000; !check(); await new Promise((resolve) => setTimeout(resolve, 20))) assert.ok(Date.now() < end, what);
+}
 
-  const said = [];
-  const slot = takeSlot({ dir, cwd: 'C:/repo/x', env: {}, alive: (pid) => pid !== dead, sleep: never, say: (line) => said.push(line) });
+/**
+ * Gates in processes of their own, taking turns in one scratch folder: `gate(name, { first, runs, hold })` starts one that
+ * takes its turn `runs` times and, while it has it, writes `+name`, holds until a file starting with `hold` is in the folder
+ * (none given, at once), and writes `-name`. `log()` is what they wrote; `waiting(n)` resolves once `n` records wait.
+ */
+function turns(t) {
+  const dir = scratch(t, 'turns');
+  const log = path.join(scratch(t, 'log'), 'log');
+  const script = `import fs from 'node:fs';
+import { takeSlot } from ${JSON.stringify(new URL('../gate-slots.mjs', import.meta.url).href)};
+const { dir, log, name, first, runs, hold } = JSON.parse(process.argv[1]);
+for (let run = 0; run < runs; run += 1) {
+  const { release } = takeSlot({ dir, cwd: name, env: {}, first });
+  fs.appendFileSync(log, '+' + name + ' ');
+  while (!fs.readdirSync(dir).some((file) => file.startsWith(hold))) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+  fs.appendFileSync(log, '-' + name + ' ');
+  release();
+}`;
+  const gate = (name, { first = false, runs = 1, hold = '' } = {}) => {
+    const child = spawn(process.execPath, ['--input-type=module', '-e', script, JSON.stringify({ dir, log, name, first, runs, hold })], { stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
+    t.after(() => child.kill());
+    return { child, done: once(child, 'exit') };
+  };
+  const said = () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim() : '');
+  const waiting = (n) => until(() => files(dir).filter((file) => file.startsWith('wait-')).length === n, `${n} never waited`);
+  return { dir, gate, said, waiting };
+}
 
-  assert.deepEqual([slot.slot, slot.waited, said], [0, false, []], 'granted at once, with nothing to say');
+test("a dead holder's turn is taken", async (t) => {
+  const { dir, gate, said, waiting } = turns(t);
+  const holder = gate('holder', { hold: 'never' });
+  await until(() => said() === '+holder', 'the holder never started');
+  const waiter = gate('waiter');
+  await waiting(1);
+  holder.child.kill('SIGKILL');
+  await holder.done;
+  const from = Date.now();
+  await until(() => said() !== '+holder', 'the waiter never started');
+  const took = Date.now() - from;
+  assert.ok(took < 5000, `the waiter started ${took} ms after the holder died`);
+  await waiter.done;
+  assert.equal(said(), '+holder +waiter -waiter');
+
+  // The number of a process that is alive, but that started after the record: the system gave it out again.
+  const other = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore', windowsHide: true });
+  t.after(() => other.kill());
+  fs.writeFileSync(path.join(dir, 'slot-0.json'), JSON.stringify({ pid: other.pid, dir: 'C:/gone', since: new Date(Date.now() - 300_000).toISOString() }));
+  const slot = takeSlot({ dir, cwd: 'C:/repo/x', env: {}, sleep: never, say: never });
+  assert.deepEqual([slot.slot, slot.waited], [0, false], 'granted at once, with nothing to say');
   slot.release();
+});
+
+test('a landing goes first and starves nobody', async (t) => {
+  const { dir, gate, said, waiting } = turns(t);
+  const holder = takeSlot({ dir, cwd: 'C:/repo/holder', env: {}, sleep: never });
+  const killed = gate('killed');
+  await waiting(1);
+  // It has its turn until the landing's second run is waiting.
+  const first = gate('first', { hold: 'wait-0' });
+  await waiting(2);
+  const second = gate('second');
+  await waiting(3);
+  const landing = gate('landing', { first: true, runs: 2 });
+  await waiting(4);
+  killed.child.kill('SIGKILL');
+  await killed.done;
+
+  holder.release();
+  await Promise.all([first, second, landing].map(({ done }) => done));
+
+  assert.equal(said(), '+landing -landing +first -first +landing -landing +second -second');
+  assert.deepEqual(files(dir), [], 'no record is left, the dead one included');
 });
 
 test("a release after a takeover leaves the new holder's slot", (t) => {
@@ -127,10 +194,12 @@ test('a lock that keeps answering EPERM is a fault, not a wait', (t) => {
   assert.equal(sleeps, 10, 'it waited STALE_MS / POLL_MS rounds, no fewer');
 });
 
-test('an unreadable slot older than 10 s is taken over', (t) => {
+test('a slot and a waiting record unreadable for 10 s are taken over', (t) => {
   const dir = scratch(t, 'locks');
-  fs.writeFileSync(path.join(dir, 'slot-0.json'), '{"pid": 4');
-  aged(path.join(dir, 'slot-0.json'));
+  for (const name of ['slot-0.json', 'wait-0-1-4.json']) {
+    fs.writeFileSync(path.join(dir, name), '{"pid": 4');
+    aged(path.join(dir, name));
+  }
   const slot = takeSlot({ dir, slots: 1, cwd: 'C:/repo/x', env: {}, alive: () => true, sleep: never, say: never });
   assert.deepEqual([slot.slot, slot.waited], [0, false]);
   slot.release();
@@ -141,11 +210,12 @@ test('past its deadline a waiter throws naming each holder, an unreadable one to
   const dir = scratch(t, 'locks');
   const [corrupt, held] = [path.join(dir, 'slot-0.json'), path.join(dir, 'slot-1.json')];
   fs.writeFileSync(corrupt, '{"pid": 4');
-  const other = takeSlot({ dir, cwd: 'C:/repo/\x1b[31mred\n', env: {}, alive: () => true, sleep: never });
+  const other = takeSlot({ dir, slots: 2, cwd: 'C:/repo/\x1b[31mred\n', env: {}, alive: () => true, sleep: never });
+  const { since } = JSON.parse(fs.readFileSync(held, 'utf8'));
   let slept = 0;
   assert.throws(
-    () => takeSlot({ dir, cwd: 'C:/repo/x', env: {}, alive: () => true, wait: 2000, sleep: (ms) => (slept += ms), say: () => {} }),
-    (err) => err.message === `still held after 2 s by an unreadable holder, pid ${process.pid} in C:/repo/?[31mred?; if no gate holds it, delete ${corrupt}, ${held}`,
+    () => takeSlot({ dir, slots: 2, cwd: 'C:/repo/x', env: {}, alive: () => true, wait: 2000, sleep: (ms) => (slept += ms), say: () => {} }),
+    (err) => err.message === `still held after 2 s by an unreadable holder, pid ${process.pid} in C:/repo/?[31mred? since ${since}; if no gate holds it, delete ${corrupt}, ${held}`,
   );
   assert.equal(slept, 2000);
   assert.equal(fs.readFileSync(corrupt, 'utf8'), '{"pid": 4', 'it leaves the holders alone');

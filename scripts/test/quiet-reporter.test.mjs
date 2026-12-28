@@ -13,7 +13,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { failingNames } from '../integrate.mjs';
+import { failuresOf } from '../test-failures.mjs';
+
+const failingNames = (output) => failuresOf(output).map(({ name }) => name);
 
 const reporter = pathToFileURL(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'quiet-reporter.mjs')).href;
 
