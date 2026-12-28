@@ -327,14 +327,14 @@ impl Fit {
     }
 }
 
-/// The key Done posts under: one press in flight at a time.
-const DONE: &str = "done";
+/// The key Done posts under, before the thread's id: one press in flight at a time on each.
+pub const DONE: &str = "done-";
 
 /// Done (L6): the thread on screen closed at once, no confirm, as the HTML deck's Done posts; the
 /// deck closes its ticket in the same write and the live reader brings the closed thread back.
 fn done(s: &mut State) {
     if let Some(id) = s.query.id.clone() {
-        act::send(&mut s.pending, DONE, Action::Close { id });
+        act::send(&mut s.pending, &format!("{DONE}{id}"), Action::Close { id });
     }
 }
 

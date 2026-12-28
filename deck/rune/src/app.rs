@@ -444,6 +444,11 @@ pub fn poll(s: &mut State, clock: f64, tx: &mut Tx) -> bool {
             None => &mut r.reply,
         };
         regions::reply::answered(reply, key, reason.clone());
+        // Done's answer is for the thread it was pressed on, and shows only while that one is open.
+        let done = key.strip_prefix(regions::thread::DONE);
+        if done.is_some() && done == s.query.id.as_deref() {
+            r.reply.refused = reason.clone();
+        }
         regions::tickets::answered(&mut r.tickets, key, reason.clone());
         regions::notifications::answered(&mut r.notifications, key, reason);
         regions::tabs::answered(s, key, acted);
@@ -593,6 +598,13 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
                 cx,
             ))
             .child(regions::reply::draw(region("reply"), &r.reply, cx));
+        // The reply box says why a press was refused; a closed thread has no box (rune-memory E3).
+        let boxed = region("reply")["mode"] == "reply";
+        if let (false, Some(reason)) = (boxed, &r.reply.refused) {
+            let red = theme::tokens(dark).accent.red;
+            let words = text(reason).key("refused").font(type_::BODY).color(red);
+            body = body.child(words.wrap());
+        }
     }
     // The archive withholds history's rows (archive-page L11).
     if archive_list {

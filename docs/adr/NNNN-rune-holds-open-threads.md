@@ -17,7 +17,8 @@ first press still waits. Closed threads are not held.
 The threads come through the existing view read as `screen=threads`, built on the one view worker (ADR 0238). They come in
 parts of about 50 ms, and a view the user waits for goes between two parts. We rejected one job for all threads, which puts
 over a second in front of a press, and a second worker, which costs about 85 MB. The worker remembers a hash of each
-thread it sent and its own count, the mark, and sends only the threads that differ. The mark is not the store's `seq`,
+thread it sent and its own count, the mark, and sends only the threads that differ. When only a
+thread's arrows moved, its `nav` goes alone, in `navs`, since one open or close moves many. The mark is not the store's `seq`,
 because names and lanes change what a thread shows with no store write. A load writes nothing, so it never marks a thread
 read. An older daemon answers 404 to the unknown screen, and the window then asks per press as before.
 

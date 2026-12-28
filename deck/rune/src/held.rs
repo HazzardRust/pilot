@@ -1,7 +1,7 @@
 //! What the window holds ahead of a press (rune-memory spec 1, 2): every open thread, sent by the deck in
 //! parts, and each home it has read. A press on a held screen draws it at once, and the deck's own answer
-//! then replaces it. Only the fetcher adds here (`live`), in the order it read, so nothing older ever
-//! lands over something newer.
+//! then replaces it. The fetcher adds what it read (`live`), in the order it read, so nothing older ever
+//! lands over something newer. The window adds one thing: a reply just taken (`said`).
 
 use std::collections::{HashMap, HashSet};
 
