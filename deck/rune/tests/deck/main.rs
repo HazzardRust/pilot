@@ -40,6 +40,7 @@ mod queue;
 mod queue_card;
 mod reply;
 mod scroll;
+mod shutdown;
 mod skeleton;
 mod startup;
 mod status;

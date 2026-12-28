@@ -130,6 +130,23 @@ test('a planted registry that is a symlink is refused (S1)', async (t) => {
   assert.equal(fs.existsSync(dir), true);
 });
 
+test('a registered deck that does not answer is refused, saying so', async (t) => {
+  const pid = sleeper(t);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-scratch-silent-'));
+  // A port nothing listens on: one a server had and gave back.
+  const server = http.createServer();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  await new Promise((resolve) => server.close(resolve));
+  fs.writeFileSync(registryFile(pid), JSON.stringify({ pid, port, dir }));
+  t.after(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(registryFile(pid), { force: true });
+  });
+  await assert.rejects(stopScratch(pid), { message: `pid ${pid} is not a scratch deck: no answer came from it` });
+  assert.equal(alive(pid), true);
+});
+
 test('a deck that exits at once is refused and leaves no scratch dir (F5)', async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-exit-tmp-'));
   const saved = { NODE_OPTIONS: process.env.NODE_OPTIONS, TEMP: process.env.TEMP, TMP: process.env.TMP, TMPDIR: process.env.TMPDIR };

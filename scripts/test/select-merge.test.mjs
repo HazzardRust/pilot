@@ -102,17 +102,20 @@ test('a trigger file or a script no test reaches still runs everything at a merg
   assert.equal(scopeLine(at(dir, 'merge')), 'full suite: lib/lonely.mjs reaches no test');
 });
 
-test('a merge measures its paths relative, and one still too long runs everything', (t) => {
+test('a long selection stays a selection: its paths are measured relative, and one still too long runs everything', (t) => {
   const dir = repo(t);
   const long = 'a'.repeat(80);
   const add = (from, to) => {
     for (let i = from; i < to; i++) write(dir, `test/${long}${i}.test.mjs`, '\n');
   };
   add(0, 200);
-  assert.equal(at(dir).files, null, 'the absolute paths are over the limit');
-  assert.equal(at(dir, 'merge').files.length, 201);
+  for (const scope of [undefined, 'merge']) {
+    const { files } = at(dir, scope);
+    assert.equal(files.length, 201);
+    assert.ok(files.join(' ').length > 24_000, 'the absolute paths are over the limit');
+  }
   add(200, 260);
-  assert.match(at(dir, 'merge').reason, /^selection is \d+ characters of argv, over 24000$/);
+  for (const scope of [undefined, 'merge']) assert.match(scopeLine(at(dir, scope)), /^full suite: selection is \d+ characters of argv, over 24000$/);
 });
 
 /** Runs the gate at `scope` on `dir`; answers what it printed and the file arguments `node --test` was given. */

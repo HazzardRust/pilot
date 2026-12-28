@@ -142,7 +142,7 @@ export function importsOf(text, rel) {
  * itself in `deferred`, the full run left to integrate; an unresolvable ref or a failed diff still runs full.
  * At `scope: 'merge'` (merge-rules L5 to L7; `pilot integrate` alone) imports are not followed past an unchanged file that
  * more than `HUB_TESTS` tests reach, nor is that file's name matched, unless a changed script has no test short of one; a changed `.md` file adds the tests that quote its
- * top folder; and `argv`, beside `files`, holds the same files as short paths from `cwd`, the first absolute.
+ * top folder. At both but `slice`, `argv`, beside `files`, holds the same files as short paths from `cwd`, the first absolute.
  */
 export function selectTests({ cwd, since, git = gitIn(cwd), scope = 'wide' }) {
   const present = presentFiles(cwd, git);
@@ -231,7 +231,7 @@ export function selectTests({ cwd, since, git = gitIn(cwd), scope = 'wide' }) {
   if (lonely) deferred.push(`${lonely} reaches no test`);
   let files = selected.map((rel) => path.resolve(cwd, rel)).sort();
   // The first path stays absolute: it names the checkout, which `leftovers` and `pilotProcesses` read off a command line.
-  const short = merge ? files.map((file, i) => (i === 0 ? file : `./${path.relative(cwd, file).split(path.sep).join('/')}`)) : undefined;
+  const short = !slice ? files.map((file, i) => (i === 0 ? file : `./${path.relative(cwd, file).split(path.sep).join('/')}`)) : undefined;
   if (merge) deferred.push(MERGE_DEFERRED);
   const argv = (short ?? files).join(' ').length;
   const overflow = `selection is ${argv} characters of argv, over ${ARGV_LIMIT}`;

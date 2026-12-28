@@ -29,7 +29,7 @@ import { gitView, holdsIn, tipOf } from './git-view.mjs';
 import { installPackages } from './install-packages.mjs';
 import { git as gitAt, NO_TEST, redLine, runTests, testCommand } from './integrate.mjs';
 import { ledgerHome, slugOf, testsFor } from './test-ledger.mjs';
-import { landingStep, RUN_LIMIT_MS } from './limited-run.mjs';
+import { landingStep, QUIET_LIMIT_MS, RUN_LIMIT_MS } from './limited-run.mjs';
 import { conflictLine, conflictPaths, mergeResolved } from './merge-generated.mjs';
 import { allocateAdr, placeholders } from './adr-allocate.mjs';
 import { ownEdits, removeWorktree } from './own-edits.mjs';
@@ -65,10 +65,10 @@ const short = (sha) => sha.slice(0, 7);
  * A placeholder ADR in the tested commit is numbered once the suite is green, by `ownEdits` in a clean worktree, so
  * `dir` never holds a number (landing-fixes L3, L4). `afterGreen(dir)`, given for a main-cut run (audit-f14 L7),
  * replaces that allocation there: its `{ from, to }` is `adr`, and the HEAD it leaves is what is pushed.
- * A run past `limitMs` is stopped and named (landing-fixes L9). Neither the install nor the tests start when a run in the
+ * A run past `limitMs`, or `quietMs` with no output, is stopped and named (landing-fixes L9; test-turns spec 6). Neither the install nor the tests start when a run in the
  * ledger under `home`, or `proof`, `provenTree`'s answer, already speaks for the merged code (`testsFor`); `line` says which.
  */
-export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args), source, message, test, label: taken, keep, reuse = false, side = 'theirs', push = true, since, proof, home, afterGreen, limitMs = RUN_LIMIT_MS }) {
+export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args), source, message, test, label: taken, keep, reuse = false, side = 'theirs', push = true, since, proof, home, afterGreen, limitMs = RUN_LIMIT_MS, quietMs = QUIET_LIMIT_MS }) {
   if (!/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(String(source))) throw fail(`${JSON.stringify(source)} is not a full commit SHA`);
   let runs;
   let pilotTip;
@@ -129,7 +129,7 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
     } catch (err) {
       throw fail(firstLine(err));
     }
-    // Given `since`, the selection since it, in no slot (suite-at-landing L4, L9); absent, the full command.
+    // Given `since`, the selection since it (suite-at-landing L4); absent, the full command. Either takes a turn, before any other waiter (test-turns A8).
     let chosen = test ? { command: test, selected: false } : testCommand(dir, { since });
     if (chosen === undefined) throw fail(NO_TEST);
     let asked = { reused: false };
@@ -156,7 +156,7 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
     try {
       if (!asked.reused) run = runTests(dir, chosen.command, {
         label: taken, where: side === 'ours' ? 'sync' : 'land', branch: side === 'ours' ? pilot : taken,
-        since: test ? 'injected' : chosen.selected ? since : null, slot: !chosen.selected, limitMs, home,
+        since: test ? 'injected' : chosen.selected ? since : null, slots: { first: true }, limitMs, quietMs, home,
       });
     } catch (err) {
       throw fail(`the tests could not run (${firstLine(err)})`);

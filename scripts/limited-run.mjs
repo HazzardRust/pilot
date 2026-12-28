@@ -15,7 +15,12 @@ import { processTable } from '../deck/procs.mjs';
 import { isRunning } from '../deck/runs.mjs';
 import { hostPlatform, isWindows, killTree } from '../hooks/lib/platform.js';
 
-export const RUN_LIMIT_MS = 30 * 60_000;
+/** The longest a landing's test run may take in all, and the longest it may print nothing (test-turns spec 6). */
+export const RUN_LIMIT_MS = 90 * 60_000;
+export const QUIET_LIMIT_MS = 10 * 60_000;
+
+/** A gap between two of the runner's looks, a second apart, past which the computer was asleep. */
+const ASLEEP_MS = 60_000;
 
 /** Touches the clock `file`, if any, making it again when it is gone, never truncating it. One that cannot be touched stops nothing (E19). */
 export function touchClock(file) {
@@ -43,15 +48,18 @@ export function lastTouch(file) {
 export const STEPS = Object.freeze({
   'testing main': 'test run starting: the merge of main into your pilot branch',
   'testing feature': 'test run starting: this feature on your pilot branch',
-  waiting: 'waiting for a turn to test: other test runs are using every place',
+  waiting: 'waiting for a turn to test: another test run has it',
   turn: 'its turn came: testing now',
 });
 
-/** Appends `step`, one of `STEPS`, to the clock `env` names. With none, or one that cannot be written, nothing: a step stops no run. */
-export function landingStep(step, env = process.env) {
+/**
+ * Appends `step`, one of `STEPS`, to the clock `env` names, `holder`, the line naming who a `waiting` waits for, after it.
+ * With no clock, or one that cannot be written, nothing: a step stops no run. A landing's thread drops the holder's line.
+ */
+export function landingStep(step, env = process.env, holder = undefined) {
   if (!env.PILOT_CLOCK) return;
   try {
-    fs.appendFileSync(env.PILOT_CLOCK, `${step}\n`, { mode: 0o600 });
+    fs.appendFileSync(env.PILOT_CLOCK, `${step}\n${holder ? `${holder}\n` : ''}`, { mode: 0o600 });
   } catch {}
 }
 
@@ -65,15 +73,16 @@ export function clockLines(file) {
 }
 
 /**
- * The shell `command` with its output to `fd`, in `spawnSync`'s shape; no `limitMs`, plain `spawnSync`. Past the limit,
- * `status` is null and `error` is `ETIMEDOUT` with `lateLine`'s message. Throws when the runner itself ended early.
+ * The shell `command` with its output to `fd`, in `spawnSync`'s shape. While it waits for a turn, the run it waits for is
+ * named on this process's own error output. Past `limitMs` in all, or `quietMs` with no new output, `status` is null and
+ * `error` is `ETIMEDOUT` with `lateLine`'s message and `limit`, `total` or `quiet`; one not given is not kept, and
+ * neither a wait nor time asleep counts. Throws when the runner itself ended early.
  */
-export function limitedRun(command, { cwd, env, fd, limitMs }) {
-  const options = { cwd, env, stdio: ['pipe', fd, fd] };
-  if (limitMs === undefined) return spawnSync(command, { ...options, shell: true, windowsHide: true });
+export function limitedRun(command, { cwd, env, fd, limitMs, quietMs }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-run-'));
   try {
-    const ran = spawnSync(process.execPath, [fileURLToPath(import.meta.url), command, String(limitMs), dir], { ...options, windowsHide: true });
+    const args = [fileURLToPath(import.meta.url), command, JSON.stringify({ total: limitMs, quiet: quietMs }), dir];
+    const ran = spawnSync(process.execPath, args, { cwd, env, stdio: ['pipe', fd, fd, 2], windowsHide: true });
     if (ran.error) return ran;
     const file = path.join(dir, 'answer.json');
     if (!fs.existsSync(file)) throw new Error(`the runner of the tests ended early, ${ran.signal ?? `exit ${ran.status}`}; they may still be running`);
@@ -114,9 +123,10 @@ export function stopRun(pid, { platform = hostPlatform(), read = processTable, k
 
 const oneLine = (err) => String(err.message).trim().replace(/\s+/g, ' ');
 
-/** Calls `stop` on a run past `limitMs` and says what became of it. */
-export function lateLine(limitMs, stop) {
-  const late = `ran past its ${limitMs / 60_000} min and`;
+/** Calls `stop` on a run past `limitMs`, its `total` or its `quiet` limit, and says what became of it. */
+export function lateLine(limitMs, stop, limit = 'total') {
+  const min = limitMs / 60_000;
+  const late = limit === 'quiet' ? `printed nothing for ${min} min and` : `ran past its ${min} min and`;
   try {
     return `${late} was stopped${stop()}`;
   } catch (err) {
@@ -125,14 +135,15 @@ export function lateLine(limitMs, stop) {
 }
 
 /** The runner process: runs `command` in a shell and writes what became of it to `dir`. */
-function runner(command, limitMs, dir) {
+function runner(command, limits, dir) {
   const { PILOT_CLOCK: landing } = process.env;
   const clock = path.join(dir, 'clock');
   let passed = 0;
   const passSteps = () => {
-    for (const step of clockLines(clock).slice(passed)) {
-      passed += 1;
-      if (Object.hasOwn(STEPS, step)) landingStep(step, { PILOT_CLOCK: landing });
+    const lines = clockLines(clock);
+    for (; passed < lines.length; passed += 1) {
+      if (Object.hasOwn(STEPS, lines[passed])) landingStep(lines[passed], { PILOT_CLOCK: landing });
+      else if (lines[passed - 1] === 'waiting') tellCaller(`waiting for a turn: ${lines[passed]}`);
     }
   };
   const answer = (status, signal, error) => {
@@ -142,17 +153,36 @@ function runner(command, limitMs, dir) {
   };
   touchClock(landing);
   touchClock(clock);
-  const started = Date.now();
+  // The time awake since the last wait, and since the last output or wait.
+  const spent = { total: 0, quiet: 0 };
+  const now = () => ({ at: performance.now(), touch: lastTouch(clock), size: fs.fstatSync(1).size });
+  let seen = now();
   const child = spawn(command, { shell: true, env: { ...process.env, PILOT_CLOCK: clock }, stdio: 'inherit', windowsHide: true });
   child.on('error', ({ code, message }) => answer(null, null, { code, message }));
   child.on('exit', (status, signal) => answer(status, signal));
   setInterval(() => {
     touchClock(landing);
     passSteps();
-    if (Date.now() - (lastTouch(clock) ?? started) <= limitMs) return;
+    const last = seen;
+    seen = now();
+    const gap = seen.at - last.at;
+    const waited = seen.touch !== last.touch;
+    for (const limit of Object.keys(spent)) {
+      if (waited || (limit === 'quiet' && seen.size !== last.size)) spent[limit] = 0;
+      else if (gap <= ASLEEP_MS) spent[limit] += gap;
+    }
+    const limit = Object.keys(spent).find((each) => spent[each] > limits[each]);
+    if (limit === undefined) return;
     // Held until its exit is read, so its pid is still its own.
-    answer(null, null, { code: 'ETIMEDOUT', message: lateLine(limitMs, () => stopRun(child.pid)) });
+    answer(null, null, { code: 'ETIMEDOUT', limit, message: lateLine(limits[limit], () => stopRun(child.pid), limit) });
   }, 1000);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) runner(process.argv[2], Number(process.argv[3]), process.argv[4]);
+/** Writes `line` to the caller's own error output, which it still shows while it blocks on this process. */
+function tellCaller(line) {
+  try {
+    fs.writeSync(3, `${line}\n`);
+  } catch {} // a caller that shows nothing stops no run
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) runner(process.argv[2], JSON.parse(process.argv[3]), process.argv[4]);
