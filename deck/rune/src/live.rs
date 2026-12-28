@@ -147,8 +147,6 @@ struct Heard {
     viewed: AtomicBool,
     /// The deck changed, or was connected to, since the last load of the open threads began.
     changed: AtomicBool,
-    /// The stream connected, perhaps to a newer deck.
-    connected: AtomicBool,
 }
 
 /// The least time between two loads of the open threads (rune-memory A4).
@@ -164,8 +162,6 @@ struct Load {
     from: Option<u32>,
     /// When the next load may begin.
     ready: Instant,
-    /// The deck has no `screen=threads`: nothing is asked of it until the next connect.
-    absent: bool,
 }
 
 impl Load {
@@ -173,7 +169,7 @@ impl Load {
     fn wait(&self, heard: &Heard) -> Duration {
         if self.from.is_some() {
             Duration::ZERO
-        } else if !self.absent && heard.changed.load(Ordering::Relaxed) {
+        } else if heard.changed.load(Ordering::Relaxed) {
             self.ready
                 .saturating_duration_since(Instant::now())
                 .min(IDLE)
@@ -185,10 +181,7 @@ impl Load {
     /// Reads the one part owed, if any. A load that fails is dropped, its mark with it, and the next
     /// change or connect begins another.
     fn part(&mut self, client: &Client, heard: &Heard, held: &Mutex<Held>) {
-        if heard.connected.swap(false, Ordering::Relaxed) {
-            self.absent = false;
-        }
-        let begins = !self.absent && Instant::now() >= self.ready;
+        let begins = Instant::now() >= self.ready;
         let from = match self.from {
             Some(from) => from,
             None if begins && heard.changed.swap(false, Ordering::Relaxed) => 0,
@@ -214,7 +207,8 @@ impl Load {
                     };
                 }
             }
-            Err(Error::Status(404)) => self.absent = true,
+            // An older deck has no `screen=threads`: each press asks as before.
+            Err(Error::Status(404)) => {}
             Err(err) => eprintln!("pilot-deck: the open threads were not loaded: {err}"),
         }
         self.ready = Instant::now() + REST;
@@ -237,7 +231,6 @@ fn fetch(
         mark: String::new(),
         from: None,
         ready: Instant::now(),
-        absent: false,
     };
     loop {
         if dirty.take(load.wait(heard)) {
@@ -327,7 +320,6 @@ fn follow(
     loop {
         if let Ok(events) = client.events() {
             // Connected: what changed while the stream was away is read now, then once per burst.
-            heard.connected.store(true, Ordering::Relaxed);
             heard.changed.store(true, Ordering::Relaxed);
             dirty.mark();
             for line in events.lines() {

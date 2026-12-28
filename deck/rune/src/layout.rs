@@ -277,7 +277,8 @@ fn count(s: &State, panel: &str) -> usize {
 
 /// A pane's contents, built again only when what it shows changed (rune-memory L7): its regions' stamps, the
 /// theme, for Chat the minute its ages are measured from, its draft and whether the centre's thread is this
-/// screen's, and the `Tracked` state it reads. Its handlers hold ids alone (L10), since nothing checks those.
+/// screen's, and the `Tracked` state it reads. Its handlers hold ids alone (L10), since nothing checks
+/// those, but for the write count a thread was drawn with, which its region's stamp keeps current.
 fn kept(s: &State, panel: &'static str, cx: &mut Cx<State>) -> El {
     if s.blind() {
         return el();

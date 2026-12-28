@@ -74,10 +74,8 @@ struct Thread {
 }
 
 #[derive(Debug, Default, Deserialize)]
-struct Chat<'a> {
+struct Chat {
     id: Option<String>,
-    #[serde(borrow, default)]
-    messages: Vec<Message<'a>>,
     #[serde(default)]
     threads: Vec<Thread>,
 }
@@ -214,6 +212,12 @@ pub fn draw(
     let Ok(chat) = Chat::deserialize(v) else {
         return none(Vec::new());
     };
+    // Counted, not parsed: each row reads its own message once it is built.
+    let said = match v.get("messages") {
+        None => 0,
+        Some(serde_json::Value::Array(messages)) => messages.len(),
+        Some(_) => return none(Vec::new()),
+    };
     let Some(id) = chat.id else {
         return none(chat.threads);
     };
@@ -225,7 +229,7 @@ pub fn draw(
         .grow(1.0)
         .scroll(ScrollSpec { stick_bottom: true })
         .on_at_bottom(|s: &mut State, at| s.regions.chat.at_bottom = at);
-    if chat.messages.is_empty() {
+    if said == 0 {
         messages = messages.child(theme::content(
             text("Nothing said here yet.")
                 .font(type_::CAPTION)
@@ -245,7 +249,7 @@ pub fn draw(
         .selection_group(true)
         .growth(GrowthSpec::default())
         .virtual_rows(
-            chat.messages.len(),
+            said,
             ROW_ESTIMATE,
             |_: &State, i| format!("chat-{i}").into(),
             move |s: &State, i| message_row(s, i, &in_thread, now, dark),

@@ -6,7 +6,7 @@ use crate::support;
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, mpsc};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use pilot_deck::app::{self, State};
 use pilot_deck::client::{Client, Query};
@@ -257,8 +257,11 @@ fn an_older_decks_404_leaves_a_press_as_it_was() {
 
     inbox.ask(&thread("itm_a"));
 
-    // Past the rest between two loads, the deck changing all the while: not asked again.
-    assert!(asks.recv_timeout(Duration::from_millis(2600)).is_err());
+    // The deck changing all the while, the load is asked for again only past the rest between two.
+    let again = Instant::now();
+    asks.recv_timeout(Duration::from_secs(5))
+        .expect("a second ask");
+    assert!(again.elapsed() > Duration::from_millis(1500));
     assert!(matches!(inbox.take(), Some(Feed::View(view)) if view.seq == 7));
 }
 
