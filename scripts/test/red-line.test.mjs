@@ -137,7 +137,8 @@ test("a TAP not ok names a test only at the start of a line", () => {
   assert.deepEqual(failuresOf(['not ok 1 - top level', '    not ok 1 - a subtest', '# not ok 2 - quoted'].join('\n')).map(({ name }) => name), ['top level']);
 });
 
-// Every excerpt is cut from a log kept in ~/.claude/pilot/logs, stack frames left out.
+// Every excerpt is cut from a log kept in ~/.claude/pilot/logs, stack frames left out, but the two of a
+// deck told to stop and the quoted list, which are written here.
 const KEPT = {
   'a Node test out of time': [[{ name: 'a red test file still yields a figure', kind: 'late' }], `✖ a red test file still yields a figure (738171.7067ms)
 ℹ fail 1
@@ -188,6 +189,40 @@ error: test failed, to rerun pass \`--test deck\`
 
 Caused by:
   process didn't exit successfully: \`deck.exe\` (exit code: 0xc0000409, STATUS_STACK_BUFFER_OVERRUN)`],
+  'a wrong answer whose deck then gives none when told to stop': [[{ name: 'queue::a_post_shows_its_card', kind: 'wrong' }], `test queue::a_post_shows_its_card ... FAILED
+
+failures:
+
+---- queue::a_post_shows_its_card stdout ----
+
+thread 'queue::a_post_shows_its_card' (10584) panicked at tests\\deck\\queue.rs:60:9:
+assertion \`left == right\` failed
+  left: 4
+ right: 5
+pilot ["deck", "--stop", "4242"]: pid 4242 is not a scratch deck: no answer came from it
+
+
+failures:
+    queue::a_post_shows_its_card`],
+  'a deck that gives no answer when told to stop': [[{ name: 'queue::a_post_shows_its_card', kind: 'late' }], `test queue::a_post_shows_its_card ... FAILED
+
+failures:
+
+---- queue::a_post_shows_its_card stdout ----
+
+thread 'queue::a_post_shows_its_card' (10584) panicked at tests\\deck\\support\\mod.rs:210:17:
+pilot ["deck", "--stop", "4242"]: pid 4242 is not a scratch deck: no answer came from it
+
+
+failures:
+    queue::a_post_shows_its_card`],
+  'a test that prints the closing list itself': [[{ name: 'the real one', kind: 'wrong' }], `✖ failing tests:
+✖ a quoted one (1ms)
+✖ the real one (2ms)
+✖ failing tests:
+
+✖ the real one (2ms)
+  AssertionError [ERR_ASSERTION]: 1 == 2`],
   'a compile error': [[], `error: linking with \`link.exe\` failed: exit code: 1
   = note: link: extra operand
 error: could not compile \`libm\` (build script) due to 1 previous error`],

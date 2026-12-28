@@ -47,7 +47,7 @@ test('one holder, the second waits and says so', (t) => {
   };
   const second = takeSlot({ dir, cwd: 'C:/repo/b', env, alive, sleep, say: (line) => said.push(line) });
 
-  assert.deepEqual(said, [`gate: waiting for a slot: pid ${process.pid} in C:/repo/a since ${since}`], 'once, naming the holder');
+  assert.deepEqual(said, [`gate: waiting for a turn: pid ${process.pid} in C:/repo/a since ${since}`], 'once, naming the holder');
   assert.equal(sleeps, 2);
   assert.deepEqual([second.slot, second.waited], [0, true], 'the freed slot');
   assert.ok(JSON.parse(fs.readFileSync(path.join(dir, 'slot-0.json'), 'utf8')).since >= freed, 'since it holds, not since it came');

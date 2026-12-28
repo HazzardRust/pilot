@@ -101,7 +101,7 @@ process.exitCode = runGate(process.argv.slice(2), { cwd: ${JSON.stringify(cwd)},
   const exit = once(run, 'exit');
 
   const at = await Promise.race([named, exit.then(() => assert.fail(`it ended without a wait: ${said.out}${said.err}`))]);
-  assert.equal(said.err, `waiting for a turn: pid ${process.pid} in C:/holder since ${since}\n`);
+  assert.equal(said.err, `waiting: pid ${process.pid} in C:/holder since ${since}\n`);
   assert.ok(at - (from ?? at) < 5000, `named ${at - from} ms after the wait began`);
   assert.equal(run.exitCode, null, 'read while it still waits');
   fs.rmSync(path.join(turns, 'slot-0.json'));
@@ -124,7 +124,7 @@ test('a selected run\'s tests take no slot beside two holders', (t) => {
   };
   const { code, out } = gate(t, ['--since=origin/pilot'], { select, slot: forbidden, spawn });
   assert.equal(code, 0);
-  assert.doesNotMatch(out, /gate: waiting for a slot/);
+  assert.doesNotMatch(out, /gate: waiting for a turn/);
   assert.deepEqual(fs.readdirSync(dir).sort(), ['slot-0.json', 'slot-1.json']);
 });
 
@@ -155,6 +155,6 @@ test('a selected run beside two holders starts at once', (t) => {
   const select = () => ({ files: ['a.test.mjs'], total: 9, since: 'abcdef0123' });
   const { code, out } = gate(t, ['--since=origin/pilot'], { select, slot, spawn: () => ({ status: 0 }) });
   assert.equal(code, 0);
-  assert.doesNotMatch(out, /gate: waiting for a slot/);
+  assert.doesNotMatch(out, /gate: waiting for a turn/);
   assert.deepEqual(fs.readdirSync(dir).sort(), ['slot-0.json', 'slot-1.json']);
 });

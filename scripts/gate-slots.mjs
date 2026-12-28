@@ -58,14 +58,14 @@ const holds = ({ pid, since }) => isLive({ pid, startedAt: since });
 /** Whether `holder`, read from `file`, is dead, or has been unreadable for `STALE_MS`. */
 const isGone = (file, holder, alive) => (holder === 'unreadable' ? ageOf(file) > STALE_MS : holder !== null && !alive(holder));
 
-/** The live waiters' records in `dir`, in the order of their turns; a dead one's is removed. */
-function waitersIn(dir, alive) {
-  const names = fs.readdirSync(dir).filter((name) => WAITER.test(name)).sort();
+/** The live waiters' records in `dir`, before `record` when given, in the order of their turns; a dead one's is removed. */
+function waitersIn(dir, alive, record) {
+  const names = fs.readdirSync(dir).filter((name) => WAITER.test(name) && (record === undefined || name < record)).sort();
   return names.flatMap((name) => {
     const file = path.join(dir, name);
     const holder = holderOf(file);
     if (holder === null) return [];
-    if (!isGone(file, holder, alive)) return [{ name, file, holder }];
+    if (!isGone(file, holder, alive)) return [{ file, holder }];
     try {
       fs.rmSync(file, { force: true });
     } catch {} // another waiter is removing it: either way it is passed over
@@ -126,7 +126,7 @@ export function takeSlot({
   say = sayOnStderr,
   mkdir = fs.mkdirSync,
   wait = Infinity,
-  label = 'waiting for a slot',
+  label = 'waiting for a turn',
 }) {
   // Passed on as inherited: under a selected gate it is `selected`, which a Number() made NaN.
   if (env.PILOT_GATE_SLOT) return { release: noop, slot: env.PILOT_GATE_SLOT, waited: false };
@@ -145,7 +145,7 @@ export function takeSlot({
   const refusals = new Map();
   try {
     for (;;) {
-      const ahead = waitersIn(dir, alive).filter(({ name }) => !queued || name < record);
+      const ahead = waitersIn(dir, alive, queued ? record : undefined);
       const held = [];
       for (let slot = 0; slot < slots; slot++) {
         const file = path.join(dir, `slot-${slot}.json`);

@@ -105,6 +105,9 @@ export function stopRun(pid, { platform = hostPlatform(), read = processTable, k
   let unsure = '';
   try {
     table = read();
+    // A number is given out again: a process older than the one it names as its parent is another program's, never stopped here.
+    const ages = new Map(table.map((each) => [each.pid, each.ageS]));
+    table = table.filter((each) => !(each.ageS > ages.get(each.ppid)));
   } catch (err) {
     unsure = `, but whether all of it ended is not known (${oneLine(err)})`;
   }
@@ -139,11 +142,12 @@ function runner(command, limits, dir) {
   const { PILOT_CLOCK: landing } = process.env;
   const clock = path.join(dir, 'clock');
   let passed = 0;
+  let step;
   const passSteps = () => {
     const lines = clockLines(clock);
     for (; passed < lines.length; passed += 1) {
-      if (Object.hasOwn(STEPS, lines[passed])) landingStep(lines[passed], { PILOT_CLOCK: landing });
-      else if (lines[passed - 1] === 'waiting') tellCaller(`waiting for a turn: ${lines[passed]}`);
+      if (Object.hasOwn(STEPS, lines[passed])) landingStep(step = lines[passed], { PILOT_CLOCK: landing });
+      else if (lines[passed - 1] === 'waiting') tellCaller(`waiting: ${lines[passed]}`);
     }
   };
   const answer = (status, signal, error) => {
@@ -153,9 +157,11 @@ function runner(command, limits, dir) {
   };
   touchClock(landing);
   touchClock(clock);
-  // The time awake since the last wait, and since the last output or wait.
+  // The time awake and not waiting: in all, and since the last output or wait.
   const spent = { total: 0, quiet: 0 };
-  const now = () => ({ at: performance.now(), touch: lastTouch(clock), size: fs.fstatSync(1).size });
+  // It waits from the step that says so to the next one; a waiter that ended without one no longer touches the clock.
+  const waits = () => step === 'waiting' && Date.now() - lastTouch(clock) < ASLEEP_MS;
+  const now = () => ({ at: performance.now(), waits: waits(), size: fs.fstatSync(1).size });
   let seen = now();
   const child = spawn(command, { shell: true, env: { ...process.env, PILOT_CLOCK: clock }, stdio: 'inherit', windowsHide: true });
   child.on('error', ({ code, message }) => answer(null, null, { code, message }));
@@ -166,11 +172,10 @@ function runner(command, limits, dir) {
     const last = seen;
     seen = now();
     const gap = seen.at - last.at;
-    const waited = seen.touch !== last.touch;
-    for (const limit of Object.keys(spent)) {
-      if (waited || (limit === 'quiet' && seen.size !== last.size)) spent[limit] = 0;
-      else if (gap <= ASLEEP_MS) spent[limit] += gap;
-    }
+    const waited = last.waits || seen.waits;
+    if (waited || seen.size !== last.size) spent.quiet = 0;
+    else if (gap <= ASLEEP_MS) spent.quiet += gap;
+    if (!waited && gap <= ASLEEP_MS) spent.total += gap;
     const limit = Object.keys(spent).find((each) => spent[each] > limits[each]);
     if (limit === undefined) return;
     // Held until its exit is read, so its pid is still its own.

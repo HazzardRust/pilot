@@ -270,6 +270,25 @@ test('a stopped landing says nothing of the code, unless a test failed, it was q
   land(failed, '✖ broken (1ms)', total);
   assert.equal(asked(failed).line, red, 'a failed test');
 
+  // Its parent hangs, so only the failed child's own line, an indented one, is printed.
+  const nested = tmp(t, 'home');
+  const suite = path.join(tmp(t, 'nested'), 'nested.test.mjs');
+  fs.writeFileSync(suite, `import { describe, it } from 'node:test';
+describe('parent', () => {
+  it('broken child', () => { throw new Error('broken'); });
+  it('hangs', () => new Promise((resolve) => setTimeout(resolve, 30_000)));
+});
+`);
+  const { NODE_TEST_CONTEXT: context } = process.env;
+  delete process.env.NODE_TEST_CONTEXT; // the planted suite is a run of its own
+  try {
+    runTests(cwd, `node --test --test-reporter=spec "${suite}"`, { label: 'nested', where: 'land', home: nested, slot: false, limitMs: 6000 });
+  } finally {
+    if (context !== undefined) process.env.NODE_TEST_CONTEXT = context;
+  }
+  assert.equal(rowsOf(nested)[0].exit, 'ETIMEDOUT');
+  assert.equal(asked(nested).line, red, 'a failed test inside one that hangs');
+
   const quiet = tmp(t, 'home');
   land(quiet, '✔ a pass (1ms)', { quietMs: 3000 });
   assert.equal(asked(quiet).line, red, 'a quiet stop');

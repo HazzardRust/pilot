@@ -12,7 +12,7 @@ const LATE = [
   /not within/,
   /TimeoutError/,
   /before the deadline/,
-  /no answer came/,
+  /panicked at .*\n.*no answer came/, // the failure itself, not a refused stop printed under a wrong answer
   /: Timeout\b/, // a Rust `recv_timeout`
 ];
 
@@ -22,10 +22,10 @@ const kindOf = (message) => (message.trim() === '' ? 'unexplained' : LATE.some((
  * Node's failures: the spec reporter's ✖ lines or TAP's `not ok`, at the start of a line only, since an indented one is
  * a subtest's, or a line inside another test's dump. The indented lines below a name are its message. The spec
  * reporter's closing list repeats each failure with its message and leaves out the parents, so where there is one, it
- * alone is read.
+ * alone is read; the last, since a test can print such a line itself.
  */
 function nodeFailures(lines) {
-  const from = lines.indexOf('✖ failing tests:') + 1;
+  const from = lines.lastIndexOf('✖ failing tests:') + 1;
   const messages = new Map();
   let name;
   for (const line of lines.slice(from)) {
@@ -58,6 +58,9 @@ export function failuresOf(output) {
   const lines = output.split(/\r?\n/);
   return [...nodeFailures(lines), ...cargoFailures(lines)].map(([name, message]) => ({ name, kind: kindOf(message) }));
 }
+
+/** Whether any line of `output` is a failed test's, one inside another test too, which `failuresOf` does not name. */
+export const showsFailure = (output) => /^\s*(✖ |not ok \d)|^test .+ \.\.\. FAILED\b/m.test(output);
 
 /** How many failed tests a red line names before it counts the rest. */
 export const NAMED = 3;

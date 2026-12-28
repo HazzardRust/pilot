@@ -58,7 +58,7 @@ import { hasStores, saveRecord } from './plan-home.mjs';
 import { remoteOf, runRef, runRemote, shortRef } from './remotes.mjs';
 import { CARGO_DEFERRED, CARGO_MISSING, scopeOf } from './select-tests.mjs';
 import { integrationFact, sendFact } from './send-fact.mjs';
-import { failingPart, failuresOf, NAMED } from './test-failures.mjs';
+import { failingPart, failuresOf, NAMED, showsFailure } from './test-failures.mjs';
 import { headOf, ledgerHome, RECORDS, recordRun, slugOf, testsFor, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, recordIn } from './worktrees.mjs';
 
@@ -191,7 +191,7 @@ export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, 
     recordRun({
       where, branch: branch ?? start.branch, sha: start.sha, tree: start.tree, since, scope,
       command: test, cargo: output.split(/\r?\n/).some((line) => line.endsWith(CARGO_DEFERRED) || line === CARGO_MISSING) ? 'skipped' : null, exit: status, minutes,
-      ...(run.error?.limit === 'total' && failures.length === 0 && { unfinished: true }),
+      ...(run.error?.limit === 'total' && !showsFailure(output) && { unfinished: true }),
     }, { home: ledger });
   }
   if (status === 0) fs.rmSync(log, { force: true });

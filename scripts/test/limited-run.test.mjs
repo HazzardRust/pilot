@@ -31,7 +31,8 @@ function run(t, command, limitMs, env = process.env, quietMs = undefined) {
   const cwd = scratch(t);
   const fd = fs.openSync(path.join(cwd, 'log'), 'w');
   try {
-    return limitedRun(command, { cwd, env, fd, limitMs, quietMs });
+    const ran = limitedRun(command, { cwd, env, fd, limitMs, quietMs });
+    return { ...ran, output: fs.readFileSync(path.join(cwd, 'log'), 'utf8') };
   } finally {
     fs.closeSync(fd);
   }
@@ -67,6 +68,17 @@ test('a process that outlives the stop on Windows is named, one that is slow to 
   assert.equal(stopRun(root, { ...under, alive: () => (asked += 1) <= 3 }), '');
 });
 
+test('a process older than the one it names as its parent is not the run\'s', () => {
+  const root = 2 ** 30; // its number was another program's before, whose child still runs
+  const [mine, other] = [process.pid, process.ppid];
+  const read = () => [{ pid: root, ppid: 1, ageS: 5 }, { pid: mine, ppid: root, ageS: 5 }, { pid: other, ppid: root, ageS: 9000 }];
+  let handed;
+  const unsure = stopRun(root, { platform: 'win32', settleMs: 300, read, kill: (pid, { table }) => (handed = table.map((each) => each.pid)), alive: (pid) => pid === other });
+
+  assert.equal(unsure, '', 'not waited for');
+  assert.deepEqual(handed, [root, mine], 'nor handed to the stop; one as old as its parent is');
+});
+
 test('a run is stopped even when the process list cannot be read, and the line says what is not known', () => {
   const root = 2 ** 30; // no process has it
   const stopped = [];
@@ -90,6 +102,23 @@ takeSlot({ dir: process.argv[2], slots: 1, cwd: '.', wait: 20_000, env: { PILOT_
   assert.ok(Date.now() - from > 4000, 'it waited past the limit');
 });
 
+test('a wait stops the count of the total limit and does not start it again', (t) => {
+  // A busy waiter's looks at its turn are seconds apart: between two touches of the clock it still waits.
+  const works = (ms) => script(t, `const { landingStep, touchClock } = await import(${JSON.stringify(new URL('../limited-run.mjs', import.meta.url).href)});
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+await pause(${ms});
+landingStep('waiting');
+for (let look = 0; look < 3; look += 1) {
+  await pause(2500);
+  touchClock(process.env.PILOT_CLOCK);
+}
+landingStep('turn');
+await pause(${ms});`);
+
+  assert.equal(run(t, works(500), 4000).status, 0, 'the whole wait is free');
+  assert.equal(run(t, works(3000), 4000).error?.limit, 'total', 'the work before the wait counts with the work after it');
+});
+
 test('a quiet run is stopped, a working one is not', (t) => {
   const prints = (ms) => script(t, `const end = Date.now() + ${ms};
 while (Date.now() < end) {
@@ -106,6 +135,7 @@ while (Date.now() < end) {
   const endless = run(t, prints(30_000), 4000, process.env, 20_000);
   assert.deepEqual([endless.error?.code, endless.error?.limit], ['ETIMEDOUT', 'total'], 'one that hangs while printing meets the other limit');
   assert.match(endless.error.message, /^ran past its \S+ min and was stopped$/);
+  assert.match(endless.output, /still working\r?\nstill working/, 'it kept printing');
 });
 
 test('a computer asleep for an hour stops nothing', (t) => {
