@@ -137,12 +137,15 @@ fn a_reply_sent_just_before_leaving_is_there_on_return() {
     let deck = Scratch::start();
     let (one, two) = (ask(&deck, "One?", ALPHA), ask(&deck, "Two?", ALPHA));
     let mut rt = window(&deck, thread(&one));
+    // A part built before the reply lands after it.
+    let older = client_for(&deck).threads("", 0).expect("a part");
     rt.update(|s, _| s.regions.reply.draft = TextEdit::new("port 4400"));
     press(&mut rt, "send");
     answered(&mut rt, "reply-press");
 
     go(&mut rt, thread(&two));
     assert!(!shows(&rt, "port 4400"));
+    rt.state.live.as_ref().expect("live").held().land(older);
     go(&mut rt, thread(&one));
 
     assert!(shows(&rt, "port 4400"));

@@ -41,6 +41,8 @@ pub struct Held {
     threads: HashMap<String, Ahead>,
     /// The newest view of each home read, one for a deck and its Open or All.
     homes: Vec<(Query, View)>,
+    /// The last reply the deck took on a thread, as it was left: how many messages it came after, and its words.
+    said: HashMap<String, (usize, String)>,
 }
 
 /// Whether two asks are for one home; the ticket chosen in Status moves only a side pane.
@@ -76,6 +78,7 @@ impl Held {
         if let Some(open) = part.open {
             let open: HashSet<String> = open.into_iter().collect();
             self.threads.retain(|id, _| open.contains(id));
+            self.said.retain(|id, _| open.contains(id));
         }
     }
 
@@ -109,17 +112,10 @@ impl Held {
         self.threads.insert(id.clone(), Ahead { thread, reply });
     }
 
-    /// The reply the deck took on thread `id` just before the user left it, until the deck's own copy
-    /// comes: a quick return still shows it.
+    /// The reply the deck took on thread `id` just before the user left it: a quick return still shows it,
+    /// until the deck's own copy is listed. Kept apart, so a thread read before it cannot undo it.
     pub fn said(&mut self, id: &str, echo: &Echo) {
-        let Some(ahead) = self.threads.get_mut(id) else {
-            return;
-        };
-        if let Some(messages) = ahead.thread["messages"].as_array_mut()
-            && !messages.iter().skip(echo.after).any(|m| m["by"] == "you")
-        {
-            messages.push(json!({ "by": "you", "text": echo.text }));
-        }
+        self.said.insert(id.into(), (echo.after, echo.text.clone()));
     }
 
     /// Draws `query` into the view in hand, if it is held: a thread's two regions, beside the side panes
@@ -140,11 +136,18 @@ impl Held {
             view.screen = home.screen.clone();
             return true;
         }
-        let ahead = query.id.as_ref().and_then(|id| self.threads.get(id));
-        let (Some(ahead), "thread") = (ahead, query.screen.as_str()) else {
+        let (Some(id), "thread") = (&query.id, query.screen.as_str()) else {
             return false;
         };
-        let mut ahead = ahead.clone();
+        let Some(mut ahead) = self.threads.get(id).cloned() else {
+            return false;
+        };
+        if let Some((after, text)) = self.said.get(id)
+            && let Some(messages) = ahead.thread["messages"].as_array_mut()
+            && !messages.iter().skip(*after).any(|m| m["by"] == "you")
+        {
+            messages.push(json!({ "by": "you", "text": text }));
+        }
         if query.all {
             without_arrows(&mut ahead.thread);
         }
