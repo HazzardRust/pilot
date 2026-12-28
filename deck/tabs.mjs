@@ -87,18 +87,18 @@ export function tabsOf(runs, items, agents = {}, added = [], lanes = { coPilots:
   // ended when none of its sessions is still up — including a tab that has no
   // record left at all, which is the same answer read from the other end.
   for (const tab of tabs) {
+    // The key is asked for once: for a folder that is gone, each ask goes to the disk.
+    const key = repoKey(tab.repo);
     // Who is live in this deck right now (spec 9). Looked up by `repoKey`: the
     // roster is keyed on the working directory, which is what a tab is.
     // A caller with no roster to hand — the renderer's own tests, and every
     // page served before an agent has called a tool — gets a tab with nobody on
     // it, which is what an empty Agents panel says.
-    tab.agents = agents[repoKey(tab.repo)] ?? [];
+    tab.agents = agents[key] ?? [];
     // The ticket this deck's live co-pilot builds and its lanes' switch records (ticket-state-accents L3), from `deckLanes()`'s one store read.
-    tab.coPilot = lanes.coPilots[repoKey(tab.repo)] ?? null;
-    tab.switching = lanes.switches[repoKey(tab.repo)] ?? {};
+    tab.coPilot = lanes.coPilots[key] ?? null;
+    tab.switching = lanes.switches[key] ?? {};
     // Its run records in store order (three-lanes S5 A-f6): what the Status tab finds a held ticket's table in.
-    // The key is asked for once: for a folder that is gone, each ask goes to the disk.
-    const key = repoKey(tab.repo);
     tab.records = (lanes.records ?? []).filter((entry) => entry?.repo === key && entry.record).map((entry) => entry.record);
     // Every self-right the caller read (self-right S6), whatever its repository: `ticketMarks` keeps this tab's.
     tab.rights = lanes.rights ?? [];

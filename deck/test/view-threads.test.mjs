@@ -96,6 +96,21 @@ test('one reply re-sends one thread, whichever the thread, and every held thread
   assert.equal(loadSince('gone.7').ids.length, 6, 'a mark of another worker gets every thread');
 });
 
+test('a slow set-up leaves a part its time for threads', (t) => {
+  tempDeck(t);
+  const ids = ['one', 'two', 'three'].map((title) => ask(title));
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const reads = readDeck();
+  const { runs } = reads;
+  // The runs are first read for the tab strip, which is set-up: it takes a busy machine's second, and the threads none.
+  Object.defineProperty(reads, 'runs', { get: () => ((now = 1000), runs) });
+  const part = threadsAhead(reads, {});
+  assert.equal(now, 1000, 'the set-up was timed');
+  assert.deepEqual(Object.keys(part.threads), ids);
+  assert.equal(part.next, null);
+});
+
 test('a change reaches two windows with different marks, one of them past the thread when the other finds it', (t) => {
   tempDeck(t);
   const [, late] = [ask('early'), ask('late')];
