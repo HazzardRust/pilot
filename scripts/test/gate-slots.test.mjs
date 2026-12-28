@@ -129,6 +129,21 @@ test('a landing goes first and starves nobody', async (t) => {
   assert.deepEqual(files(dir), [], 'no record is left, the dead one included');
 });
 
+test('a waiting record that cannot be removed loses no turn', (t) => {
+  const dir = scratch(t, 'locks');
+  const held = takeSlot({ dir, cwd: 'C:/repo/a', env: {}, sleep: never });
+  const rm = fs.rmSync;
+  let refused = 0;
+  t.mock.method(fs, 'rmSync', (file, options) => {
+    if (path.basename(file).startsWith('wait-') && refused++ === 0) throw Object.assign(new Error('EPERM'), { code: 'EPERM' });
+    return rm(file, options);
+  });
+  const slot = takeSlot({ dir, cwd: 'C:/repo/b', env: {}, sleep: held.release, say: () => {} });
+  assert.deepEqual([slot.slot, refused], [0, 1]);
+  slot.release();
+  assert.deepEqual(files(dir), [], 'the release removes the record too');
+});
+
 test("a release after a takeover leaves the new holder's slot", (t) => {
   const dir = scratch(t, 'locks');
   const old = takeSlot({ dir, cwd: 'C:/repo/old', env: {}, alive: () => true, sleep: never });

@@ -133,6 +133,12 @@ export function takeSlot({
   fs.mkdirSync(dir, { recursive: true });
   const mine = { pid: process.pid, dir: cwd, since: new Date().toISOString() };
   const record = `wait-${first ? 0 : 1}-${Date.now()}-${process.pid}.json`;
+  // Never throws: a removal Windows refuses must not lose a turn already taken, so the release tries it again.
+  const unqueue = () => {
+    try {
+      if (queued) fs.rmSync(path.join(dir, record), { force: true });
+    } catch {}
+  };
   let queued = false;
   let waited = false;
   let slept = 0;
@@ -147,7 +153,7 @@ export function takeSlot({
           if (ahead.length === 0) {
             fs.writeFileSync(file, JSON.stringify(mine), { flag: 'wx' });
             if (waited) landingStep('turn', env);
-            return { release: () => release(file, mine), slot, waited };
+            return { release: () => (unqueue(), release(file, mine)), slot, waited };
           }
         } catch (err) {
           if (err.code !== 'EEXIST') throw err;
@@ -174,7 +180,7 @@ export function takeSlot({
       sleep(POLL_MS);
     }
   } finally {
-    if (queued) fs.rmSync(path.join(dir, record), { force: true });
+    unqueue();
   }
 }
 
