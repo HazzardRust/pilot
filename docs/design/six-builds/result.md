@@ -39,7 +39,8 @@ the data holds the thread's title in place of its id, which `titled()` in `deck/
 
 Before this count, an analysis had one Sonnet agent write only the JavaScript part from the signed step. It lacked 6 rows
 where the real build lacked 44, and it kept the detail block and both sentences. That is one run, its prompt named a
-web page file the step did not, and one bug in it was fixed before counting: a sign, not proof.
+web page file the step did not, and one bug in it was fixed before counting. This is from
+that analysis's log; we did not run it again. It is a sign, not proof.
 
 ## What this cannot show
 
