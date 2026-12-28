@@ -186,7 +186,8 @@ export function threadView(reads, { id, all = false }) {
   if (!item) return null;
   const tabs = tabsIn(reads);
   const tab = tabFor(tabs, item.repo);
-  const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item), tab ? openWalkIn(reads, tab) : undefined);
+  const walk = openWalkIn(reads, tab);
+  const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item), tab ? walk : walk.filter((each) => each.id === id));
   const state = threadState(item);
   return {
     title: item.title,

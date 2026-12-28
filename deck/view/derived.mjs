@@ -14,7 +14,7 @@ export function tabsIn(reads) {
   return tabsHeld.get(reads);
 }
 
-/** The open threads of `tab`, one of `tabsIn(reads)`, in the order its arrows walk; every deck's is worked out in the first ask. */
+/** The open threads of `tab`, one of `tabsIn(reads)` or null for those of no deck, in the order its arrows walk; every deck's is worked out in the first ask. */
 export function openWalkIn(reads, tab) {
   if (!walksHeld.has(reads)) {
     const byTab = Map.groupBy(openWalk(reads.items), (item) => tabFor(tabsIn(reads), item.repo));

@@ -17,6 +17,7 @@ const { addReply, listItems, postItem, resolveItem } = await import('../store.mj
 const { readDeck } = await import('../view/reads.mjs');
 const { threadsAhead } = await import('../view/threads.mjs');
 const { viewOf } = await import('../view/index.mjs');
+const { threadWalk } = await import('../ui/render-pages.mjs');
 
 const ALPHA = path.resolve('D:/work/alpha');
 const BETA = path.resolve('D:/work/beta');
@@ -139,4 +140,14 @@ test('loading marks nothing read', async (t) => {
   assert.equal(part.next, null);
   assert.equal(Object.keys(part.threads).length, 1, 'the open thread alone');
   assert.deepEqual(notices(), [noticed], 'the notice is still there');
+});
+
+test('an open thread outside the arrows\' list steps to the first of it, and the list is not built again', () => {
+  const [ticket, first, second] = ['ticket', 'question', 'question'].map((kind, n) => ({ id: `itm_${n}`, kind, title: `${n}`, replies: [] }));
+  const closed = { ...second, id: 'itm_3', postedAt: '2026-12-01T00:00:00.000Z', resolvedAt: '2026-12-02T00:00:00.000Z' };
+  const unread = new Proxy([], { get: () => assert.fail('the deck was walked again') });
+  const everyDeck = () => true;
+  const open = [first, second];
+  assert.deepEqual(threadWalk(ticket, unread, false, everyDeck, open), { prev: undefined, next: first, at: -1, list: open });
+  assert.deepEqual(threadWalk(ticket, [ticket, first, second, closed], true, everyDeck, open), { prev: undefined, next: first, at: -1, list: [first, second, closed] });
 });

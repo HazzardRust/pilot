@@ -418,6 +418,8 @@ export function threadWalk(item, items, all, sameDeck, open = openWalk(items).fi
   const same = (each) => each.id === item.id;
   const at = list.findIndex(same);
   if (at !== -1) return { prev: list[at - 1], next: list[at + 1], at, list };
+  // An open thread that never queues, a ticket say, has no place to step from.
+  if (isOpen(item)) return { prev: undefined, next: list[0], at, list };
   // A closed thread steps from the place it had while open, its close and the close's own message left out;
   // past either end, round to the other.
   const was = { ...item, resolvedAt: undefined, replies: messagesOf(item).filter((message) => message.repliedAt !== item.resolvedAt) };

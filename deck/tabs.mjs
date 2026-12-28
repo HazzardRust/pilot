@@ -97,7 +97,9 @@ export function tabsOf(runs, items, agents = {}, added = [], lanes = { coPilots:
     tab.coPilot = lanes.coPilots[repoKey(tab.repo)] ?? null;
     tab.switching = lanes.switches[repoKey(tab.repo)] ?? {};
     // Its run records in store order (three-lanes S5 A-f6): what the Status tab finds a held ticket's table in.
-    tab.records = (lanes.records ?? []).filter((entry) => entry?.repo === repoKey(tab.repo) && entry.record).map((entry) => entry.record);
+    // The key is asked for once: for a folder that is gone, each ask goes to the disk.
+    const key = repoKey(tab.repo);
+    tab.records = (lanes.records ?? []).filter((entry) => entry?.repo === key && entry.record).map((entry) => entry.record);
     // Every self-right the caller read (self-right S6), whatever its repository: `ticketMarks` keeps this tab's.
     tab.rights = lanes.rights ?? [];
     // When an agent last called a tool (run-facts S2), as the caller reads it; one that reads nothing has heard nobody.
