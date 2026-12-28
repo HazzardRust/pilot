@@ -5,11 +5,13 @@
 //! window's prefs (A4), kept against the pilot's write count so a new word shows the thread again.
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use crate::theme::type_;
 use rune::tok;
-use rune::{Color, Cx, El, Span, col, rich, row, text};
+use rune::{Color, Cx, El, GrowthSpec, Span, Tracked, col, rich, row, text};
 use serde::Deserialize;
+use serde_json::Value;
 
 use crate::act::{self, Pending};
 use crate::act_deck::DeckAction;
@@ -112,7 +114,7 @@ fn clear(s: &mut State, key: &str, action: DeckAction) {
 }
 
 /// A notice write answered: a refusal's words go under the control that sent it.
-pub fn answered(n: &mut Local, key: &str, refused: Option<String>) {
+pub fn answered(n: &mut Tracked<Local>, key: &str, refused: Option<String>) {
     let ours = key == CLEAR_ALL || key.starts_with(CLEAR);
     if let (true, Some(reason)) = (ours, refused) {
         n.refused.insert(key.into(), reason);
@@ -138,6 +140,27 @@ pub(crate) fn open_thread(s: &mut State, id: &str) {
         ..s.query.clone()
     };
     go(s, query);
+}
+
+/// Whether side pane `region` still names thread or ticket `id`, itself or as a link to its page. Asked when
+/// a row is pressed: one whose item has gone since it was drawn does nothing (rune-memory L10).
+pub(crate) fn names(s: &State, region: &str, id: &str) -> bool {
+    fn within(v: &Value, id: &str) -> bool {
+        match v {
+            Value::String(said) => said.strip_prefix("/thread/").unwrap_or(said) == id,
+            Value::Array(all) => all.iter().any(|v| within(v, id)),
+            Value::Object(all) => all.values().any(|v| within(v, id)),
+            _ => false,
+        }
+    }
+    s.view.regions.get(region).is_some_and(|v| within(v, id))
+}
+
+/// Opens thread `id` from side pane `region`, if the pane still names it.
+pub(crate) fn open_from(s: &mut State, region: &str, id: &str) {
+    if names(s, region, id) {
+        open_thread(s, id);
+    }
 }
 
 /// One row: the title, which opens the thread, and its ×, which runs `drop` and is drawn disabled
@@ -171,7 +194,7 @@ fn line(
                 .wrap()
                 .grow(1.0)
                 .min_w(0.0)
-                .on_press(move |s: &mut State| open_thread(s, &to)),
+                .on_press(move |s: &mut State| open_from(s, "notifications", &to)),
         )
         .child(
             theme::control(text("×"), dark)
@@ -210,10 +233,7 @@ pub fn draw(
         return panel;
     }
 
-    let listed: Vec<(String, u32)> = unseen
-        .iter()
-        .map(|one| (one.id.clone(), one.writes))
-        .collect();
+    let listed: Vec<String> = unseen.iter().map(|one| one.id.clone()).collect();
     panel = panel.child(
         theme::control(text("Mark all seen"), dark)
             .key("notifications-mark-all")
@@ -222,9 +242,7 @@ pub fn draw(
             .role("button")
             .disabled(pending.is_sent(CLEAR_ALL))
             .on_press(move |s: &mut State| {
-                listed
-                    .iter()
-                    .for_each(|(id, writes)| mark_seen(&mut s.prefs, id, *writes));
+                listed.iter().for_each(|id| seen_now(s, id));
                 keep(&s.prefs);
                 clear(s, CLEAR_ALL, DeckAction::ClearNotices);
             }),
@@ -235,52 +253,84 @@ pub fn draw(
     // deck.css `.mark-all-form` and `.notice`: a hairline under Mark all seen and under every notice.
     let rule = |level| theme::rule(level, dark);
     panel = panel.child(rule(theme::Rule::Group).key("notifications-mark-all-rule"));
-    for (i, notice) in view.notices.iter().enumerate() {
-        let (id, sent) = (notice.id.clone(), format!("{CLEAR}{}", notice.id));
-        let key = sent.clone();
-        panel = panel.child(line(
-            format!("notice-{i}"),
-            notice_text(
-                &notice.kind,
-                &notice.title,
-                &notice.resolution,
-                t.text,
-                theme::tokens(dark).quiet,
-            ),
-            &notice.id,
-            &t,
-            dark,
-            pending.is_sent(&sent),
-            move |s| clear(s, &key, DeckAction::ClearNotice { id: id.clone() }),
-        ));
-        panel = refusal(
-            panel,
-            local,
-            &sent,
-            format!("notice-{i}-refused"),
-            ink,
-            dark,
-        );
-        panel = panel.child(rule(theme::Rule::Item).key(format!("notice-{i}-rule")));
-    }
-    for (i, one) in unseen.iter().enumerate() {
-        let (id, writes) = (one.id.clone(), one.writes);
-        panel = panel.child(line(
-            format!("open-{i}"),
-            text(if one.tab.is_empty() {
-                one.title.clone()
-            } else {
-                format!("{} · {}", one.title, one.tab)
-            }),
-            &one.id,
-            &t,
-            dark,
-            false,
-            move |s| {
-                mark_seen(&mut s.prefs, &id, writes);
-                keep(&s.prefs);
+    // Each row's list, its place there, which only names its element, and its thread's id.
+    let notices = view.notices.iter().enumerate();
+    let rows: Rc<[(&str, usize, String)]> = notices
+        .map(|(i, one)| ("notices", i, one.id.clone()))
+        .chain((unseen.iter().enumerate()).map(|(i, one)| ("open", i, one.id.clone())))
+        .collect();
+    let keys = rows.clone();
+    // Only the rows near the viewport are built, however many there are.
+    let list = col()
+        .key("notifications-list")
+        .w_full()
+        .gap(space::within)
+        .growth(GrowthSpec::default())
+        .virtual_rows(
+            rows.len(),
+            size::row,
+            move |_: &State, i| format!("{}-{}", keys[i].0, keys[i].2).into(),
+            move |s: &State, i| {
+                let (list, at, id) = &rows[i];
+                item(s, list, *at, id, dark).unwrap_or_else(col)
             },
-        ));
+        );
+    panel.child(list)
+}
+
+/// Thread `id` of the pane's `list` in the window's view, none once it has gone from it.
+fn find<'a>(s: &'a State, list: &str, id: &str) -> Option<&'a Value> {
+    let all = s.view.regions.get("notifications")?.get(list)?.as_array()?;
+    all.iter().find(|one| one["id"] == id)
+}
+
+/// Marks thread `id` seen at the pilot's write count it has now, if the pane still lists it.
+fn seen_now(s: &mut State, id: &str) {
+    if let Some(one) = find(s, "open", id).and_then(|one| Open::deserialize(one).ok()) {
+        mark_seen(&mut s.prefs, id, one.writes);
     }
-    panel
+}
+
+/// The row of thread `id`: a notice with its refusal and hairline under it, or an open thread.
+fn item(s: &State, list: &str, at: usize, id: &str, dark: bool) -> Option<El> {
+    let v = find(s, list, id)?;
+    let t = tok::theme(dark);
+    let to = id.to_string();
+    let block = col().w_full().gap(space::within);
+    if list == "open" {
+        let one = Open::deserialize(v).ok()?;
+        let words = if one.tab.is_empty() {
+            one.title
+        } else {
+            format!("{} · {}", one.title, one.tab)
+        };
+        let drop = move |s: &mut State| {
+            seen_now(s, &to);
+            keep(&s.prefs);
+        };
+        let key = format!("open-{at}");
+        return Some(block.child(line(key, text(words), id, &t, dark, false, drop)));
+    }
+    let notice = Notice::deserialize(v).ok()?;
+    let k = theme::tokens(dark);
+    let sent = format!("{CLEAR}{id}");
+    let key = sent.clone();
+    let words = notice_text(
+        &notice.kind,
+        &notice.title,
+        &notice.resolution,
+        t.text,
+        k.quiet,
+    );
+    let drop = move |s: &mut State| {
+        if find(s, "notices", &to).is_some() {
+            clear(s, &key, DeckAction::ClearNotice { id: to.clone() });
+        }
+    };
+    let out = s.pending.is_sent(&sent);
+    let block = block.child(line(format!("notice-{at}"), words, id, &t, dark, out, drop));
+    let refused = format!("notice-{at}-refused");
+    let local = &s.regions.notifications;
+    let block = refusal(block, local, &sent, refused, k.state.unacknowledged, dark);
+    Some(block.child(theme::rule(theme::Rule::Item, dark).key(format!("notice-{at}-rule"))))
 }
