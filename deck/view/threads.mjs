@@ -2,8 +2,8 @@
  * Every open thread ahead of a press (rune-memory L2-L5): `screen=threads` answers one part of a load, the `thread`
  * and `reply` regions of each thread that changed since the window's mark. A part does the set-up its read needs, then
  * works on threads for `budgetMs`, at least one, so a press on the one worker goes between two parts. The set-up stays
- * off that clock: on a busy machine it would use it up. There it takes about 50 ms, so 10 ms of threads keeps a part
- * within 100 ms (spec 10) and a load well within 1.5 s (spec 3). It reads only: no notice is cleared here.
+ * off that clock: on a busy machine it would use it up. There it takes about 50 ms, so 10 ms of threads keeps nearly
+ * every part within 100 ms (spec 10) and a load well within 1.5 s (spec 3). It reads only: no notice is cleared here.
  *
  * The mark is this worker's own count, since names and lanes change with no store write (L4). Each load begun counts
  * on, and a thread found changed is stamped with the count its load began at, so a window gets the threads stamped
