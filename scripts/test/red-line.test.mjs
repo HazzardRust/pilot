@@ -137,7 +137,7 @@ test("a TAP not ok names a test only at the start of a line", () => {
   assert.deepEqual(failuresOf(['not ok 1 - top level', '    not ok 1 - a subtest', '# not ok 2 - quoted'].join('\n')).map(({ name }) => name), ['top level']);
 });
 
-// Every excerpt is cut from a log kept in ~/.claude/pilot/logs, stack frames left out, but the two of a
+// Every excerpt is cut from a log kept in ~/.claude/pilot/logs, stack frames left out, but the five of a
 // deck told to stop and the quoted list, which are written here.
 const KEPT = {
   'a Node test out of time': [[{ name: 'a red test file still yields a figure', kind: 'late' }], `✖ a red test file still yields a figure (738171.7067ms)
@@ -216,6 +216,21 @@ pilot ["deck", "--stop", "4242"]: pid 4242 is not a scratch deck: no answer came
 
 failures:
     queue::a_post_shows_its_card`],
+  'a Node test whose deck gives no answer when told to stop': [[{ name: 'stop ends it and its store', kind: 'late' }], `✖ failing tests:
+
+test at deck\\test\\scratch-stop.test.mjs:43:1
+✖ stop ends it and its store (55.0518ms)
+  Error: pid 4242 is not a scratch deck: no answer came from it`],
+  'the same in TAP': [[{ name: 'stop ends it and its store', kind: 'late' }], `not ok 1 - stop ends it and its store
+  ---
+  duration_ms: 51.6252
+  failureType: 'testCodeFailure'
+  error: 'pid 4242 is not a scratch deck: no answer came from it'
+  code: 'ERR_TEST_FAILURE'
+  ...`],
+  'the same in the quiet reporter': [[{ name: 'stop ends it and its store', kind: 'late' }], `✖ stop ends it and its store
+    pid 4242 is not a scratch deck: no answer came from it
+tests 1 · pass 0 · fail 1`],
   'a test that prints the closing list itself': [[{ name: 'the real one', kind: 'wrong' }], `✖ failing tests:
 ✖ a quoted one (1ms)
 ✖ the real one (2ms)

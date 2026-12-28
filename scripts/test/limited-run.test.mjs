@@ -77,6 +77,12 @@ test('a process older than the one it names as its parent is not the run\'s', ()
 
   assert.equal(unsure, '', 'not waited for');
   assert.deepEqual(handed, [root, mine], 'nor handed to the stop; one as old as its parent is');
+
+  const kept = (parentS, childS) => {
+    stopRun(root, { platform: 'linux', read: () => [{ pid: root, ppid: 1, ageS: parentS }, { pid: mine, ppid: root, ageS: childS }], kill: (pid, { table }) => (handed = table) });
+    return handed.length === 2;
+  };
+  assert.deepEqual([kept(0, 600), kept(5, 6), kept(5, 7)], [true, true, false], 'a parent of unread age keeps its child, as does a second of rounding');
 });
 
 test('a run is stopped even when the process list cannot be read, and the line says what is not known', () => {

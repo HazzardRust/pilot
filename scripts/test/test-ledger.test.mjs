@@ -270,6 +270,10 @@ test('a stopped landing says nothing of the code, unless a test failed, it was q
   land(failed, '✖ broken (1ms)', total);
   assert.equal(asked(failed).line, red, 'a failed test');
 
+  const aborted = tmp(t, 'home');
+  land(aborted, 'error: test failed, to rerun pass --test deck', total);
+  assert.equal(asked(aborted).line, red, 'a Rust test program that ended before it named one');
+
   // Its parent hangs, so only the failed child's own line, an indented one, is printed.
   const nested = tmp(t, 'home');
   const suite = path.join(tmp(t, 'nested'), 'nested.test.mjs');

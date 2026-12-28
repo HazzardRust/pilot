@@ -12,7 +12,7 @@ const LATE = [
   /not within/,
   /TimeoutError/,
   /before the deadline/,
-  /panicked at .*\n.*no answer came/, // the failure itself, not a refused stop printed under a wrong answer
+  /(^\s*|\n\s*error: '|panicked at .*\n).*no answer came/, // the failure itself, not a refused stop printed under a wrong answer
   /: Timeout\b/, // a Rust `recv_timeout`
 ];
 
@@ -59,8 +59,8 @@ export function failuresOf(output) {
   return [...nodeFailures(lines), ...cargoFailures(lines)].map(([name, message]) => ({ name, kind: kindOf(message) }));
 }
 
-/** Whether any line of `output` is a failed test's, one inside another test too, which `failuresOf` does not name. */
-export const showsFailure = (output) => /^\s*(✖ |not ok \d)|^test .+ \.\.\. FAILED\b/m.test(output);
+/** Whether any line of `output` is a failed test's, also one `failuresOf` does not name: inside another test, or in a Rust program that crashed. */
+export const showsFailure = (output) => /^\s*(✖ |not ok \d)|^test .+ \.\.\. FAILED\b|^error: test failed\b/m.test(output);
 
 /** How many failed tests a red line names before it counts the rest. */
 export const NAMED = 3;

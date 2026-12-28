@@ -106,8 +106,9 @@ export function stopRun(pid, { platform = hostPlatform(), read = processTable, k
   try {
     table = read();
     // A number is given out again: a process older than the one it names as its parent is another program's, never stopped here.
-    const ages = new Map(table.map((each) => [each.pid, each.ageS]));
-    table = table.filter((each) => !(each.ageS > ages.get(each.ppid)));
+    // Its own is never left out: an age that could not be read is 0, and one second may be rounding.
+    const ages = new Map(table.map((each) => [each.pid, each.ageS || Infinity]));
+    table = table.filter((each) => !(each.ageS > ages.get(each.ppid) + 1));
   } catch (err) {
     unsure = `, but whether all of it ended is not known (${oneLine(err)})`;
   }
