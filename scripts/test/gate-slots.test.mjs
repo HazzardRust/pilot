@@ -37,15 +37,20 @@ test('one holder, the second waits and says so', (t) => {
   const { since } = JSON.parse(fs.readFileSync(path.join(dir, 'slot-0.json'), 'utf8'));
   const said = [];
   let sleeps = 0;
+  let freed;
   const sleep = (ms) => {
     assert.ok(ms > 0, 'it sleeps between looks, never spins');
-    if (++sleeps === 2) first.release();
+    if (++sleeps < 2) return;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+    freed = new Date().toISOString();
+    first.release();
   };
   const second = takeSlot({ dir, cwd: 'C:/repo/b', env, alive, sleep, say: (line) => said.push(line) });
 
   assert.deepEqual(said, [`gate: waiting for a slot: pid ${process.pid} in C:/repo/a since ${since}`], 'once, naming the holder');
   assert.equal(sleeps, 2);
   assert.deepEqual([second.slot, second.waited], [0, true], 'the freed slot');
+  assert.ok(JSON.parse(fs.readFileSync(path.join(dir, 'slot-0.json'), 'utf8')).since >= freed, 'since it holds, not since it came');
   second.release();
   assert.deepEqual(files(dir), [], 'a released slot leaves nothing behind');
 });

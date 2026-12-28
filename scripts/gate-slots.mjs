@@ -151,6 +151,7 @@ export function takeSlot({
         const file = path.join(dir, `slot-${slot}.json`);
         try {
           if (ahead.length === 0) {
+            mine.since = new Date().toISOString(); // since it holds, not since it came
             fs.writeFileSync(file, JSON.stringify(mine), { flag: 'wx' });
             if (waited) landingStep('turn', env);
             return { release: () => (unqueue(), release(file, mine)), slot, waited };
