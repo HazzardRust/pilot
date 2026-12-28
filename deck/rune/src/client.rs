@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::io::{BufRead, BufReader};
-use std::ops::Deref;
+use std::ops::{Deref, DerefMut};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -106,6 +106,16 @@ impl Deref for Regions {
     type Target = Map<String, Value>;
     fn deref(&self) -> &Map<String, Value> {
         &self.all
+    }
+}
+
+/// Which region a borrow of the whole map changes is not known, so every one takes a new stamp.
+impl DerefMut for Regions {
+    fn deref_mut(&mut self) -> &mut Map<String, Value> {
+        for stamp in self.stamps.values_mut() {
+            *stamp = NEXT_STAMP.fetch_add(1, Ordering::Relaxed);
+        }
+        &mut self.all
     }
 }
 

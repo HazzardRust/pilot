@@ -348,8 +348,9 @@ fn files_alone_are_sent() {
     let late = file(&w, "late.png");
     let id = w.chat.clone();
     media::drop_files(&mut w.rt.state, &id, &[late], |r| {
-        let note = r.chat.notes.entry(id.clone()).or_default();
-        (&mut r.chat.chips, note)
+        let chat = &mut *r.chat;
+        let note = chat.notes.entry(id.clone()).or_default();
+        (&mut chat.chips, note)
     });
     sent(&mut w.rt);
     assert_eq!(sent_files(&w).len(), 1);

@@ -10,15 +10,15 @@ use rune::tok;
 use rune::{Cx, El, GrowthSpec, ScrollSpec, TextEdit, Tx, col, row, text, text_input};
 use serde::Deserialize;
 
-use super::media::{self, Chip, Descriptor, chips_of};
+use super::media::{self, Chip, Descriptor, MediaCache, chips_of};
 use super::notifications::open_from;
-use super::queue::since;
+use super::queue::{since, this_minute};
 use super::reply::{SEND_HINT, line_height, send_chord};
 use super::thread::{self, Seen};
 use crate::act::{self, Action};
-use crate::app::{State, centre_region};
+use crate::app::State;
 use crate::theme::{self, space};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::SystemTime;
 
 /// The messages' viewport, in lines, at least: it takes the room of a pane dragged taller.
@@ -147,8 +147,15 @@ pub fn answered(c: &mut Local, key: &str, refused: Option<String>) {
     }
 }
 
-/// Message `i` of the chat in the window's view, its age measured from `now`; blank once it is gone.
-fn message_row(s: &State, i: usize, now: SystemTime, dark: bool) -> El {
+/// Message `i` of the chat in the window's view, its age measured from `now`; blank once it is gone. A player
+/// of a file `in_thread`, by id, is the open thread's to draw.
+fn message_row(
+    s: &State,
+    i: usize,
+    in_thread: &HashSet<String>,
+    now: SystemTime,
+    dark: bool,
+) -> El {
     let message = s.view.regions.get("chat").map(|v| &v["messages"][i]);
     let Some(message) = message.and_then(|v| Message::deserialize(v).ok()) else {
         return col();
@@ -171,12 +178,10 @@ fn message_row(s: &State, i: usize, now: SystemTime, dark: bool) -> El {
         .padding(space::pad)
         .child(stamp)
         .child(said);
-    // Its files under its words, as the thread draws them (deck-media S21); a player the open thread draws,
-    // the chat does not.
+    // Its files under its words, as the thread draws them (deck-media S21).
     for file in &message.files {
         if let Ok(file) = Descriptor::deserialize(file) {
-            let in_thread = media::files_in(centre_region(s, "thread"));
-            let also = in_thread.iter().any(|open| open.id == file.id);
+            let also = in_thread.contains(&file.id);
             one = one.child(media::chat_el(&file, &s.regions.media, also, dark));
         }
     }
@@ -186,8 +191,15 @@ fn message_row(s: &State, i: usize, now: SystemTime, dark: bool) -> El {
     one
 }
 
-/// The ages are measured from `now`, the start of the minute.
-pub fn draw(v: &serde_json::Value, local: &Local, now: SystemTime, cx: &mut Cx<State>) -> El {
+/// `thread` is the open thread's region: a player it draws, the chat does not. The rows read the media cache
+/// from the window's state once they are built, so it is taken here to be a thing this pane reads.
+pub fn draw(
+    v: &serde_json::Value,
+    local: &Local,
+    _media: &MediaCache,
+    thread: &serde_json::Value,
+    cx: &mut Cx<State>,
+) -> El {
     let dark = cx.system_dark();
     // No chat open: the tab's Create threads alone, or blank with none, as the HTML deck
     // (render-rail.mjs `if (!chat) return threads;`); a view that cannot be read draws the same,
@@ -218,6 +230,9 @@ pub fn draw(v: &serde_json::Value, local: &Local, now: SystemTime, cx: &mut Cx<S
     }
     // Only the messages near the viewport are built, however long the chat; a selection still runs through
     // the rest.
+    let now = this_minute();
+    let files = media::files_in(thread).into_iter();
+    let in_thread: HashSet<String> = files.map(|file| file.id).collect();
     let list = col()
         .key("chat-list")
         .w_full()
@@ -228,7 +243,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, now: SystemTime, cx: &mut Cx<S
             chat.messages.len(),
             ROW_ESTIMATE,
             |_: &State, i| format!("chat-{i}").into(),
-            move |s: &State, i| message_row(s, i, now, dark),
+            move |s: &State, i| message_row(s, i, &in_thread, now, dark),
         )
         .virtual_rows_version(());
     let messages = messages.child(list);

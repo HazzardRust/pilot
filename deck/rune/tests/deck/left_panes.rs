@@ -94,7 +94,7 @@ fn window() -> Runtime<State> {
         view: View {
             screen: "home".into(),
             seq: 1,
-            regions: regions.as_object().expect("regions").clone(),
+            regions: regions.as_object().expect("regions").clone().into(),
         },
         prefs,
         ..State::default()

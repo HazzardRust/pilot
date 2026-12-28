@@ -9,8 +9,6 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::f32::consts::FRAC_PI_2;
 
-use std::time::SystemTime;
-
 use rune::tok;
 use rune::{
     Align, Cursor, Cx, Drag, El, Icon, Live, Phase, ScrollSpec, Transition, Tx, col, el, icon,
@@ -285,7 +283,6 @@ fn kept(s: &State, panel: &'static str, cx: &mut Cx<State>) -> El {
         return el();
     }
     let chat = panel == "chat";
-    let now = regions::queue::this_minute();
     let names = match panel {
         "chat" => ["chat", "thread"],
         "status" => ["status", "graph"],
@@ -295,10 +292,10 @@ fn kept(s: &State, panel: &'static str, cx: &mut Cx<State>) -> El {
     let key = (
         names.map(|name| s.view.regions.stamp(name)),
         cx.system_dark(),
-        chat.then_some(now),
+        chat.then(regions::queue::this_minute),
         chat && s.view.screen == s.query.screen,
     );
-    let mut build = || col().w_full().grow(1.0).child(content(s, panel, now, cx));
+    let mut build = || col().w_full().grow(1.0).child(content(s, panel, cx));
     // Not Chat yet: its pictures and players change in a cache `media::poll` borrows for writing each tick.
     if chat {
         return build();
@@ -306,7 +303,7 @@ fn kept(s: &State, panel: &'static str, cx: &mut Cx<State>) -> El {
     region_with(format!("panel-{panel}-kept"), key, build)
 }
 
-fn content(s: &State, panel: &str, now: SystemTime, cx: &mut Cx<State>) -> El {
+fn content(s: &State, panel: &str, cx: &mut Cx<State>) -> El {
     let none = Value::Null;
     let region = |name: &str| s.view.regions.get(name).unwrap_or(&none);
     let r = &s.regions;
@@ -315,7 +312,10 @@ fn content(s: &State, panel: &str, now: SystemTime, cx: &mut Cx<State>) -> El {
             let (n, pending) = (&r.notifications, &s.pending);
             regions::notifications::draw(region("notifications"), &s.prefs, n, pending, cx)
         }
-        "chat" => regions::chat::draw(region("chat"), &r.chat, now, cx),
+        "chat" => {
+            let thread = crate::app::centre_region(s, "thread");
+            regions::chat::draw(region("chat"), &r.chat, &r.media, thread, cx)
+        }
         "status" => col()
             .gap(space::between)
             .child(regions::status::draw(region("status"), &r.status, cx))

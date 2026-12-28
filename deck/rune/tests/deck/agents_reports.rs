@@ -42,7 +42,11 @@ fn window(regions: Value, prefs: Prefs) -> Runtime<State> {
     let view = View {
         screen: "home".into(),
         seq: 1,
-        regions: regions.as_object().expect("an object of regions").clone(),
+        regions: regions
+            .as_object()
+            .expect("an object of regions")
+            .clone()
+            .into(),
     };
     let state = State {
         view,
@@ -382,7 +386,11 @@ fn a_long_report_title_is_shown_whole_at_the_default_side_width() {
         view: View {
             screen: "home".into(),
             seq: 1,
-            regions: regions.as_object().expect("an object of regions").clone(),
+            regions: regions
+                .as_object()
+                .expect("an object of regions")
+                .clone()
+                .into(),
         },
         ..State::default()
     };
