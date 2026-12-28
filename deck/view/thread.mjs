@@ -11,10 +11,11 @@ import {
   standingOf, threadState, ticketWornBy, waitingOn,
 } from '../items.mjs';
 import { clearNotice, deckSnapshot } from '../store.mjs';
-import { tabFor, tabsOf } from '../tabs.mjs';
+import { tabFor } from '../tabs.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
 import { GATE_NAMES, STATE_BUCKETS, stepsOwedOf } from '../ui/render-cards.mjs';
 import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
+import { openWalkIn, tabsIn } from './derived.mjs';
 
 // An id, alone or as a thread's path; or a whole web address, taken first and kept as typed: a title put in place
 // of its path leaves an address that goes nowhere (links-open spec 6).
@@ -183,9 +184,9 @@ export function threadView(reads, { id, all = false }) {
   const { items, lanes } = reads;
   const item = itemNamed(items, id);
   if (!item) return null;
-  const tabs = tabsOf(reads.runs, items, reads.agents, reads.added, lanes);
+  const tabs = tabsIn(reads);
   const tab = tabFor(tabs, item.repo);
-  const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item));
+  const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item), tab ? openWalkIn(reads, tab) : undefined);
   const state = threadState(item);
   return {
     title: item.title,
