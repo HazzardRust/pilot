@@ -7,22 +7,24 @@
 
 use crate::theme::type_;
 use rune::tok;
-use rune::{Cx, El, ScrollSpec, TextEdit, Tx, col, row, text, text_input};
+use rune::{Cx, El, GrowthSpec, ScrollSpec, TextEdit, Tx, col, row, text, text_input};
 use serde::Deserialize;
 
-use super::media::{self, Chip, Descriptor, MediaCache, chips_of};
-use super::notifications::open_thread;
+use super::media::{self, Chip, Descriptor, chips_of};
+use super::notifications::open_from;
 use super::queue::since;
 use super::reply::{SEND_HINT, line_height, send_chord};
 use super::thread::{self, Seen};
 use crate::act::{self, Action};
-use crate::app::State;
+use crate::app::{State, centre_region};
 use crate::theme::{self, space};
 use std::collections::HashMap;
 use std::time::SystemTime;
 
 /// The messages' viewport, in lines, at least: it takes the room of a pane dragged taller.
 const LINES: f32 = 12.0;
+/// An unbuilt message's height until it is measured: its stamp and a line or two in their padding.
+const ROW_ESTIMATE: f32 = 72.0;
 /// The `act::send` key of the chat's one send.
 const SEND: &str = "chat-send";
 
@@ -49,10 +51,10 @@ impl Local {
 }
 
 #[derive(Debug, Deserialize)]
-struct Message {
-    by: String,
-    at: Option<String>,
-    text: String,
+struct Message<'a> {
+    by: &'a str,
+    at: Option<&'a str>,
+    text: &'a str,
     #[serde(default)]
     seen: Option<Seen>,
     /// The message's files, each parsed alone, so one the window cannot read never stops the chat drawing.
@@ -68,10 +70,10 @@ struct Thread {
 }
 
 #[derive(Debug, Default, Deserialize)]
-struct Chat {
+struct Chat<'a> {
     id: Option<String>,
-    #[serde(default)]
-    messages: Vec<Message>,
+    #[serde(borrow, default)]
+    messages: Vec<Message<'a>>,
     #[serde(default)]
     threads: Vec<Thread>,
 }
@@ -90,15 +92,23 @@ fn thread_rows(threads: Vec<Thread>, dark: bool) -> impl Iterator<Item = El> {
                     .role("link")
                     .truncate()
                     .grow(1.0)
-                    .on_press(move |s: &mut State| open_thread(s, &id)),
+                    .on_press(move |s: &mut State| open_from(s, "chat", &id)),
             )
     })
 }
 
 /// Ctrl+Enter in the box, or Send: the draft, trimmed, and the files dropped for thread `id` go to it once.
 /// Nothing goes while one is out or a file is on its way up (E6), nor a blank draft with no file (E17).
+/// Nor once the pane shows another deck's chat.
 fn send(s: &mut State, id: &str) {
-    let c = &mut s.regions.chat;
+    if s.view
+        .regions
+        .get("chat")
+        .is_none_or(|chat| chat["id"] != id)
+    {
+        return;
+    }
+    let c = &mut *s.regions.chat;
     let said = c.draft.text.trim().to_string();
     let (chips, files): (Vec<u64>, Vec<String>) = media::taken(chips_of(&c.chips, id)).unzip();
     if (said.is_empty() && files.is_empty())
@@ -137,14 +147,47 @@ pub fn answered(c: &mut Local, key: &str, refused: Option<String>) {
     }
 }
 
-/// `thread` is the open thread's region: a player it draws, the chat does not.
-pub fn draw(
-    v: &serde_json::Value,
-    local: &Local,
-    media: &MediaCache,
-    thread: &serde_json::Value,
-    cx: &mut Cx<State>,
-) -> El {
+/// Message `i` of the chat in the window's view, its age measured from `now`; blank once it is gone.
+fn message_row(s: &State, i: usize, now: SystemTime, dark: bool) -> El {
+    let message = s.view.regions.get("chat").map(|v| &v["messages"][i]);
+    let Some(message) = message.and_then(|v| Message::deserialize(v).ok()) else {
+        return col();
+    };
+    // The age, the whole stamp on hover, as the thread's byline.
+    let by = match message.at {
+        Some(at) => format!("{} · {}", message.by, since(Some(at), now)),
+        None => message.by.to_string(),
+    };
+    let quiet = theme::tokens(dark).quiet;
+    let mut stamp = theme::content(text(by).font(type_::CAPTION).color(quiet), dark);
+    if let Some(at) = message.at {
+        stamp = stamp.help(at);
+    }
+    // Every message as typed (QA-F2, L3), the user's and an agent's alike.
+    let said = theme::markdown_as_typed(message.text, dark);
+    let mut one = col()
+        .w_full()
+        .gap(space::within)
+        .padding(space::pad)
+        .child(stamp)
+        .child(said);
+    // Its files under its words, as the thread draws them (deck-media S21); a player the open thread draws,
+    // the chat does not.
+    for file in &message.files {
+        if let Ok(file) = Descriptor::deserialize(file) {
+            let in_thread = media::files_in(centre_region(s, "thread"));
+            let also = in_thread.iter().any(|open| open.id == file.id);
+            one = one.child(media::chat_el(&file, &s.regions.media, also, dark));
+        }
+    }
+    if let Some(seen) = &message.seen {
+        one = one.child(thread::seen_line(seen, now, dark));
+    }
+    one
+}
+
+/// The ages are measured from `now`, the start of the minute.
+pub fn draw(v: &serde_json::Value, local: &Local, now: SystemTime, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
     // No chat open: the tab's Create threads alone, or blank with none, as the HTML deck
     // (render-rail.mjs `if (!chat) return threads;`); a view that cannot be read draws the same,
@@ -158,13 +201,11 @@ pub fn draw(
         return none(chat.threads);
     };
     let (t, k) = (tok::theme(dark), theme::tokens(dark));
-    let in_thread = media::files_in(thread);
 
     let mut messages = col()
         .key("chat-messages")
         .w_full()
         .grow(1.0)
-        .gap(space::between)
         .scroll(ScrollSpec { stick_bottom: true })
         .on_at_bottom(|s: &mut State, at| s.regions.chat.at_bottom = at);
     if chat.messages.is_empty() {
@@ -175,36 +216,22 @@ pub fn draw(
             dark,
         ));
     }
-    for (i, message) in chat.messages.into_iter().enumerate() {
-        // The age, the whole stamp on hover, as the thread's byline.
-        let by = match &message.at {
-            Some(at) => format!("{} · {}", message.by, since(Some(at), SystemTime::now())),
-            None => message.by.clone(),
-        };
-        let mut stamp = theme::content(text(by).font(type_::CAPTION).color(k.quiet), dark);
-        if let Some(at) = &message.at {
-            stamp = stamp.help(at.as_str());
-        }
-        // Every message as typed (QA-F2, L3), the user's and an agent's alike.
-        let said = theme::markdown_as_typed(&message.text, dark);
-        let mut one = col()
-            .key(format!("chat-{i}"))
-            .gap(space::within)
-            .padding(space::pad)
-            .child(stamp)
-            .child(said);
-        // Its files under its words, as the thread draws them (deck-media S21).
-        for file in &message.files {
-            if let Ok(file) = Descriptor::deserialize(file) {
-                let also = in_thread.iter().any(|open| open.id == file.id);
-                one = one.child(media::chat_el(&file, media, also, dark));
-            }
-        }
-        if let Some(seen) = &message.seen {
-            one = one.child(thread::seen_line(seen, dark));
-        }
-        messages = messages.child(one);
-    }
+    // Only the messages near the viewport are built, however long the chat; a selection still runs through
+    // the rest.
+    let list = col()
+        .key("chat-list")
+        .w_full()
+        .gap(space::between)
+        .selection_group(true)
+        .growth(GrowthSpec::default())
+        .virtual_rows(
+            chat.messages.len(),
+            ROW_ESTIMATE,
+            |_: &State, i| format!("chat-{i}").into(),
+            move |s: &State, i| message_row(s, i, now, dark),
+        )
+        .virtual_rows_version(());
+    let messages = messages.child(list);
 
     // The page's `<textarea rows="3">` and its Send button: three lines tall to start, growing past
     // them as the reply box does; Ctrl+Enter sends, Enter breaks the line, as in the reply box (S5).
@@ -251,8 +278,9 @@ pub fn draw(
     let mut panel = col().key("chat").gap(space::within).on_drop_files(
         move |s: &mut State, paths: &[std::path::PathBuf], _: &mut Tx| {
             media::drop_files(s, &drop_at, paths, |r| {
-                let note = r.chat.notes.entry(drop_at.clone()).or_default();
-                (&mut r.chat.chips, note)
+                let chat = &mut *r.chat;
+                let note = chat.notes.entry(drop_at.clone()).or_default();
+                (&mut chat.chips, note)
             })
         },
     );

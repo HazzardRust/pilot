@@ -462,7 +462,9 @@ pub fn poll(s: &mut State, clock: f64, tx: &mut Tx) -> bool {
         Some(Feed::View(view)) => {
             // Data the server brought lands instantly unless asked: a card arriving live springs in (spec 5).
             tx.animated();
-            s.view = view;
+            // Region by region, so a side pane whose data did not change stays kept (rune-memory L7).
+            (s.view.screen, s.view.seq) = (view.screen, view.seq);
+            s.view.regions.land(view.regions);
             s.regions.archive.new_view();
             s.down = false;
             true

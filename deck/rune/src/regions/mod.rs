@@ -21,17 +21,20 @@ pub mod tickets;
 pub mod usage;
 pub mod viewer;
 
-/// Every region's own view state, one field each.
+use rune::Tracked;
+
+/// Every region's own view state, one field each. What a kept side pane reads is `Tracked`: borrowing it
+/// for writing builds that pane again (rune-memory §2.3).
 #[derive(Debug, Default)]
 pub struct Locals {
     pub agents: agents::Local,
     pub archive: archive::Local,
-    pub chat: chat::Local,
-    pub graph: graph::Local,
+    pub chat: Tracked<chat::Local>,
+    pub graph: Tracked<graph::Local>,
     pub history: history::Local,
     /// The pictures drawn under messages, by media id, kept across view refetches (deck-media A10).
     pub media: media::MediaCache,
-    pub notifications: notifications::Local,
+    pub notifications: Tracked<notifications::Local>,
     pub queue: queue::Local,
     pub reply: reply::Local,
     /// The boxes of the threads not open (spec 14).
@@ -40,6 +43,6 @@ pub struct Locals {
     pub status: status::Local,
     pub strip: strip::Local,
     pub tabs: tabs::Local,
-    pub tickets: tickets::Local,
+    pub tickets: Tracked<tickets::Local>,
     pub usage: usage::Local,
 }

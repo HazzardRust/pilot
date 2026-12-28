@@ -5,7 +5,6 @@
 
 use std::collections::HashSet;
 use std::f32::consts::FRAC_PI_2;
-use std::rc::Rc;
 
 use crate::theme::type_;
 use rune::tok;
@@ -13,11 +12,12 @@ use rune::{Cursor, Cx, Drag, El, Phase, Tx, col, el, icon, row, text};
 use rune_kit::glyphs;
 use serde::Deserialize;
 
-use super::notifications::{keep, open_thread};
+use super::notifications::{keep, names, open_from};
 use super::queue::accent;
 use crate::act::{self, Pending};
 use crate::act_deck::DeckAction;
 use crate::app::State;
+use crate::layout::Places;
 use crate::prefs::Prefs;
 use crate::theme::{self, space};
 
@@ -35,6 +35,11 @@ pub struct Local {
     pub owed: Option<(String, bool, u32)>,
     /// The `threads` and `spec` folds open under a row, as `<id>-threads` / `<id>-spec`.
     pub shown: HashSet<String>,
+    /// Where each row is drawn, read when one is picked up (rune-memory L8).
+    places: Places,
+    /// The queue of the row in hand as it was then: each row and its middle's y, in order. Rows differ in
+    /// height, so a drop is placed by where the rows were, not by a pitch.
+    mids: Vec<(String, f32)>,
 }
 
 /// What the page names a ticket-making thread (`TICKET_MAKING_TITLE`).
@@ -164,20 +169,31 @@ pub fn carry(s: &mut State) {
     send(s, &key, DeckAction::Move { id, up });
 }
 
-/// Each row of one queue and its middle's y as last laid out, in queue order: rows differ in height,
-/// so a drop is placed by where the rows are, not by a pitch.
-type Mids = Rc<Vec<(String, f32)>>;
+/// Each row of ticket `id`'s queue and its middle's y; none while a row is not drawn yet, which would place
+/// a drop among too few.
+fn mids_of(s: &State, id: &str) -> Option<Vec<(String, f32)>> {
+    let view = Tickets::deserialize(s.view.regions.get("tickets")?).ok()?;
+    let holds = |g: &Group| g.rows.iter().any(|r| r.id == id);
+    let group = view.groups.into_iter().find(holds)?;
+    let mid = |r: Row| {
+        let [_, y, _, h] = s.regions.tickets.places.rect(&r.id)?;
+        Some((r.id, y + h / 2.0))
+    };
+    group.rows.into_iter().map(mid).collect()
+}
 
 /// The grip: the row follows the pointer, and the drop owes one move per row whose middle it passed,
 /// kept in its queue.
-fn drag(s: &mut State, id: &str, mids: &Mids, d: &mut Drag, tx: &mut Tx) {
-    let at = mids.iter().position(|(row, _)| row == id);
+fn drag(s: &mut State, id: &str, d: &mut Drag, tx: &mut Tx) {
     match d.phase {
         // A row whose drop would be refused does not follow the pointer either.
         Phase::Down if in_flight(s) || s.regions.tickets.owed.is_some() => {}
         Phase::Down => {
             // The row's middle before it moves: the drop is that plus the pointer's travel.
-            d.data = at.map_or(0.0, |at| mids[at].1);
+            let mids = mids_of(s, id).unwrap_or_default();
+            let own = mids.iter().find(|(row, _)| row == id);
+            d.data = own.map_or(0.0, |(_, mid)| *mid);
+            s.regions.tickets.mids = mids;
             s.regions.tickets.dragging = Some((id.to_string(), 0.0));
         }
         Phase::Move if s.regions.tickets.dragging.is_none() => {}
@@ -188,6 +204,8 @@ fn drag(s: &mut State, id: &str, mids: &Mids, d: &mut Drag, tx: &mut Tx) {
         Phase::Up => {
             tx.instant();
             s.regions.tickets.dragging = None;
+            let mids = std::mem::take(&mut s.regions.tickets.mids);
+            let at = mids.iter().position(|(row, _)| row == id);
             if d.cancelled() || in_flight(s) || s.regions.tickets.owed.is_some() {
                 return;
             }
@@ -207,7 +225,7 @@ fn drag(s: &mut State, id: &str, mids: &Mids, d: &mut Drag, tx: &mut Tx) {
                 return;
             }
             // The arrows' gate holds until the view shows the ticket off the place it was dropped from.
-            let local = &mut s.regions.tickets;
+            let local = &mut *s.regions.tickets;
             (local.moving, local.moved_at) = (Some(id.to_string()), was);
             local.owed = Some((id.to_string(), to < at, left));
             carry(s);
@@ -312,7 +330,9 @@ fn continue_of(
                     pending.is_sent(&cancel),
                     move |s: &mut State| {
                         let (repo, to) = (repo.clone(), to.clone());
-                        send(s, &cancel, DeckAction::CancelSwitch { repo, to });
+                        if names(s, "tickets", &to) {
+                            send(s, &cancel, DeckAction::CancelSwitch { repo, to });
+                        }
                     },
                 )),
         ),
@@ -336,14 +356,18 @@ fn continue_of(
                     move |s: &mut State| {
                         s.regions.tickets.confirming = None;
                         let (repo, to) = (repo.clone(), to.clone());
-                        send(s, &confirm, DeckAction::Switch { repo, to });
+                        if names(s, "tickets", &to) {
+                            send(s, &confirm, DeckAction::Switch { repo, to });
+                        }
                     },
                 ))
                 .modal(true, |s: &mut State| s.regions.tickets.confirming = None),
         ),
         _ => Some(
             button(key("play"), "▶", t, dark).on_press(move |s: &mut State| {
-                s.regions.tickets.confirming = Some(to.clone());
+                if names(s, "tickets", &to) {
+                    s.regions.tickets.confirming = Some(to.clone());
+                }
             }),
         ),
     }
@@ -414,7 +438,7 @@ fn link(words: impl Into<String>, id: &str, ink: rune::Color, dark: bool) -> El 
     theme::control(said(words, ink), dark)
         .role("link")
         .self_start()
-        .on_press(move |s: &mut State| open_thread(s, &id))
+        .on_press(move |s: &mut State| open_from(s, "tickets", &id))
 }
 
 /// The row's text column, as `renderTicketRow` lays it out: `next`, the title, then live, the state,
@@ -442,7 +466,7 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
         .self_start()
         .key(format!("ticket-{}-title", r.id));
     let to = r.id.clone();
-    body = body.child(title.on_press(move |s: &mut State| open_thread(s, &to)));
+    body = body.child(title.on_press(move |s: &mut State| open_from(s, "tickets", &to)));
     let mut state = row().gap(space::s2).flex_wrap();
     if r.live {
         state = state.child(said("live", tk.state.waiting));
@@ -511,7 +535,7 @@ struct Around<'a> {
     dark: bool,
 }
 
-fn ticket_row(r: &Row, colour: &str, mids: &Mids, around: &Around) -> El {
+fn ticket_row(r: &Row, colour: &str, around: &Around) -> El {
     let Around {
         repo,
         local,
@@ -520,11 +544,13 @@ fn ticket_row(r: &Row, colour: &str, mids: &Mids, around: &Around) -> El {
         dark,
     } = *around;
     let key = format!("ticket-{}", r.id);
+    let place = local.places.at(&r.id);
     let play = continue_of(r, repo, local, pending, t, dark);
     // A play asking Confirm takes the whole row, as the page blanks the row around its confirm step.
     if local.confirming.as_deref() == Some(r.id.as_str()) {
         let sure = row()
             .key(key)
+            .drawn_rect_into(&place)
             .w_full()
             .pl(space::s3)
             .pr(space::s4)
@@ -552,7 +578,7 @@ fn ticket_row(r: &Row, colour: &str, mids: &Mids, around: &Around) -> El {
         .child(slot(arrow(false, r.can_move.down, "↓")));
     // A row the arrows cannot move (alone in its queue, or its lane locked) has no grip either.
     let grip = (r.can_move.up || r.can_move.down).then(|| {
-        let (id, mids) = (r.id.clone(), mids.clone());
+        let id = r.id.clone();
         text("⠿")
             .key(format!("ticket-{}-grip", r.id))
             .font(type_::BODY)
@@ -561,7 +587,7 @@ fn ticket_row(r: &Row, colour: &str, mids: &Mids, around: &Around) -> El {
             .label("Drag to move")
             .help("Drag to move")
             .cursor(Cursor::Grab)
-            .on_drag(move |s: &mut State, d: &mut Drag, tx: &mut Tx| drag(s, &id, &mids, d, tx))
+            .on_drag(move |s: &mut State, d: &mut Drag, tx: &mut Tx| drag(s, &id, d, tx))
     });
     let line = row()
         .pr(space::s4)
@@ -591,6 +617,7 @@ fn ticket_row(r: &Row, colour: &str, mids: &Mids, around: &Around) -> El {
             .child(line.grow(1.0).min_w(0.0).pl(space::s3 - HAND_BAR)),
         None => line.key(key).w_full().pl(space::s3),
     };
+    let line = line.drawn_rect_into(&place);
     match &local.dragging {
         Some((id, dy)) if *id == r.id => line.offset(0.0, *dy),
         _ => line,
@@ -693,21 +720,8 @@ pub fn draw(
             }
             // deck.css `.tickets-list li`: a hairline between items, none after the last.
             let last = g.rows.len().saturating_sub(1);
-            let mut mids: Vec<(String, f32)> = g
-                .rows
-                .iter()
-                .filter_map(|r| {
-                    let at = cx.layout(&format!("ticket-{}", r.id))?;
-                    Some((r.id.clone(), at[1] + at[3] / 2.0))
-                })
-                .collect();
-            // A row not laid out yet would place a drop among too few rows: no drop until all are.
-            if mids.len() != g.rows.len() {
-                mids.clear();
-            }
-            let mids: Mids = Rc::new(mids);
             for (i, r) in g.rows.iter().enumerate() {
-                fold = fold.child(ticket_row(r, &g.colour, &mids, &around));
+                fold = fold.child(ticket_row(r, &g.colour, &around));
                 if i != last {
                     let key = format!("ticket-{}-rule", r.id);
                     fold = fold.child(theme::rule(theme::Rule::Item, dark).key(key));
