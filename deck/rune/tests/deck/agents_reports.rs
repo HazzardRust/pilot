@@ -15,14 +15,18 @@ use pilot_deck::live::{self, Feed};
 use pilot_deck::prefs::Prefs;
 use pilot_deck::regions;
 use pilot_deck::theme::size;
-use rune::{Cx, El, Env, Runtime, col};
+use rune::{Cx, El, Env, Runtime, ScrollSpec, col};
 use serde_json::{Value, json};
 use support::{Scratch, secret};
 
 fn panels(s: &State, cx: &mut Cx<State>) -> El {
     let none = Value::Null;
     let region = |name: &str| s.view.regions.get(name).unwrap_or(&none);
+    // The app draws Notifications in the side area's scroll, which its rows are built by.
     col()
+        .scroll(ScrollSpec {
+            stick_bottom: false,
+        })
         .child(regions::notifications::draw(
             region("notifications"),
             &s.prefs,
