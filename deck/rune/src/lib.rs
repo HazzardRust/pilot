@@ -6,6 +6,7 @@ pub mod act_deck;
 pub mod app;
 pub mod client;
 pub mod download;
+pub mod held;
 pub mod layout;
 pub mod live;
 #[cfg(windows)]
