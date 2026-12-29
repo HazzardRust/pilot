@@ -32,3 +32,5 @@ only its name is, so a password inside a PDF stays on this computer until the ti
 the file after the download, and nothing here makes a hostile file safe there. A text file
 an agent attached before this change keeps the name it was stored under, so one named `fix.bat` can now be downloaded as
 `fix.bat` until its ticket closes and the file is removed; we accept that leftover rather than rename stored files.
+A file name stored before this change also keeps any direction marks it holds, and the page shows them raw until that
+ticket closes.
