@@ -340,6 +340,9 @@ export function mergeTicket(id, author) {
   requireText('merged reply', text);
   if (!Array.isArray(host.replies)) host.replies = [];
   host.replies.push({ from: 'pilot', ...bylineOf(author), text, repliedAt: now });
+  // What the merged work waits for holds the host now (waiting-on-you L4).
+  const after = [...new Set([...(host.startsAfter ?? []), ...(merged.startsAfter ?? [])])].filter((each) => each !== host.id);
+  if (after.length) host.startsAfter = after;
   merged.state = 'closed';
   merged.mergedInto = host.id;
   merged.resolution = `merged into ${host.id}`;

@@ -10,7 +10,7 @@ import { pauseOf } from './deck-pause.mjs';
 import { DeckRefusal, isLiveCoPilot, readDeck, storedCoPilot } from './store-core.mjs';
 import { postItem, resolveItem } from './store-items.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
-import { STOP_TITLE, isStopMessage, stopDue } from './waiting.mjs';
+import { STOP_TITLE, isStopMessage, stopDue, tellsStop } from './waiting.mjs';
 import { repoKey } from './runs.mjs';
 
 /** Each stop's one timer, by repository, and each message's to close, by its id. */
@@ -32,13 +32,16 @@ const titleIn = (items, id) => {
   return title.length > MAX_TITLE ? `${title.slice(0, MAX_TITLE - 1)}…` : title;
 };
 
+/** A title that opens its thread; a bracket in it would end the link's words early. */
+const linkTo = (items, id) => `[${titleIn(items, id).replaceAll('[', '(').replaceAll(']', ')')}](/thread/${id})`;
+
 /** The message's words: how many tickets wait, the quickest step first, then the first few tickets. */
-export function stopBody({ step, tickets }, items) {
+function stopBody({ step, tickets }, items) {
   const count = tickets.length === 1 ? 'The one ticket ready to build waits' : `All ${tickets.length} tickets ready to build wait`;
   const quickest = { question: 'answer the question', plan: 'read the plan', walkthrough: 'do the walkthrough', 'Sign off': 'decide the Sign off' }[step.needs];
   return [
-    `${count} on you, so nothing is being built. Quickest first: ${quickest} "${titleIn(items, step.id)}" (${step.id}).`,
-    ['Waiting:', ...tickets.slice(0, MAX_LISTED).map((id) => `- ${titleIn(items, id)} (${id})`), ...(tickets.length > MAX_LISTED ? [`- and ${tickets.length - MAX_LISTED} more`] : [])].join('\n'),
+    `${count} on you, so nothing is being built. Quickest first: ${quickest} ${linkTo(items, step.id)}.`,
+    ['Waiting:', ...tickets.slice(0, MAX_LISTED).map((id) => `- ${linkTo(items, id)}`), ...(tickets.length > MAX_LISTED ? [`- and ${tickets.length - MAX_LISTED} more`] : [])].join('\n'),
     'The deck closes this message when building starts again.',
   ].join('\n\n');
 }
@@ -62,7 +65,7 @@ export function armStops(armOneShots) {
       const stop = dueOf(deck, repo);
       return stop ? [[repo, { key: stop.at, at: stop.at }]] : [];
     });
-    const outdated = deck.items.filter((item) => isOpen(item) && isStopMessage(item, item.repo) && item.postedAt < (storedCoPilot(deck, item.repo)?.at ?? ''));
+    const outdated = deck.items.filter((item) => isOpen(item) && isStopMessage(item, item.repo) && !tellsStop(item, storedCoPilot(deck, item.repo)));
     due = new Map([...stops, ...outdated.map(({ id }) => [id, { key: 'close', at: 0 }])]);
   } catch (err) {
     console.error('[deck] the stop timers could not read the store:', err.message);

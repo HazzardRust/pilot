@@ -90,6 +90,16 @@ test('landing frees the next ticket with its human steps still open, and so does
   assert.deepEqual(heldBy(building[0], building), ['itm_b']);
 });
 
+test('a question still open on a merged ticket is its host\'s step, counted once and holding up what waits on the host', () => {
+  const items = [
+    ticket('itm_h', { state: 'red' }), ticket('itm_m', { state: 'closed', resolvedAt: at(3), mergedInto: 'itm_h' }),
+    thread('itm_q', 'itm_m', 'question'), ticket('itm_c', { startsAfter: ['itm_h'] }),
+  ];
+  assert.deepEqual(waitOf(items[0], items), { step: { id: 'itm_q', needs: 'question' }, after: [], own: true });
+  assert.equal(waitingCount(items, REPO), 1);
+  assert.equal(holdsUp(items[2], items), 1);
+});
+
 test('the number waiting drops on one answer while the total stays, and counts no ticket held through another', () => {
   const items = [
     ticket('itm_a', { state: 'red' }), thread('itm_p', 'itm_a', 'gate1'),
@@ -118,6 +128,11 @@ test('a stop is due 20 minutes after the last ticket began to wait, for the step
     at: Date.parse(at(7)) + 20 * MINUTE, step: { id: 'itm_short', needs: 'walkthrough' }, tickets: ['itm_a', 'itm_b', 'itm_c'],
   });
   assert.equal(stopDue(stopped(), REPO, { coPilot: { ...RELEASED, at: at(30) } }).at, Date.parse(at(50)), 'never before the co-pilot let go');
+});
+
+test('of two steps as short, the one that frees the most tickets is named, though it is the younger', () => {
+  const items = stopped().map((item) => (item.id === 'itm_long' ? { ...item, screens: ['1'] } : item));
+  assert.equal(stopDue(items, REPO, { coPilot: RELEASED }).step.id, 'itm_short');
 });
 
 test('no message while the deck is paused, a co-pilot builds, or a ticket waits on an agent', () => {

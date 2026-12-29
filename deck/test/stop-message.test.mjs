@@ -9,7 +9,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { armStops } from '../stop-message.mjs';
-import { archiveOld, closeItem, listItems, setCoPilot } from '../store.mjs';
+import { archiveOld, closeItem, listItems, resolveItem, setCoPilot } from '../store.mjs';
+import { renderMarkdown } from '../ui/markdown.mjs';
 import { postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
 const REPO = 'D:/work/alpha';
@@ -33,9 +34,10 @@ test('one message names the quickest step, stays one when closed, and a grant cl
   const [message] = messages();
   assert.ok(message.body.includes(step.id) && message.body.includes('Which font?'), message.body);
   assert.ok(message.body.includes(second.id), message.body);
+  assert.ok(message.body.includes(`[Which font?](/thread/${step.id})`) && message.body.includes(`- [Reports](/thread/${second.id})`), message.body);
   assert.equal(message.ticket, undefined, 'it names no ticket, so it is never a step itself');
   armNow();
-  assert.equal(messages().length, 1, 'an hour later, still one');
+  assert.equal(messages().length, 1, 'armed again, still one');
 
   setCoPilot(first.id, true);
   armNow();
@@ -53,6 +55,30 @@ test('a long queue of long titles still gets its message', (t) => {
   for (let n = 0; n < 19; n += 1) queued(`${n} ${long}`, { startsAfter: [first.id] });
   armNow();
   assert.match(messages()[0].body, /All 20 tickets.*- and 15 more/s);
+});
+
+test('a title with brackets still opens its thread', (t) => {
+  tempDeck(t);
+  const first = queued('Letters [draft]');
+  postStored({ kind: 'question', title: 'Which font?', body: 'Which?', repo: REPO, ticket: first.id, blocking: true, postedAt: OLD });
+  armNow();
+  assert.ok(renderMarkdown(messages()[0].body).includes(`<a href="/thread/${first.id}"`), messages()[0].body);
+});
+
+test('a ticket closed while it is built ends its co-pilot, so a late release tells the same stop once', (t) => {
+  tempDeck(t);
+  const built = queued('Letters');
+  const waits = queued('Reports');
+  postStored({ kind: 'question', title: 'Which font?', body: 'Which?', repo: REPO, ticket: waits.id, blocking: true, postedAt: OLD });
+  setCoPilot(built.id, true);
+  resolveItem(built.id, 'Not needed');
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 21 * 60_000 });
+  armNow();
+  assert.equal(messages().length, 1);
+  t.mock.timers.tick(60_000);
+  setCoPilot(built.id, false);
+  armNow();
+  assert.deepEqual(messages().map((message) => message.resolvedAt), [undefined], 'nothing is being built, so the message stays');
 });
 
 test('a message the user closes does not come back in the same stop', (t) => {

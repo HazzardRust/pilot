@@ -15,7 +15,7 @@ import { defaultable } from './store-defaults.mjs';
 const NEEDS = { [KIND_WALKTHROUGH]: 'walkthrough', [KIND_GATE1]: 'plan', [KIND_GATE2]: 'Sign off', [KIND_SIGNOFF]: 'Sign off', [KIND_QUESTION]: 'question' };
 
 /** How old a stop is before the deck says so (A10). */
-export const STOP_MS = 20 * 60_000;
+const STOP_MS = 20 * 60_000;
 /** The title that marks the deck's message about a stop. */
 export const STOP_TITLE = 'Building has stopped until you answer';
 
@@ -34,9 +34,6 @@ function isUserStep(item) {
 const timeOf = (stamp) => Date.parse(stamp) || 0;
 const byAge = (a, b) => timeOf(a.postedAt) - timeOf(b.postedAt);
 
-/** `ticket`'s own user steps, oldest first. */
-const stepsOf = (ticket, items) => namingIn(items, ticket.id).filter((item) => item?.ticket === ticket.id && isUserStep(item)).sort(byAge);
-
 /** The ticket `id` names, or the one it was merged into, through any number of merges; undefined for one the deck lost (A9). */
 export function hostOf(id, items) {
   const seen = new Set();
@@ -46,6 +43,12 @@ export function hostOf(id, items) {
     ticket = ticketNamed(items, ticket.mergedInto);
   }
   return ticket;
+}
+
+/** `ticket`'s own user steps, those on a ticket merged into it among them, oldest first. */
+function stepsOf(ticket, items) {
+  const merged = ticketsIn(items).filter((each) => each?.mergedInto !== undefined && hostOf(each.id, items)?.id === ticket.id);
+  return [ticket, ...merged].flatMap(({ id }) => namingIn(items, id).filter((item) => item?.ticket === id && isUserStep(item))).sort(byAge);
 }
 
 const isLanded = (ticket, items) =>
@@ -82,7 +85,7 @@ export function waitOf(ticket, items) {
   return {
     step: item ? stepOf(item) : null,
     after: aheadOf(ticket, items).map(({ id, title }) => ({ id, title })),
-    own: item?.ticket === ticket.id,
+    own: item !== undefined && hostOf(item.ticket, items)?.id === ticket.id,
   };
 }
 
@@ -95,7 +98,8 @@ export const waitingCount = (items, repo) =>
 /** How many other tickets wait for `item`, a step of the user's, through any chain. */
 export function holdsUp(item, items) {
   if (!item?.ticket || !isUserStep(item)) return 0;
-  return openTicketsOf(items).filter((ticket) => chainOf(ticket, items).some((each) => each.id === item.ticket)).length;
+  const held = hostOf(item.ticket, items)?.id;
+  return openTicketsOf(items).filter((ticket) => chainOf(ticket, items).some((each) => each.id === held)).length;
 }
 
 /** The mark's words, or '' with no step. */
@@ -138,8 +142,7 @@ function waitingSince(ticket, item, items) {
 export function stopDue(items, repo, { coPilot = null, paused = false } = {}) {
   const queue = ticketQueueOf(items, repo, 'yellow');
   if (paused || coPilot?.live === true || queue.length === 0) return null;
-  const since = timeOf(coPilot?.at);
-  if (items.some((item) => isStopMessage(item, repo) && timeOf(item.postedAt) >= since)) return null;
+  if (items.some((item) => isStopMessage(item, repo) && tellsStop(item, coPilot))) return null;
   const waits = queue.map((ticket) => {
     const reason = skipReasonOf(items, ticket);
     // One the lane can start, one that drains and one owed a successor all wait on an agent.
@@ -150,7 +153,7 @@ export function stopDue(items, repo, { coPilot = null, paused = false } = {}) {
   const listed = (item) => (Array.isArray(item.screens) ? item.screens.length : 0);
   const [quickest] = waits.map(({ item }) => item).sort((a, b) => listed(a) - listed(b) || holdsUp(b, items) - holdsUp(a, items) || byAge(a, b));
   return {
-    at: Math.max(since, ...waits.map(({ ticket, item }) => waitingSince(ticket, item, items))) + STOP_MS,
+    at: Math.max(timeOf(coPilot?.at), ...waits.map(({ ticket, item }) => waitingSince(ticket, item, items))) + STOP_MS,
     step: stepOf(quickest),
     tickets: queue.map((ticket) => ticket.id),
   };
@@ -158,3 +161,6 @@ export function stopDue(items, repo, { coPilot = null, paused = false } = {}) {
 
 /** Whether `item` is the deck's message about a stop in `repo`. */
 export const isStopMessage = (item, repo) => item?.kind === KIND_QUESTION && item.title === STOP_TITLE && item.ticket === undefined && sameRepo(item.repo, repo);
+
+/** Whether `message` was posted in the stop that lasts now: since `coPilot`'s last grant or release, if there was one. */
+export const tellsStop = (message, coPilot) => timeOf(message.postedAt) >= timeOf(coPilot?.at);

@@ -145,3 +145,5 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-28 | picture-first | added | Drop |
 | 2026-12-28 | picture-first | added | Reference picture |
 | 2026-12-28 | picture-first | added | Pair |
+| 2026-12-30 | waiting-on-you | added | Waiting on you |
+| 2026-12-30 | waiting-on-you | added | Starts after |

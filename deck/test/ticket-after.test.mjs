@@ -63,3 +63,13 @@ test('a wait on a merged ticket outlives the merged ticket\'s archiving', (t) =>
   archiveOld({ now: new Date(Date.now() + 3 * 24 * 60 * 60_000) });
   assert.deepEqual(heldBy(listItems().find((item) => item.id === waits.id), listItems()), [host.id]);
 });
+
+test('a merge hands on what the merged ticket starts after, less the ticket it joins', (t) => {
+  tempDeck(t);
+  const [host, merged, first, second] = ['host', 'merged', 'first', 'second'].map((title) => ticket(title, { state: 'red' }));
+  setAfter(host.id, [first.id]);
+  setAfter(merged.id, [first.id, second.id, host.id]);
+  takeTicket(host.id);
+  mergeTicket(merged.id);
+  assert.deepEqual(stored(host.id), [first.id, second.id]);
+});

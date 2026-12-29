@@ -18,7 +18,7 @@ import { atomicWriteFileSync, privateDir } from '../hooks/lib/atomic-write.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
 import { isOpen } from './items.mjs';
 import { readDeck, storedCoPilot, writeDeck } from './store-core.mjs';
-import { isStopMessage } from './waiting.mjs';
+import { isStopMessage, tellsStop } from './waiting.mjs';
 import { setAside } from './store-recovery.mjs';
 import { emptyMachine } from './machine.mjs';
 import { sweepMedia } from './media-sweep.mjs';
@@ -118,7 +118,7 @@ function migrateMonths() {
  */
 function keptIds(deck, now) {
   const { items } = deck;
-  const tellsThisStop = (item) => isStopMessage(item, item.repo) && item.postedAt >= (storedCoPilot(deck, item.repo)?.at ?? '');
+  const tellsThisStop = (item) => isStopMessage(item, item.repo) && tellsStop(item, storedCoPilot(deck, item.repo));
   const cutoff = now.getTime() - ARCHIVE_DAYS * DAY_MS;
   // The open-ticket rule (deck-store-speed L5): a run's gate1 and questions are read until its ticket lands.
   const openIds = new Set(items.filter((item) => isOpen(item) && typeof item?.id === 'string').map((item) => item.id));
