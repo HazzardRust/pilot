@@ -28,7 +28,9 @@ const os = require('os');
 const path = require('path');
 
 const client = require('./deck.js');
-const { findCredential } = require('../../deck/credential.mjs');
+// Loaded at the call: deck modules import this file, and Node 22.13 refuses a top-level require of an ES module
+// in that cycle. A load that fails throws, so no item is posted unchecked.
+const findCredential = (text) => require('../../deck/credential.mjs').findCredential(text);
 
 const TITLE_MOST = 80;
 const FIELD_MOST = 600; // a description or a reason
