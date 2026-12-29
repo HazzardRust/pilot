@@ -5,11 +5,12 @@
  * status line's usage state, in `usage.mjs`, and the hand-off trace, in `handoff-rate.mjs`, which is
  * read again only when its files change (handoff-rate L6).
  */
-import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
+import { landingFor, tabFor } from '../tabs.mjs';
 import agents from './agents.mjs';
 import archive from './archive.mjs';
 import archiveDetail from './archive-detail.mjs';
 import chat from './chat.mjs';
+import { tabsIn } from './derived.mjs';
 import graph from './graph.mjs';
 import handoffRate from './handoff-rate.mjs';
 import history from './history.mjs';
@@ -21,18 +22,21 @@ import status from './status.mjs';
 import strip from './strip.mjs';
 import tabs from './tabs.mjs';
 import thread from './thread.mjs';
+import { threadsAhead } from './threads.mjs';
 import tickets from './tickets.mjs';
 import usage from './usage.mjs';
 
 /** Every region by name, one module each (L5), so a region slice owns its own file. */
 export const REGIONS = { agents, archive, archiveDetail, chat, graph, handoffRate, history, notifications, queue, reply, reports, status, strip, tabs, thread, tickets, usage };
 
-export const SCREENS = new Set(['home', 'thread', 'items', 'archive']);
+export const SCREENS = new Set(['home', 'thread', 'items', 'archive', 'threads']);
 
-/** `query` is `{ screen, run, all, ticket, id, archive }`, each as the URL gave it (`archive` every param); null for the overview. */
+/** `query` is `{ screen, run, all, ticket, id, archive }`, each as the URL gave it (`archive` every param); null for the overview.
+ * `threads` is no screen but one part of the open threads a window loads ahead (rune-memory L2), and answers a `Part`. */
 export function viewOf(reads, query) {
   const { screen, run = null, all = false } = query;
-  const theTabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
+  if (screen === 'threads') return threadsAhead(reads, query.archive ?? {});
+  const theTabs = tabsIn(reads);
   const tab = run === null ? landingFor(theTabs) : tabFor(theTabs, run);
   const scope = { reads, query, tabs: theTabs, tab, all };
   const regions = Object.fromEntries(Object.entries(REGIONS).map(([name, region]) => [name, region(scope)]));

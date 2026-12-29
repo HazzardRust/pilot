@@ -181,6 +181,15 @@ pub fn since(iso: Option<&str>, now: SystemTime) -> String {
     }
 }
 
+/// The start of the minute it is, which a kept side pane measures its ages from: they move on once a minute,
+/// together, and the pane is built again for each (rune-memory E11).
+pub fn this_minute() -> SystemTime {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    UNIX_EPOCH + std::time::Duration::from_secs(now - now % 60)
+}
+
 /// A card sends once, shown sent at once; its answer comes back through `answered`.
 fn press(s: &mut State, id: &str, label: &str) {
     let q = &mut s.regions.queue;

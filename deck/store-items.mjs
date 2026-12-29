@@ -634,12 +634,12 @@ export function clearNotice(id) {
 }
 
 /**
- * Mark all seen (notifications-seen spec 4, L3): every notice on the deck goes in one write, and
- * a deck with none is not written at all.
+ * Mark all seen (notifications-seen spec 4, L3): the notices `ids` lists, or with no `ids` every one,
+ * go in one write, and a press that finds none writes nothing.
  */
-export function clearAllNotices() {
+export function clearAllNotices(ids) {
   const deck = readDeck();
-  const noticed = deck.items.filter((item) => item.notice !== undefined);
+  const noticed = deck.items.filter((item) => item.notice !== undefined && (ids?.includes(item.id) ?? true));
   for (const item of noticed) delete item.notice;
   if (noticed.length > 0) writeDeck(deck);
 }

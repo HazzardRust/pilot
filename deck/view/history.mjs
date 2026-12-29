@@ -2,9 +2,10 @@
 import { isOpen, newestSaidFirst } from '../items.mjs';
 import { liveRuns } from '../runs.mjs';
 import { queueOf } from '../status.mjs';
-import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
+import { landingFor, tabFor } from '../tabs.mjs';
 import { hrefFor } from '../ui/render-cards.mjs';
 import { daySections } from '../ui/render-pages.mjs';
+import { tabsIn } from './derived.mjs';
 import { cardOf } from './queue.mjs';
 
 /**
@@ -24,7 +25,7 @@ export function historyView(reads, query = {}, now = Date.now()) {
   }
   // Settled cards are the home page's under Everything; the thread page lists none.
   if (!all || screen !== 'home') return { days: [] };
-  const tabs = tabsOf(reads.runs, items, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsIn(reads);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   const back = hrefFor(tab, all);
   const done = items.filter((item) => !isOpen(item) && (tab === null || tabFor(tabs, item.repo) === tab));
