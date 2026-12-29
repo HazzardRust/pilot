@@ -173,7 +173,7 @@ function gateIn(repo, kept, install = () => {}) {
 
 test('the gate installs first, in the kept folder, under the environment its tests get', (t) => {
   const { repo, kept } = fixture(t);
-  fs.writeFileSync(path.join(kept, 'package.json'), '{}\n');
+  fs.writeFileSync(path.join(kept, 'package.json'), '{"dependencies":{"a":"1"}}');
   const { code, steps } = gateIn(repo, kept);
   assert.equal(code, 0);
   const env = { PATH: '/bin' };
@@ -182,7 +182,7 @@ test('the gate installs first, in the kept folder, under the environment its tes
 
 test('a failed install starts no tests, and says its reason', (t) => {
   const { repo, kept } = fixture(t);
-  fs.writeFileSync(path.join(kept, 'package.json'), '{}\n');
+  fs.writeFileSync(path.join(kept, 'package.json'), '{"dependencies":{"a":"1"}}');
   const { code, steps, lines } = gateIn(repo, kept, () => {
     throw new Error('npm ci exited 1: out of step');
   });

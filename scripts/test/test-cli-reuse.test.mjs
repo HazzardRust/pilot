@@ -38,7 +38,7 @@ function feature(t) {
   const suite = path.join(path.dirname(count), 'suite.cjs');
   fs.writeFileSync(suite, `require('fs').appendFileSync(${JSON.stringify(count)}, JSON.stringify(process.argv.slice(2)) + '\\n');\n`);
   git(cwd, 'init', '-q', '-b', 'feat/demo');
-  const scripts = { test: `node "${suite}"`, 'test:changed': `node "${suite}"` };
+  const scripts = { test: `node "${suite}"`, 'pilot:test-since': `node "${suite}"` };
   fs.writeFileSync(path.join(cwd, 'package.json'), `${JSON.stringify({ scripts })}\n`);
   fs.writeFileSync(path.join(cwd, 'a.txt'), 'a\n');
   const pilot = commit(cwd, 'pilot');
@@ -109,7 +109,7 @@ test('an integrate row does not stand for QA', (t) => {
 /** A green row for `repo`'s tree since pilot, of QA's own selection, whose gate deferred cargo (S2's F1). */
 const cargoSkipped = (repo) => recordRun({
   where: 'implementer', branch: 'feat/demo', sha: git(repo.cwd, 'rev-parse', 'HEAD'), tree: worktreeTree(repo.cwd),
-  since: repo.pilot, scope: null, command: `npm run test:changed -- --since=${repo.pilot}`, cargo: 'skipped', exit: 0, minutes: 0.01,
+  since: repo.pilot, scope: null, command: `npm run pilot:test-since -- --since=${repo.pilot}`, cargo: 'skipped', exit: 0, minutes: 0.01,
 }, { home: repo.home });
 
 test('QA does not reuse a row that skipped cargo', (t) => {

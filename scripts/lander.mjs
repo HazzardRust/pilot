@@ -18,6 +18,7 @@ import { isSlug } from '../deck/runs.mjs';
 import { readDeck, readOnlyStore } from '../deck/store-core.mjs';
 import { recordForTicket } from '../deck/store-runs.mjs';
 import { installPackages } from './install-packages.mjs';
+import { toolsIn } from './repo-tools.mjs';
 
 const USAGE = 'usage: pilot lander <gate2> status | diff | log | show [rev] | add <path>... | commit | gate | prune';
 const PILOT_BIN = fileURLToPath(new URL('../bin/pilot.mjs', import.meta.url));
@@ -133,7 +134,7 @@ export function main(argv, { gate2: readGate2 = deckGate2, slugOf = deckSlug, ru
     }
     const childEnv = gitless(env);
     // Every time, as a landing does: the merge may have moved the lock file under packages already there (A5).
-    if (op === 'gate' && fs.existsSync(path.join(command.cwd, 'package.json'))) {
+    if (op === 'gate' && toolsIn(command.cwd, childEnv).install !== null) {
       try {
         install(command.cwd, { env: childEnv });
       } catch (error) {
