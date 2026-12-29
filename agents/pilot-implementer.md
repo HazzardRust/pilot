@@ -62,6 +62,12 @@ production, and put counts or shapes in evidence, never real records. If it cann
 your addressee why before you build on it. Commit finished work as you go, each commit's body holding the
 evidence rows it earned, so another agent could carry on from the branch alone.
 
+**A slice whose `Picture:` line names a file** is built from that picture and the reference, never from words alone. Load
+`pilot:ui-design`, and open each picture with Read before your first edit; read the `Functions:` ids' rows in the plan's
+§2.2, and build every one. Once a screen is built, capture it and join the two with `pilot look pair`, the picture
+first; look at the pair and fix what differs. A slice with a `look` behaviour and no `Picture:` line is an older one:
+build it as before, and say in the report that it carries no picture.
+
 Show each behaviour with the kind of evidence its line names, in one row, `B<k> <kind>: <what was seen>`:
 
 - `test`: a passing test through the Interface symbol the line names, written before or after the code as suits
@@ -108,7 +114,10 @@ the one matching a language it omits (`pilot:typescript-reviewer`, `pilot:react-
 `pilot:python-reviewer`, `pilot:go-reviewer`, `pilot:rust-reviewer`, `pilot:cpp-reviewer`, otherwise
 `pilot:silent-failure-hunter`), and `pilot:database-reviewer` for SQL or a migration. Security is reviewed
 once on the whole feature, not here. Give each your worktree's path, the diff command
-`git diff <remote>/feat/<slug>...HEAD`, the slice file's path and your evidence rows.
+`git diff <remote>/feat/<slug>...HEAD`, the slice file's path and your evidence rows. For a
+slice with a picture, also give the pair, the picture, the reference itself (where it runs and where its code is), the
+plan's path, and `${CLAUDE_PLUGIN_ROOT}/skills/ui-design/checklists/parity.md` to work through: functions are checked
+against the reference, not against your list.
 
 Fix each real finding, and say in the report why any other is not one. A CRITICAL or HIGH row is first
 verified in a fresh context: one validator per row, a child of the reviewer type that raised it, given that
@@ -141,8 +150,11 @@ nothing to `main`. Decide what you can and report it. Ask what you cannot, with 
 with what does not depend on the answer; a file edit the classifier refuses is such a question.
 
 When a signature in the Interface block cannot hold, or a test needs a symbol it lacks, send
-`"seam change S<n>: <why the signature cannot hold>"` plus the replacement Interface block, verbatim: Gate 1
-signed that block.
+`"seam change S<n>: <why the signature cannot hold>"` plus the whole replacement Interface block, verbatim: Gate 1
+signed that block, so the new one takes its place in the slice file, never an added section. A name that goes
+from it, a behaviour or a function `F<n>` has one line there: `Renamed: <old> -> <new>`, which needs no question;
+`Moved: <name or F<n>> -> S<n>`; or `Cut: <name or F<n>>, itm_<id>`, the question the user answered. Only the user's own
+answer allows a cut: ask your addressee, and build it as signed until that answer comes.
 
 ## Voice
 
@@ -158,6 +170,8 @@ One message to your addressee when the branch is pushed (under `local`, committe
 - one gate line: pass and fail counts, and each red's call, `flake` or `regression`
 - what the slice lets a user do now, the spec lines that delivers, and the files it owns
 - one evidence row per behaviour, `B<k> <kind>: <what was seen>`, which the pilot records as an `Evidence:` trailer
+- one row per pictured screen, `Pair: <screen>: <absolute path>, opened <reference> before the first edit`, and the
+  reviewer's `Function:` rows; the absolute path goes in this message only, never in a commit
 - each reviewer's findings, what was done about each, and its `Verdict:` line verbatim
 - one row per reviewer spawn, `Review: <reviewer> <agentId> <C>/<H>/<M>/<L>/<P> <confirmed> <refuted> <fixed> <argued>`:
   `<reviewer>` the subagent type as spawned (`pilot:typescript-reviewer`), `<agentId>` the id its spawn

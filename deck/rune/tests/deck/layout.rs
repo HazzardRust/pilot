@@ -11,7 +11,7 @@ use pilot_deck::app::{self, State};
 use pilot_deck::client::View;
 use pilot_deck::prefs::Prefs;
 use pilot_deck::theme::{RING_ROOM, size, space};
-use rune::{Env, Key, KeyEvent, Mods, Runtime, TitlebarAction};
+use rune::{Env, Key, KeyEvent, Mods, Runtime, TitlebarAction, WheelEvent};
 use serde_json::{Value, json};
 
 /// Every press here may write the prefs, and where they go is the environment, which the tests
@@ -33,7 +33,11 @@ fn window(regions: Value, prefs: Prefs) -> Runtime<State> {
     let view = View {
         screen: "home".into(),
         seq: 1,
-        regions: regions.as_object().expect("an object of regions").clone(),
+        regions: regions
+            .as_object()
+            .expect("an object of regions")
+            .clone()
+            .into(),
     };
     let state = State {
         view,
@@ -456,6 +460,53 @@ fn a_dragged_border_resizes_both_panes_and_persists() {
         "after a restart"
     );
     assert_eq!(height(&again, "chat"), below + 30.0, "after a restart");
+}
+
+/// A drag saves heights a rounding error short of the contents. Such a pane has nothing to show by
+/// scrolling, so a swipe or a wheel over it moves the side area.
+#[test]
+fn a_pane_a_rounding_error_short_leaves_the_wheel_to_the_side_area() {
+    let repo = "C:/work/alpha";
+    let rows: Vec<Value> = (0..60)
+        .map(|n| json!({ "id": format!("itm_t{n}"), "name": format!("Ticket {n}"), "state": "queued", "canMove": { "up": false, "down": false } }))
+        .collect();
+    let regions = json!({
+        "chat": { "id": "itm_chat", "messages": [] },
+        "tickets": { "repo": repo, "groups": [{ "colour": "red", "label": "Red", "rows": rows }] },
+    });
+    let mut prefs = Prefs::default();
+    prefs.open_panels = ["chat", "tickets"].map(String::from).into();
+    prefs
+        .folds
+        .entry(repo.into())
+        .or_default()
+        .insert("red".into());
+    let natural = rects(&window(regions.clone(), prefs.clone()), "panel-chat").1[3];
+    prefs.pane_heights.insert("chat".into(), natural - 0.000_03);
+    assert!(prefs.pane_heights["chat"] < natural, "no shortfall");
+
+    // How far the side area goes for `times` events of `dy` over the draft box.
+    let moved = |times: usize, dy: f32, notch: bool| {
+        let mut rt = window(regions.clone(), prefs.clone());
+        let top = |rt: &Runtime<State>| rects(rt, "panel-chat").0[1];
+        let before = top(&rt);
+        let (x, y) = rt.find("chat-draft").expect("the draft box");
+        rt.pointer_move(x, y);
+        for _ in 0..times {
+            rt.wheel_event(WheelEvent::new(0.0, dy).at(x, y).notch(notch));
+            for _ in 0..if notch { 4 } else { 1 } {
+                rt.frame(FRAME);
+            }
+        }
+        for _ in 0..60 {
+            rt.frame(FRAME);
+        }
+        before - top(&rt)
+    };
+    let swipe = moved(15, -12.3, false);
+    assert!((swipe - 184.5).abs() <= 2.0, "a swipe moved it {swipe}");
+    let wheel = moved(5, -100.0, true);
+    assert!(wheel > 100.0, "five notches moved it {wheel}");
 }
 
 /// QA h: a heading's press folds its pane to the heading row and the next unfolds it; the pane

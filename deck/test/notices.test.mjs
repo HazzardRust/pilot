@@ -17,7 +17,7 @@ import {
 } from '../items.mjs';
 import { storeText, textKey } from '../store-text.mjs';
 import { addReply, clearAllNotices, closeItem, dismissItem, listItems, postItem, resolveItem, storeDir } from '../store.mjs';
-import { deckOnAPort, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
+import { deckOnAPort, savesOf, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 import { renderStrips } from '../ui/render-rail.mjs';
 import { renderHomePage } from '../ui/render.mjs';
 
@@ -153,6 +153,28 @@ test("the press is refused off the deck's own page", async (t) => {
   assert.equal(reread(item.id).notice, true, 'the notice is kept');
 });
 
+test('a notice that arrives after the list was drawn survives Mark all seen', async (t) => {
+  const base = await deckOnAPort(t);
+  const [first, second, late] = ['First', 'Second', 'Late'].map((title) => aQuestion(title));
+  resolveItem(first.id, 'one');
+  resolveItem(second.id, 'two');
+  const drawn = (await (await fetch(`${base}/`)).text()).match(/<form [^>]*class="mark-all-form">.*?<\/form>/s)[0];
+  resolveItem(late.id, 'three');
+  const fields = Object.fromEntries([...drawn.matchAll(/name="([^"]+)" value="([^"]*)"/g)].map(([, name, value]) => [name, value]));
+  assert.equal((await press(base, '/clear-notices', fields, { origin: base })).status, 303);
+  assert.deepEqual(noticesOf(listItems()).map((item) => item.id), [late.id]);
+});
+
+test('the listed notices go in one write, and ids with no notice are none', (t) => {
+  tempDeck(t);
+  const [first, second, open] = ['First', 'Second', 'Open'].map((title) => aQuestion(title));
+  resolveItem(first.id, 'one');
+  resolveItem(second.id, 'two');
+  assert.equal(savesOf(() => clearAllNotices([open.id, 'itm_0123456789ab', ''])).saves, 0);
+  assert.equal(savesOf(() => clearAllNotices([first.id, second.id, 'itm_0123456789ab'])).saves, 1);
+  assert.deepEqual(noticesOf(listItems()), []);
+});
+
 test('clearing none writes nothing', (t) => {
   tempDeck(t);
   aQuestion();
@@ -172,7 +194,7 @@ test('the panel opens with Mark all seen only when it has a row', (t) => {
   const panel = panelOf(listItems());
   assert.match(
     panel,
-    /^<form method="post" action="\/clear-notices" data-in-place class="mark-all-form"><input type="hidden" name="back" value="\/" \/><button type="submit" class="mark-all">Mark all seen<\/button><\/form><div class="notice" data-notice=/,
+    /^<form method="post" action="\/clear-notices" data-in-place class="mark-all-form"><input type="hidden" name="back" value="\/" \/><input type="hidden" name="ids" value="itm_[0-9a-f]+" \/><button type="submit" class="mark-all">Mark all seen<\/button><\/form><div class="notice" data-notice=/,
   );
   assert.equal((panel.match(/class="mark-all"/g) ?? []).length, 1);
 });

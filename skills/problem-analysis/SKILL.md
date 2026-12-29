@@ -130,8 +130,15 @@ own, which no method source grounds.
 
 - For each confirmed cause, write the MUSTs a fix has to meet, each a yes or no, and the WANTs
   it should meet, each with a weight (KT decision analysis).
-- Name at least 2 candidate fixes. A candidate that fails a MUST is rejected and shown with the
-  MUST it fails; the rest are scored against the WANTs (KT decision analysis).
+- Name at least 2 candidate fixes per cause, each labelled `trim` (the same design doing less),
+  `repair` (a fault in it corrected) or `redesign` (something else holds or does the work: the
+  data's shape, who owns it or the path it takes). Doing less of the same is a trim, whatever it
+  saves (pilot).
+- A candidate that fails a MUST is rejected and shown with the MUST it fails; the rest are scored
+  against the WANTs (KT decision analysis).
+- Each cause gets at least 1 redesign that meets the MUSTs, scored but not tried, or `Redesign:
+  none fits, <shape looked at> fails: <fact>`. The step's reply on the state thread gives each
+  candidate's label and score, and that line where it stands (pilot).
 - Write the chosen fix and each rejected one with why. Then write the chosen fix's risks: what
   could go wrong if it is adopted (KT decision analysis).
 - Estimate the chosen fix from the experiment's diff: the lines it adds and removes and the files
@@ -147,18 +154,21 @@ own, which no method source grounds.
 
 ## Propose
 
-- The chosen fix goes on by one of two routes, and neither is a ticket or a question to the user.
+- The chosen fix goes on by one or both of two routes, and neither is a ticket or a question to the user.
   Weigh `## Decide`'s estimate against the bar your agent file states, the chosen fixes of every
   confirmed cause counted together as one (pilot):
   - **Inside it**: a self-right, which an agent fixes and the deck lands. Write the problem file
-    and start it as your agent file says.
+    and start it as your agent file says. That ends the analysis, but for a `trim` where any
+    redesign meets the MUSTs: the self-right lands the trim, and the case goes on as well.
   - **Past it**: a case, which another analyst widens past the fix. Your addressee gets `case:`
     with the state thread, the logbook's path, the confirmed causes and the estimate.
-- An estimate you cannot make from the experiment's diff is past the bar (pilot).
+- An estimate you cannot make from the experiment's diff is past the bar, so an untried redesign
+  always is (pilot).
 - Neither route takes a cause with no `## Confirm` entry, its experiment diff and its before value
   in the logbook; a ranked guess is never handed on as a cause (Zeller 2009 ch. 12; Agans rule 3).
 - Both carry, for each cause, an IS / IS NOT summary, the experiment's diff, the chosen fix, the
-  rejected fixes, a risk with its trigger, the before value and the after bar (KT; Agans rule 9).
+  rejected fixes, a risk with its trigger, the before value with the commit it was taken on, the
+  after the experiment gave and the after bar (KT; Agans rule 9).
 
 ## Cleanup
 

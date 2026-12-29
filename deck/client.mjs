@@ -466,7 +466,12 @@ export function ensureOnTheDeck({ startTimeoutMs } = {}) {
       const mayStart = starts++ < JOIN_ATTEMPTS;
       if (await (mayStart ? ensureDaemon({ startTimeoutMs }) : isDeckUp())) {
         // A session the deck summoned (the steps thread's explorer) talks to the deck but is no run on it (S5).
-        if (!process.env.PILOT_DECK_NO_RUN) await registerSession();
+        // A register that timed out may have been stored all the same, and the calls waiting here would post without a
+        // repository, in nobody's `Yours`: it is asked once more, and `SESSION_KEY` makes that the same run.
+        if (!process.env.PILOT_DECK_NO_RUN) await registerSession().catch((err) => {
+          if (err?.name !== 'TimeoutError') throw err;
+          return registerSession();
+        });
         // The standing lander is no run either, but its posts name its repository: the cwd the deck started it in (standing-lander L8).
         else if (process.env.PILOT_LANDER === '1') repo = process.cwd();
         return true;

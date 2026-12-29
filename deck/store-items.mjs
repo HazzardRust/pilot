@@ -54,7 +54,7 @@ import { isReviewWalkthrough, unfencedGaps, walkthroughShapeGaps } from './walkt
 import { placeSteps } from './step-shell.mjs';
 import { concludeOn, deckLine, enterStage } from './store-stage.mjs';
 import { resumeIn } from './stash.mjs';
-import { baseGate1Gaps, namedWalkthroughGaps, ownBranchGaps, planAt, planVersionGaps, qaRowGaps, recutGate1Gaps, sizeGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
+import { baseGate1Gaps, namedWalkthroughGaps, ownBranchGaps, planAt, planVersionGaps, qaRowGaps, recutGate1Gaps, signingOf, sizeGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
 import { MAX_QUESTION_CHARS, POSTABLE_KINDS, andList } from './tools.mjs';
 import {
   DeckRefusal,
@@ -124,9 +124,9 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
       `a question with a recommended default carries a Research: line (grilling, ADR 0119); missing: ${unresearched.join(', ')}`,
     );
   }
-  // A proposal opens with its question, the decisions next, the table after (analyst-proposal-shape spec 4, A1).
-  const unasked = kind === KIND_QUESTION ? proposalShapeGaps(body, { proposal: given.proposal }) : [];
-  if (unasked.length > 0) throw new DeckRefusal(`a proposal opens with its question: ticket-making's The proposal; missing: ${unasked.join(', ')}`);
+  // A proposal opens with its question, the decisions next, the table after (analyst-proposal-shape spec 4, A1); an analyst's shows a redesign beside each cheapest fix (analyst-redesign L3).
+  const unasked = kind === KIND_QUESTION ? proposalShapeGaps(body, { proposal: given.proposal, author }) : [];
+  if (unasked.length > 0) throw new DeckRefusal(`a proposal opens with its question, and an analyst's shows a redesign: ticket-making's The proposal; missing: ${unasked.join(', ')}`);
   // A stamped poster's blocking question names its costly class, or it is posted plain (blocking-bar spec 1, L2).
   const unbarred = barGaps(body, { kind, blocking: given.blocking, title, author });
   if (unbarred.length > 0) throw new DeckRefusal(`a blocking question states its bar; missing: ${unbarred.join(', ')}`);
@@ -174,9 +174,9 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
   refuseOverOpenQuestions(deck, item);
   const ticket = ticketNamedBy(deck, item);
   if (kind === KIND_GATE1 && ticket) refuseUnmerged(deck.items, ticket);
-  // QA's walkthrough on a plan marked with no surface is refused naming it (L3), on one with a surface without its Differences: line (ui-design-workflow L3); a walkthrough's ticket is optional. A re-cut's gate1 says what changed (never-stuck L5), a surface gate1 its look lines.
+  // QA's walkthrough on a plan marked with no surface is refused naming it (L3), a review one without a pair for each signed screen (picture-first spec 8); a walkthrough's ticket is optional. A re-cut's gate1 says what changed (never-stuck L5), a surface gate1 its look lines.
   const walked = kind === KIND_WALKTHROUGH ? deck.items.find((each) => each.id === item.ticket) : undefined;
-  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...qaRowGaps(ticket, item, reads?.plan === undefined ? planAt : () => reads.plan), ...gate2Gaps(deck, ticket, item, reads)] : kind === KIND_GATE1 ? [...planVersionGaps(item), ...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body), ...baseGate1Gaps(deck.records, ticket, body), ...sizeGate1Gaps(ticket, item)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
+  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...qaRowGaps(ticket, item, reads?.plan === undefined ? planAt : () => reads.plan), ...gate2Gaps(deck, ticket, item, reads)] : kind === KIND_GATE1 ? [...planVersionGaps(item), ...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body, files), ...baseGate1Gaps(deck.records, ticket, body), ...sizeGate1Gaps(ticket, item)] : walkthroughPlanGaps(walked, item, author);
   if (unproven.length > 0) throw new DeckRefusal(unproven.join('; ')); // every gap at once, so one retry can fix them all
   // Posting a gate2, or a concluding walkthrough on its open yellow ticket here (yellow-never-idle L2, L3; never refused for a lane, L8), turns its ticket green, and posting the closing report closes and resolves it, in this same write (ticket-states spec 1, L3, A1); signing the gate2 moves nothing.
   if (kind === KIND_GATE2) concludeOn(deck, ticket);
@@ -634,12 +634,12 @@ export function clearNotice(id) {
 }
 
 /**
- * Mark all seen (notifications-seen spec 4, L3): every notice on the deck goes in one write, and
- * a deck with none is not written at all.
+ * Mark all seen (notifications-seen spec 4, L3): the notices `ids` lists, or with no `ids` every one,
+ * go in one write, and a press that finds none writes nothing.
  */
-export function clearAllNotices() {
+export function clearAllNotices(ids) {
   const deck = readDeck();
-  const noticed = deck.items.filter((item) => item.notice !== undefined);
+  const noticed = deck.items.filter((item) => item.notice !== undefined && (ids?.includes(item.id) ?? true));
   for (const item of noticed) delete item.notice;
   if (noticed.length > 0) writeDeck(deck);
 }
@@ -664,9 +664,9 @@ function refuseSignOffBlocked(items, gate) {
   throw new DeckRefusal(`Sign off on ${gate.kind} ${gate.id} waits for ${open.length} open question(s) here: ${open.join(', ')}; answer each, or let its default close it, first`);
 }
 
-/** A signed gate1's plan: its references, the slug its artefact sits under (`docs/design/<slug>/`, or `plans/<slug>/` read at `planVersion`), the slice count, its `layers`, and `surface` as a boolean, each absent on a gate1 posted before it was required (L2). */
-function planOf({ artefact, branch, sha, planVersion, sliceCount, surface, id, body }, layers = expectedSize(body)?.layers) {
-  return { artefact, branch, sha, ...(planVersion && { planVersion }), slug: artefact.split(/[\\/]/).at(-2), sliceCount, ...(layers && { layers }), gate1: id, ...(typeof surface === 'boolean' ? { surface } : {}) };
+/** A signed gate1's plan: its references, the slug its artefact sits under (`docs/design/<slug>/`, or `plans/<slug>/` read at `planVersion`), the slice count, its `layers`, and `surface` as a boolean, each absent on a gate1 posted before it was required (L2), and what `signingOf` keeps of the signing. */
+function planOf({ artefact, branch, sha, planVersion, sliceCount, surface, id, body, files }, layers = expectedSize(body)?.layers) {
+  return { artefact, branch, sha, ...(planVersion && { planVersion }), slug: artefact.split(/[\\/]/).at(-2), sliceCount, ...(layers && { layers }), gate1: id, ...(typeof surface === 'boolean' ? { surface } : {}), ...signingOf({ surface, body, files, sha, planVersion }) };
 }
 
 /**

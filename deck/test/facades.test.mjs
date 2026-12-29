@@ -26,7 +26,7 @@ const FACADES = {
   ],
   'items.mjs': [
     'ASSUME_DEFAULT', 'AUTHOR_KINDS', 'CLOSABLE_KINDS', 'CLOSED', 'CLOSED_BY_USER', 'CLOSED_WITH',
-    'DISMISSED_BY_USER', 'GATED_KINDS', 'HANDOFF_ACK_MS', 'HANDOFF_FAILED', 'HELPER_KINDS', 'KINDS', 'KIND_AUDIT',
+    'DISMISSED_BY_USER', 'DROP_IT', 'GATED_KINDS', 'HANDOFF_ACK_MS', 'HANDOFF_FAILED', 'HELPER_KINDS', 'KINDS', 'KIND_AUDIT',
     'KIND_CHAT', 'KIND_CREW_HANDOFF', 'KIND_GATE1', 'KIND_GATE2', 'KIND_HANDOFF', 'KIND_LESSON', 'KIND_QUESTION',
     'KIND_REPORT', 'KIND_SIGNOFF', 'KIND_STEPS', 'KIND_TICKET', 'KIND_USER', 'KIND_WALKTHROUGH', 'LANE_STATES', 'MAX_OPTIONS', 'MAX_SCREENS',
     'MAX_SLICE_CHARS', 'NOTE_SEPARATOR', 'NOT_YET', 'OWNER_ANSWER_MS', 'OWNER_KINDS', 'OWNER_PICK_UP_MS',
@@ -35,7 +35,7 @@ const FACADES = {
     'gate2Blockers', 'handsTo', 'holdsGates', 'inHandOf', 'isAnswered', 'isBehind', 'isBlocking', 'isChainHandoff', 'isGate', 'isKnownKind', 'isLanding', 'isOpen', 'isPaused',
     'isQueued', 'isRecord', 'isStanding', 'isUnacknowledged', 'laneOfState', 'lastSaid', 'lastSaidAt', 'livePhaseOf', 'liveTicketOf',
     'mergeDecisionOf', 'messagesOf', 'newestSaidFirst', 'nextTicketOf', 'noteFor', 'noticesOf',
-    'openQuestionsOf', 'ownerOf', 'pausedOn', 'pilotWrites', 'pressLock', 'replyPrompt', 'repoKey', 'sameRepo', 'specFor', 'standingOf',
+    'openQuestionsOf', 'ownerOf', 'pageOnly', 'pausedOn', 'pilotWrites', 'pressLock', 'replyPrompt', 'repoKey', 'sameRepo', 'specFor', 'standingOf',
     'stateOf', 'stepParts', 'switchOf', 'threadState', 'ticketQueueOf', 'ticketWornBy', 'unansweredBlockers', 'waiterKind', 'waitingOn',
   ],
   'store.mjs': [

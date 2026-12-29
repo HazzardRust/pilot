@@ -5,11 +5,14 @@
 //! width and whether it is hidden are the window's prefs (A4), saved on a press and on a drag's
 //! release, never once a frame.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::f32::consts::FRAC_PI_2;
 
 use rune::tok;
 use rune::{
-    Align, Cursor, Cx, Drag, El, Icon, Phase, ScrollSpec, Transition, Tx, col, el, icon, row, text,
+    Align, Cursor, Cx, Drag, El, Icon, Live, Phase, ScrollSpec, Transition, Tx, col, el, icon,
+    region_with, row, text,
 };
 use rune_kit::glyphs;
 use serde_json::Value;
@@ -100,6 +103,34 @@ pub(crate) const ADVANCE: f32 = 0.6;
 pub struct Local {
     grab: Option<(f32, Option<f32>, bool)>,
     border: Option<Border>,
+    /// Where each pane is drawn, which a border's press reads its heights from.
+    places: Places,
+}
+
+/// Where elements are drawn, by a name of the caller's: written by each frame, read when a drag starts, so
+/// no view run waits on a layout (rune-memory L8).
+#[derive(Default)]
+pub struct Places(RefCell<HashMap<String, Live<[f32; 4]>>>);
+
+impl Places {
+    /// What `El::drawn_rect_into` fills for `name`.
+    pub fn at(&self, name: &str) -> Live<[f32; 4]> {
+        let mut all = self.0.borrow_mut();
+        let made = || Live::new([0.0; 4]);
+        all.entry(name.into()).or_insert_with(made).clone()
+    }
+
+    /// `name`'s x, y, width and height as last drawn; none before its first frame.
+    pub fn rect(&self, name: &str) -> Option<[f32; 4]> {
+        let rect = self.0.borrow().get(name)?.get();
+        (rect[3] > 0.0).then_some(rect)
+    }
+}
+
+impl std::fmt::Debug for Places {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_set().entries(self.0.borrow().keys()).finish()
+    }
 }
 
 /// A border's drag in hand: the two panes either side of it, their heights as drawn at the press,
@@ -244,10 +275,36 @@ fn count(s: &State, panel: &str) -> usize {
     }
 }
 
-fn content(s: &State, panel: &str, cx: &mut Cx<State>) -> El {
+/// A pane's contents, built again only when what it shows changed (rune-memory L7): its regions' stamps, the
+/// theme, for Chat the minute its ages are measured from, its draft and whether the centre's thread is this
+/// screen's, and the `Tracked` state it reads. Its handlers hold ids alone (L10), since nothing checks
+/// those, but for the write count a thread was drawn with, which its region's stamp keeps current.
+fn kept(s: &State, panel: &'static str, cx: &mut Cx<State>) -> El {
     if s.blind() {
         return el();
     }
+    let chat = panel == "chat";
+    let names = match panel {
+        "chat" => ["chat", "thread"],
+        "status" => ["status", "graph"],
+        "handoffs" => ["handoffRate"; 2],
+        other => [other; 2],
+    };
+    let key = (
+        names.map(|name| s.view.regions.stamp(name)),
+        cx.system_dark(),
+        chat.then(|| (regions::queue::this_minute(), &s.regions.chat.draft)),
+        chat && s.view.screen == s.query.screen,
+    );
+    // The region's own name, which Rune gives a kept element and its check wants on a new one.
+    let name = format!("panel-{panel}-kept");
+    region_with(name.clone(), key, || {
+        let kept = col().key(name.clone()).w_full().grow(1.0);
+        kept.child(content(s, panel, cx))
+    })
+}
+
+fn content(s: &State, panel: &str, cx: &mut Cx<State>) -> El {
     let none = Value::Null;
     let region = |name: &str| s.view.regions.get(name).unwrap_or(&none);
     let r = &s.regions;
@@ -302,11 +359,12 @@ fn drag(s: &mut State, d: &Drag, tx: &mut Tx) {
 
 /// The drag on the border between two open panes (QA j): the pane above takes what the pane below
 /// gives, each kept at `PANE_MIN` at least, on the pointer at every move; saved on the release.
-fn border_drag(s: &mut State, panes: [&'static str; 2], drawn: [f32; 2], d: &Drag, tx: &mut Tx) {
+fn border_drag(s: &mut State, panes: [&'static str; 2], d: &Drag, tx: &mut Tx) {
     let heights = &mut s.prefs.pane_heights;
     match d.phase {
         Phase::Down => {
             let kept = panes.map(|p| heights.get(p).copied());
+            let drawn = panes.map(|p| s.layout.places.rect(p).map_or(space::s0, |[.., h]| h));
             s.layout.border = Some(Border { panes, drawn, kept });
         }
         Phase::Move => {
@@ -478,15 +536,18 @@ fn pane(
         .child(
             col()
                 .w_full()
+                // Never under its contents, and as tall as a body dragged taller, so what grows fills it.
+                .grow(1.0)
                 .padding(space::pad)
                 // The pane's inset is taken off the sides, so the contents keep their place.
                 .px(space::pad - theme::RING_ROOM)
                 // A shut or folded pane shows nothing, so it builds nothing.
-                .children((open && !is_folded).then(|| content(s, name, cx))),
+                .children((open && !is_folded).then(|| kept(s, name, cx))),
         );
     // The pane clips, so it insets its sides by `RING_ROOM` and its heading's ring draws whole (L4).
     let mut pane = col()
         .key(format!("panel-{name}"))
+        .drawn_rect_into(&s.layout.places.at(name))
         .w_full()
         .px(theme::RING_ROOM)
         .clip_soft(space::s0);
@@ -498,7 +559,10 @@ fn pane(
         body = body.h(space::s0).inert().a11y_hidden();
     } else if let Some(&h) = s.prefs.pane_heights.get(name) {
         // Dragged to a height (QA j): the body takes what the heading leaves and scrolls.
-        pane = pane.h(h);
+        // Rounded up to a 64th: a height a rounding error short of the contents leaves the body room
+        // to scroll that shows nothing, and it takes the side area's wheel. A whole point would move
+        // the border off the pointer.
+        pane = pane.h((h * 64.0).ceil() / 64.0);
         body = body.grow(1.0).min_h(space::s0).scroll(ScrollSpec {
             stick_bottom: false,
         });
@@ -512,17 +576,13 @@ fn pane(
         .child(theme::rule(Rule::Pane, dark).key(format!("panel-{name}-rule")));
     // A folded pane is its heading's height, so a border beside one does not drag.
     if let Some(above) = above.filter(|&above| !is_folded && !folded(&s.prefs, above)) {
-        let drawn = [above, name].map(|p| {
-            cx.layout_size(&format!("panel-{p}"))
-                .map_or(space::s0, |[_, h]| h)
-        });
         border = border
             .role("separator")
             .label(format!("Resize {label}"))
             .cursor(Cursor::ResizeRow)
             .drag_threshold(space::s0)
             .on_drag(move |s: &mut State, d: &mut Drag, tx: &mut Tx| {
-                border_drag(s, [above, name], drawn, d, tx)
+                border_drag(s, [above, name], d, tx)
             });
     }
     pane = pane.child(border);
