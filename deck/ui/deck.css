@@ -1303,8 +1303,9 @@ button[aria-disabled="true"] { color: var(--quiet); cursor: default; }
 .chips-note { margin: 0.3rem 0 0; color: var(--state-waiting); }
 .chips-note:empty { display: none; }
 .files { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-top: 0.5rem; }
-/* A name alone, or with its download, sits on one line with the names beside it. */
-.files > span { display: inline-flex; align-items: center; margin-block: -0.25rem; }
+/* A name with its download beside it is no taller than a name alone, so the names in a row line up. */
+.files > span { display: inline-flex; align-items: center; }
+.files > span > .download { margin-block: -0.25rem; }
 .files .image img { display: block; max-width: min(100%, 28rem); max-height: 20rem; border: 1px solid var(--rule); }
 /* Players (deck-media S5): the browser's own controls, the file's name under them, and two quiet boxes for a file that will
    not load. Each player takes a line of its own, and a video holds a 16:9 box before and after it plays, so neither the
