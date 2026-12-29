@@ -215,8 +215,8 @@ export function redLine(label, run) {
  * narrowed at merge scope (merge-rules L5): the full suite is the landing's.
  * `tree` is the one `askTests` just read, so `runTests` does not hash the worktree again.
  */
-function runChosen(cwd, test, since, label, home, tree) {
-  const chosen = test === undefined ? toolsIn(cwd).test({ since }) : { command: test, selected: false };
+function runChosen(cwd, tools, test, since, label, home, tree) {
+  const chosen = test === undefined ? tools.test({ since }) : { command: test, selected: false };
   if (chosen.missing) throw new Error(chosen.missing);
   // An injected command's row says `injected`, a since no request names, so it is never reused.
   return runTests(cwd, chosen.command, { full: chosen.full, label, where: 'integrate', since: test !== undefined ? 'injected' : chosen.selected ? since : null, home, tree, slot: !chosen.selected, testScope: 'merge' });
@@ -226,11 +226,11 @@ function runChosen(cwd, test, since, label, home, tree) {
  * Whether the merge in hand runs its tests since `since`, the tip before it (`testsFor`), and the `tree` it read. An
  * injected `test` always runs. Inside the suite an unpassed `home` reads no ledger, as `runTests` writes none (L8).
  */
-function askTests(cwd, test, since, home, head) {
+function askTests(cwd, tools, test, since, home, head) {
   const ledger = ledgerHome(home);
   if (test !== undefined || ledger === null) return { reused: false };
   const tree = worktreeTree(cwd);
-  const { command, full } = toolsIn(cwd).test({ since });
+  const { command, full } = tools.test({ since });
   return { ...testsFor({ cwd, tree, since, home: ledger, scope: 'integrate', command, full, slug: slugOf(head) }), tree };
 }
 
@@ -359,7 +359,8 @@ export function integrate(branch, options = {}) {
   const not = slice ? `NOT integrated ${slice}` : 'base NOT taken';
 
   // A repository whose test command is not known (A5) stops before anything moves.
-  const { missing } = test === undefined ? toolsIn(cwd).test() : {};
+  const tools = toolsIn(cwd);
+  const { missing } = test === undefined ? tools.test() : {};
   if (missing) return { ok: false, line: `${not}: ${missing}`, failing: [], code: 2 };
   // Each trailer is one `Key: value` line (`.` matches no CR or LF), so no value forges a second, such as a Reviewed-by.
   const forged = argv.map(String).find((line) => !TRAILER.test(line));
@@ -493,7 +494,7 @@ export function integrate(branch, options = {}) {
   }
 
   try {
-    if (toolsIn(cwd).installDue(view(['diff', '--cached', '--name-only', start]).split('\n'))) install(cwd);
+    if (tools.install !== null && tools.installDue(view(['diff', '--cached', '--name-only', start]).split('\n'))) install(cwd);
   } catch (err) {
     return fail(`${not}: the install failed (${err.message}); not pushed`);
   }
@@ -501,9 +502,9 @@ export function integrate(branch, options = {}) {
   let run;
   let asked;
   try {
-    asked = askTests(cwd, test, start, home, head);
+    asked = askTests(cwd, tools, test, start, home, head);
     if (!asked.reused) {
-      run = runChosen(cwd, test, start, merged, home, asked.tree);
+      run = runChosen(cwd, tools, test, start, merged, home, asked.tree);
       view.forget(); // the test command is git's to touch too, outside the view (L3)
     }
   } catch (err) {

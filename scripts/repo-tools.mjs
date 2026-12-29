@@ -61,10 +61,13 @@ const refusal = (what, setting, extra = '') => ({ missing: `pilot does not know 
 
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 
-/** The tools `read` shows: `has(name)` and `text(name)` for a file at the root, null when there is none, `setting(key)` for a git setting. */
-function toolsFrom({ has, text, setting }) {
+/** The tools `read` shows: `has(name)` and `text(name)` for a file at the root, null when there is none, `settings()` for what git printed for `SETTINGS`, null for none, asked once. */
+function toolsFrom({ has, text, settings }) {
+  let set;
   const settingOf = (key) => {
-    const value = setting(key)?.trim();
+    // Each entry is `key\nvalue`; of a key set twice the last wins, as git has it.
+    set ??= new Map((settings() ?? '').split('\0').map((entry) => [entry.split('\n', 1)[0], entry.slice(entry.indexOf('\n') + 1)]));
+    const value = set.get(key)?.trim();
     return value ? { command: spelled(value), from: key } : null;
   };
 
@@ -153,10 +156,10 @@ function toolsFrom({ has, text, setting }) {
   };
 }
 
-/** One setting, from the repository's own `.git/config` alone: no include, no environment and no other file names a command. */
-const settingArgs = (key) => ['config', '--local', '--no-includes', '--get', key];
+/** The three settings, from the repository's own `.git/config` alone: no include, no environment and no other file names a command. */
+const SETTINGS = ['config', '--local', '--no-includes', '-z', '--get-regexp', '^pilot\\.(install|test|test-file)$'];
 
-/** The tools of the repository in `cwd`, from its files on disk. */
+/** The tools of the repository in `cwd`: its files as they are at each question, its settings as they were at the first. */
 export function toolsIn(cwd, env = process.env) {
   return toolsFrom({
     has: (name) => fs.existsSync(path.join(cwd, name)),
@@ -167,8 +170,8 @@ export function toolsIn(cwd, env = process.env) {
         return err.code === 'ENOENT' ? null : ''; // there, and unreadable
       }
     },
-    setting(key) {
-      const read = spawnSync('git', settingArgs(key), { cwd, env, encoding: 'utf8', windowsHide: true });
+    settings() {
+      const read = spawnSync('git', SETTINGS, { cwd, env, encoding: 'utf8', windowsHide: true });
       return read.status === 0 ? read.stdout : null;
     },
   });
@@ -181,6 +184,6 @@ export function toolsAt(out, sha) {
   return toolsFrom({
     has,
     text: (name) => (has(name) ? out(['cat-file', 'blob', `${sha}:${name}`]) ?? '' : null),
-    setting: (key) => out(settingArgs(key)),
+    settings: () => out(SETTINGS),
   });
 }

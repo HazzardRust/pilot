@@ -131,7 +131,8 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
       throw fail(firstLine(err));
     }
     // Given `since`, the selection since it (suite-at-landing L4); absent, the full command. Either takes a turn, before any other waiter (test-turns A8).
-    let chosen = test ? { command: test, selected: false } : toolsIn(dir).test({ since });
+    const tools = toolsIn(dir);
+    let chosen = test ? { command: test, selected: false } : tools.test({ since });
     if (chosen.missing) throw fail(chosen.missing);
     let asked = { reused: false };
     if (!test) {
@@ -142,10 +143,10 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
       }
       if (asked.since !== (since ?? null)) {
         since = asked.since;
-        chosen = toolsIn(dir).test({ since });
+        chosen = tools.test({ since });
       }
     }
-    if (!asked.reused) {
+    if (!asked.reused && tools.install !== null) {
       try {
         installPackages(dir);
       } catch (err) {
