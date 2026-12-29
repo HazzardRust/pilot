@@ -37,7 +37,7 @@ reason; a small cut, or one agreed in grilling, is not a reason on its own.
 
 Run `pilot wait --as architect --item <id>` with
 `run_in_background` and read the live ticket's surface meanwhile;
-its exit or a message from `main` resumes you. Send no finding to `main` until
+its exit or a message from `main` resumes you. Send `main` no finding until
 the thread resolves. On "Merge these", or a reply naming some of them, call
 `deck_ticket merge` with each chosen ticket's id: it closes as "merged into" the
 live ticket, its body and comments arriving there. On "Merge none" or no
