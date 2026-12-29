@@ -7,11 +7,15 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { Readable } from 'node:stream';
 
+import { secretFile } from '../../hooks/lib/deck-secret.js';
 import { listedSteps, recentSteps, setStep, wordSteps } from '../standard-steps.mjs';
 import { steps as stepsCommand } from '../steps-command.mjs';
 import { runTool } from '../server-tools.mjs';
+import { gateHolds } from '../gate-holds.mjs';
+import { isOpen, noticesOf } from '../items.mjs';
 import { listItems, recordsFor, registerRun } from '../store.mjs';
 import { deckOnAPort, postStored, storedDeck, tempDeck } from '../testUtils.mjs';
 
@@ -106,12 +110,52 @@ test('a store from before the list has the shipped five', (t) => {
 test('a change is kept whole over the shipped wording, and dropping it brings that back', (t) => {
   tempDeck(t);
   const shipped = listedSteps()[0];
-  setStep({ name: 'open the test deck', do: 'Double-click `{file}`' });
-  const changed = { ...shipped, do: 'Double-click `{file}`' };
+  setStep({ name: 'open the test deck', do: 'Double-click `{file}`' }, 'C:\\work\\alpha');
+  const { changedAt } = listedSteps()[0];
+  assert.ok(!Number.isNaN(Date.parse(changedAt)));
+  const changed = { ...shipped, do: 'Double-click `{file}`', changedAt, changedFrom: 'C:/work/alpha' };
   assert.deepEqual(listedSteps()[0], changed);
   assert.deepEqual(storedDeck().standardSteps, [changed], 'the other fields are stored too, so an update rewords none of it');
   setStep({ name: 'open the test deck', drop: true });
   assert.deepEqual(listedSteps()[0], shipped);
+});
+
+test('new words for a listed step leave one closed notice with both wordings, and nothing else does', (t) => {
+  tempDeck(t);
+  const long = (char) => ({ do: char.repeat(200), see: char.repeat(200) });
+  setStep({ name: 'stop it', ...long('a') }, REPO);
+  setStep({ name: 'stop it', fixed: 'the stop button' }, REPO);
+  assert.deepEqual(listItems(), [], 'an added step and a new fixed part tell nobody');
+  setStep({ name: 'stop it', ...long('b') }, `C:/${'x'.repeat(400)}`);
+  const [notice, ...rest] = listItems();
+  assert.deepEqual(rest, []);
+  assert.match(notice.title, /stop it/);
+  for (const words of ['a', 'b']) assert.ok(notice.body.includes(`${words.repeat(200)} → ${words.repeat(200)}`));
+  assert.equal(isOpen(notice), false);
+  assert.deepEqual(noticesOf(listItems()), [notice]);
+  assert.deepEqual(gateHolds(listItems(), { kind: 'signoff', repo: REPO }), { post: [], press: [] });
+  setStep({ name: 'stop it', drop: true }, REPO);
+  assert.equal(listItems().length, 1, 'a dropped step tells nobody');
+});
+
+test('the command marks a changed step with its folder, and says when a folder has no recent steps', async (t) => {
+  const url = await deckOnAPort(t);
+  const cwd = 'C:/work/no steps here';
+  let out = '';
+  const say = (text) => (out += text);
+  assert.equal(await stepsCommand(['set'], { url, cwd, input: Readable.from(['{"name":"play a file","see":"it plays"}']), say }), 0);
+  assert.match(out, /→ it plays\n {2}parts: file\n {2}changed \d{4}-\S+ from C:\/work\/no steps here\n/);
+  assert.equal(out.match(/ {2}changed /g).length, 1);
+  assert.equal(await stepsCommand(['--recent'], { url, cwd, say }), 0);
+  assert.match(out, /recent steps, newest first:\nnone for C:\/work\/no steps here\n$/);
+});
+
+test('a missing token file is named, not read as a deck that did not answer', async (t) => {
+  tempDeck(t);
+  fs.rmSync(secretFile(), { force: true });
+  let err = '';
+  assert.equal(await stepsCommand([], { url: 'http://127.0.0.1:1', complain: (text) => (err += text) }), 1);
+  assert.match(err, /^pilot steps: the deck has no secret at /);
 });
 
 test('a step that is not whole, too long or a credential is refused and changes nothing', (t) => {

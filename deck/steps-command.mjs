@@ -13,7 +13,7 @@ const TIMEOUT_MS = 5000;
 const SET = '`pilot steps set` changes one from {"name":…,"do":…,"see":…,"fixed":…} or {"name":…,"drop":true} on stdin';
 const USAGE = `usage: pilot steps [--recent] | pilot steps set; ${SET}`;
 
-const shown = (step) => [step.name, `  ${wordingOf(step)}`, `  parts: ${partsOf(step).join(', ') || 'none'}`, ...(step.fixed ? [`  fixed part: ${step.fixed}`] : [])].join('\n');
+const shown = (step) => [step.name, `  ${wordingOf(step)}`, `  parts: ${partsOf(step).join(', ') || 'none'}`, ...(step.fixed ? [`  fixed part: ${step.fixed}`] : []), ...(step.changedAt ? [`  changed ${step.changedAt} from ${step.changedFrom}`] : [])].join('\n');
 
 /** Answers the exit code: 0 printed or set, 1 the deck refused or did not answer, 2 malformed input. */
 export async function steps(argv, { cwd = process.cwd(), url, input = process.stdin, say = (text) => process.stdout.write(text), complain = (text) => process.stderr.write(text) } = {}) {
@@ -33,7 +33,7 @@ export async function steps(argv, { cwd = process.cwd(), url, input = process.st
     }
   }
   try {
-    const query = word === '--recent' ? `?recent=${encodeURIComponent(cwd)}` : '';
+    const query = word ? `?${word === 'set' ? 'from' : 'recent'}=${encodeURIComponent(cwd)}` : '';
     const response = await fetch(`${url ?? deckUrl()}/api/steps${query}`, {
       headers: { 'content-type': 'application/json', ...bearer() },
       ...(body === undefined ? {} : { method: 'POST', body }),
@@ -45,10 +45,10 @@ export async function steps(argv, { cwd = process.cwd(), url, input = process.st
       return 1;
     }
     say(`${answer.steps.map(shown).join('\n\n')}\n\nName a step in a post as ${FORM}; ${SET}\n`);
-    if (answer.recent) say(`\nrecent steps, newest first:\n${answer.recent.map((each) => `${each.at} ${each.ticket ?? '-'} ${each.text}`).join('\n')}\n`);
+    if (answer.recent) say(`\nrecent steps, newest first:\n${answer.recent.map((each) => `${each.at} ${each.ticket ?? '-'} ${each.text}`).join('\n') || `none for ${cwd}`}\n`);
     return 0;
   } catch (err) {
-    complain(`pilot steps: the deck did not answer: ${err.message}\n`);
+    complain(`pilot steps: ${err.code === 'NO_DECK_SECRET' ? '' : 'the deck did not answer: '}${err.message}\n`);
     return 1;
   }
 }

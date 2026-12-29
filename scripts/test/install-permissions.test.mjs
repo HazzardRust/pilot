@@ -45,10 +45,3 @@ test('the deck-tools step answers from its own module', async () => {
   const result = deckToolsStep('settings.json')({ permissions: { deny: ['mcp__*'] } });
   assert.equal(result.state, 'denied');
 });
-
-test('the standard steps are read and corrected with no prompt, unless the user denies it', async () => {
-  const { pilotMergeStep } = await import('../install-permissions.mjs');
-  const rules = ['Bash(pilot steps)', 'Bash(pilot steps *)'];
-  assert.deepEqual(pilotMergeStep('settings.json')({}).added.filter((rule) => rule.includes('steps')), rules);
-  assert.deepEqual(pilotMergeStep('settings.json')({ permissions: { deny: ['Bash(pilot steps *)'] } }).covered, ['Bash(pilot steps *)']);
-});

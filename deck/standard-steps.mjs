@@ -10,7 +10,7 @@
 import { isOneLine } from './items-bounds.mjs';
 import { messagesOf, sameRepo } from './items.mjs';
 import { currentTree, readDeck, refuseCredentials, writeDeck } from './store-core.mjs';
-import { DeckRefusal, listItems, recordsFor } from './store.mjs';
+import { DeckRefusal, listItems, postItem, recordsFor } from './store.mjs';
 
 const OPEN_WITH_RUN = 'Press the Windows key and R, paste `{file}` and press Enter';
 const SHIPPED = [
@@ -25,6 +25,7 @@ const FIELDS = ['do', 'see', 'fixed'];
 const MAX_FIELD_CHARS = 200;
 const MIN_FIXED_CHARS = 8;
 const MAX_RECENT = 200;
+const MAX_FOLDER_CHARS = 260;
 
 const PART = /\{([a-z][\w -]*)\}/gi;
 /** A reply is a batch of steps when it numbers them, as the walkthrough skill has QA write it. */
@@ -172,8 +173,18 @@ function checkedStep(given, listed) {
   return step;
 }
 
-/** Adds or changes one step, or with `drop: true` removes the store's entry, and answers the list as it now is. */
-export function setStep(given) {
+/**
+ * Tells the user a listed step's words changed, in the change's own write: a thread already closed, so it stands under
+ * Notifications until seen, asks nothing and holds no gate.
+ */
+function writeReworded(deck, before, step) {
+  const body = `It now reads:\n\n${wordingOf(step)}\n\nBefore:\n\n${wordingOf(before)}\n\nChanged from \`${step.changedFrom}\`. Procedures already posted keep their text.`;
+  const close = (_, item) => Object.assign(item, { resolution: `Changed from ${step.changedFrom}`, resolvedAt: item.postedAt, resolvedBy: 'deck', notice: true });
+  postItem({ kind: 'question', title: `Standard step reworded: ${step.name}`, body }, undefined, close, deck);
+}
+
+/** Adds or changes one step, marked with the folder it came `from`, or with `drop: true` removes the store's entry, and answers the list as it now is. */
+export function setStep(given, from) {
   const { name, drop, ...fields } = given ?? {};
   if (typeof name !== 'string' || name.trim() === '') throw new DeckRefusal("name is missing: the step's name");
   const unknown = Object.keys(fields).find((field) => !FIELDS.includes(field));
@@ -189,9 +200,14 @@ export function setStep(given) {
   } else {
     const listed = listedSteps().find((step) => step.name === key);
     if (listed && Object.keys(fields).length === 0) throw new DeckRefusal(`"${key}" is given no change: send do, see, fixed or drop`);
-    const step = checkedStep({ ...fields, name: key }, listed);
+    const changedFrom = from?.replace(/\\/g, '/').replace(/[\s`]+/g, ' ').slice(0, MAX_FOLDER_CHARS) || 'a folder it did not name';
+    const step = { ...checkedStep({ ...fields, name: key }, listed), changedAt: new Date().toISOString(), changedFrom };
     refuseCredentials('this step', Object.values(step).join('\n'));
     deck.standardSteps = [...others, step];
+    if (listed && wordingOf(listed) !== wordingOf(step)) {
+      writeReworded(deck, listed, step);
+      return listedSteps();
+    }
   }
   writeDeck(deck);
   return listedSteps();
