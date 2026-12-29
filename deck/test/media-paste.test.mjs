@@ -132,29 +132,38 @@ test('one byte over 50 MB, the same file again and a fifth file are never upload
   assert.deepEqual(calls.map((call) => new URL(call.url, 'http://deck').searchParams.get('name')), ['edge.zip', 'b.png', 'c.png', 'd.png']);
 });
 
+/** The web chat's form, whose Send is a `choice` button `reply.mjs` posts; `answer` is what the deck says to each post. */
+function aChat(answer = async () => ({ type: 'opaqueredirect' })) {
+  const { form } = aBox();
+  form.getAttribute = (name) => (name === 'action' ? '/reply' : null);
+  form.querySelectorAll = (selector) => (selector === 'input[name], textarea[name]' ? [form.deckMedia.field] : []);
+  form.posted = 0;
+  form.submit = () => { form.posted += 1; };
+  const listeners = {};
+  const sent = [];
+  const classList = { add() {}, remove() {} };
+  installReply({
+    document: { addEventListener: (type, run) => { listeners[type] = run; }, createElement: () => ({ classList }) },
+    fetch: (url, { body }) => {
+      sent.push(new URLSearchParams(body).get('files'));
+      return answer();
+    },
+    URLSearchParams,
+  }, () => {});
+  const send = { name: 'choice', value: '', classList, closest: () => null, blur() {}, focus() {} };
+  const press = () => {
+    listeners.submit({ target: form, submitter: send, preventDefault() {} });
+    return settled();
+  };
+  return { form, sent, press };
+}
+
 test("the web chat's Send, a `choice` button, sends pasted and dropped files once, and none while one uploads", async () => {
   for (const [how, attach] of [
     ['pasted', (form, file) => pasteFiles(form, copy([file]))],
     ['dropped', (form, file) => form.listeners.drop({ preventDefault() {}, dataTransfer: copy([file]) })],
   ]) {
-    const { form } = aBox();
-    form.getAttribute = (name) => (name === 'action' ? '/reply' : null);
-    form.querySelectorAll = (selector) => (selector === 'input[name], textarea[name]' ? [form.deckMedia.field] : []);
-    const listeners = {};
-    const sent = [];
-    installReply({
-      document: { addEventListener: (type, run) => { listeners[type] = run; } },
-      fetch: async (url, { body }) => {
-        sent.push(new URLSearchParams(body).get('files'));
-        return { type: 'opaqueredirect' };
-      },
-      URLSearchParams,
-    }, () => {});
-    const send = { name: 'choice', value: '', classList: { add() {} }, closest: () => null, blur() {} };
-    const press = async () => {
-      listeners.submit({ target: form, submitter: send, preventDefault() {} });
-      await settled();
-    };
+    const { form, sent, press } = aChat();
 
     attach(form, aFile('report.txt'));
     await press(); // while it uploads: an undone option press can turn the buttons back on
@@ -164,6 +173,27 @@ test("the web chat's Send, a `choice` button, sends pasted and dropped files onc
     assert.deepEqual(sent, ['med_1', ''], `${how}: the second Send carries no file`);
     assert.deepEqual(names(form), [], how);
   }
+});
+
+test("two quick Sends in the web chat make one post, and a refused or failed one lets the next go out", async () => {
+  const stale = { type: 'basic', ok: false, status: 400, text: async () => 'Not saved: press again.' };
+  const answers = [async () => stale, () => Promise.reject(new TypeError('Failed to fetch')), async () => ({ type: 'opaqueredirect' })];
+  const { form, sent, press } = aChat(() => answers.shift()());
+  pasteFiles(form, copy([aFile('report.txt')]));
+  await settled();
+
+  press();
+  await press();
+  assert.deepEqual(sent, ['med_1'], 'the second press waits for the first');
+
+  press();
+  await press();
+  assert.deepEqual(sent, ['med_1', 'med_1'], 'after a refusal a new Send goes out, once, with the file it kept');
+  assert.equal(form.posted, 1, 'the one that never arrived is posted by the form itself');
+
+  await press();
+  assert.equal(sent.length, 3, 'and that ending lets go too');
+  assert.deepEqual(names(form), []);
 });
 
 test("the page's limits are the deck's: the text an agent gets whole, and the largest kind", async (t) => {
