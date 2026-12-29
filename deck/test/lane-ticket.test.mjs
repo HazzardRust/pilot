@@ -13,8 +13,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { KIND_TICKET } from '../items.mjs';
-import { laneTicketOf } from '../lane-ticket.mjs';
+import { filedTicketOf, laneTicketOf } from '../lane-ticket.mjs';
 import { deckOnAPort, postStored, shapedTicketBody } from '../testUtils.mjs';
+import { queueView } from '../tickets.mjs';
 
 const { setCoPilot } = await import('../store.mjs');
 
@@ -43,6 +44,16 @@ test('planning roles keep the red ticket', () => {
     assert.equal(laneTicketOf(ITEMS, REPO, agent, HELD)?.id, 'R', agent);
   }
   assert.equal(laneTicketOf(ITEMS, 'D:/work/elsewhere', 'pilot:pilot', HELD), undefined, 'another repository\'s ticket is never filed under');
+});
+
+// standard-steps S2, spec 9: only an agent with a ticket of its own files its blocked command on one.
+test("an analyst's command holds no plan", () => {
+  for (const agent of ['pilot:pilot-problem-analyst', 'pilot:pilot-opportunity-analyst', 'pilot:pilot-explorer', 'pilot:pilot-teacher', 'pilot:pilot-auditor']) {
+    assert.equal(queueView(ITEMS, REPO, [], { agent, coPilot: HELD }).filed, null, agent);
+    assert.equal(filedTicketOf(ITEMS, REPO, agent, HELD), undefined, agent);
+  }
+  const own = { 'pilot:pilot-implementer': 'Y', 'pilot:pilot-qa': 'G', 'pilot:pilot-architect': 'R', 'pilot:pilot': 'R', pilot: 'R' };
+  for (const [agent, id] of Object.entries(own)) assert.equal(filedTicketOf(ITEMS, REPO, agent, HELD)?.id, id, agent);
 });
 
 test('a malformed agent is refused', async (t) => {

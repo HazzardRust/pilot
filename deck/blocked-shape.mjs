@@ -6,10 +6,10 @@
  */
 
 import { CLOSED_WITH, KIND_QUESTION, KIND_WALKTHROUGH, authorKind, isBlocking, isOpen, lastSaid, messagesOf } from './items.mjs';
-import { COMMAND_MOST } from '../hooks/lib/blocked.js';
 
 const CHECKED = new Set([KIND_QUESTION, KIND_WALKTHROUGH]);
 const GAP = 'a blocked step is a blocking item: post it with blocking: true';
+const UNFENCED = 'is a command outside a fenced block: put it in a ```bash or ```powershell fence, so it copies whole';
 const SKIP_ONLY = 'a blocked step recommends Skip it, the only default the deck takes for it';
 
 /** The option a blocked step goes on without (blocking-bar spec 3, A4); equals `hooks/lib/blocked.js`'s `SKIP`, which is CommonJS. */
@@ -41,8 +41,10 @@ const CHECK_ONLY = Object.freeze([
   only('npx\\s+@action-validator\\/cli'),
 ]);
 
-/** The hook's cut of a title: one this long may hide an owed tail, as may a `Command:` line at its `COMMAND_MOST`. */
+/** The hook's cut of a title: one this long may hide an owed tail. */
 const TITLE_MOST = 80;
+/** Where the hook cut a `Command:` line before it fenced a command: one this long may hide an owed tail too. */
+const OLD_COMMAND_MOST = 600;
 /** A whole-word redirection that only merges or discards output, replaced by a space so no words join. */
 const HARMLESS_REDIRECT = /(^|\s)\d?>(&\d|\s*\/dev\/null)(?=\s|$)/g;
 /**
@@ -53,21 +55,53 @@ const UNCHECKABLE = /['"\\<>`$*?[(){}\x00-\x08\x0b-\x1f\x7f\x85\p{Zl}\p{Zp}]/u;
 
 /** Whether skipping `command` leaves nothing owed: every segment split on `&&`, `||`, `;`, `|`, `&` or a newline is check-only. */
 export function skipLeavesNothing(command) {
-  if (typeof command !== 'string' || command.length >= COMMAND_MOST) return false;
+  if (typeof command !== 'string') return false;
   const bare = command.replace(HARMLESS_REDIRECT, ' ');
   return !UNCHECKABLE.test(bare) && bare.split(/&&|\|\||[;|&\n]/).every((segment) => CHECK_ONLY.some((family) => family.test(segment.trim())));
 }
 
 /**
- * A blocked step's command: the body from `Command:` to the hook's last `Reason:` line, else the title after `Blocked:`
- * (none when the title may have been cut). Never the first line alone, since a command may span lines; whatever else is
- * swept in only fails `CHECK_ONLY`.
+ * The command in the body's first fence, or undefined with none: to the last line its marker opens, or to the end, so a
+ * second fence a hand-written body adds is swept in and fails `CHECK_ONLY`. The hook's own marker is longer than any run
+ * of backticks in its command, and every field around it is one line, so its command comes back exactly.
+ */
+function fencedCommand(body) {
+  const open = typeof body === 'string' ? /^ {0,3}(`{3,})[^\n`]*\n/m.exec(body) : null;
+  if (open === null || /^Command: /m.test(body.slice(0, open.index))) return undefined; // an old body's fence is part of its command
+  const rest = body.slice(open.index + open[0].length);
+  const close = rest.lastIndexOf(`\n${open[1]}`);
+  return close === -1 ? rest : rest.slice(0, close);
+}
+
+/** A question's length against the deck's limit: a blocked step's fenced command is not counted, since it is never cut. */
+export const questionLength = (title, body) => body.length - (isBlockedTitle(title) ? (fencedCommand(body)?.length ?? 0) : 0);
+
+/** The body the hook wrote before it fenced a command: a session still on that plugin posts it, and it is no agent's to fix. */
+const OLD_HOOK = /\n\nAgent: [^\n]*\n\nRun it yourself and press I ran it/;
+/** A `Command:` line's value when it is a tool's name, not a command: `Agent`, `mcp__github__merge`. */
+const TOOL_NAME = /^(?:[A-Z][A-Za-z]*|mcp__\S+)$/;
+
+/** The gap of a hand-written body whose `Command:` line, above any fence, holds a command; it never echoes the command. */
+function unfencedCommandGaps(body) {
+  if (typeof body !== 'string' || OLD_HOOK.test(body)) return [];
+  const above = body.split(/^ {0,3}`{3,}/m)[0].split('\n');
+  const line = above.findIndex((each) => each.startsWith('Command: ') && !TOOL_NAME.test(each.slice('Command: '.length).trim()));
+  return line === -1 ? [] : [`line ${line + 1} ${UNFENCED}`];
+}
+
+/**
+ * A blocked step's command: the body's fenced one, else its text from `Command:` to the hook's last `Reason:` line, else
+ * the title after `Blocked:`; none when an old line or the title may have been cut. Never the first line alone, since a
+ * command may span lines; whatever else is swept in only fails `CHECK_ONLY`.
  */
 function commandOf(title, body) {
+  const fenced = fencedCommand(body);
+  if (fenced !== undefined) return fenced;
   const from = typeof body === 'string' ? /^Command: ([\s\S]*)/m.exec(body)?.[1] : undefined;
   if (!from) return title.length >= 'Blocked: '.length + TITLE_MOST ? '' : title.slice('Blocked:'.length).trim();
   const reason = from.lastIndexOf('\n\nReason: ');
-  return reason === -1 ? from : from.slice(0, reason);
+  const command = reason === -1 ? from : from.slice(0, reason);
+  return command.length >= OLD_COMMAND_MOST ? '' : command;
 }
 
 /**
@@ -88,11 +122,14 @@ export function blockedStepFields(fields) {
 /**
  * The gaps in a post's fields, `[]` unless it is a ticketed `Blocked:` question or walkthrough not marked blocking, or
  * a ticketed `Blocked:` question recommending anything but `SKIP_IT` (blocking-bar spec 4, A4): the deck's default for
- * a blocked step can only ever be Skip it. One with no `recommended` has no default and waits on the user.
+ * a blocked step can only ever be Skip it. One with no `recommended` has no default and waits on the user. Ticketed or
+ * not, a command left on a hand-written `Command:` line is a gap: it has no Copy (standard-steps spec 8).
  */
-export function blockedShapeGaps({ kind, title, ticket, blocking, recommended }) {
-  if (!CHECKED.has(kind) || ticket === undefined || !isBlockedTitle(title)) return [];
-  const gaps = blocking === true ? [] : [GAP];
+export function blockedShapeGaps({ kind, title, ticket, blocking, recommended, body }) {
+  if (!CHECKED.has(kind) || !isBlockedTitle(title)) return [];
+  const unfenced = unfencedCommandGaps(body);
+  if (ticket === undefined) return unfenced;
+  const gaps = blocking === true ? unfenced : [GAP, ...unfenced];
   return kind === KIND_QUESTION && recommended !== undefined && recommended !== SKIP_IT ? [...gaps, SKIP_ONLY] : gaps;
 }
 

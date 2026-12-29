@@ -58,6 +58,19 @@ test("a gate2's post and press are both its ticket's blocking items, and another
   assert.deepEqual(gateHolds(listItems(), { kind: KIND_WALKTHROUGH, repo: REPO, ticket: ticket.id }), { post: [], press: [] });
 });
 
+// standard-steps S2, spec 9 (A3): a gate1 waits only for its own ticket's questions.
+test("an analyst's question holds no plan", (t) => {
+  tempDeck(t);
+  const ticket = redTicket();
+  const loose = postItem({ kind: KIND_QUESTION, title: 'Which cause?', body: 'which?', repo: REPO, options: ['A', 'B'], recommended: 'A' });
+  assert.deepEqual(gateHolds(listItems(), { kind: KIND_GATE1, repo: REPO, ticket: ticket.id }), { post: [], press: [] });
+  assert.deepEqual(gateHolds(listItems(), { kind: KIND_SIGNOFF, repo: REPO }).press, [loose.id], 'a signoff still waits');
+  const gate1 = aGate1(ticket);
+  addReply(gate1.id, SIGN_OFF);
+  resolveItem(gate1.id, 'signed');
+  assert.equal(reread(ticket.id).state, 'yellow', 'the plan is signed over it');
+});
+
 test('the Sign off press waits for the open plain question, and is taken once it closes', (t) => {
   tempDeck(t);
   const ticket = redTicket();

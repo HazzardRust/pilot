@@ -46,3 +46,13 @@ export function laneTicketOf(items, repo, agentType, coPilot) {
   }
   return liveTicketOf(items, repo, agentType === QA ? 'green' : 'red');
 }
+
+/** The agents outside the crew that work on the live planning ticket themselves. */
+const PLANNERS = Object.freeze(['pilot:pilot', 'pilot', 'pilot:pilot-architect']);
+
+/**
+ * The ticket `agentType`'s Blocked item is filed under (standard-steps spec 9): `laneTicketOf`'s for the build crew, QA,
+ * the pilot and the architect. Anyone else (an analyst, an explorer, the teacher) has no ticket of its own, so undefined.
+ */
+export const filedTicketOf = (items, repo, agentType, coPilot) =>
+  isYellowCrew(agentType) || PLANNERS.includes(agentType) ? laneTicketOf(items, repo, agentType, coPilot) : undefined;
