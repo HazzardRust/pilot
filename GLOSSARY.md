@@ -174,6 +174,10 @@ _Avoid_: Legacy run, committed run
 A user folder, a temp folder or a real email address, in a file, a commit message or PR text.
 _Avoid_: PII, secret, sensitive data
 
+**Push check**:
+Git's run of the personal text scan just before a push, in a pilot session.
+_Avoid_: Pre-push hook, push guard
+
 **Slice file**:
 One slice's fields in a file of their own in the run's design folder, beside the artefact, which keeps the slice list; a brief passes its path.
 _Avoid_: Slice section, ticket
