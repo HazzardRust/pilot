@@ -10,6 +10,7 @@
 
 import { forEach } from './dom.mjs';
 import { notTaken, resend, unrefuse } from './inplace.mjs';
+import { sentFiles, uploading } from './media.mjs';
 
 export function install(env, settle) {
   var document = env.document;
@@ -161,6 +162,7 @@ export function install(env, settle) {
     if (event.defaultPrevented || (action !== REPLY && action !== DISMISS_ITEM)) return;
     if (!pressed || pressed.name !== 'choice') return;
     event.preventDefault();
+    if (uploading(form)) return; // its files are not in the reply yet (deck-media E6)
     unrefuse(form);
     var untake = taken(pressed);
     // Remembered under the item's own id, so the swap this send is about to
@@ -199,6 +201,7 @@ export function install(env, settle) {
         forEach(form.querySelectorAll('textarea'), function (box) {
           box.value = '';
         });
+        sentFiles(form, body.get('files')); // the files it carried leave with the words, or the next Send posts them again
         // The pressed button still holds the focus, and a region holding the
         // focus is one `apply` skips. Letting it go and then taking whatever was
         // skipped is what moves the bar without the user having to click first.

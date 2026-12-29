@@ -15,6 +15,7 @@ import { mediaLines } from '../media-lines.mjs';
 import { ingest } from '../media-store.mjs';
 import { postStored, tempDeck } from '../testUtils.mjs';
 import { LONG_TEXT, MAX_BYTES, dropFiles, pasteFiles } from '../ui/js/media.mjs';
+import { install as installReply } from '../ui/js/reply.mjs';
 
 /** The least element `media.mjs` touches. */
 const anElement = () => ({
@@ -129,6 +130,40 @@ test('one byte over 50 MB, the same file again and a fifth file are never upload
   assert.equal(form.deckMedia.note.textContent, 'A reply takes at most 4 files.');
   assert.equal(pasteFiles(form, copy([], 'x'.repeat(4097))), true, 'a fifth long text is kept out of the box too (A11)');
   assert.deepEqual(calls.map((call) => new URL(call.url, 'http://deck').searchParams.get('name')), ['edge.zip', 'b.png', 'c.png', 'd.png']);
+});
+
+test("the web chat's Send, a `choice` button, sends pasted and dropped files once, and none while one uploads", async () => {
+  for (const [how, attach] of [
+    ['pasted', (form, file) => pasteFiles(form, copy([file]))],
+    ['dropped', (form, file) => form.listeners.drop({ preventDefault() {}, dataTransfer: copy([file]) })],
+  ]) {
+    const { form } = aBox();
+    form.getAttribute = (name) => (name === 'action' ? '/reply' : null);
+    form.querySelectorAll = (selector) => (selector === 'input[name], textarea[name]' ? [form.deckMedia.field] : []);
+    const listeners = {};
+    const sent = [];
+    installReply({
+      document: { addEventListener: (type, run) => { listeners[type] = run; } },
+      fetch: async (url, { body }) => {
+        sent.push(new URLSearchParams(body).get('files'));
+        return { type: 'opaqueredirect' };
+      },
+      URLSearchParams,
+    }, () => {});
+    const send = { name: 'choice', value: '', classList: { add() {} }, closest: () => null, blur() {} };
+    const press = async () => {
+      listeners.submit({ target: form, submitter: send, preventDefault() {} });
+      await settled();
+    };
+
+    attach(form, aFile('report.txt'));
+    await press(); // while it uploads: an undone option press can turn the buttons back on
+    assert.deepEqual(sent, [], `${how}: a Send waits for the upload`);
+    await press();
+    await press();
+    assert.deepEqual(sent, ['med_1', ''], `${how}: the second Send carries no file`);
+    assert.deepEqual(names(form), [], how);
+  }
 });
 
 test("the page's limits are the deck's: the text an agent gets whole, and the largest kind", async (t) => {
