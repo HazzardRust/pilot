@@ -25,23 +25,23 @@
     },
     {
       "slice": "S3 Ctrl+V attaches in Rune's reply box and chat",
-      "state": "pushed e262026",
+      "state": "integrated",
       "branch": "slice/paste-files-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-paste-files-s3",
-      "at": "2026-12-29T08:27:13.313Z",
+      "at": "2026-12-29T08:29:33.376Z",
       "sha": "e26202657e4dd07076ffc80906f3e162c8c8f1ea"
     },
     {
       "slice": "S4 Rune shows and downloads the new formats",
-      "state": "pushed 60d00e3, reviewed; merges the tip with S2 and S3 before its last gate",
+      "state": "pushed, not integrated: slice/paste-files-s4: S4: B1 has no --trailer \"Evidence: B1 test: <what was seen>\"; nothing merged or pushed",
       "after": [
         "S2",
         "S3"
       ],
       "branch": "slice/paste-files-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-paste-files-s4",
-      "at": "2026-12-27T23:10:00.558Z",
-      "sha": "60d00e3194d78378467f4a60d251ebc2b2489675"
+      "at": "2026-12-29T08:44:48.047Z",
+      "sha": "26e6282a42d90b873fc3c19edc356d0de26958a2"
     }
   ],
   "findings": [
@@ -88,19 +88,13 @@
       "fixed": "f90e0cde955d8ad816fab4706fa7db32cdbdfcb7"
     }
   ],
-  "next": "integrate S3 (e262026), then S4 merges the tip, gate, integrate; rebuild the clipboard test on feat/paste-files outside temp, send main \"clipboard test ready\"",
+  "next": "integrate S4 (26e6282); send a042a0418102928d4 \"tip <sha>\" for the clipboard test; full checks on the tip; fundamentalist, bug finder, security reviewer and QA",
   "note": {
     "text": "Gate 2, assumed: agent's `fix.bat` becomes `fix.bat.txt` (A3); look not shaped; card's Reply link stays; with a newer file attached a failed reply is not re-posted. QA: see that note in a browser; chat draws files below Send. P: C:/Users/jrylk/AppData/Local/Temp/claude/bf0d3f8195aecfc7/856676bd-ecb0-4eab-b919-a069b285abf8/scratchpad/p",
     "at": "2026-12-29T07:08:47.658Z"
   },
-  "updatedAt": "2026-12-29T08:28:12.846Z",
+  "updatedAt": "2026-12-29T08:44:55.452Z",
   "friction": [
-    {
-      "agent": "pilot:pilot",
-      "what": "a lander parked after Needs attention hears no pilot reply until its 55 minute idle end",
-      "evidence": "itm_36ae33db5676: replies at 06:38Z and 07:42Z unheard until 07:10Z and 08:34Z",
-      "size": 85
-    },
     {
       "agent": "pilot:pilot",
       "what": "timing tests fail when another test run overlaps a landing",
@@ -302,6 +296,11 @@
       "agent": "pilot:pilot-co-pilot",
       "what": "integrating a slice deletes its worktree while a test deck still runs from it",
       "evidence": "S1 at 380e08b, 2026-12-29: the clipboard test deck pid 11356 on port 4467 died"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Rune's tests share one Downloads folder, so a test that removes it breaks another when they run in parallel",
+      "evidence": "S4: a_press_saves_the_file in media_box.rs, red twice in the group, fixed in 26e6282a; three extra runs"
     }
   ],
   "trailers": {
@@ -364,16 +363,18 @@
       ]
     },
     "S4": {
-      "at": "60d00e3194d78378467f4a60d251ebc2b2489675",
+      "at": "26e6282a42d90b873fc3c19edc356d0de26958a2",
       "lines": [
-        "Reviewed-by: pilot:rust-reviewer: WARN",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
         "Reviewed-by: pilot:security-reviewer: APPROVE",
         "Review: pilot:rust-reviewer ad3ee6ae61a4e784e 0/0/1/0/0 0 0 1 0",
         "Review: pilot:security-reviewer a20c8c389f6088afc 0/0/0/0/1 0 0 0 1",
-        "Evidence: B1 test: `the_window_takes_every_extension_the_deck_stores` (reads KINDS through node): red on 1c525c4d with \"pdf is stored by the deck\", green after",
-        "Evidence: B2 test: `a_press_on_a_name_saves_a_download_and_opens_text`: red with only the url fix (a press on the PDF's name opened its page), green after",
+        "Review: pilot:rust-reviewer a9efd795729e3c6ed 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: run again, the_window_takes_every_extension_the_deck_stores passes on the merged tip; red-then-green from 60d00e31 carried over.",
+        "Evidence: B2 test: run again, a_press_on_a_name_saves_a_download_and_opens_text passes on the merged tip; red-then-green from 60d00e31 carried over.",
+        "Evidence: B3 look: carried over from 60d00e31, not repeated: the merge changed media.rs only in chips and upload, not how a row is drawn or downloaded.",
         "Evidence: B3 look: built pilot-deck.exe, headless `--script` run against a scratch deck. Attached by a SCRIPTED drop_files event on the reply box (not a real OS drag, no upload call, no clipboard), sent with Reply, pressed each name. PNG read: 4 rows, each \"Saved to Downloads\".",
-        "Evidence: B3 look, continued: sha256 equal for paper.pdf 4579fbf2, bundle.zip 88099b44, letter.docx 25ee7ad6, tool.exe (copy of where.exe, never started) f51fab80. Downloads under my scratchpad via RUNE_DIRS_ROOT"
+        "Evidence: B3 look: sha256 equal for paper.pdf 4579fbf2, bundle.zip 88099b44, letter.docx 25ee7ad6, tool.exe (copy of where.exe, never started) f51fab80. Downloads under the implementer's scratchpad via RUNE_DIRS_ROOT"
       ]
     }
   },
@@ -554,6 +555,26 @@
       "start": "2026-12-29T07:11:52.878Z",
       "id": "a3df31af4ba175f4b",
       "end": "2026-12-29T07:14:07.321Z"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S4",
+      "start": "2026-12-29T08:29:13.332Z",
+      "end": "2026-12-29T08:44:26.264Z",
+      "id": "a8e66c893a1119d41"
+    },
+    {
+      "agent": "implementer",
+      "start": "2026-12-29T08:29:26.927Z",
+      "id": "a042a0418102928d4",
+      "end": "2026-12-29T08:33:17.926Z"
+    },
+    {
+      "agent": "rust-reviewer",
+      "slice": "S4",
+      "start": "2026-12-29T08:42:28.007Z",
+      "id": "a9efd795729e3c6ed",
+      "end": "2026-12-29T08:42:49.971Z"
     }
   ],
   "tests": [
@@ -637,6 +658,15 @@
       "exit": 0,
       "minutes": 2.45,
       "at": "2026-12-29T08:26:06.535Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/paste-files-s4",
+      "sha": "26e6282a42d90b873fc3c19edc356d0de26958a2",
+      "scope": "selected 44 of 866 test files since b03b31d",
+      "exit": 0,
+      "minutes": 1.5,
+      "at": "2026-12-29T08:44:06.957Z"
     }
   ]
 }
