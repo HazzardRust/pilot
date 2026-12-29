@@ -470,8 +470,10 @@ fn a_pane_a_rounding_error_short_leaves_the_wheel_to_the_side_area() {
         "chat": { "id": "itm_chat", "messages": [] },
         "tickets": { "repo": repo, "groups": [{ "colour": "red", "label": "Red", "rows": rows }] },
     });
-    let mut prefs = Prefs::default();
-    prefs.open_panels = ["chat", "tickets"].map(String::from).into();
+    let mut prefs = Prefs {
+        open_panels: ["chat", "tickets"].map(String::from).into(),
+        ..Prefs::default()
+    };
     prefs
         .folds
         .entry(repo.into())
