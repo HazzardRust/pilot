@@ -1,5 +1,6 @@
 /**
  * S3 of edge-cases-in-plans (spec 5, L8; E7, E8, E10): QA's gate2 comment carries a line per edge case of the plan.
+ * One per function a slice builds too (picture-first S7, spec 11; E21).
  * The plan is a copy of that feature's own architecture.md, cut to its first three rows, so the table is the architect's shape.
  */
 
@@ -63,4 +64,23 @@ test('a ticket with no signed plan is not checked', () => {
   assert.deepEqual(qaRowGaps({ id: 'itm_t' }, qa(''), read), []);
   assert.deepEqual(qaRowGaps(undefined, qa(''), read), []);
   assert.deepEqual(read.calls, []);
+});
+
+/** The tableless plan with a §2.2 list: two functions built, one left out. */
+const listed = tableless.replace(/^(### 2\.1 .*)$/m, `### 2.2 Functions
+
+| # | Screen | Function | Seen | Built by |
+| --- | --- | --- | --- | --- |
+| F1 | home | open a card | screen | S1 |
+| **F2** | home | pin a card | screen | [S2](slices/S2.md) |
+| F3 | home | sort | code \`ui/a.js\` | left out: nobody sorts |
+
+$1`);
+
+test('QA owes a row per function a slice builds', () => {
+  const gaps = qaRowGaps(ticket, qa('| F1 | both open it | ok |\nF20 x'), reader(listed));
+  assert.equal(gaps.length, 1);
+  assert.match(gaps[0], /\bF2\b/);
+  assert.deepEqual(qaRowGaps(ticket, qa('| F1 | ok |\nF2: ok'), reader(listed)), [], 'none for the one left out');
+  assert.deepEqual(qaRowGaps(ticket, { ...qa('no rows'), author: 'pilot' }, reader(listed)), [], "only QA's");
 });

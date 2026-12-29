@@ -288,9 +288,13 @@ const usage = () => `pilot — the deck for piloted runs
                  print the job as the deck knows it: each part, its age and what it waits
                  for, each agent and when it stopped or was last heard, the last red check
                  and the co-pilot's note (exit 1 if no deck or no record); writes nothing
-  pilot look snap <surface.json> <screen> [--mode light|dark] [--out <png>]
-                 capture a surface's screen, opened by its start-up route, to a PNG
-                 (default <screen>-<mode>.png); starts one process, sends no input
+  pilot look snap <surface.json> <screen> [--mode light|dark] [--out <png>] [--at <url>] [--sign-in <file.html>]
+                 capture a surface's screen, opened by its start-up route, to a PNG (default <screen>-<mode>.png);
+                 sends no input, and refuses a page that did not draw. --at names a page running on
+                 this machine, --sign-in a local page opened first to sign in
+  pilot look pair <png> <png> [<png>] [<png>] [--out <png>]
+                 join 2 to 4 captures side by side at one height, each under its file name, in one PNG of
+                 at most 5 MB (default pair.png)
   pilot look apply <export.json> <surface.json>
                  lay a playground export onto the surface's token file, only the changed leaves
   pilot look shape <surface.json>
@@ -787,7 +791,7 @@ export async function run(argv, deps) {
   }
 
   if (command === 'look') {
-    process.exitCode = look(argv.slice(1));
+    process.exitCode = await look(argv.slice(1));
     return undefined;
   }
 

@@ -1,6 +1,7 @@
 /**
  * S2 of walkthrough-surface (spec 1, 5, 6; L1–L3, L7): every gate1 names `surface`, the signed plan keeps it,
  * `false` included, and QA's walkthrough on a plan marked with no surface is refused naming the plan's artefact.
+ * A review walkthrough's `Differs:` lines do not count towards its 10 (picture-first S7).
  * The pilot's wizard and a plan signed before `surface` existed are walked as before.
  */
 
@@ -13,10 +14,12 @@ import path from 'node:path';
 import { KIND_GATE1, KIND_TICKET, KIND_WALKTHROUGH, SIGN_OFF } from '../items.mjs';
 import { DeckRefusal, addReply, listItems, postItem, resolveItem } from '../store.mjs';
 import { walkthroughPlanGaps } from '../gate2-evidence.mjs';
+import { walkthroughShapeGaps } from '../walkthrough-shape.mjs';
 import { renderThreadPage } from '../ui/render.mjs';
 import { shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.resolve('D:/work/surface');
+const PICTURE = { id: 'med_0123456789ab', type: 'image/png', name: 'side.png', bytes: 1, url: '/media/itm_0123456789ab/med_0123456789ab.png' };
 const ARTEFACT = 'docs/design/x/architecture.md';
 const QA = 'pilot:pilot-qa';
 const refused = (pattern) => (error) => error instanceof DeckRefusal && pattern.test(error.message);
@@ -25,8 +28,8 @@ const redTicket = () => takeLive(postItem({ kind: KIND_TICKET, title: 'Wide', bo
 
 const gate1 = (ticket, extra = {}) =>
   postItem({
-    kind: KIND_GATE1, title: 'Gate 1', body: 'The artefact.\nFonts: Inter\nColour means: red is blocked\nReference: VS Code\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, artefact: ARTEFACT,
-    sha: '31efcb0', locked: 1, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', ticket: ticket.id, ...extra,
+    kind: KIND_GATE1, title: 'Gate 1', body: 'The artefact.\nFonts: Inter\nColour means: red is blocked\nReference: side bar: side.png\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, artefact: ARTEFACT,
+    sha: '31efcb0', locked: 1, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', ticket: ticket.id, files: [PICTURE], ...extra,
   });
 
 /** The ticket, re-read, once a gate1 with `extra` is signed off. */
@@ -72,8 +75,17 @@ test("the pilot's wizard still walks it", (t) => {
   assert.equal(postItem({ kind: KIND_WALKTHROUGH, title: 'Do this', body: 'Step one.', repo: REPO, ticket: ticket.id }).kind, KIND_WALKTHROUGH);
 });
 
+const WALK = { body: 'Step one.' };
+
 test('a legacy plan is walked as before', () => {
-  assert.deepEqual(walkthroughPlanGaps({ plan: { artefact: ARTEFACT, sliceCount: 3 } }, 'qa'), []);
-  assert.deepEqual(walkthroughPlanGaps({}, 'qa'), [], 'no plan');
-  assert.deepEqual(walkthroughPlanGaps(undefined, 'qa'), [], 'no ticket');
+  assert.deepEqual(walkthroughPlanGaps({ plan: { artefact: ARTEFACT, sliceCount: 3 } }, WALK, 'qa'), []);
+  assert.deepEqual(walkthroughPlanGaps({}, WALK, 'qa'), [], 'no plan');
+  assert.deepEqual(walkthroughPlanGaps(undefined, WALK, 'qa'), [], 'no ticket');
+});
+
+test('five screens still fit', () => {
+  const ten = Array.from({ length: 10 }, (_, i) => `Line ${i + 1}.`);
+  const pairs = Array.from({ length: 5 }, (_, i) => `Differs: screen ${i + 1}: pairs.png: nothing`);
+  assert.deepEqual(walkthroughShapeGaps([], [...ten, ...pairs].join('\n')), []);
+  assert.match(walkthroughShapeGaps([], [...ten, 'One more.', ...pairs].join('\n')).join(), /^the body is 11 lines, at most 10/);
 });

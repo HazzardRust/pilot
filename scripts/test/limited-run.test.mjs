@@ -16,6 +16,7 @@ import path from 'node:path';
 
 const { lateLine, limitedRun, stopRun } = await import('../limited-run.mjs');
 const { mergeIntoPilot } = await import('../sync.mjs');
+const { isRunning } = await import('../../deck/liveness.mjs');
 
 const HANG = 'setTimeout(() => {}, 30000);';
 
@@ -36,6 +37,20 @@ function run(t, command, limitMs, env = process.env) {
   }
 }
 
+/**
+ * Those of `pids` still listed after 10 s. Off Windows a killed process stays listed until it is reaped, which the stop
+ * does not wait for. `isRunning` sends signal 0, so asking never ends a process that survived.
+ */
+function stillListed(pids) {
+  const until = Date.now() + 10_000;
+  let left = pids.filter(isRunning);
+  while (left.length > 0 && Date.now() < until) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    left = left.filter(isRunning);
+  }
+  return left;
+}
+
 test('a hung run is stopped whole', (t) => {
   const file = path.join(scratch(t), 'pids');
   const hang = script(t, `import { spawn } from 'node:child_process';
@@ -48,7 +63,8 @@ ${HANG}`, file, 'more');
 
   const pids = [...new Set(fs.readFileSync(file, 'utf8').trim().split(' ').map(Number))];
   assert.deepEqual([status, error?.code, pids.length], [null, 'ETIMEDOUT', 3], 'the shell and two nodes');
-  for (const pid of pids) assert.throws(() => process.kill(pid, 'SIGKILL'), { code: 'ESRCH' }, `${pid} is gone`);
+  const left = stillListed(pids);
+  assert.deepEqual(left, [], `still running: ${left.join(', ')}`);
   assert.match(error.message, /^ran past its \S+ min and was stopped$/);
 });
 
@@ -116,15 +132,16 @@ function landing(t, test, limitMs) {
 }
 
 test("two runs that together pass the limit land, the landing's clock touched through both", (t) => {
-  const { main, feature, pilot } = landing(t, script(t, 'setTimeout(() => {}, 4200);'), 8000);
   const clock = path.join(scratch(t), 'clock');
+  // Each run ends at the first touch of the landing's clock past its own 4.2 s; with none, its limit stops it and the merge throws.
+  const touched = script(t, `const mtime = (file) => fs.statSync(file).mtimeMs;
+const past = mtime(process.env.PILOT_CLOCK) + 4200;
+while (mtime(process.argv[2]) <= past) await new Promise((resolve) => setTimeout(resolve, 100));`, clock);
+  const { main, feature, pilot } = landing(t, touched, 8000);
   process.env.PILOT_CLOCK = clock;
   t.after(() => delete process.env.PILOT_CLOCK); // the gate gives its tests none
 
-  for (const merge of [main, feature]) {
-    merge();
-    assert.ok(Date.now() - fs.statSync(clock).mtimeMs < 4000, 'touched until the run ended');
-  }
+  for (const merge of [main, feature]) merge();
   assert.equal(pilot(), 'Merge feat/x');
   assert.equal(fs.readFileSync(clock, 'utf8'), 'testing main\ntesting feature\n', 'each run said what it tests (S6)');
 });
