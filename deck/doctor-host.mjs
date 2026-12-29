@@ -16,21 +16,27 @@ function originServer(git) {
   return (short?.[1] ?? URL.parse(url)?.hostname ?? '').toLowerCase() || null;
 }
 
-/** The server pilot would take for GitHub unasked: `origin`'s when it is not GitHub's own and `pilot.host` is unset, else null. */
-function assumedServer(git) {
+/** Whether `pilot.host` is set, with `--local` by the repository itself. */
+function hostSet(git, ...scope) {
   try {
-    git(['config', '--get', HOST_KEY]);
-    return null;
+    git(['config', ...scope, '--get', HOST_KEY]);
+    return true;
   } catch {
-    const server = originServer(git);
-    return server && /^(ssh\.)?github\.com$/.test(server) ? null : server;
+    return false;
   }
+}
+
+/** The server pilot takes for GitHub though the repository does not say so: `origin`'s when it is not GitHub's own, else null. */
+function assumedServer(git) {
+  if (hostOf(git) !== 'github' || hostSet(git, '--local')) return null;
+  const server = originServer(git);
+  return server && /^(ssh\.)?github\.com$/.test(server) ? null : server;
 }
 
 /**
  * The host row: `pilot.host`'s forge and, at github or gitlab, its CLI on PATH and signed in. At `none` no
- * host CLI is touched. With `pilot.host` unset, an `origin` on a GitLab server fails and one on a server pilot does
- * not know is a warning at best. `signedIn` reads an exit status, so no token reaches a row.
+ * host CLI is touched. An `origin` on a GitLab server fails unless `pilot.host` names another host than github or the
+ * repository sets it itself (A14); with it unset, one on a server pilot does not know is a warning at best. `signedIn` reads an exit status, so no token reaches a row.
  */
 export function hostRow({ git, hostFor, onPath, cwd }) {
   const name = 'host';
@@ -43,7 +49,7 @@ export function hostRow({ git, hostFor, onPath, cwd }) {
   if (host === null) return { name, verdict: 'pass', detail: 'none: no host CLI is used' };
   const server = assumedServer(git);
   if (server && /(^|\.)gitlab\./.test(server)) {
-    return { name, verdict: 'fail', detail: `origin is on ${server}, and with no ${HOST_KEY} pilot takes it for GitHub`, steps: ['pilot host gitlab --local'] };
+    return { name, verdict: 'fail', detail: `origin is on ${server}, and pilot takes it for GitHub: this repository sets no ${HOST_KEY}`, steps: ['pilot host gitlab --local'] };
   }
   // The forge as the setting names it; **Host** carries only its `cli` (itm_6eca66849bdb).
   const which = hostOf(git);
@@ -57,7 +63,7 @@ export function hostRow({ git, hostFor, onPath, cwd }) {
   } catch (error) {
     return { name, verdict: 'fail', detail: `${which}: ${error.message}` };
   }
-  if (signedIn && server) {
+  if (signedIn && server && !hostSet(git)) {
     return { name, verdict: 'warn', detail: `github is assumed for ${server}, a server pilot does not know`, steps: HOST_NAMES.map((one) => `pilot host ${one} --local`) };
   }
   return signedIn

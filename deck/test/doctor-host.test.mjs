@@ -28,15 +28,16 @@ function passing(overrides = {}) {
   };
 }
 
-/** A `git` over a config of `host` (null: unset, `git config --get` exits 1) and an `origin` at `url` (null: none). */
-const gitConfigured = (host, url = null) => (args) => {
+/** A `git` over a config of `host` (null: unset, `git config --get` exits 1), `own` when the repository itself sets it, and an `origin` at `url` (null: none). */
+const gitConfigured = (host, url = null, own = false) => (args) => {
   if (args[0] === 'remote') {
     assert.deepEqual(args, ['remote', 'get-url', 'origin']);
     if (url === null) throw Object.assign(new Error('no such remote'), { status: 2 });
     return `${url}\n`;
   }
-  assert.deepEqual(args, ['config', '--get', 'pilot.host']);
-  if (host === null) throw Object.assign(new Error('no value'), { status: 1 });
+  const local = args.includes('--local');
+  assert.deepEqual(args, ['config', ...(local ? ['--local'] : []), '--get', 'pilot.host']);
+  if (host === null || (local && !own)) throw Object.assign(new Error('no value'), { status: 1 });
   return `${host}\n`;
 };
 
@@ -78,8 +79,8 @@ test('signed in prints no token', async () => {
 });
 
 test('a remote that is not on GitHub is not passed as GitHub', () => {
-  const asked = (url, set = null) => {
-    const host = hostRow({ git: gitConfigured(set, url), hostFor: hostOver('Logged in'), onPath: () => true });
+  const asked = (url, set = null, own = false) => {
+    const host = hostRow({ git: gitConfigured(set, url, own), hostFor: hostOver('Logged in'), onPath: () => true });
     assert.ok(!/me:|hunter2/.test(JSON.stringify(host)), 'no user or token');
     return `${host.verdict} ${/[\w.-]+(?=, )/.exec(host.detail)?.[0] ?? ''}`.trim();
   };
@@ -92,6 +93,9 @@ test('a remote that is not on GitHub is not passed as GitHub', () => {
   }
   assert.equal(asked('git@git.acme.io:o/r.git', 'github'), 'pass');
   assert.equal(asked('git@gitlab.com:o/r.git', 'gitlab'), 'pass');
+  assert.equal(asked('git@gitlab.com:o/r.git', 'none'), 'pass');
+  assert.equal(asked('git@gitlab.com:o/r.git', 'github'), 'fail gitlab.com', 'a global github does not speak for a GitLab remote');
+  assert.equal(asked('git@gitlab.com:o/r.git', 'github', true), 'pass', "the repository's own does");
 });
 
 test('a failing probe whose error carries a token prints none of it', async () => {
