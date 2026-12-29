@@ -742,11 +742,14 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         let label = if flying > 0 {
             format!("Uploading {} of {}…", taken + 1, taken + flying)
         } else {
-            "Reply".to_string()
+            // The user, 2026-12-29: "rename that button from reply to send". Its action stays "Reply".
+            "Send".to_string()
         };
         theme::control(button(&label, "send".into(), r.surface, fill), dark)
-            .help(format!("Reply ({SEND_HINT})"))
+            .help(format!("Send ({SEND_HINT})"))
             .disabled(flying > 0)
+            // Still a Tab stop during an upload, as the chat's Send is; `Local::send` refuses the press.
+            .focusable(true)
             .on_press(move |s: &mut State| send_now(s, &at))
     };
     // Ctrl+Enter in a prose part is Reply pressed; any other key is the editor's.
@@ -1001,18 +1004,19 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         );
     }
     // The chips under the box, as the page draws them under its textarea (deck-media §2a).
-    if !local.chips.is_empty() || local.note.is_some() {
-        box_ = box_.child(media::chips_el(&local.chips, local.note.as_deref(), dark));
-    }
+    let chips = (!local.chips.is_empty() || local.note.is_some())
+        .then(|| media::chips_el(&local.chips, local.note.as_deref(), dark));
+    let mut below = col().gap(space::within);
     // The deck's refusal sits right above Reply, where the press was, not under the box, past the
     // window's foot at 800 px (QA, 2026-11-30).
     if let Some(reason) = &local.refused {
-        box_ = box_.child(
+        below = below.child(
             text(reason)
                 .key("refused")
                 .font(type_::BODY)
                 .color(k.accent.red),
         );
     }
-    box_.child(send).child(insert)
+    box_.child(media::chips_over(chips, below.child(send)))
+        .child(insert)
 }

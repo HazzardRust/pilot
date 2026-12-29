@@ -254,6 +254,8 @@ pub fn draw(
     .help(format!("Send ({SEND_HINT})"))
     .self_start()
     .disabled(local.sending() || flying > 0)
+    // A Tab stop during an upload, or Tab, Enter would press the chip's Remove; `send` refuses the press.
+    .focusable(!local.sending())
     .on_press(move |s: &mut State| send(s, &to));
     // Files dropped anywhere on the chat attach to its next message.
     let mut panel = col().key("chat").gap(space::within).on_drop_files(
@@ -275,10 +277,8 @@ pub fn draw(
         .min_h(LINES * theme::size::row)
         .child(messages);
     panel = panel.child(messages).child(draft.color(t.text));
-    if !chips.is_empty() {
-        panel = panel.child(media::chips_el(chips, note, dark));
-    }
-    panel = panel.child(send_button);
+    let chips = (!chips.is_empty()).then(|| media::chips_el(chips, note, dark));
+    panel = panel.child(media::chips_over(chips, send_button));
     if let Some(reason) = &local.refused {
         panel = panel.child(theme::content(
             text(reason)

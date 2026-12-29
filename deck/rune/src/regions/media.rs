@@ -1563,6 +1563,20 @@ fn file_el(file: &Descriptor, cache: &MediaCache, chat: Option<bool>, dark: bool
     }
 }
 
+/// `chips` drawn above the send row `below`, and after it in the Tab order: the first Tab from the box is
+/// Send, with a file or without. Rune's Tab follows the tree, and a positive `tab_index` would
+/// come before the whole window, so the chips are the later child, placed in the grid's first row.
+pub fn chips_over(chips: Option<El>, below: El) -> El {
+    let grid = col()
+        .equal_columns(1)
+        .gap(space::within)
+        .child(col().min_w(space::s0).child(below));
+    match chips {
+        Some(chips) => grid.child(chips.min_w(space::s0).grid_cell(0)),
+        None => grid,
+    }
+}
+
 /// The chips under a box, and its note (E3): each a name, a size, how it stands, and Retry or
 /// Remove. A refused chip says why in red; the others still send.
 pub fn chips_el<'a>(

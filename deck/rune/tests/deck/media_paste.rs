@@ -10,14 +10,15 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::media_drop::{client_at, scratch_dir};
-use crate::media_viewer::{png, press};
+use crate::media_viewer::{key, png, press, window_with};
+use crate::{chat, support};
 
 use pilot_deck::app::{self, State};
 use pilot_deck::client::View;
 use pilot_deck::regions::Locals;
 use pilot_deck::regions::media::{self, Chip, ChipState, LONG_TEXT, MAX_BYTES};
 use rune::clipboard::ClipboardImage;
-use rune::{ClipboardContent, Env, Runtime};
+use rune::{ClipboardContent, Env, Key, Runtime};
 use serde_json::json;
 
 const ITEM: &str = "itm_0123456789ab";
@@ -317,4 +318,121 @@ fn retry_sends_a_stopped_picture_again() {
     let got = deck.got.lock().unwrap();
     assert_eq!(got.len(), 2);
     assert!(got[0].2 == png() && got[1] == got[0]);
+}
+
+/// With a picture attached, Tab from `field` is `send` and Remove comes later, drawn above it. With a second on its
+/// way up, Tab, Enter does nothing; once that lands, Enter on the button still focused sends both to `id`.
+fn tab_enter_sends(
+    rt: &mut Runtime<State>,
+    deck: &support::Scratch,
+    id: &str,
+    field: &str,
+    send: &str,
+) {
+    let focused = |rt: &Runtime<State>| {
+        let at = rt.elements().into_iter().find(|e| e.focused);
+        at.and_then(|e| e.key).unwrap_or_default()
+    };
+    let paste_into = |rt: &mut Runtime<State>| {
+        press(rt, field);
+        rt.paste_content(ClipboardContent::default().with_image(picture()));
+        rt.frame(0.0);
+    };
+    let land = |rt: &mut Runtime<State>| {
+        rt.update(|s, _| settle(s));
+        rt.frame(1.0);
+    };
+    let states = |rt: &Runtime<State>| -> Vec<ChipState> {
+        let r = &rt.state.regions;
+        let chips = r.reply.chips.iter().chain(&r.chat.chips);
+        chips.map(|chip| chip.state.clone()).collect()
+    };
+    // Uploads land only when the test says so.
+    rt.poll = None;
+
+    paste_into(rt);
+    land(rt);
+    let r = &rt.state.regions;
+    let chip = r.reply.chips.iter().chain(&r.chat.chips).next();
+    let remove = format!("chip-{}-remove", chip.expect("a chip").key);
+    // Both boxes' button reads Send.
+    let button = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some(send));
+    assert_eq!(button.and_then(|e| e.label).as_deref(), Some("Send"));
+    let y = |key: &str| rt.find(key).unwrap_or_else(|| panic!("{key} is drawn")).1;
+    assert!(y(field) < y(&remove) && y(&remove) < y(send), "{field}");
+    key(rt, Key::Tab);
+    assert_eq!(focused(rt), send, "the first Tab from {field}");
+    let later = (0..8).any(|_| {
+        key(rt, Key::Tab);
+        focused(rt) == remove
+    });
+    assert!(later, "Tab goes on to Remove from {field}");
+
+    paste_into(rt);
+    key(rt, Key::Tab);
+    assert_eq!(focused(rt), send, "Tab from {field} during an upload");
+    key(rt, Key::Enter);
+    let held = states(rt);
+    assert_eq!(held.len(), 2, "Enter removes nothing");
+    assert_eq!(held[1], ChipState::Uploading);
+    let r = &rt.state.regions;
+    assert!(r.reply.echo().is_none() && !r.chat.sending(), "nor sends");
+    land(rt);
+    assert_eq!(focused(rt), send, "focus stays as the upload lands");
+    key(rt, Key::Enter);
+
+    let start = Instant::now();
+    let sent = || {
+        let item = support::item(deck, id);
+        let last = item["replies"].as_array().and_then(|all| all.last());
+        let files = last.and_then(|reply| reply["fileLines"].as_str());
+        files.is_some_and(|lines| ["-1.png", "-2.png"].iter().all(|name| lines.contains(name)))
+    };
+    while !sent() {
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "{field}: not sent"
+        );
+        rt.update(|s, tx| {
+            app::poll(s, 0.0, tx);
+        });
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn tab_then_enter_sends_the_reply_with_its_file() {
+    // The last field of the box is the draft, or the part after a table.
+    for field in ["reply-text", "reply-text-1"] {
+        let (deck, mut rt, _) = window_with(&[]);
+        if field == "reply-text-1" {
+            rt.update(|s, _| {
+                s.regions.reply.insert_table();
+            });
+            rt.frame(0.0);
+        }
+        let id = rt.state.query.id.clone().expect("the open thread");
+        tab_enter_sends(&mut rt, &deck, &id, field, "send");
+    }
+}
+
+#[test]
+fn tab_then_enter_sends_the_chat_message_with_its_file() {
+    let deck = support::Scratch::start();
+    let repo = chat::a_deck_with_a_chat(&deck);
+    let client = support::client_for(&deck);
+    let view = chat::view_of(&client, &repo);
+    let id = chat::chat_id(&view);
+    let mut state = State {
+        view,
+        ..State::default()
+    };
+    state.pending.deck = Some(Arc::new(client));
+    // The whole window: `app::view` is what makes Enter press a focused button.
+    let mut rt = Runtime::new(state, app::view, (1280.0, 1600.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    tab_enter_sends(&mut rt, &deck, &id, "chat-draft", "chat-send");
 }
