@@ -223,8 +223,8 @@ them, and expect the sector rule to win where they conflict.
 data needs no healthcare reviewer. Agents cost real money, and each one has to
 re-establish context from cold.
 
-**Scope to the diff in pre-push mode.** `git diff origin/main...HEAD` plus what
-it makes reachable. Whole-repo dispatch for a two-file change buries the real
+**Scope to the diff in pre-push mode.** `git diff <base>...HEAD`, `<base>` being
+the commit `pilot base` prints, plus what it makes reachable. Whole-repo dispatch for a two-file change buries the real
 finding.
 
 **Run language reviewers last, and only on code the other domains flagged.**

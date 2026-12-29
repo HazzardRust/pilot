@@ -43,17 +43,19 @@ Pick the column by the manifest at the root of `$W`: `package.json` Node;
 `composer.json` PHP. When several match, run each matching column. When none
 does, every row is `no tool for this stack`.
 
-Then, once and before any check, when `$W` has a `package-lock.json` and no
-`node_modules`, install from the lockfile in one Bash call:
+Then, once and before any check, when `$W` has a lock file and no
+`node_modules`, install in one Bash call, `<install>` being the command on the `install:` line that
+`cd "$W" && pilot tools` prints, less its source in brackets:
 
 ```bash
-mkdir -p "$S/home" && cd "$W" && { HOME="$S/home" USERPROFILE="$S/home" npm ci --ignore-scripts; }
+mkdir -p "$S/home" && cd "$W" && { HOME="$S/home" USERPROFILE="$S/home" <install> --ignore-scripts; }
 ```
 
 The scratch home keeps a user `.npmrc` unread, and `--ignore-scripts` runs no
-install script; it adds no dependency and changes no tracked file. Never run it
-over an existing `node_modules` (`npm ci` deletes it first, and it may be a
-link to another checkout), never `npm install`, never a retry.
+install script (after `--immutable` it is `--mode=skip-build`; a `pilot.install` runs as it is
+printed, with neither). When the line names no command, skip the install and say so. It adds no dependency and changes no tracked file. Never run it
+over an existing `node_modules` (an install may delete it first, and it may be a
+link to another checkout), never another install command, never a retry.
 
 ## The command table
 

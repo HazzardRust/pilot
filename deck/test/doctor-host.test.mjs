@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { checkAll } from '../doctor.mjs';
+import { checkAll, hostRow } from '../doctor.mjs';
 import { hostFor } from '../host.mjs';
 
 const TOKEN_LINE = 'Token: ghp_SECRET0123456789abcdefghijklmnopqrstuv';
@@ -27,8 +27,13 @@ function passing(overrides = {}) {
   };
 }
 
-/** A `git` over a config of `host` (null: unset, `git config --get` exits 1). */
-const gitConfigured = (host) => (args) => {
+/** A `git` over a config of `host` (null: unset, `git config --get` exits 1) and an `origin` at `url` (null: none). */
+const gitConfigured = (host, url = null) => (args) => {
+  if (args[0] === 'remote') {
+    assert.deepEqual(args, ['remote', 'get-url', 'origin']);
+    if (url === null) throw Object.assign(new Error('no such remote'), { status: 2 });
+    return `${url}\n`;
+  }
   assert.deepEqual(args, ['config', '--get', 'pilot.host']);
   if (host === null) throw Object.assign(new Error('no value'), { status: 1 });
   return `${host}\n`;
@@ -69,6 +74,23 @@ test('signed in prints no token', async () => {
   // The forge by name, never `undefined` (QA: the row read the adapter's dropped `name`).
   assert.equal(host.detail, 'github: gh signed in');
   assert.ok(!JSON.stringify(rows).includes('ghp_'), JSON.stringify(host));
+});
+
+test('a remote that is not on GitHub is not passed as GitHub', () => {
+  const asked = (url, set = null) => {
+    const host = hostRow({ git: gitConfigured(set, url), hostFor: hostOver('Logged in'), onPath: () => true });
+    assert.ok(!/me:|hunter2/.test(JSON.stringify(host)), 'no user or token');
+    return `${host.verdict} ${/[\w.-]+(?=, )/.exec(host.detail)?.[0] ?? ''}`.trim();
+  };
+  assert.equal(asked('https://me:hunter2@gitlab.com/o/r.git'), 'fail gitlab.com');
+  assert.equal(asked('git@gitlab.acme.io:o/r.git'), 'fail gitlab.acme.io');
+  assert.equal(asked('https://me:hunter2@git.acme.io:8443/o/r.git'), 'warn git.acme.io');
+  assert.equal(asked('ssh://git@git.acme.io:22/o/r.git'), 'warn git.acme.io');
+  for (const url of ['https://github.com/o/r.git', 'git@github.com:o/r.git', 'ssh://git@ssh.github.com:443/o/r.git', 'C:/repos/r.git', '/srv/r.git', null]) {
+    assert.equal(asked(url), 'pass', url);
+  }
+  assert.equal(asked('git@git.acme.io:o/r.git', 'github'), 'pass');
+  assert.equal(asked('git@gitlab.com:o/r.git', 'gitlab'), 'pass');
 });
 
 test('a failing probe whose error carries a token prints none of it', async () => {

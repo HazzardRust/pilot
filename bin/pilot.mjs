@@ -143,6 +143,8 @@ const usage = () => `pilot — the deck for piloted runs
                  run the repository's tests (the selection since <ref>) and record the run in
                  the test ledger; a green run that covers the same code is reused:
                  tests reused: <where> <sha7> (<why>), else tests run: <why>
+  pilot tools    print how pilot installs, tests and runs one test file in this repository, and the
+                 setting or file each comes from; runs none of them; exit 1 outside a repository
   pilot evidence --dir <abs worktree> --base <ref> --out <abs file>
                  diff coverage of the worktree's HEAD since <ref>, from the selected tests run in a
                  throwaway worktree it installs and removes; writes the result to <out>, its
@@ -690,6 +692,12 @@ export async function run(argv, deps) {
   if (command === 'review-stats') {
     const { main: reviewStats } = await import('../scripts/review-stats.mjs');
     process.exitCode = reviewStats(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'tools') {
+    const { main: tools } = await import('../scripts/tools-cli.mjs');
+    process.exitCode = tools(argv.slice(1));
     return undefined;
   }
 
