@@ -99,6 +99,20 @@ test('Not yet, Dismiss and a typed reply on a gate2 start no landing', async (t)
   assert.equal(reread(gate.id).landing, undefined);
 });
 
+test("a question's Drop it is taken from the deck's own page alone", async (t) => {
+  const base = await aDeck(t, aSpawn());
+  const { repo } = aCheckout(t);
+  const ask = (options) => postItem({ kind: KIND_QUESTION, title: 'Drop detail?', body: 'x', repo, options, recommended: options[0] });
+  const bare = async (id, fields) => (await fetch(`${base}/reply`, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ id, ...fields }) })).status;
+  const cut = ask(['Build it as signed', 'Drop it']);
+
+  assert.deepEqual([await bare(cut.id, { choice: 'Drop it' }), await bare(cut.id, { text: 'Drop it\n\nNobody uses it.' })], [403, 403]);
+  assert.equal(userReplies(cut.id), 0, 'nothing stored');
+  await press(base, '/reply', { id: cut.id, choice: 'Drop it' });
+  assert.equal(userReplies(cut.id), 1);
+  assert.equal(await bare(ask(['A', 'B']).id, { choice: 'B' }), 303, 'any other answer as before');
+});
+
 test('a Sign off refused over an open blocking question starts no landing', async (t) => {
   const fake = aSpawn();
   const base = await aDeck(t, fake);
