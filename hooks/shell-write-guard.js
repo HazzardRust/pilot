@@ -11,17 +11,18 @@
  * step. A relative target after a leading literal `cd <dir> &&` resolves against that dir; after
  * any other `cd` a relative target names an unknown dir and passes (L7).
  *
- * A lane's `git push` is read for personal text first, by `scripts/personal.mjs` (private-run-files spec 5, L8). That
- * check fails closed: a push it cannot read is refused with the reason, since what has left cannot be taken back.
+ * What a push sends is read by git itself (`push-check.js`). Here, in Bash and PowerShell, a `git push` whose own words
+ * would skip that check is refused, and so is one from where git would not run it (push-check spec 8, 9, 11).
  */
 
 'use strict';
 
-const { execFileSync, spawnSync } = require('child_process');
+const { execFileSync } = require('child_process');
 const path = require('path');
 const { readStdin } = require('./lib/stdin.js');
 const { isWindows } = require('./lib/platform.js');
 const { isPilotLane } = require('./permission-denied.js');
+const { pushCheckGap } = require('./push-check.js');
 
 const SEPARATORS = ['&&', '||', ';', '|', '&', '\n', '(', ')'];
 const OPERATOR = /^(?:&&|\|\||&>>?|>>|>&|>\||<<<|<<-?|[<>;&|()\n])/;
@@ -33,7 +34,7 @@ const PREFIXES = new Set(['command', 'env', 'exec', 'nohup', 'sudo', 'time']);
 
 /** The index past the heredoc bodies starting at `i`, one per pending delimiter, in order (L5). */
 function skipBodies(command, i, pending) {
-  for (const { delim, tabs, quoted, at } of pending) {
+  for (const { delim, tabs } of pending) {
     const start = i;
     for (;;) {
       if (i >= command.length) return start; // no terminator: scan its lines rather than hide them
@@ -43,106 +44,66 @@ function skipBodies(command, i, pending) {
       i = stop + 1;
       if ((tabs ? line.replace(/^\t+/, '') : line) === delim) break;
     }
-    at.body = command.slice(start, i);
-    if (!quoted) at.subs.push(...bodySubs(at.body));
   }
   return i;
 }
 
-/** The tokens of the backticks whose script starts at `from`, one level of their escapes gone; `end` is the index past the closing one. */
+/** The index past the closing backtick of the pair whose script starts at `from`. */
 function ticked(text, from) {
   let end = from;
   while (end < text.length && text[end] !== '`') end += text[end] === '\\' ? 2 : 1;
-  const inner = tokens(text.slice(from, end).replace(/\\([\\`$"])/g, '$1'));
-  return Object.assign(inner, { open: inner.open || end >= text.length, end: end + 1 });
-}
-
-/** The tokens of each `$(…)` and backtick pair that runs in the body of a heredoc whose delimiter is bare, where bash still expands them. */
-function bodySubs(body) {
-  const subs = [];
-  for (let at = 0; at < body.length; at++) {
-    if (body[at] === '\\') at++;
-    else if (body[at] === '`') {
-      subs.push(ticked(body, at + 1));
-      at = subs[subs.length - 1].end - 1;
-    }
-  }
-  for (let at = body.indexOf('$('); at >= 0;) {
-    const escaped = /\\*$/.exec(body.slice(0, at))[0].length % 2 === 1;
-    const inner = escaped || body[at + 2] === '(' ? null : tokens(body, at + 2);
-    if (inner) subs.push(inner);
-    at = body.indexOf('$(', inner ? inner.end : at + 2);
-  }
-  return subs;
+  return end + 1;
 }
 
 /**
- * Shell words and operators, heredoc bodies dropped; a word is `lit` when no expansion or glob can change it. A word's
- * `subs` are the tokens of each `$(…)` in its double quotes. `open` is whether a quote never closes, so the rest may be
- * misread. With `from`, the script starts there and ends at the `)` of its `$(`, and `end` is the index past that.
+ * Shell words and operators, heredoc bodies dropped; a word is `lit` when no expansion or glob can change it, and `to` is
+ * the index past it. With `from`, the script starts there and ends at the `)` of its `$(`, and `end` is the index past that.
  */
 function tokens(command, from = null) {
   const out = [];
   const pending = [];
+  let i = from || 0;
   let heredoc = null;
   let word = null;
   let lit = true;
-  let subs = [];
-  let quoted = false;
-  let open = false;
   let depth = 0;
   const end = () => {
     if (word !== null) {
-      out.push({ w: word, lit, subs });
-      if (heredoc) pending.push({ delim: word, tabs: heredoc === '<<-', quoted, at: out[out.length - 1] });
+      out.push({ w: word, lit, to: i });
+      if (heredoc) pending.push({ delim: word, tabs: heredoc === '<<-' });
       heredoc = null;
     }
-    word = null; lit = true; subs = []; quoted = false;
+    word = null; lit = true;
   };
-  let i = from || 0;
   while (i < command.length) {
     const c = command[i];
     if (c === "'") {
       const stop = command.indexOf("'", i + 1);
       word = (word || '') + command.slice(i + 1, stop < 0 ? command.length : stop);
-      open = open || stop < 0;
-      quoted = true;
       i = stop < 0 ? command.length : stop + 1;
     } else if (c === '"') {
       let j = i + 1;
       word = word || '';
-      quoted = true;
       while (j < command.length && command[j] !== '"') {
         const start = j;
         if (command[j] === '\\' && j + 1 < command.length) { word += command[j + 1]; j += 2; continue; }
         if (command[j] === '$' || command[j] === '`') lit = false;
         if (command.startsWith('$(', j) && command[j + 2] !== '(') {
-          const inner = tokens(command, j + 2); // its quotes, comments and heredocs are its own
-          subs.push(inner);
-          open = open || inner.open;
-          j = inner.end;
-        } else if (command[j] === '`') {
-          const inner = ticked(command, j + 1);
-          subs.push(inner);
-          open = open || inner.open;
-          j = inner.end;
-        } else j++;
+          j = tokens(command, j + 2).end; // its quotes, comments and heredocs are its own
+        } else if (command[j] === '`') j = ticked(command, j + 1);
+        else j++;
         word += command.slice(start, j);
       }
-      open = open || j >= command.length;
       i = j + 1;
     } else if (c === '\\') {
-      quoted = true;
       const joined = /^\\\r?\n/.exec(command.slice(i)); // a line continuation is nothing
       if (joined) i += joined[0].length;
       else { word = (word || '') + (command[i + 1] || ''); i += 2; }
     } else if (c === '`') {
-      const inner = ticked(command, i + 1);
-      subs.push(inner);
-      word = (word || '') + command.slice(i, inner.end); // kept whole, so what follows stays in the same command
+      const stop = ticked(command, i + 1);
+      word = (word || '') + command.slice(i, stop); // kept whole, so what follows stays in the same command
       lit = false;
-      open = open || inner.open;
-      i = inner.end;
+      i = stop;
     } else if (c === ' ' || c === '\t' || c === '\r') {
       end();
       i++;
@@ -161,7 +122,7 @@ function tokens(command, from = null) {
         end();
         i += op[0].length;
         if (op[0] === '(') depth++;
-        if (op[0] === ')' && depth-- === 0 && from !== null) return Object.assign(out, { open, end: i });
+        if (op[0] === ')' && depth-- === 0 && from !== null) return Object.assign(out, { end: i });
         out.push({ op: op[0] });
         if (op[0] === '<<' || op[0] === '<<-') heredoc = op[0];
         if (op[0] === '\n') i = skipBodies(command, i, pending.splice(0));
@@ -173,7 +134,7 @@ function tokens(command, from = null) {
     }
   }
   end();
-  return Object.assign(out, { open: open || from !== null, end: command.length });
+  return Object.assign(out, { end: command.length });
 }
 
 /** Simple commands in order: their words, their redirections and the operator that ends each. */
@@ -355,24 +316,21 @@ function unboundedWaits(command) {
   return waitLoops(command).map(({ form, marker }) => ({ form, marker }));
 }
 
+/** The PreToolUse deny that says `reason`. */
+const denied = (reason) => ({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } });
+
 /** The PreToolUse deny for an unbounded wait, else null; a tool call's own timeout is never a bound (L2). */
 function waitDenial(command) {
   const waits = waitLoops(command);
   if (waits.length === 0) return null;
   const subagent = waits.some((w) => w.reads.some((r) => /\.output$/.test(r))); // Claude Code's background output file
-  return {
-    hookSpecificOutput: {
-      hookEventName: 'PreToolUse',
-      permissionDecision: 'deny',
-      permissionDecisionReason: `A wait loop (${waits.map((w) => w.form).join(', ')}) that sleeps with no bound can wait ` +
-        'forever and outlive you: the tool call\'s timeout stops applying once it is backgrounded. Wait on a file with ' +
-        `\`pilot wait-for --file F --match RE --timeout M\` (M at most ${MAX_WAIT_MINUTES}); run a test suite with ` +
-        'run_in_background, then end your turn in the main session, or as a subagent repeat a foreground ' +
-        '`pilot wait-for … --timeout 2.5` until it ends; a counted retry goes as `for i in $(seq N); do …; done`. ' +
-        (subagent ? 'A subagent reports by message, not its output file: end your turn. ' : '') +
-        'This is not a blocked step: post nothing and carry on.',
-    },
-  };
+  return denied(`A wait loop (${waits.map((w) => w.form).join(', ')}) that sleeps with no bound can wait ` +
+    'forever and outlive you: the tool call\'s timeout stops applying once it is backgrounded. Wait on a file with ' +
+    `\`pilot wait-for --file F --match RE --timeout M\` (M at most ${MAX_WAIT_MINUTES}); run a test suite with ` +
+    'run_in_background, then end your turn in the main session, or as a subagent repeat a foreground ' +
+    '`pilot wait-for … --timeout 2.5` until it ends; a counted retry goes as `for i in $(seq N); do …; done`. ' +
+    (subagent ? 'A subagent reports by message, not its output file: end your turn. ' : '') +
+    'This is not a blocked step: post nothing and carry on.');
 }
 
 /** A Git Bash `/c/...` path as `C:/...` on win32 (L5). */
@@ -422,188 +380,105 @@ function isTracked(paths) {
   return tracked;
 }
 
-const PERSONAL = path.join(__dirname, '..', 'scripts', 'personal.mjs');
-/** How long the scans of one call may take, under the hook's own timeout: a killed hook would let the push run. */
-const SCAN_MS = 45000;
-/** The git verbs that move a branch, so the commits a later push in the same call sends are not there to read yet. */
-const MOVES = new Set(['commit', 'merge', 'rebase', 'cherry-pick', 'revert', 'am', 'pull', 'reset', 'checkout', 'switch', 'update-ref']);
-/** The `git branch` words that only list, and those of them under which a name is a filter, not a branch to write. */
-const LISTS = /^(?:-[arlv]+|--(?:all|remotes|list|verbose|show-current|(?:contains|no-contains|merged|no-merged|points-at|sort|format)(?:=.*)?))$/;
-const FILTERS = /^(?:-l|--(?:list|contains|no-contains|merged|no-merged|points-at)(?:=.*)?)$/;
+/** Whether a word names one of git's environment settings, which carry the push check. */
+const GIT_SETTING = /^(?:\$\{?)?(?:env:\/?)?GIT_CONFIG/i;
+/** The commands, of either shell, that set or drop a variable. */
+const SETS_VARIABLE = /^(?:export|unset|declare|typeset|(?:set|new|remove|clear)-item|si|ni|ri|rm|del|cli|set-content|sc)$/i;
+/** `--no-verify`, or a short form git may take for it. */
+const skipsCheck = (w) => w.startsWith('--no-v') && '--no-verify'.startsWith(w);
 
-/** Whether `git <verb> <operands>` may move a branch; a `branch` or `fetch` this cannot read counts as one that does. */
-function movesBranch(verb, operands) {
-  if (verb !== 'branch' && verb !== 'fetch') return MOVES.has(verb);
-  if (operands.some(({ lit }) => !lit)) return true;
-  const words = operands.map(({ w }) => w);
-  if (verb === 'fetch') return words.some((w) => /^--(?:refmap|stdin)/.test(w)) || words.filter((w) => w[0] !== '-').slice(1).some((w) => /:(?!$|refs\/remotes\/)/.test(w));
-  const names = words.filter((w) => w[0] !== '-');
-  return words.some((w) => w[0] === '-' && !LISTS.test(w)) || (names.length > 0 && !words.some((w) => FILTERS.test(w)));
-}
-const UNKNOWN_DIR = 'its folder is not written out: use `git -C <folder> push`';
-
-/** Whether a simple command's words, or the text it is fed, name a push. */
-const namesPush = ({ words, redirs }) => /\bgit(?:\.exe)?["']?\s[^]*\bpush\b/.test([...words.map(({ w }) => w), ...redirs.map(({ op, to }) => to.body || (op === '<<<' ? to.w : ''))].join(' '));
-
-/** The verb a simple command gives git, its operands, and the folder it runs in, null when that is not written out. */
-function gitCall(args, base) {
-  let dir = base;
+/** The verb a simple command gives git, its operands, its `-c` settings, and the folder a literal `-C` names, else `cwd`. */
+function gitCall(args, cwd) {
+  const settings = [];
+  let dir = cwd;
   let k = 1;
   for (; k < args.length && args[k].w[0] === '-'; k++) {
     const option = args[k].w;
-    if (option === '-C') {
-      const to = args[++k];
-      const target = to && to.lit ? native(to.w) : null;
-      dir = target === null || (dir === null && !path.isAbsolute(target)) ? null : path.resolve(dir || '/', target);
-    } else if (/^--(?:git-dir|work-tree)(?:=|$)/.test(option)) {
-      dir = null;
-      if (!option.includes('=')) k++;
-    } else if (option === '-c' || option === '--namespace' || option === '--exec-path') k++;
+    if (/^--config-env=/.test(option)) settings.push(option.slice(13));
+    else if (/^(?:-C|-c|--config-env|--git-dir|--work-tree|--namespace)$/.test(option) && args[++k]) {
+      if (option === '-C' && args[k].lit) dir = path.resolve(dir, native(args[k].w));
+      if (option === '-c' || option === '--config-env') settings.push(args[k].w);
+    }
   }
-  return { verb: args[k] && args[k].w, operands: args.slice(k + 1), dir };
+  return { verb: args[k] && args[k].w, operands: args.slice(k + 1), settings, dir };
 }
 
-/** What `git push <operands>` sends: `{ remote, sources }`, a `why` when that cannot be told, or null for nothing. */
-function sentBy(operands) {
-  const names = [];
-  let repo = false;
-  for (let k = 0; k < operands.length; k++) {
-    const w = operands[k].w;
-    if (/^--repo(?:=|$)/.test(w)) repo = true;
-    if (/^(?:-o|--push-option|--receive-pack|--exec|--repo)$/.test(w)) {
-      // An empty `$E` leaves no word, so git would take the next one, a flag read here, as the value.
-      if (operands[++k] && !operands[k].lit) return { why: "an option's value is not written out: write it out" };
-    } else if (/^(?:--delete|--dry-run|-[fquv46]*[dn][a-z]*)$/.test(w)) return null;
-    else if (/^--(?:all|branches|mirror|tags|follow-tags)$/.test(w)) return { why: `${w} names no branch: push each branch by name` };
-    else if (w[0] !== '-') names.push(operands[k]);
-  }
-  if (repo) return { why: 'name its remote as `git push <remote> <branch>`' };
-  const [remote, ...refspecs] = names;
-  const sources = [];
-  for (const { w, lit } of refspecs) {
-    if (/^\+?:$/.test(w)) return { why: `${w} names no branch: push each branch by name` };
-    const source = w.replace(/^\+/, '').split(':')[0];
-    if (!lit && /[$`*?[]/.test(source)) return { why: 'its branch is not written out: write the branch out, or push HEAD' };
-    if (source !== '') sources.push(source);
-  }
-  if (refspecs.length > 0 && sources.length === 0) return null; // `:branch` only deletes
-  return { remote: remote && remote.w, sources: sources.length > 0 ? sources : ['HEAD'] };
+/** Whether a simple command sets, drops or clears git's environment settings. */
+function setsGitSetting(words, args) {
+  const before = words.slice(0, words.length - args.length).map(({ w }) => w);
+  if (before.some((w, k) => GIT_SETTING.test(w) || (/^(?:-i|-|--ignore-environment)$/.test(w) && before.slice(0, k).includes('env')))) return true;
+  if (args.length === 0) return false;
+  return /^(?:\$\{?env:GIT_CONFIG|\[(?:System\.)?Environment\]::SetEnvironmentVariable)/i.test(args[0].w) || (SETS_VARIABLE.test(args[0].w) && args.some(({ w }) => GIT_SETTING.test(w)));
 }
 
-/** Each `git push` the script `command` would run, as `pushesIn` answers them; one refused where a quote hides what runs. */
-function pushes(command, cwd, state = { moved: false }, depth = 0) {
-  const toks = tokens(command);
-  if (toks.open && command.includes('push')) return [{ why: 'a quote or a `$(` in it does not close, as this check reads it: push in a call of its own' }];
-  return pushesIn(toks, cwd, state, depth);
-}
+/** `script` of PowerShell as the splitter can read it, each index kept: here-strings emptied, a backtick the escape, `\\` a plain character, `$out =` gone. */
+const fromPowerShell = (script) => script
+  .replace(/@(['"])[ \t]*\r?\n(?:[^]*?\r?\n)?\1@/g, (whole) => `''${' '.repeat(whole.length - 2)}`)
+  .replace(/`(?:\r?\n|[^])/g, (pair) => (pair.endsWith('\n') ? ' ' : '_').repeat(pair.length))
+  .replace(/\\/g, '/')
+  .replace(/\$\w+\s*=(?!=)/g, (assigned) => ' '.repeat(assigned.length));
 
-/** Each `git push` in `toks`: where, and what it sends, or `why` that cannot be told; nested shells and `$(…)` included. `allows` is a lane allowing a text itself. */
-function pushesIn(toks, cwd, state, depth) {
-  const found = [];
-  let base = cwd;
-  let changed = false;
-  let piped = false; // whether the command before names a push and is piped into this one
-  for (const cmd of commands(toks)) {
-    const { words, redirs, sep } = cmd;
-    for (const { subs } of [...words, ...redirs.map((redir) => redir.to)]) for (const sub of subs) found.push(...pushesIn(sub, base, state, depth));
-    const { args } = underTimeout(words);
-    const name = args.length > 0 ? baseName(args[0].w) : '';
+/** Why a call's `git push` is refused by its words, or because git would not run the check there; null for neither (push-check spec 8, 9, 11). */
+function pushRefusal(script, cwd, powershell, depth = 0) {
+  const dirs = [];
+  const edits = []; // what turns a skipped check into one that skips only the repository's own hook
+  let changes = false;
+  for (const { words } of commands(tokens(powershell ? fromPowerShell(script) : script))) {
     const inner = depth < 3 ? shellScript(words) : null;
-    if (words.some(({ w }) => /^GIT_DIR=/.test(w))) state.elsewhere = true; // before the command, or exported for a later one
-    const from = words.slice(0, words.length - args.length).some(({ w }) => /^(?:-C|--chdir)/.test(w)) ? null : base; // `env -C`
-    if (inner) found.push(...pushes(inner.script, from, state, depth + 1));
-    else if ((name === 'eval' || SHELLS.test(name) || (name === 'xargs' && args.some(({ w }) => baseName(w) === 'git' || SHELLS.test(baseName(w))))) && (namesPush(cmd) || (piped && SHELLS.test(name)))) found.push({ why: `${name} runs it from a text this check does not read: run \`git push\` itself` });
-    else if (name === 'cd' || name === 'pushd' || name === 'popd') {
-      const target = args.length === 2 && args[1].lit && args[1].w !== '-' ? native(args[1].w) : null;
-      base = target === null || (base === null && !path.isAbsolute(target)) ? null : path.resolve(base || '/', target);
-      changed = true;
-    } else if (name === 'git') {
-      const { verb, operands, dir: named } = gitCall(args, from);
-      const dir = state.elsewhere ? null : named;
-      if (movesBranch(verb, operands)) state.moved = true;
-      if (verb === 'config' && operands.some(({ w }) => /^pilot\.allow-text(?:=|$)/i.test(w))) found.push({ allows: true });
-      const sent = verb === 'push' ? sentBy(operands) : null;
-      if (sent && state.moved) found.push({ why: 'the same call moves the branch first, so its commits are not there to read yet: push in a call of its own' });
-      else if (sent) found.push(dir === null && !sent.why ? { why: UNKNOWN_DIR } : { dir, ...sent });
+    const refused = inner && pushRefusal(inner.script, cwd, false, depth + 1);
+    if (refused) return refused;
+    const { args } = underTimeout(words);
+    if (setsGitSetting(words, args)) changes = true;
+    if (args.length === 0 || baseName(args[0].w) !== 'git') continue;
+    const { verb, operands, settings, dir } = gitCall(args, cwd);
+    if (verb === 'config' && operands.some(({ w }) => /^pilot\.allow-text(?:=|$)/i.test(w))) {
+      return 'Only the user may allow a personal text, by running `git config pilot.allow-text` themselves: take the text out, or tell them where it is. ';
     }
-    piped = sep === '|' && namesPush(cmd);
-    if (sep === ')' && changed) base = null; // a subshell's `cd` ends with it
+    if ([...settings, ...(verb === 'config' ? operands.map(({ w }) => w) : [])].some((w) => /^hook\./i.test(w))) changes = true;
+    if (verb !== 'push') continue;
+    dirs.push(dir);
+    const skips = operands.filter(({ w }) => skipsCheck(w));
+    if (skips.length > 0) edits.push({ at: args[0].to, add: ' -c core.hooksPath=/dev/null' }, ...skips.map(({ w, to }) => ({ at: to, drop: w.length })));
   }
-  return found;
-}
-
-/** What `git push` with no remote named pushes to, by git's own rules; origin when git names none. Throws when git cannot say. */
-function pushRemote(dir) {
-  const asked = (args) => {
-    const { error, status, stdout, stderr } = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', timeout: 3000, windowsHide: true });
-    if (error || (status !== 0 && status !== 1)) throw new Error(`its remote could not be read: ${error ? error.message : String(stderr).trim().split('\n')[0]}`);
-    return stdout.trim(); // 1: a detached HEAD, or no such branch
-  };
-  const branch = asked(['symbolic-ref', '-q', 'HEAD']);
-  return (branch && asked(['for-each-ref', '--format=%(push:remotename)', branch])) || 'origin';
-}
-
-/** Why one push is refused: the personal text it holds, by place, or that it could not be read; null when it is clean. */
-function pushRefusal({ dir, remote, sources, why, allows }, until) {
-  if (allows) return 'Only the user may allow a personal text, by running `git config pilot.allow-text` themselves: take the text out, or tell them where it is. ';
-  if (why) return `This push could not be checked for personal text: ${why}. `;
-  const from = `${remote || pushRemote(dir)}/*`; // only what that remote holds is old: nothing, for a path or a URL
-  for (const source of sources) {
-    const run = spawnSync(process.execPath, [PERSONAL, from, source], { cwd: dir, encoding: 'utf8', timeout: Math.max(1, until - Date.now()), windowsHide: true });
-    if (run.status === 1 && run.stdout) {
-      return `This push holds personal text:\n${run.stdout}Each is in a commit not pushed yet: change that commit, since a later one that takes the line out still sends it. `;
-    }
-    if (run.status !== 0) {
-      const said = run.error ? run.error.message : String(run.stderr).trim().split('\n')[0];
-      return `This push could not be checked for personal text, ${source} could not be read: ${said || 'the scan stopped'}. `;
-    }
+  if (dirs.length === 0) return null;
+  if (changes) return "This call changes git's `hook.*` or `GIT_CONFIG_*` settings beside a push, and they carry pilot's check for personal text: push without changing them. ";
+  if (edits.length > 0) {
+    const fixed = edits.sort((a, b) => b.at - a.at).reduce((said, { at, drop = 0, add = '' }) => said.slice(0, at - drop) + add + said.slice(at), script);
+    return `\`--no-verify\` skips pilot's check for personal text too. To skip only the repository's own push hook, run:\n${fixed}\n`;
   }
-  return null;
+  const gap = dirs.map((dir) => pushCheckGap(dir)).find(Boolean);
+  return gap ? `Nothing pushed: ${gap} ` : null;
 }
 
-/** The PreToolUse deny for a push that holds personal text or cannot be read, else null (private-run-files L8). */
-function pushDenial(command, cwd) {
-  let refusal = null;
+/** The PreToolUse deny for a push git would send unread, else null. */
+function pushDenial(command, cwd, powershell) {
+  let refusal;
   try {
-    const until = Date.now() + SCAN_MS;
-    for (const push of pushes(command, cwd)) refusal = refusal || pushRefusal(push, until);
+    refusal = pushRefusal(command, cwd, powershell);
   } catch (err) {
-    refusal = `This push could not be checked for personal text: ${err.message}. `;
+    refusal = `This call could not be read for a push that skips pilot's check: ${err.message}. `;
   }
-  return refusal && {
-    hookSpecificOutput: {
-      hookEventName: 'PreToolUse',
-      permissionDecision: 'deny',
-      permissionDecisionReason: refusal + 'This is not a blocked step: post nothing, put it right and push again.',
-    },
-  };
+  return refusal && denied(`${refusal}This is not a blocked step: post nothing, put it right and push again.`);
 }
 
-/** The PreToolUse deny for a pilot lane's shell edit of a tracked file, its unbounded wait or its unread push, else null (all but the push fail open). */
+/** The PreToolUse deny for a pilot lane's shell edit of a tracked file, its unbounded wait or a push git would not check, else null (all but the push fail open). PowerShell gets the push rules only. */
 function decide(payload, deps) {
   try {
     if (!payload || typeof payload !== 'object' || !isPilotLane(payload)) return null;
     const command = payload.tool_input && payload.tool_input.command;
     if (typeof command !== 'string') return null;
-    const wait = waitDenial(command);
-    if (wait) return wait;
     const cwd = typeof payload.cwd === 'string' ? payload.cwd : process.cwd();
-    const push = pushDenial(command, cwd);
-    if (push) return push;
+    const powershell = payload.tool_name === 'PowerShell';
+    const denial = (!powershell && waitDenial(command)) || pushDenial(command, cwd, powershell);
+    if (denial || powershell) return denial;
     const targets = writeTargets(command, cwd);
     if (targets.length === 0) return null;
     const tracked = ((deps && deps.isTracked) || isTracked)([...new Set(targets.map((t) => t.path))]);
     if (tracked.length === 0) return null;
     const forms = [...new Set(targets.filter((t) => tracked.includes(t.path)).map((t) => t.form))].join(', ');
-    return {
-      hookSpecificOutput: {
-        hookEventName: 'PreToolUse',
-        permissionDecision: 'deny',
-        permissionDecisionReason: `A shell edit (${forms}) of the tracked file ${tracked.join(', ')} is not allowed: ` +
-          'it mangles escapes and line endings. Redo the change with the Edit or Write tool. ' +
-          'This is not a blocked step: post nothing and ask no one, make the edit with Edit or Write and carry on.',
-      },
-    };
+    return denied(`A shell edit (${forms}) of the tracked file ${tracked.join(', ')} is not allowed: ` +
+      'it mangles escapes and line endings. Redo the change with the Edit or Write tool. ' +
+      'This is not a blocked step: post nothing and ask no one, make the edit with Edit or Write and carry on.');
   } catch (_err) {
     return null;
   }
@@ -620,7 +495,7 @@ async function main() {
   process.exitCode = 0;
 }
 
-module.exports = { decide, writeTargets, isTracked, unboundedWaits, SCAN_MS };
+module.exports = { decide, writeTargets, isTracked, unboundedWaits };
 
 if (require.main === module) {
   main();
