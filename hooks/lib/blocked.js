@@ -28,8 +28,7 @@ const os = require('os');
 const path = require('path');
 
 const client = require('./deck.js');
-// Loaded at the call: deck modules import this file, and Node 22.13 refuses a top-level require of an ES module
-// in that cycle. A load that fails throws, so no item is posted unchecked.
+// Loaded at the call: at the top it is an ESM require cycle on Node 22.13. A load that fails throws: nothing posts.
 const findCredential = (text) => require('../../deck/credential.mjs').findCredential(text);
 
 const TITLE_MOST = 80;
@@ -282,7 +281,8 @@ async function postBlocked(step, deps) {
     if (id === null) throw new Error('the deck named no item');
     if (hint !== null) await recordTold(step, deps);
     return id;
-  } catch (_err) {
+  } catch (err) {
+    process.stderr.write('pilot: blocked step not posted (' + ((err && (err.code || err.name)) || 'error') + ')\n');
     release(file); // not posted, so not claimed: the next denial of this command may post
     return null;
   }
