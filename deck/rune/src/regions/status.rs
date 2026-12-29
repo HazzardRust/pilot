@@ -9,7 +9,7 @@ use serde::Deserialize;
 
 use crate::app::{State, go};
 use crate::client::Query;
-use crate::regions::notifications::open_thread;
+use crate::regions::notifications::{names, open_from};
 use crate::theme::{self, space};
 
 #[derive(Debug, Default)]
@@ -182,7 +182,11 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
             let mut line = theme::control(row(), dark)
                 .key(format!("status-ticket-{i}"))
                 .role("button")
-                .on_press(move |s: &mut State| choose(s, &id));
+                .on_press(move |s: &mut State| {
+                    if names(s, "status", &id) {
+                        choose(s, &id);
+                    }
+                });
             let mut label = text(format!("{} · {}", ticket.lane, ticket.name))
                 .key(format!("status-ticket-{i}-label"))
                 .truncate()
@@ -289,7 +293,7 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
                     let id = id.to_string();
                     link = theme::control(link, dark)
                         .role("link")
-                        .on_press(move |s: &mut State| open_thread(s, &id));
+                        .on_press(move |s: &mut State| open_from(s, "status", &id));
                 }
                 yours = yours.child(link);
             }

@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use rune::Waker;
+use rune::{Tracked, Waker};
 
 use crate::client::{Client, Error, Result};
 use crate::speed;
@@ -21,7 +21,7 @@ pub struct Pending {
     pub deck: Option<Arc<Client>>,
     /// Wakes the window when an answer is left; `app::setup` sets it.
     pub wake: Option<Waker>,
-    sent: BTreeSet<String>,
+    sent: Tracked<BTreeSet<String>>,
     answers: (Sender<Answer>, Receiver<Answer>),
 }
 
@@ -30,7 +30,7 @@ impl Default for Pending {
         Pending {
             deck: None,
             wake: None,
-            sent: BTreeSet::new(),
+            sent: Tracked::default(),
             answers: mpsc::channel(),
         }
     }
