@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { pushCheckEnv } from '../hooks/push-check.js';
 import { isBypassed } from '../scripts/bypass.mjs';
 import { unstrippedEnv } from '../scripts/pilot-branch.mjs';
 import { PLUGIN_ID, rulesPlan, rulesRoot } from '../scripts/reach.mjs';
@@ -49,10 +50,10 @@ export const CLASSIFIER_SWITCH = 'PILOT_CLASSIFIER_ENV';
  * The pilot is also the session's own `agent` setting because `--agent` alone does not survive `/bg`: a
  * backgrounded session keeps `--settings` only, and a `/clear` there falls back to the setting (2026-09-28).
  * Unless `env` switches it off, also the classifier's `autoMode.environment`: the defaults, then the
- * pilot lines (classifier-env L1, L2).
+ * pilot lines (classifier-env L1, L2). Its `env` has git check each push for personal text (push-check A4): `/bg` keeps it.
  */
 export function runSettings(level, pluginRoot = PLUGIN_ROOT, { home, env = process.env } = {}) {
-  const settings = { agent: 'pilot:pilot', enabledPlugins: { [PLUGIN_ID]: true } };
+  const settings = { agent: 'pilot:pilot', enabledPlugins: { [PLUGIN_ID]: true }, env: pushCheckEnv(env) };
   if (env[CLASSIFIER_SWITCH] !== 'off') settings.autoMode = { environment: ['$defaults', ...CLASSIFIER_ENVIRONMENT] };
   if (rulesPlan(level).user) return { settings, addDirs: [], env: {} };
   return {
@@ -83,7 +84,7 @@ export function startArgs(reach, { settingsFile, home, env = process.env, repo }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const partial = `${file}.${process.pid}.tmp`;
   try {
-    fs.writeFileSync(partial, `${JSON.stringify(settings, null, 2)}\n`);
+    fs.writeFileSync(partial, `${JSON.stringify(settings, null, 2)}\n`, { mode: 0o600 }); // the user's own git settings are in it
     fs.renameSync(partial, file);
   } finally {
     fs.rmSync(partial, { force: true });

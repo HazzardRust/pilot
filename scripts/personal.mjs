@@ -5,10 +5,10 @@
  * A hit is named by its kind and place only: a refusal is printed, logged and sometimes posted, so it never repeats
  * the text it found. In prose (documents, messages, PR text) anyone's is a hit; in code only the user's own is. A bare `/tmp/x` names nobody and passes. A scan git cannot run throws, and every caller refuses.
  *
- *   node scripts/personal.mjs <from> [<to>]   0 clean; 1 with one `<file>:<line> <what>` a hit, 50 at most; 2 unread
+ *   node scripts/personal.mjs <from> [<to>...]   0 clean; 1 with one `<file>:<line> <what>` a hit, 50 at most; 2 unread
  *
  * `<from>` is a commit, or `<remote>/*` for all that remote, where the push goes, is known to hold: nothing for a URL or
- * a remote never fetched. After a commit the remote is origin.
+ * a remote never fetched. After a commit the remote is origin. An annotated tag among `<to>` has its message read too.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -16,6 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { withoutPushCheck } from '../hooks/push-check.js';
 import { gitView, tips as branchTips } from './git-view.mjs';
 import { firstLine, git as gitAt, gitRaw } from './pilot-branch.mjs';
 import { git as gitFed } from './plan-home.mjs';
@@ -237,9 +238,9 @@ const LISTED = 50;
 
 /** What a refusal says of `hits`: each place, 50 at most and how many more, then the command that allows one. */
 export function refusal(hits) {
-  const rows = hits.slice(0, LISTED).map((hit) => `${hit.file ?? `commit ${hit.commit.slice(0, 8)}`}:${hit.line || 'its name'} ${hit.what}`);
+  const rows = hits.slice(0, LISTED).map((hit) => `${hit.file ?? hit.tag ?? `commit ${hit.commit.slice(0, 8)}`}:${hit.line || 'its name'} ${hit.what}`);
   if (hits.length > LISTED) rows.push(`and ${hits.length - LISTED} more`);
-  if (hits.some((hit) => hit.commit)) rows.push('In a message, name a path relative to the repository.');
+  if (hits.some((hit) => hit.commit || hit.tag)) rows.push('In a message, name a path relative to the repository.');
   return [...rows, `take it out. Only the user may say it can be public, by running this themselves: git config --local --add ${ALLOW} '<text>'`].join('\n');
 }
 
@@ -261,7 +262,8 @@ export function assertSendable(git, texts) {
  * Throws, naming the place, when what a pilot command is about to push holds personal text, or cannot be read for it:
  * the commits of `tips` that none of `known` holds, and the `subject` and `trailers` a new commit will carry. `remote`
  * is where it goes; `git` the command's view, whose one read of every branch answers `known`. A `known` ref that does
- * not exist holds nothing, so more is read, never less.
+ * not exist holds nothing, so more is read, never less. Once clean, this process's git no longer runs the push check, so
+ * the push that follows is not scanned twice (push-check A5).
  */
 export function assertPushClean(cwd, { git = gitView(cwd), remote = 'origin', known, tips = ['HEAD'], subject, trailers = [] }) {
   let hits;
@@ -278,16 +280,37 @@ export function assertPushClean(cwd, { git = gitView(cwd), remote = 'origin', kn
     throw new Error(`what it pushes could not be read for personal text (${firstLine(err)})`);
   }
   if (hits.length > 0) throw new Error(`personal text in what it pushes: ${onOneLine(hits)}; a later commit that takes a line out still sends it`);
+  const env = withoutPushCheck(process.env);
+  for (const name of Object.keys(process.env)) if (!(name in env)) delete process.env[name];
+  Object.assign(process.env, env);
 }
 
-function main([from, to]) {
+/** The hits in the message of each annotated tag among the objects `ids`, a tag of a tag followed; throws for one that leads to no commit, which no log reads. */
+function tagHits(cwd, ids) {
+  const gitDir = `--git-dir=${gitAt(cwd, 'rev-parse', '--absolute-git-dir')}`; // a hook's may not be the one `cwd` is in
+  const rules = rulesOf((args) => gitAt(cwd, ...args));
+  const typesOf = (names) => gitFed(cwd, [gitDir, 'cat-file', '--batch-check=%(objecttype)'], `${names.join('\n')}\n`).split('\n');
+  const follow = (id, type) => {
+    if (type === 'commit') return [];
+    if (type !== 'tag') throw new Error(`${id} leads to no commit`);
+    const [head, ...body] = gitRaw(cwd, 'cat-file', 'tag', id).split('\n\n');
+    const [, object, next, name] = /^object (\S+)\ntype (\S+)\ntag (.*)/.exec(head);
+    const said = personalHits(body.join('\n\n'), { ...rules, kind: 'prose' }).map((hit) => ({ tag: `tag ${masked(name, { ...rules, kind: 'prose' })}`, ...hit }));
+    return [...said, ...follow(object, next)];
+  };
+  const types = typesOf(ids);
+  return ids.flatMap((id, at) => follow(id, types[at]));
+}
+
+function main([from, ...tos]) {
   if (from === undefined) {
-    process.stderr.write('usage: node scripts/personal.mjs <from>|<remote>/* [<to>]\n');
+    process.stderr.write('usage: node scripts/personal.mjs <from>|<remote>/* [<to>...]\n');
     process.exitCode = 2;
     return;
   }
   try {
-    const hits = scanRange(process.cwd(), from, to);
+    const to = tos.length > 0 ? tos : ['HEAD'];
+    const hits = [...tagHits(process.cwd(), to), ...scanRange(process.cwd(), from, to)];
     if (hits.length === 0) return;
     process.stdout.write(`${refusal(hits)}\n`);
     process.exitCode = 1;

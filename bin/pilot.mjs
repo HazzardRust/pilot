@@ -80,6 +80,7 @@ import { runSettings, startArgs } from '../deck/run-env.mjs';
 import { readReach } from '../scripts/reach.mjs';
 import { bearer } from '../hooks/lib/deck-secret.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
+import { pushCheckEnv, pushCheckGap } from '../hooks/push-check.js';
 
 // Before any git runs: no git this CLI spawns in a repository is one planted there (spec 7).
 searchPathOnly();
@@ -399,7 +400,7 @@ const shellWord = (word) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.rep
  * line to run instead. `deps` is `openPilot`'s, for a test's recorder and scratch home.
  *
  * First it prints the `slugs` row when it is not `pass` (two-devices spec 4): a warning on stderr, never a refusal
- * and never an exit code (A2, A4). `readView`, `git`, `hostFor` and `openPilot` are a test's stubs.
+ * and never an exit code (A2, A4). So is a reason git would not check an agent's push here (push-check spec 11). `readView`, `git`, `hostFor` and `openPilot` are a test's stubs.
  * Then, only when stderr is a terminal (where the user typed it), the bypass hint once per repository
  * (bypass-discoverable spec 2, L3): printed, then marked told. `isTTY` is a test's stand-in for that terminal.
  */
@@ -412,6 +413,8 @@ async function start(args, { platform = hostPlatform(), home, readView, git, hos
   const cwd = process.cwd();
   const warning = await slugsWarning({ cwd, readView, git, hostFor });
   if (warning !== null) process.stderr.write(`${warning}\n`);
+  const gap = pushCheckGap(cwd, { ...process.env, ...pushCheckEnv(process.env) });
+  if (gap !== null) process.stderr.write(`pilot start: agents cannot push here: ${gap}\n`);
   const hint = isTTY ? bypassHint(cwd, 'start', { home }) : null;
   if (hint !== null) {
     process.stderr.write(`pilot start: ${hint}\n`);
