@@ -4,6 +4,7 @@
  * `setAfter` writes.
  */
 
+import { isStopMessage } from './gate-holds.mjs';
 import { itemNamed, namingIn, ticketNamed, ticketsIn } from './item-index.mjs';
 import {
   GATED_KINDS, KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_SIGNOFF, KIND_TICKET, KIND_WALKTHROUGH, SIGN_OFF, chosenOf, isOpen,
@@ -16,8 +17,6 @@ const NEEDS = { [KIND_WALKTHROUGH]: 'walkthrough', [KIND_GATE1]: 'plan', [KIND_G
 
 /** How old a stop is before the deck says so (A10). */
 const STOP_MS = 20 * 60_000;
-/** The title that marks the deck's message about a stop. */
-export const STOP_TITLE = 'Building has stopped until you answer';
 
 /** What the agents and the user said on `item`: a deck line, such as a stash, changes nobody's turn. */
 const spoken = (item) => messagesOf(item).filter((message) => message?.from !== 'deck');
@@ -158,9 +157,6 @@ export function stopDue(items, repo, { coPilot = null, paused = false } = {}) {
     tickets: queue.map((ticket) => ticket.id),
   };
 }
-
-/** Whether `item` is the deck's message about a stop in `repo`. */
-export const isStopMessage = (item, repo) => item?.kind === KIND_QUESTION && item.title === STOP_TITLE && item.ticket === undefined && sameRepo(item.repo, repo);
 
 /** Whether `message` was posted in the stop that lasts now: since `coPilot`'s last grant or release, if there was one. */
 export const tellsStop = (message, coPilot) => timeOf(message.postedAt) >= timeOf(coPilot?.at);

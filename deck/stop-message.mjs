@@ -10,7 +10,8 @@ import { pauseOf } from './deck-pause.mjs';
 import { DeckRefusal, isLiveCoPilot, readDeck, storedCoPilot } from './store-core.mjs';
 import { postItem, resolveItem } from './store-items.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
-import { STOP_TITLE, isStopMessage, stopDue, tellsStop } from './waiting.mjs';
+import { STOP_TITLE, isStopMessage } from './gate-holds.mjs';
+import { stopDue, tellsStop } from './waiting.mjs';
 import { repoKey } from './runs.mjs';
 
 /** Each stop's one timer, by repository, and each message's to close, by its id. */

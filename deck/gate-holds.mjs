@@ -5,7 +5,13 @@
  * A gate2 is unchanged: post and press are its ticket's open blocking items (yellow-lane L3).
  */
 
-import { KIND_GATE1, KIND_GATE2, KIND_SIGNOFF, gate2Blockers, holdsGates, isBlocking, sameRepo } from './items.mjs';
+import { KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_SIGNOFF, gate2Blockers, holdsGates, isBlocking, sameRepo } from './items.mjs';
+
+/** The title that marks the deck's message about a stop. */
+export const STOP_TITLE = 'Building has stopped until you answer';
+
+/** Whether `item` is the deck's message about a stop in `repo`. */
+export const isStopMessage = (item, repo) => item?.kind === KIND_QUESTION && item.title === STOP_TITLE && item.ticket === undefined && sameRepo(item.repo, repo);
 
 /** `{ post, press }`: the ids of the open questions holding the post and the press of a gate of `kind`. */
 export function gateHolds(items, { kind, repo, ticket }) {
@@ -15,7 +21,8 @@ export function gateHolds(items, { kind, repo, ticket }) {
   }
   if (kind !== KIND_GATE1 && kind !== KIND_SIGNOFF) return { post: [], press: [] };
   const held = items
-    .filter((item) => holdsGates(item) && sameRepo(item.repo, repo))
+    // The deck's own message about a stop asks nothing (waiting-on-you spec 6).
+    .filter((item) => holdsGates(item) && sameRepo(item.repo, repo) && !isStopMessage(item, repo))
     // Another ticket's question never holds a gate1 (ticket-states spec 17); one naming no ticket still does.
     .filter((item) => kind !== KIND_GATE1 || item.ticket === undefined || item.ticket === ticket);
   return { post: held.filter(isBlocking).map((item) => item.id), press: held.map((item) => item.id) };
