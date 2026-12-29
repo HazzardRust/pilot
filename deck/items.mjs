@@ -12,10 +12,8 @@
  * generically, and `appearsInYours` says no — `Yours` is the user's next action
  * for a slice, and an item the pilot posted to itself is not one.
  *
- * The three kinds that are known differ only in what the pilot may attach and
- * what the deck asks the user back for. That is deliberately a small,
- * data-shaped difference: a table of specs, read by the store for validation
- * and by `ui/render.mjs` for layout, rather than a branch in each of them.
+ * The known kinds differ only in what the pilot may attach and what the deck asks the user back for: a table of
+ * specs, read by the store for validation and by `ui/render.mjs` for layout, rather than a branch in each of them.
  */
 
 import { isReadPast, readDeckLine } from '../hooks/lib/deck-events.js';
@@ -35,11 +33,7 @@ export const KIND_QUESTION = 'question';
 export const KIND_WALKTHROUGH = 'walkthrough';
 export const KIND_SIGNOFF = 'signoff';
 
-/**
- * The two human gates as kinds of their own (thread-kinds L5, ADR 0057): the pilot's
- * Gate 1 and Gate 2 threads, their evidence carried as fields the store checks by name.
- * A `signoff` stays for every sign-off that is not a gate.
- */
+/** The two human gates as kinds of their own (thread-kinds L5, ADR 0057), their evidence in fields the store checks by name; a `signoff` is any other sign-off. */
 export const KIND_GATE1 = 'gate1';
 export const KIND_GATE2 = 'gate2';
 
@@ -53,10 +47,9 @@ export function pageOnly(kind, chosen) {
 }
 
 /**
- * A repository's chat (spec 4-7 of deferred-ledger, L4, ADR 0031): one per
- * `repoKey`, made by the daemon at registration, never ended and never waiting.
- * A known kind, so no Dismiss is drawn or accepted for it, and deliberately not
- * in `POSTABLE_KINDS`, which is what `deck_post` advertises and accepts.
+ * A repository's chat (spec 4-7 of deferred-ledger, L4, ADR 0031): one per `repoKey`, made by the daemon at registration,
+ * never ended and never waiting. A known kind, so no Dismiss is drawn or accepted for it, and deliberately not in
+ * `POSTABLE_KINDS`, which is what `deck_post` advertises and accepts.
  */
 export const KIND_CHAT = 'chat';
 
