@@ -145,6 +145,7 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-28 | picture-first | added | Drop |
 | 2026-12-28 | picture-first | added | Reference picture |
 | 2026-12-28 | picture-first | added | Pair |
+| 2026-12-28 | test-turns | added | Turn |
 | 2026-12-28 | rune-memory | added | Held |
 | 2026-12-28 | rune-memory | added | Load |
 | 2026-12-28 | rune-memory | added | Mark |

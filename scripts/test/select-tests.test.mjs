@@ -147,7 +147,8 @@ test('a changed test file is selected alone', (t) => {
   const { dir, sha } = gitFixture(t, 'select:three', threeTests);
   fs.appendFileSync(path.join(dir, 'test/a.test.mjs'), '// touched\n');
   const selection = selectTests({ cwd: dir, since: 'main' });
-  assert.deepEqual(selection, { files: [path.resolve(dir, 'test/a.test.mjs')], total: 3, since: sha, changed: ['test/a.test.mjs'] });
+  const files = [path.resolve(dir, 'test/a.test.mjs')];
+  assert.deepEqual(selection, { files, argv: files, total: 3, since: sha, changed: ['test/a.test.mjs'] });
 });
 
 test('a changed module selects its direct importers', (t) => {
@@ -190,7 +191,8 @@ test('a tree since diffs exactly', (t) => {
   const selection = selectTests({ cwd: dir, since: tree });
 
   // Since merge-base(side, HEAD) it would be a, b1 and b2: test/a.test.mjs changed there too.
-  assert.deepEqual(selection, { files: [path.resolve(dir, 'test/b1.test.mjs'), path.resolve(dir, 'test/b2.test.mjs')], total: 3, since: tree, changed: ['lib/b.mjs'] });
+  const files = ['b1', 'b2'].map((name) => path.resolve(dir, `test/${name}.test.mjs`));
+  assert.deepEqual(selection, { files, argv: [files[0], './test/b2.test.mjs'], total: 3, since: tree, changed: ['lib/b.mjs'] });
 });
 
 for (const trigger of ['.github/workflows/gate.yml', 'package.json']) {

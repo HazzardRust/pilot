@@ -94,6 +94,10 @@ _Avoid_: Release, ship, land
 A run of this directory whose feature PR is open, draft or ready.
 _Avoid_: Active run, live run
 
+**Turn**:
+The one place a big test run holds on a machine while it runs: a full suite, a landing's tests, or a selection of over 200 test files.
+_Avoid_: Slot, lock, queue place
+
 **Fix round**:
 The pilot's verdict on a principles review, and QA, already the branch's writer, landing the kept findings on it.
 _Avoid_: Rework, follow-up, patch
