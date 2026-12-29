@@ -20,6 +20,10 @@ The ticket's lines 1 to 3 against this artefact's lines.
 
 None found: 1-3; categories tried: empty, repeated.
 
+### 2.2 Functions
+
+No screen: only a rule changes.
+
 ## 3. Findings
 
 - It works.

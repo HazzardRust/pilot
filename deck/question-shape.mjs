@@ -35,14 +35,48 @@ export function questionShapeGaps(body, { recommended, author } = {}) {
 
 const PROPOSAL_GAP = "a question line (line 1 the ask, with a ?), then one line per decision, the table after (ticket-making's The proposal)";
 
+/** Whose proposals carry the pair (analyst-redesign L2), known by the hook's stamp; an unstamped post is not checked. */
+const ANALYSTS = new Set(['problem-analyst', 'opportunity-analyst']);
+
+/** One cause's pair, as the refusal shows it and ticket-making prints it. Its own check passes it. */
+export const PAIR_SAMPLE = [
+  'Cheapest: trim, export only the rows changed today; 40 s → 12 s; cost 1 slices',
+  'Redesign: handles an export like one appended log instead of a fresh file each time; 40 s → 2 s; cost 3 slices',
+].join('\n');
+
+const MEASURED = '(?:not tried,[ \\t]*[^;\\s][^;]*|[^;]*[^;\\s][ \\t]*→[ \\t]*[^;\\s][^;]*)';
+const COSTED = `;[ \\t]*${MEASURED};[ \\t]*cost[ \\t]+\\d+(?:[-–]\\d+)?[ \\t]+slices?\\.?$`;
+const CHEAPEST = new RegExp(`^Cheapest:[ \\t]*(?:trim|repair),[ \\t]*[^;\\s][^;]*${COSTED}`);
+const REDESIGN = new RegExp(`^Redesign:[ \\t]*handles [^;]*\\S like [^;]*\\S instead of [^;\\s][^;]*${COSTED}`);
+const NONE_FITS = /^Redesign:[ \t]*none fits,[ \t]*\S.* fails:[ \t]*\S/;
+
+const pairGap = (lacks) => `a pair for each cause (${lacks}): a whole Cheapest: line with its whole Redesign: line directly under it (not tried, <why> may stand for the numbers; Redesign: none fits, <shape looked at> fails: <fact> for the second line). Copy these two lines and put in your own:\n${PAIR_SAMPLE}`;
+
+/** What `body` lacks of its pairs, each half whole and beside its other (analyst-redesign spec 1 to 4, E2), or null: its first broken pair's missing half. */
+function pairLack(body) {
+  const lines = body.split('\n').map((line) => line.trim());
+  const isHalf = (line) => /^(?:Cheapest|Redesign):/.test(line);
+  const opens = (at) => CHEAPEST.test(lines[at] ?? '');
+  const closes = (at) => REDESIGN.test(lines[at] ?? '') || NONE_FITS.test(lines[at] ?? '');
+  if (!lines.some(isHalf)) return 'neither line is there';
+  const broken = lines.findIndex((line, at) => isHalf(line) && !(opens(at) && closes(at + 1)) && !(closes(at) && opens(at - 1)));
+  if (broken === -1) return null;
+  return opens(broken) || (lines[broken].startsWith('Redesign:') && !closes(broken))
+    ? 'no whole Redesign: line directly under a Cheapest: line'
+    : 'no whole Cheapest: line directly above a Redesign: line';
+}
+
 /**
- * The gaps in a proposal's `body` (analyst-proposal-shape spec 4, A1, A2): `[]` unless `proposal` is `true`, from any
- * poster; else one gap when its first non-blank line is a table row or holds no `?`.
+ * The gaps in a proposal's `body`: `[]` unless `proposal` is `true`. From any poster, one when its first non-blank line
+ * is a table row or holds no `?` (analyst-proposal-shape spec 4, A1, A2); from an analyst, one more when a cause's
+ * cheapest fix does not stand beside a redesign (analyst-redesign L3).
  */
-export function proposalShapeGaps(body, { proposal } = {}) {
+export function proposalShapeGaps(body, { proposal, author } = {}) {
   if (proposal !== true) return [];
   const first = body.split('\n').find((line) => line.trim() !== '')?.trim() ?? '';
-  return first.startsWith('|') || !first.includes('?') ? [PROPOSAL_GAP] : [];
+  const asks = !first.startsWith('|') && first.includes('?');
+  const lacks = ANALYSTS.has(authorKind(author)) ? pairLack(body) : null;
+  return [...(asks ? [] : [PROPOSAL_GAP]), ...(lacks === null ? [] : [pairGap(lacks)])];
 }
 
 /** The costly classes a blocking question may name on its `Bar:` line (blocking-bar spec 1, A2). */

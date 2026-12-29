@@ -40,6 +40,9 @@ const OLD_RUN_READERS = [
   'scripts/worktrees.mjs', // where an old-style run's record is
 ];
 
+/** The one other mention: the user has reference pictures committed here (picture-first A4), the plan itself is not (ADR 0303). */
+const PICTURES = { file: 'skills/ui-design/screen-plan.md', folder: 'docs/design/<slug>/pictures/' };
+
 // As a path or a glob, in a pattern with its slash escaped, and as parts joined.
 const NAMED = /docs(?:\\?\/|\\\\)design|(['"`])docs\1\s*,\s*(['"`])design\2/;
 const JOINED = /\$\{[^}]*(?:sha|tip|head|version)[^}]*\}:\$\{[^}]*artefact|(?:sha|tip|head|version)\w*\s*\+\s*(['"`]):\1\s*\+\s*[\w.]*artefact|<\w*(?:sha|tip|head|version)\w*>:<artefact>/i;
@@ -75,13 +78,14 @@ const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 test('nothing else expects committed plans', () => {
   const found = SHIPPED.flatMap(filesUnder)
     .filter((file) => !OLD_RUN_READERS.includes(file))
-    .map((file) => [file, expects(file, read(file))])
+    .map((file) => [file, expects(file, file === PICTURES.file ? read(file).replaceAll(PICTURES.folder, '') : read(file))])
     .filter(([, why]) => why !== null);
   assert.deepEqual(found, []);
 });
 
 test('each old-run reader still names the old folder', () => {
   assert.deepEqual(OLD_RUN_READERS.filter((file) => !NAMED.test(read(file))), []);
+  assert.ok(read(PICTURES.file).includes(PICTURES.folder), 'the pictures exception is no longer used');
 });
 
 test('each spelling and each join is seen, and a comment is not', () => {

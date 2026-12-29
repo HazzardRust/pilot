@@ -215,11 +215,11 @@ No slice is merged by hand: `pilot integrate` is the gate that checks evidence.
 The pilot holds every question the crew sends `main` in
 the queue with whatever is left from step 3 and posts them as `question`
 items with the asking implementing ticket as `ticket`, sharpest first; `deck_read` by `id` with
-`messages: <n>` brings back what the user typed while the pilot was doing something else. The
+`messages: <n>` brings back what the user typed meanwhile. The
 user answers on the deck;
 the pilot relays by `SendMessage` to the agent that asked. A seam change is
-the pilot's: edit the owning slice file and `pilot plan save <slug>` (an old-style run's is committed on `feat/<slug>`); ask the
-user only if it moves a spec line or a locked decision, and resume the architect only if a later slice's
+the pilot's: edit the Interface block in place and `pilot plan save <slug>` (an old-style run's is committed on `feat/<slug>`); ask the
+user only if it drops a signed part or moves a spec line or locked decision, and resume the architect only if a later slice's
 files or tests break. A found issue, whoever finds it, is an added slice within step 7's rails, built
 without a question and not queued as a ticket, even when it stands between a spec line and its evidence:
 build it rather than narrow the line; only one that moves a locked decision is asked: the grilling skill's build-now rule.
