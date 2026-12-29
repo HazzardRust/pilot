@@ -227,7 +227,9 @@ export async function stopScratch(pid) {
   }
   // Only a dir startScratch would have made: a planted registry must not aim the rm elsewhere.
   if (entry?.pid !== pid || !isScratchDir(entry?.dir) || Number(entry.port) === DECK_PORT) throw refused;
-  if ((await healthPid(entry.port, STOP_HEALTH_TIMEOUT_MS)) !== pid) throw refused;
+  const answered = await healthPid(entry.port, STOP_HEALTH_TIMEOUT_MS);
+  if (answered === null) throw new Error(`${refused.message}: no answer came from it`);
+  if (answered !== pid) throw refused;
   await end(pid, entry.dir);
   fs.rmSync(registryFile(pid), { force: true });
 }
