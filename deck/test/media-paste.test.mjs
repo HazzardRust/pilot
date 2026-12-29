@@ -132,6 +132,20 @@ test('one byte over 50 MB, the same file again and a fifth file are never upload
   assert.deepEqual(calls.map((call) => new URL(call.url, 'http://deck').searchParams.get('name')), ['edge.zip', 'b.png', 'c.png', 'd.png']);
 });
 
+test('the chips come after the send row in the page, so Tab from the box meets the send buttons first (spec 8)', () => {
+  const [box, options, row] = [anElement(), anElement(), anElement()];
+  const form = Object.assign(anElement(), {
+    children: [box, options, row],
+    insertBefore(child, before) { this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, child); },
+    ownerDocument: { createElement: anElement, defaultView: {} },
+    querySelector: (selector) => (selector === '.send' ? row : null),
+    querySelectorAll: () => [],
+  });
+  dropFiles(form);
+  assert.deepEqual(form.children.slice(0, 3), [box, options, row], 'nothing stands between the box, its options and the send row');
+  assert.ok(form.children.includes(form.deckMedia.list));
+});
+
 /** The web chat's form, whose Send is a `choice` button `reply.mjs` posts; `answer` is what the deck says to each post. */
 function aChat(answer = async () => ({ type: 'opaqueredirect' })) {
   const { form } = aBox();

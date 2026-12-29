@@ -450,10 +450,10 @@ export function dropFiles(form) {
     if (buttons[at].name === 'choice') options.push(buttons[at]);
     else if (!send && !buttons[at].name) send = buttons[at];
   }
-  var row = form.querySelector('.send');
-  form.insertBefore(field, row || null);
-  form.insertBefore(list, row || null);
-  form.insertBefore(note, row || null);
+  // After the send row, so Tab from the box meets the send buttons before a chip's Remove (paste-files spec 8); `deck.css` draws them above it.
+  form.appendChild(field);
+  form.appendChild(list);
+  form.appendChild(note);
   var state = {
     document: document,
     fetch: function (url, options) {
