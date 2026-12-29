@@ -607,9 +607,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
    * and any page, the deck's own included, does; so no tab can raise how many agents a session spawns.
    */
   if (isWrite && pathname === '/api/budget') {
-    if (request.headers.origin !== undefined) {
-      return sendJson(response, 403, { error: 'the agent split is set from the terminal, with pilot budget' });
-    }
+    if (request.headers.origin !== undefined) return sendJson(response, 403, { error: 'the agent split is set from the terminal, with pilot budget' });
     const { repo, main, yellow } = (await readJsonBody(request)) ?? {};
     return sendJson(response, 200, setBudget(repo, { main, yellow }));
   }

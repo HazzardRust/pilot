@@ -63,7 +63,7 @@ const PATHS = new Set([
   '/', '/add-deck', '/alerts', '/clear-notice', '/clear-notices', '/close', '/create', '/dismiss', '/dismiss-item', '/events',
   '/items', '/move', '/open', '/pause', '/remove-deck', '/reopen', '/reply', '/start-session', '/step', '/switch', '/switch-cancel',
   '/api/agents', '/api/budget', '/api/crew-hold', '/api/exit', '/api/fact', '/api/health', '/api/items', '/api/landing', '/api/media',
-  '/api/pause', '/api/record', '/api/release-wait', '/api/runs', '/api/started', '/api/tickets', '/api/tool', '/api/usage', '/api/view',
+  '/api/pause', '/api/record', '/api/release-wait', '/api/runs', '/api/started', '/api/steps', '/api/tickets', '/api/tool', '/api/usage', '/api/view',
 ]);
 const PREFIXES = ['/thread/', '/media/', '/ui/'];
 const METHODS = new Set(['GET', 'HEAD', 'POST']);
