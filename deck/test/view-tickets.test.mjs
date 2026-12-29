@@ -36,7 +36,12 @@ function pageRows(r) {
       const colour = queue.slice(0, queue.indexOf('"'));
       const rows = [...queue.matchAll(/<li data-state[^>]*>(.*?)<details class="body">/gs)].map(([, row]) => ({
         name: row.match(/<a href="\/thread\/[^"]*">([^<]*)<\/a>/)[1],
-        state: row.match(/<span class="ticket-state"[^>]*>([^<]*)</)[1],
+        state: [
+          row.match(/<span class="ticket-state"[^>]*>([^<]*)</)[1],
+          row.match(/<a class="waiting-on-you"[^>]*>([^<]*)</)?.[1],
+          row.match(/<p class="starts-after">(.*?)<\/p>/)?.[1].replace(/<[^>]*>/g, ''),
+        ].filter(Boolean).join(' · '),
+        ...((step) => step && { step })(row.match(/<a class="waiting-on-you" href="\/thread\/([^"]*)"/)?.[1]),
         up: /value="up"(?! title="Move up" aria-label="Move up" disabled)/.test(row),
         down: /value="down"(?! title="Move down" aria-label="Move down" disabled)/.test(row),
         switch: row.match(/data-switch="(\w+)"/)?.[1] ?? null,
@@ -50,9 +55,28 @@ const flat = (view) =>
   Object.fromEntries(
     view.groups.map(({ colour, rows }) => [
       colour,
-      rows.map(({ name, state, canMove, switch: swap }) => ({ name, state, up: canMove.up, down: canMove.down, switch: swap })),
+      rows.map(({ name, state, waiting, canMove, switch: swap }) => ({ name, state, ...(waiting?.step && { step: waiting.step.id }), up: canMove.up, down: canMove.down, switch: swap })),
     ]),
   );
+
+// waiting-on-you spec 2, 3, 5: both clients say the same mark, step and tickets it starts after.
+test('a ticket that waits says so alike on the page and in the view', () => {
+  const items = [
+    aTicket('itm_0000000000y1', 'yellow', { startsAfter: ['itm_0000000000g1'] }),
+    aTicket('itm_0000000000y2', 'yellow'),
+    aTicket('itm_0000000000g1', 'green'),
+    { id: 'itm_0000000000w1', kind: 'walkthrough', title: 'look', body: 'look', repo: MINE, ticket: 'itm_0000000000g1', postedAt: AT, replies: [] },
+  ];
+  const r = reads(items);
+  const view = ticketsView(r, { run: MINE });
+  assert.deepEqual(flat(view), pageRows(r));
+  const rows = Object.fromEntries(view.groups.flatMap((group) => group.rows).map((row) => [row.id, row]));
+  assert.equal(rows.itm_0000000000y1.state, 'planned · waiting on you: walkthrough · after ticket itm_0000000000g1');
+  assert.deepEqual(rows.itm_0000000000y1.waiting, { step: { id: 'itm_0000000000w1', needs: 'walkthrough' }, after: [{ id: 'itm_0000000000g1', title: 'ticket itm_0000000000g1' }], own: false });
+  assert.equal(rows.itm_0000000000y2.waiting, null);
+  const tabs = tabsOf(r.runs, r.items, r.agents, r.added, r.lanes);
+  assert.match(renderStrips(tabFor(tabs, MINE), tabs, r.items), /<summary data-count="3, 1 waiting on you">Tickets</);
+});
 
 test('the queues are the page\'s', () => {
   const items = [
@@ -113,6 +137,7 @@ test('a row carries the page row\'s further lines', () => {
     next: 'main', mark: 'in-hand', live: false, recut: null, questions: { count: 1, blocking: 1 }, parts: '2 slices', size: null,
     artefact: { name: plan.artefact, gate1: plan.gate1 },
     threads: [{ id: 'itm_0000000000q1', kind: 'question', title: 'Which?' }], spec: '> the spec',
+    waiting: { step: { id: 'itm_0000000000q1', needs: 'question' }, after: [], own: true },
   });
   assert.match(html, /<span class="next">next<\/span><a href="\/thread\/itm_0000000000r1">/, 'the page marks the same next');
   assert.match(html, /1 question \(1 blocking\)/);

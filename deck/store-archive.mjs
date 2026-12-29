@@ -111,8 +111,8 @@ function migrateMonths() {
 
 /**
  * The ids that stay: open items, notices, items closed within `ARCHIVE_DAYS` or with no readable close, items
- * whose `ticket` names an open item, and, to a fixed point, every id an item that stays names by `ticket` or
- * `mergedInto`.
+ * whose `ticket` names an open item, and, to a fixed point, every id an item that stays names by `ticket`,
+ * `mergedInto` or `startsAfter`, so a merged ticket still leads to its host.
  */
 function keptIds(items, now) {
   const cutoff = now.getTime() - ARCHIVE_DAYS * DAY_MS;
@@ -127,7 +127,7 @@ function keptIds(items, now) {
     grew = false;
     for (const item of items) {
       if (!kept.has(item?.id)) continue;
-      for (const named of [item.ticket, item.mergedInto]) {
+      for (const named of [item.ticket, item.mergedInto, ...(item.startsAfter ?? [])]) {
         if (typeof named === 'string' && !kept.has(named)) {
           kept.add(named);
           grew = true;

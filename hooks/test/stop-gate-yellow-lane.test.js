@@ -36,5 +36,5 @@ test('the Stop hook blocks with it', async function (t) {
   const said = await stopGate.run({ session_id: session, cwd: repo, hook_event_name: 'Stop', stop_hook_active: false });
 
   assert.strictEqual(said && said.decision, 'block');
-  assert.strictEqual(said.reason, 'yellow lane empty; ' + yellow.id + ' is planned — deck_ticket co-pilot it first');
+  assert.strictEqual(said.reason, 'yellow lane empty; ' + yellow.id + ' is planned — deck_ticket co-pilot it first, or name the tickets it starts after with deck_ticket after');
 });

@@ -21,6 +21,7 @@ import { noteNotice } from './notice-tally.mjs';
 import { idleYellowOf } from './lanes.mjs';
 import { PICKED_UP_MS, WORKING_MS } from './pilot-state.mjs';
 import { fireStash, stashesDue } from './stash.mjs';
+import { armStops } from './stop-message.mjs';
 import {
   DeckRefusal, MAX_TEXT_BYTES, MAX_WAIT_REPLIES, deckLanes, deckSnapshot, fallBack, fallbackDue, listItems, listRuns, markDelivered, postItem, repliesSince,
 } from './store.mjs';
@@ -406,6 +407,7 @@ function armHandoffs() {
   armCrewWaits();
   armDefaults();
   armConflicts();
+  armStops(armOneShots);
 }
 
 /** Each waiting conflict's one timer, by gate2 id, with the conflict's moment it was armed for. */

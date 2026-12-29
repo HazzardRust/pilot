@@ -45,7 +45,7 @@ answer merge nothing and keep reading: a merge cannot be undone. Answer a reply 
 `mcp__plugin_pilot_deck__deck_reply`. Then resolve the thread: `merged <ids>
 into <live id>` or `merged none: <why>`.
 
-One merge thread per run. `deck_ticket` is for `merge` and `replan` only, and Bash runs
+One merge thread per run. `deck_ticket` is for `merge`, `replan` and `after` only, and Bash runs
 `pilot tickets` and `pilot wait` besides git and reads.
 
 ## Depth first
@@ -173,7 +173,8 @@ records its verdicts with `deck_ticket verdicts` and sends you that text, one
    red goes to `main`, nothing pushed; green, push it, alone in its call.
 3. Create `feat/<slug>` from the design tip in its worktree `<repo>-feat-<slug>`, then push it alone:
    `pilot worktrees add --run <slug> -b feat/<slug> <repo>-feat-<slug> design/<slug>`. Open no PR: the deck opens the draft feature PR when the gate1 lands.
-4. `deck_status` with `ticket`, `slices` (every row `planned`) and `feature` only.
+4. `deck_status` with `ticket`, `slices` (every row `planned`) and `feature` only. `deck_ticket after` on the ticket, `after`
+   the ids of the tickets the plan says must land first; none, skip it.
 5. Post the gate1 with the fields and body the pilot's step 3 names, §8's `Expected size:` line and a `Base: <base>` line, each alone on its line,
    and on `surface: true` a `Fonts:`, a `Colour means:` and a `Reference:` line (one per
    region). A refused post stores nothing: fix what it names and repost, at most 3 times,

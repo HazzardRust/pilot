@@ -34,8 +34,23 @@ test('a blocked head is skipped', () => {
 test("the lane's next is runnable", () => {
   const read = lanes([ticket('itm_y1'), ticket('itm_y2'), blocking('itm_q1', 'itm_y1')]);
   assert.equal(read.coPilot, 'co-pilot: empty → next itm_y2');
-  assert.equal(read.refusal, 'yellow lane empty; itm_y2 is planned — deck_ticket co-pilot it first');
+  assert.equal(read.refusal, 'yellow lane empty; itm_y2 is planned — deck_ticket co-pilot it first, or name the tickets it starts after with deck_ticket after');
   assert.equal(read.blocked, null);
+});
+
+// waiting-on-you spec 7: a ticket that starts after one still on its way is skipped until that one lands or closes.
+test('a ticket held by one it starts after is skipped, and with none left nothing is refused', () => {
+  const held = ticket('itm_y1', 'yellow', { startsAfter: ['itm_g1'] });
+  const read = lanes([held, ticket('itm_y2'), ticket('itm_g1', 'green', { live: true })]);
+  assert.equal(read.coPilot, 'co-pilot: empty → next itm_y2');
+  assert.equal(read.refusal, 'yellow lane empty; itm_y2 is planned — deck_ticket co-pilot it first, or name the tickets it starts after with deck_ticket after');
+  const none = lanes([held, ticket('itm_g1', 'green', { live: true })]);
+  assert.equal(none.refusal, null);
+  assert.equal(none.coPilot, 'co-pilot: none runnable: itm_y1 after itm_g1');
+  const released = lanesFrom([held, ticket('itm_g1', 'green', { live: true })], REPO, { switching: {}, coPilot: { ticket: 'itm_y1', live: false } });
+  assert.equal(released.refusal, null, 'nor is a successor asked for on it');
+  const closed = lanes([held, ticket('itm_g1', 'closed', { resolvedAt: '2026-12-29T10:00:00.000Z' })]);
+  assert.equal(closed.coPilot, 'co-pilot: empty → next itm_y1');
 });
 
 test('every candidate blocked', () => {

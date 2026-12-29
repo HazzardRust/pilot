@@ -38,7 +38,7 @@ const onWaiterChange = (fn) => (changes.on(CHANGED_FOR_WAITER, fn), () => change
 import {
   DeckRefusal, addPilotMessage, coPilotFor, currentSeq, deckLanes, deckSnapshot, listItems, listStoredRuns, markDelivered, mergeTicket, moveTicket, needTicket,
   ownerFilter, parkedTicketOf, parkTicket, pivotTicket, recordFor, recordVerdicts, refusePoster, repliesSince, resolveItem,
-  makeFull, setCoPilot, setQaComment, setSlices, startSmall, takeTicket,
+  makeFull, setAfter, setCoPilot, setQaComment, setSlices, startSmall, takeTicket,
 } from './store.mjs';
 import { driftLine, neverGranted, planDrift } from './recut.mjs';
 import { replanned } from './replan.mjs';
@@ -531,15 +531,16 @@ function storeTool(name, args, deps) {
   }
   if (name === 'deck_ticket') {
     const id = threadId(args);
-    // A ticket moves by the pilot's hand, but for the architect's merge step (three-lanes spec 14, L14):
+    // A ticket moves by the pilot's hand, but for the architect's three actions (three-lanes spec 14, L14; waiting-on-you L3):
     // refused on the hook's stamp, an unstamped call being the pilot's.
     const mover = args?.author === undefined ? 'pilot' : authorKind(args.author);
-    if (mover !== 'pilot' && !(mover === 'architect' && (args?.action === 'merge' || args?.action === 'replan'))) {
-      throw new DeckRefusal(`deck_ticket ${args?.action} is the pilot's${args?.action === 'replan' ? ' or the architect\'s' : ''}, not ${args.author}`);
+    if (mover !== 'pilot' && !(mover === 'architect' && ['merge', 'replan', 'after'].includes(args?.action))) {
+      throw new DeckRefusal(`deck_ticket ${args?.action} is the pilot's${['replan', 'after'].includes(args?.action) ? ' or the architect\'s' : ''}, not ${args.author}`);
     }
     // One replan covers a red re-cut and a yellow signed ticket: it passes when §2, §5 and §8 of architecture.md are
     // unchanged and names any other edit, with no press (recut-decision L4, L5).
     if (args?.action === 'replan') return replanned(id, args, mover).then(asText);
+    if (args?.action === 'after') return asText(`${id} starts after ${setAfter(id, args.after).startsAfter?.join(', ') ?? 'nothing'}.`);
     // Need and pivot are the pilot's two state writes (overview-one-ticket spec 15, 18; L7, L8).
     // The pilot reads both lanes on the line that moves one (idle-main-lane spec 5; yellow-lane spec 2), read only by the answers that say them.
     const both = () => {
@@ -607,7 +608,7 @@ function storeTool(name, args, deps) {
       return asText(`Recorded ${count} verdicts on ${id}.`);
     }
     // The tool's refusal names every action (QA F2); moveTicket's own names the page's two arrows.
-    if (args?.action !== 'up' && args?.action !== 'down') throw new DeckRefusal(`a ticket moves up, down, take, park, merge, need, pivot, recut, replan, co-pilot, release, verdicts, small or full, not ${args?.action}`);
+    if (args?.action !== 'up' && args?.action !== 'down') throw new DeckRefusal(`a ticket moves up, down, take, park, merge, need, pivot, recut, replan, co-pilot, release, verdicts, small, full or after, not ${args?.action}`);
     // The arrow's own write (ticket-making L3): one store function, whichever hand moves it.
     const queue = moveTicket(id, args?.action);
     const place = queue.findIndex((item) => item.id === id) + 1;
