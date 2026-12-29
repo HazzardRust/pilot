@@ -735,3 +735,15 @@ _Avoid_: Plugin audit
 **Plugin proposal**:
 The one Yes / Change question posted at planning while a repository has no plugin list: scoped adds and drops, each with its cost.
 _Avoid_: Plugin cleanup
+
+**Reset**:
+What empties a session's full context: a compaction, which keeps the session, or a clear, which starts a fresh one.
+_Avoid_: Restart, wipe
+
+**Left size**:
+The tokens of the first main-thread model call after a compaction, read from the transcript; never Claude Code's own figure, which leaves out the fixed part.
+_Avoid_: Post tokens, size after
+
+**Compaction mark**:
+The stamp saying that a hand-off's session is being compacted rather than cleared, with that session's id and the compaction's number.
+_Avoid_: Compact flag
