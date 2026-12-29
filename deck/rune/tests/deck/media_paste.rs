@@ -321,7 +321,8 @@ fn retry_sends_a_stopped_picture_again() {
 }
 
 /// With a picture attached, Tab from `field` is `send` and Remove comes later, drawn above it. With a second on its
-/// way up, Tab, Enter does nothing; once that lands, Enter on the button still focused sends both to `id`.
+/// way up, Tab, Enter does nothing; once that lands, Enter on the button still focused sends both to `id`, and Tab,
+/// Enter while that send is out does nothing.
 fn tab_enter_sends(
     rt: &mut Runtime<State>,
     deck: &support::Scratch,
@@ -383,6 +384,15 @@ fn tab_enter_sends(
     land(rt);
     assert_eq!(focused(rt), send, "focus stays as the upload lands");
     key(rt, Key::Enter);
+
+    // The send is out until the poll below: Tab, Enter still finds the button, and removes nothing.
+    press(rt, field);
+    key(rt, Key::Tab);
+    assert_eq!(focused(rt), send, "Tab from {field} while it sends");
+    key(rt, Key::Enter);
+    let r = &rt.state.regions;
+    assert!(r.reply.sent.is_some() || r.chat.sending(), "still out");
+    assert_eq!(states(rt).len(), 2, "Enter removes nothing");
 
     let start = Instant::now();
     let sent = || {

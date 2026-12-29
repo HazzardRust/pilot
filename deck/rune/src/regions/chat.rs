@@ -254,8 +254,9 @@ pub fn draw(
     .help(format!("Send ({SEND_HINT})"))
     .self_start()
     .disabled(local.sending() || flying > 0)
-    // A Tab stop during an upload, or Tab, Enter would press the chip's Remove; `send` refuses the press.
-    .focusable(!local.sending())
+    // Always a Tab stop: without it Tab, Enter during an upload or a send would press the chip's Remove.
+    // `send` refuses the press.
+    .focusable(true)
     .on_press(move |s: &mut State| send(s, &to));
     // Files dropped anywhere on the chat attach to its next message.
     let mut panel = col().key("chat").gap(space::within).on_drop_files(
