@@ -17,6 +17,7 @@ On 28 and 29 December 2026 the build lane stood empty for about 20 hours. Three 
 ## Decision
 
 - It is the user's turn when a thread naming the ticket is open, no timer will close it, the last word is not the user's and not a promise, and it is not a gate already signed.
+- A landed ticket with only human steps left gets no mark and is not counted: the user's answer on itm_60cb6bd88960. It keeps the words "waiting on your steps".
 - A ticket waits on the user through every ticket it starts after. The reader stops at a ticket it has already seen, since a merge can close a circle that the action refused.
 - Landing frees the next ticket, not closing, so human steps never hold a build. Closing without landing frees it too, and a merge passes the wait on.
 - The architect sets `startsAfter` before the gate1, and the end-of-turn line says how to record a missing one.
