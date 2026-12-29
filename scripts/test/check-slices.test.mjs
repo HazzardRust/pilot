@@ -110,8 +110,9 @@ test('the CLI exits 1 and names each problem', () => {
   const { status, stdout } = cli(FIXTURES);
   assert.equal(status, 1, stdout);
   const lines = stdout.trim().split(/\r?\n/);
-  assert.equal(lines.length, 6, stdout);
+  assert.equal(lines.length, 7, stdout);
   for (const [file, rule] of [
+    ['missing-picture.md:5', 'look-picture'],
     ['missing-symbol.md:20', 'symbol-not-in-interface'],
     ['no-kind.md:19', 'behaviour-kind'],
     ['no-rewrite-check.md:', 'rewrite-check'],
@@ -221,15 +222,15 @@ test('a behaviour with no kind is refused', () => {
   const problems = checkSlice(fixture('no-kind.md'));
   assert.deepEqual(problems.map(({ line, rule }) => ({ line, rule })), [{ line: 19, rule: 'behaviour-kind' }]);
   const unknown = fixture('behaviours.md').replace('(look)', '(screenshot)');
-  assert.deepEqual(rules(unknown), [{ line: 19, rule: 'behaviour-kind' }], 'a kind outside test, run, look, read');
+  assert.deepEqual(rules(unknown), [{ line: 23, rule: 'behaviour-kind' }], 'a kind outside test, run, look, read');
   const empty = fixture('behaviours.md').replace(/^\d\. .*\r?\n/gm, '');
-  assert.deepEqual(rules(empty), [{ line: 16, rule: 'behaviour-kind' }], 'a Behaviours section with no lines');
+  assert.deepEqual(rules(empty), [{ line: 20, rule: 'behaviour-kind' }], 'a Behaviours section with no lines');
 });
 
 test('a test behaviour names an Interface symbol', () => {
   assert.deepEqual(rules(fixture('test-no-symbol.md')), [{ line: 18, rule: 'behaviour-symbol' }]);
   const absent = fixture('behaviours.md').replace('(test): `lookup`', '(test): `search`');
-  assert.deepEqual(rules(absent), [{ line: 18, rule: 'symbol-not-in-interface' }], 'the symbol must stand in the Interface block');
+  assert.deepEqual(rules(absent), [{ line: 22, rule: 'symbol-not-in-interface' }], 'the symbol must stand in the Interface block');
 });
 
 test('a Rewrite check is needed only beside a test behaviour', () => {
@@ -237,6 +238,85 @@ test('a Rewrite check is needed only beside a test behaviour', () => {
   assert.deepEqual(rules(fixture('behaviours.md').replace(TEST_LINE, '').replace(REWRITE, '')), []);
   assert.deepEqual(rules(fixture('behaviours.md').replace(REWRITE, '')).map(({ rule }) => rule), ['rewrite-check']);
   assert.deepEqual(rules(fixture('behaviours.md').replace(MISSES, '')).map(({ rule }) => rule), ['misses'], 'Misses stays on every slice');
+});
+
+// picture-first S5 (spec 5; A5): a slice with a `look` behaviour carries its picture, fonts and colours in its header.
+const LOOK_LINES = /^(?:Picture|Fonts|Colour means):.*\r?\n/gm;
+const withLook = (...lines) => fixture('behaviours.md').replace(LOOK_LINES, '').replace(/^Model: .*\r?\n/m, (model) => `${model}${lines.map((line) => `${line}\n`).join('')}`);
+const FONTS = 'Fonts: one serif';
+const COLOUR = 'Colour means: nothing';
+const PICTURE = 'Picture: word page: ../pictures/word-page.png';
+const lookPicture = (text, options) => checkSlice(text, options).map(({ line, rule, message }) => {
+  assert.equal(rule, 'look-picture', message);
+  return `${line} ${message}`;
+});
+const refused = (found, ...patterns) => {
+  assert.equal(found.length, patterns.length, found.join('\n'));
+  patterns.forEach((pattern, i) => assert.match(found[i], pattern));
+};
+
+test('a look behaviour with no picture is refused', () => {
+  refused(lookPicture(withLook()), /^1 .*"Picture: <screen>/, /^1 .*"Fonts: /, /^1 .*"Colour means: /);
+  refused(lookPicture(withLook(FONTS, COLOUR)), /"Picture: <screen>/);
+  refused(lookPicture(withLook(PICTURE, COLOUR)), /"Fonts: /);
+  refused(lookPicture(withLook(PICTURE, FONTS, 'Colour means:')), /"Colour means: /);
+  const below = `${withLook(FONTS, COLOUR).trimEnd()}\n${PICTURE}\n`;
+  refused(lookPicture(below), /"Picture: <screen>/);
+});
+
+test('a picture that does not exist is refused', () => {
+  const asked = [];
+  const exists = (file) => {
+    asked.push(file);
+    return file !== '../pictures/list.png';
+  };
+  const two = withLook(PICTURE, 'Picture: list: narrow: ../pictures/list.png', FONTS, COLOUR);
+  refused(lookPicture(two, { exists }), /^6 .*`\.\.\/pictures\/list\.png`/);
+  assert.deepEqual(asked, ['../pictures/word-page.png', '../pictures/list.png']);
+  assert.deepEqual(checkSlice(two), [], 'with no lookup given, none is made');
+  for (const value of ['the side bar in VS Code', 'word page: C:/pictures/a.png', 'word page: ../pictures/../a.png', '../pictures/a.png', '']) {
+    refused(lookPicture(withLook(`Picture: ${value}`, FONTS, COLOUR), { exists: () => true }), /^5 does not read "Picture: /);
+  }
+});
+
+test('a slice with no look behaviour owes nothing', () => {
+  assert.deepEqual(checkSlice(withLook().replace(/^2\. .*\(look\).*\r?\n/m, ''), { exists: () => false }), []);
+});
+
+test('a reason stands in for a picture', () => {
+  const exists = () => false;
+  assert.deepEqual(checkSlice(withLook('Picture: none, the look is a plot nobody drew before'), { exists }), []);
+  for (const bare of ['Picture: none', 'Picture: none,', 'Picture: none because']) {
+    refused(lookPicture(withLook(bare), { exists }), /^5 "Picture: none" owes a reason/);
+  }
+  refused(lookPicture(withLook(PICTURE, 'Picture: none, no other screen changes')), /"Fonts: /, /"Colour means: /);
+});
+
+// picture-first S8 (spec 5, 9): a slice with a `look` behaviour carries its share of the plan's functions.
+const withFunctions = (...lines) => fixture('behaviours.md').replace(/^Functions: .*\r?\n/m, lines.map((line) => `${line}\n`).join(''));
+const slicesFunctions = (text, options) => checkSlice(text, options).map(({ line, rule, message }) => {
+  assert.equal(rule, 'slice-functions', message);
+  return `${line} ${message}`;
+});
+
+test('a look slice carries its share of the functions', () => {
+  refused(slicesFunctions(withFunctions()), /^1 .*`look` behaviour needs a "Functions: F1, F3-F5"/);
+  for (const bad of ['', ' none', ' none,', ' none because', ' the save button', ' F1 and F2']) {
+    refused(slicesFunctions(withFunctions(`Functions:${bad}`)), /^8 does not read "Functions: /);
+  }
+  refused(slicesFunctions(withFunctions('Functions: F1', 'Functions: F2')), /^9 a second "Functions:" line/);
+  assert.deepEqual(checkSlice(withFunctions('Functions: none, the page is new')), []);
+  const unlooked = withFunctions().replace(LOOK_LINES, '').replace(/^2\. .*\(look\).*\r?\n/m, '');
+  assert.deepEqual(checkSlice(unlooked, { given: [] }), [], 'a slice with no look behaviour owes none');
+  refused(slicesFunctions(unlooked, { given: ['F2'] }), /^1 .*gives this slice F2/);
+});
+
+test('a slice lists the functions its plan gives it, and no other', () => {
+  const given = ['F1', 'F3', 'F4'];
+  assert.deepEqual(checkSlice(withFunctions('Functions: F1, F3-F4'), { given }), []);
+  refused(slicesFunctions(withFunctions('Functions: F1, F3'), { given }), /^8 .*gives this slice F4,/);
+  refused(slicesFunctions(withFunctions('Functions: F1, F3-F5'), { given }), /^8 .*lists F5, which/);
+  refused(slicesFunctions(withFunctions('Functions: none, nothing to keep'), { given }), /gives this slice F1, F3, F4,/);
 });
 
 test('behaviours are read in order with their kind', () => {
@@ -267,6 +347,7 @@ const edgePlan = (line2) =>
     '| E2 | `1` | repeated | the same ticket twice | the rail | already paused | carry on | S1 | test |',
     '| E3 | `1` | failure halfway | the clock stops | the log | the clock is down | restart it | S1 | look |', '',
     'None found: 2; categories tried: empty.', '',
+    '### 2.2 Functions', '', 'No screen: the pause is a rule.', '',
     '## 6. Assumed decisions', '', 'red team: none found.', '',
     '## 8. Slices', '', '| Slice | Spec |', '| --- | --- |', '| S1 pause | 1 |', '',
   ].join('\n');
@@ -361,6 +442,11 @@ test('an old plan still passes', () => {
   assert.deepEqual(splits(null, rows), []);
   const quoted = layerPlan(null, rows).replace('## 8. Slices\n', '## 8. Slices\n\n```\nExpected size: 1 changed line in 1 layer\n```\n');
   assert.deepEqual(checkSpec(quoted), [], 'a fenced size line states nothing');
+});
+
+test('a plan silent about its functions is refused', () => {
+  const plan = edgePlan('A paused ticket shows within 5 seconds.').replace(/^No screen: .*$/m, 'No screen:');
+  assert.deepEqual(checkSpec(plan).map(({ line, rule }) => ({ line, rule })), [{ line: 26, rule: 'function-list' }]);
 });
 
 test('an edge-case gap is named at its row', () => {

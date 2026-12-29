@@ -3,7 +3,7 @@
  * ADR 0090; fewest-user-steps A3, A4): no step may ask the user to run a command, and the body
  * names the url's address so it can say what it is. Pure: the steps in, the gaps out,
  * so `postItem` refuses before it reads the store. No step count is checked (L6). The body is
- * capped in lines, not characters (short-by-default spec 3, L3): the checks table goes in the PR's QA comment,
+ * capped in lines, not characters, its `Differs:` lines aside (short-by-default spec 3, L3; picture-first spec 8): the checks table goes in the PR's QA comment,
  * unless `longer` says in one line why it needs more room (L3, overridden on itm_03d153719048).
  * `runs.mjs` reads its Human-step rule here too (`humanStepGap`, fewest-user-steps A8).
  */
@@ -139,7 +139,7 @@ export function walkthroughShapeGaps(screens, body = '', longer = undefined, url
     return word === null ? [] : [`step ${index + 1} has a command: \`${word}\``];
   });
   const gaps = [...steps, ...addressGap(body, url)];
-  const count = body.split(/[\r\n]/).filter((line) => line.trim() !== '').length;
+  const count = body.split(/[\r\n]/).filter((line) => line.trim() !== '' && !line.trim().startsWith('Differs:')).length;
   if (longer || count <= MAX_WALKTHROUGH_BODY_LINES) return gaps;
   return [...gaps, `the body is ${count} lines, at most ${MAX_WALKTHROUGH_BODY_LINES}; the checks table goes in the PR's QA comment; or say in one line why it needs more room, as longer`];
 }

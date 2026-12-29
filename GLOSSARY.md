@@ -187,8 +187,12 @@ The one slice whose Interface block states a seam; any other slice names it as `
 _Avoid_: Defining slice, source slice
 
 **Seam change**:
-An implementer's request to alter an Interface block, sent to `main` as the replacement block; the pilot decides it and edits the owning slice file.
+An implementer's request to alter an Interface block, sent to `main` as the replacement block; the pilot decides it and edits the block in place, in the owning slice file.
 _Avoid_: Interface drift, signature tweak
+
+**Drop**:
+Leaving out an interface name, a behaviour or a function the signed plan gives a slice. Only the user's own answer allows it, named on the slice file's `Cut:` line; a part renamed or moved to a later slice is not dropped.
+_Avoid_: Descope, trim
 
 **API surface**:
 Every entry point one kind of caller crosses into a module or system, with what it promises; the whole a changed part is read against (`skills/api-design`). It is `codebase-design`'s Interface seen from one kind of caller.
@@ -205,6 +209,14 @@ _Avoid_: Corner case, failure mode
 **Evidence kind**:
 `test`, `run`, `look` or `read`; the slice names it per behaviour, the implementer picks the instance, and `test` is for deterministic logic.
 _Avoid_: Proof type, verification mode
+
+**Reference picture**:
+The PNG of how a screen should look, attached to Gate 1 under its `Reference:` line and signed with the plan; the implementer opens it before the first edit.
+_Avoid_: Target image, design comp
+
+**Pair**:
+One PNG of a screen's reference picture beside the built screen, joined by `pilot look pair`; the reviewer, QA and the user judge the look from it.
+_Avoid_: Before and after, comparison shot
 
 **Ledger row**:
 One line of the user's test ledger, written once a test process has exited, with its own exit and the exact tree and command it ran, stamped by the ledger with its writer's platform and node; a later run on the same code, which only the run's own record may differ from, takes the newest row as its proof when it passed and covers what is asked, and starts no tests.
