@@ -139,7 +139,8 @@ pub fn is_media_url(url: &str) -> bool {
     hex12(owner)
         && hex12(id)
         && [
-            "png", "jpg", "gif", "webp", "mp3", "wav", "m4a", "ogg", "mp4", "txt",
+            "png", "jpg", "gif", "webp", "mp3", "wav", "m4a", "ogg", "mp4", "txt", "pdf", "zip",
+            "bin",
         ]
         .contains(&ext)
 }

@@ -1409,24 +1409,33 @@ fn caption_row() -> El {
     row().h(CAPTION_H).gap(space::s2).items_center()
 }
 
-/// A log or another file with nothing to draw: a press on its name opens it in the default browser, off the deck's
-/// own address, which serves it as text or the like and never runs it; its download symbol is beside it.
+/// A log or another file with nothing to draw, with its download symbol beside its name. A press on a text file's name
+/// opens it in the default browser, off the deck's own address, which serves it as plain text and never runs it; a
+/// press on any other's downloads it, as its symbol does.
 fn plain_el(file: &Descriptor, cache: &MediaCache, key: &str, dark: bool) -> El {
-    let (url, ink) = (file.url.clone(), theme::tokens(dark).text);
+    let ink = theme::tokens(dark).text;
     let said = format!("{} ({})", file.name, size_label(file.bytes));
     // A long name gives way, so the download symbol stays in the pane.
-    let name = theme::control(row().shrink(), dark)
-        .key(format!("{key}-open"))
-        .role("link")
-        .label(format!("Open {}", file.name))
-        .help("Open in browser")
-        .on_press_tx(move |s: &mut State, tx| open_page(s, tx, &url))
-        .child(
-            rich(said.as_str(), vec![Span::new(0, said.len()).underline(ink)])
-                .font(type_::CAPTION)
-                .color(ink)
-                .truncate(),
-        );
+    let name = theme::control(row().shrink(), dark).key(format!("{key}-open"));
+    let name = if file.kind.starts_with("text/") {
+        let url = file.url.clone();
+        name.role("link")
+            .label(format!("Open {}", file.name))
+            .help("Open in browser")
+            .on_press_tx(move |s: &mut State, tx| open_page(s, tx, &url))
+    } else {
+        let pressed = file.clone();
+        name.role("button")
+            .label(format!("Download {}", file.name))
+            .help("Save to Downloads")
+            .on_press(move |s: &mut State| download(s, &pressed))
+    };
+    let name = name.child(
+        rich(said.as_str(), vec![Span::new(0, said.len()).underline(ink)])
+            .font(type_::CAPTION)
+            .color(ink)
+            .truncate(),
+    );
     downloads(caption_row().child(name), file, cache, key, dark)
 }
 

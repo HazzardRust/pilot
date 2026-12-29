@@ -131,8 +131,12 @@ fn a_press_saves_the_file() {
 
     let dir = support::downloads_dir();
     // Named by process id, which Windows gives out again: an earlier run's files may be there.
-    let _ = std::fs::remove_dir_all(&dir);
-    for saved in ["s18 tone.wav", "s18 tone (1).wav"] {
+    // Only this test's own: another's download may be in the folder now.
+    let names = ["s18 tone.wav", "s18 tone (1).wav"];
+    for saved in names {
+        let _ = std::fs::remove_file(dir.join(saved));
+    }
+    for saved in names {
         press(&mut rt, &symbol);
         frame_until(&mut rt, saved, |rt| {
             dir.join(saved).exists() && says(rt, "Saved to Downloads")
