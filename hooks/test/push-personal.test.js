@@ -63,6 +63,18 @@ test('a quoted word is read, and a folder the call makes is no gap', () => {
   }
 });
 
+test('the gap is asked in the folder a cd written out names', () => {
+  const off = path.join(dir, 'other');
+  execFileSync('git', ['init', '-q', off]);
+  execFileSync('git', ['-C', off, 'config', 'hook.pre-push.enabled', 'false']);
+  const forms = { Bash: ['cd other && git push', 'pushd other; git push', `cd '${off}' && git fetch && git push`], PowerShell: ['cd other; git push', 'pushd other; git push', 'Set-Location -Path other; git push', `Set-Location "${off}"; git push`] };
+  for (const [tool, commands] of Object.entries(forms)) {
+    for (const command of commands) assert.match(reasonOf(call(tool, command)), /turns its push hooks off/, `${tool}: ${command}`);
+    assert.strictEqual(call(tool, 'cd other; cd ..; git push'), null);
+    assert.strictEqual(call(tool, 'cd "$D"; git push'), null);
+  }
+});
+
 test("the push rules cover every helper of a pilot session, and only a pilot session's", () => {
   const helper = { agent_type: 'Explore', agent_id: 'a2' };
   const setting = Object.entries(process.env).filter(([name]) => name.startsWith('GIT_CONFIG_'));

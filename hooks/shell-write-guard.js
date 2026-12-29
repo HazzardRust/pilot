@@ -409,6 +409,14 @@ function gitCall(args, cwd) {
   return { verb: args[k] && args[k].w, operands: args.slice(k + 1), settings, dir };
 }
 
+/** The folder a `cd`, `pushd` or `Set-Location` written out leaves the next command in, else `cwd`. */
+function folderAfter({ words, sep }, cwd) {
+  const [name, ...rest] = words;
+  if (!/^(?:cd|pushd|set-location)$/i.test(name.w) || !['&&', ';', '\n'].includes(sep)) return cwd;
+  const to = /^-(?:literal)?path$/i.test(rest[0]?.w) ? rest.slice(1) : rest;
+  return to.length === 1 && to[0].lit ? path.resolve(cwd, native(to[0].w)) : cwd;
+}
+
 /** Whether a simple command sets, drops or clears git's environment settings. */
 function setsGitSetting(words, args) {
   const before = words.slice(0, words.length - args.length).map(({ w }) => w);
@@ -435,16 +443,19 @@ const fromPowerShell = (script) => script.replace(POWERSHELL, (part) => {
 /** Why a call's `git push` is refused by its words, or because git would not run the check there; null for neither (push-check spec 8, 9, 11). */
 function pushRefusal(script, cwd, powershell, depth = 0) {
   const dirs = [];
+  let here = cwd;
   let changes = false;
   let skips = false;
-  for (const { words } of commands(tokens(powershell ? fromPowerShell(script) : script))) {
+  for (const cmd of commands(tokens(powershell ? fromPowerShell(script) : script))) {
+    const { words } = cmd;
+    here = folderAfter(cmd, here);
     const inner = depth < 3 ? shellScript(words) : null;
-    const refused = inner && pushRefusal(inner.script, cwd, false, depth + 1);
+    const refused = inner && pushRefusal(inner.script, here, false, depth + 1);
     if (refused) return refused;
     const { args } = underTimeout(words);
     if (setsGitSetting(words, args)) changes = true;
     if (args.length === 0 || baseName(args[0].w) !== 'git') continue;
-    const { verb, operands, settings, dir } = gitCall(args, cwd);
+    const { verb, operands, settings, dir } = gitCall(args, here);
     if (verb === 'config' && operands.some(({ w }) => /^pilot\.allow-text(?:=|$)/i.test(w))) {
       return 'Only the user may allow a personal text, by running `git config pilot.allow-text` themselves: take the text out, or tell them where it is. ';
     }
