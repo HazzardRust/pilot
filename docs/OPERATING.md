@@ -55,7 +55,7 @@ To turn the block off, start with `PILOT_CLASSIFIER_ENV`=off set in the environm
 
 ## Which tests run when
 
-The full suite (`npm test`, every test file) runs once per feature, at `pilot land`, unless that code already passed it. Every step before it tests only the selection: the test files the diff touches, the tests that import a changed module (directly or through others), the tests that name a changed file, and the whole-tree tests. `npm run test:changed -- --since=<ref>` runs that selection and prints `selected <n> of <m> test files since <sha7>`; where the diff touches `package.json`, the lockfile, the gate, the selector, or a script no test reaches, it runs the full suite and prints `full suite: <reason>`. Only a full run takes a gate slot.
+The full suite (`npm test`, every test file) runs once per feature, at `pilot land`, unless that code already passed it. Every step before it tests only the selection: the test files the diff touches, the tests that import a changed module (directly or through others), the tests that name a changed file, and the whole-tree tests. `npm run pilot:test-since -- --since=<ref>` runs that selection and prints `selected <n> of <m> test files since <sha7>`; where the diff touches `package.json`, the lockfile, the gate, the selector, or a script no test reaches, it runs the full suite and prints `full suite: <reason>`. Only a full run takes a gate slot.
 
 Every ticket with a signed plan takes the full run, whatever its slice count.
 
@@ -66,7 +66,7 @@ For a ticket with a signed plan, QA posts a walkthrough unless the signed plan h
 | Step | Runs |
 | --- | --- |
 | a slice's phase gate | the selection at slice scope (`PILOT_TEST_SCOPE=slice`): a trigger file, a script no test reaches or an overlong selection runs the matched files and the whole-tree tests, cargo does not run (its row says `cargo: skipped`; integrate takes that row and runs no cargo, which runs at CI and at land), and the scope line ends `; deferred: <reason>, ...` |
-| the fix round, QA, the lander's resolution | the selection (`npm run test:changed`), wide |
+| the fix round, QA, the lander's resolution | the selection (`npm run pilot:test-since`), wide |
 | `pilot integrate` (the slice, the base, a resumed merge) | the selection since the start of the merge, at merge scope (`PILOT_TEST_SCOPE=merge`): imports are not followed past an unchanged file that more than 100 tests reach, nor is that file's name matched, unless a changed script has no test short of one; a changed `.md` file adds the tests that quote its top folder. A trigger file, a script no test reaches or an overlong selection runs the full suite. The scope line ends `; deferred: tests past a hub`, and only another integrate reuses that run |
 | `pilot sync` | the selection, wide |
 | `pilot land`'s merge of the feature into your pilot branch | the full suite, once; since the tree green CI proved, the selection |
@@ -77,7 +77,7 @@ Tests run only when what they check has changed. Each step above, and the gate1 
 - `tests reused: qa 533df25 (only the run record changed)`: the one file that differs is the run's own `docs/design/<slug>/run.json`. Any other change, another feature's record included, runs the tests.
 - `tests run: <why>`: no green run of this code, or the last one was red.
 
-A repository with no `test:changed` script, or one tested by `git config pilot.test`, runs its own full test command at every step. The Linux referee and CI run `node scripts/gate.mjs`, full, unchanged (ADR 0166).
+A repository selects only through a `package.json` script named `pilot:test-since`, which pilot starts with `--since=<sha>`. One without it, or one tested by `git config pilot.test`, runs its own full test command at every step. The Linux referee and CI run `node scripts/gate.mjs`, full, unchanged (ADR 0166).
 
 ## Small breaks fix themselves
 

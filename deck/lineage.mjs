@@ -11,6 +11,7 @@ import { functionGaps, functionRows } from '../scripts/functions.mjs';
 import { gitUnder, isPilotName, pilotBranch, pilotLineage } from '../scripts/pilot-branch.mjs';
 import { isPrivate, planRef } from '../scripts/plan-home.mjs';
 import { runRef, runRemote, shortRef } from '../scripts/remotes.mjs';
+import { toolsAt } from '../scripts/repo-tools.mjs';
 import { ledgerHome, testsFor } from '../scripts/test-ledger.mjs';
 import { assumedIds, unverdicted, verdictsOf } from '../scripts/verdicts.mjs';
 import { checkGit } from './gate2-base.mjs';
@@ -170,8 +171,8 @@ export function assertVerdicts(repo, { sha: given, planVersion, artefact, body, 
 
 /**
  * Refuses a gate1 whose `sha`'s tree has no green, complete ledger row (`testsFor`, the exact tree) since `base`'s
- * sha, for the command `pilot test --since` runs there, read off the package.json at `sha`, never the
- * working one, else the repo's own `pilot.test` (red-tip-fix spec 5; L8). It passes a `repo` that is not
+ * sha, for the command `pilot test --since` runs there, read by `toolsAt` off the commit at `sha`, never the
+ * working folder (red-tip-fix spec 5; L8). It passes a `repo` that is not
  * git, a `sha` not shaped as one (the store refuses it), a sha with no test command, and no ledger
  * (`ledgerHome(home)` null, inside the suite; L9). Git runs with no shell, `core.fsmonitor` off,
  * under one deadline of `timeout` ms; the ledger is only read. Answers the line saying which run it stands on.
@@ -190,37 +191,22 @@ export function assertTested(repo, given, { base, home, timeout = LINEAGE_MS } =
     if (read.error) throw read.error;
     return read.status === 0 ? read.stdout : null;
   };
-  let tree, since, command, upstream;
+  let tree, since, asked, upstream;
   try {
     const ref = baseRef(run, base);
     upstream = shortRef(ref);
     tree = out(['rev-parse', '-q', '--verify', '--end-of-options', `${sha}^{tree}`])?.trim();
     since = out(['rev-parse', '-q', '--verify', '--end-of-options', `${ref}^{commit}`])?.trim();
-    command = commandAt(out, sha, since);
+    asked = toolsAt(out, sha).test({ since });
   } catch (err) {
     if (err.code === 'ETIMEDOUT') throw new DeckRefusal(`git did not answer on a gate1's sha ${sha.slice(0, 7)} within 5 s; post again`);
     throw new DeckRefusal(`a gate1's sha ${sha.slice(0, 7)} could not be read in ${repo}: ${err.message}`);
   }
   // A sha the repo does not hold is refused before a missing test command lets it pass.
   if (!tree) throw new DeckRefusal(`a gate1's sha ${sha.slice(0, 7)} names no commit in ${repo}; post the sha of the design tip`);
-  if (command === undefined) return;
+  if (asked.missing) return;
   if (!since) throw new DeckRefusal(`a gate1 needs the ${base} base: ${repo} has no ${upstream}; git fetch and post again`);
-  const { reused, line } = testsFor({ cwd: repo, tree, since, home: ledger, command });
+  const { reused, line } = testsFor({ cwd: repo, tree, since, home: ledger, command: asked.command, full: asked.full });
   if (reused) return line;
   throw new DeckRefusal(`a gate1's sha ${sha.slice(0, 7)} has no green test run of its tree since ${base}; run pilot test --since ${upstream} in the design worktree and post again`);
-}
-
-/** `testCommand`'s answer for the tree at `sha`, its package.json read there; else the repo's `pilot.test`; else undefined. */
-function commandAt(out, sha, since) {
-  const text = out(['cat-file', 'blob', `${sha}:package.json`]);
-  if (text !== null) {
-    let scripts;
-    try {
-      scripts = JSON.parse(text).scripts;
-    } catch {
-      scripts = undefined; // `testCommand` reads an unreadable package.json as one with no scripts: `npm test`.
-    }
-    return since && typeof scripts?.['test:changed'] === 'string' ? `npm run test:changed -- --since=${since}` : 'npm test';
-  }
-  return out(['config', '--local', '--no-includes', '--get', 'pilot.test'])?.trim() || undefined;
 }

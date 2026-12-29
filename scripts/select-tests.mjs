@@ -1,5 +1,5 @@
 /**
- * The test selection (suite-at-landing spec 1; L5, L6, L10): `npm run test:changed -- --since=<ref>`
+ * The test selection (suite-at-landing spec 1; L5, L6, L10): `npm run pilot:test-since -- --since=<ref>`
  * runs the test files a diff touches, not the whole tree. The diff runs from merge-base(ref, HEAD)
  * to the working tree, untracked files included, because integrate's slice merge is still
  * uncommitted when its tests run. A test file is selected when it reaches a changed file through
@@ -17,6 +17,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { LOCK_FILES } from './repo-tools.mjs';
+
 /**
  * `node --test`'s own default pattern, less the helpers: the files a full run starts. A module
  * under a `test/lib/` directory is a helper (spec 7), so `test/**` becomes `test/*` and every
@@ -30,8 +32,7 @@ export const TEST_GLOB = '**/{test,test/*,test/!(lib)/**/*,test-*,*[._-]test}.{j
  */
 export const FULL_TRIGGERS = Object.freeze([
   'package.json',
-  'package-lock.json',
-  'pnpm-lock.yaml',
+  ...LOCK_FILES,
   'scripts/gate.mjs',
   'scripts/gate-slots.mjs',
   'scripts/count-spawns.mjs',
