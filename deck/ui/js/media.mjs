@@ -70,7 +70,9 @@ function sync(state) {
     else if (state.boxRequired) state.box.setAttribute('required', '');
   }
   if (state.send) {
-    state.send.disabled = flying > 0;
+    // Looks off but keeps the focus: past a disabled Send, Tab lands on Remove (paste-files spec 8). The submit handlers refuse the press by `uploading`.
+    if (flying > 0) state.send.setAttribute('aria-disabled', 'true');
+    else state.send.removeAttribute('aria-disabled');
     state.send.textContent = flying > 0 ? 'Uploading ' + (taken.length + 1) + ' of ' + (taken.length + flying) + '…' : state.sendLabel;
   }
   // A question's options wait too; only those this upload turned off come back on, so a locked option stays locked.
@@ -442,13 +444,13 @@ export function dropFiles(form) {
   field.name = 'files';
   field.value = '';
   var box = form.querySelector('textarea');
-  // A question draws its options (`name="choice"`) before Reply, so Send is the first submit button with no name (E6).
+  // A question draws its options (`name="choice"`) before Send, the first submit button with no name (E6); the chat's Send is a `choice` with no value.
   var send = null;
   var options = [];
   var buttons = form.querySelectorAll('button[type="submit"]');
   for (var at = 0; at < buttons.length; at += 1) {
-    if (buttons[at].name === 'choice') options.push(buttons[at]);
-    else if (!send && !buttons[at].name) send = buttons[at];
+    if (buttons[at].name === 'choice' && buttons[at].value) options.push(buttons[at]);
+    else if (!send && !buttons[at].value) send = buttons[at];
   }
   // After the send row, so Tab from the box meets the send buttons before a chip's Remove (paste-files spec 8); `deck.css` draws them above it.
   form.appendChild(field);

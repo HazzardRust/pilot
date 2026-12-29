@@ -757,7 +757,7 @@ button {
 .send .step.sure p, .dismiss .step.sure p, .tickets-list .step.sure p { margin: 0; }
 
 /*
- * The reply form's last line (spec 14, L17): Reply and, on an open question,
+ * The reply form's last line (spec 14, L17): Send and, on an open question,
  * Close beside it, the `.choices` idiom and not a layout trick — two flex
  * items in a row is what keeps them level without either one positioned out
  * of the flow it was laid out in.
@@ -1293,6 +1293,8 @@ form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
 .chips:empty { display: none; }
 /* The chips follow the send row in the page, for Tab's order, and are drawn above it (paste-files spec 8). */
 form:has(> .chips) > :is(.send, .refused) { order: 1; }
+/* Send while a file uploads: it looks off and keeps its place in Tab's order, which a disabled button loses. */
+button[aria-disabled="true"] { color: var(--quiet); cursor: default; }
 .chip { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; border: 1px solid var(--rule); padding: 0.15rem 0.5rem; }
 .chip-size, .chip[data-state="uploading"] .chip-why { color: var(--quiet); }
 .chip[data-state="refused"] { border-color: var(--state-unacknowledged); }

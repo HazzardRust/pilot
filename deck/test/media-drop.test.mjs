@@ -7,7 +7,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { install as installInPlace } from '../ui/js/inplace.mjs';
 import { dropFiles, sentFiles, uploading } from '../ui/js/media.mjs';
+import { install as installReply } from '../ui/js/reply.mjs';
 import { renderFiles } from '../ui/render-media.mjs';
 
 /** The least element `media.mjs` touches. */
@@ -27,14 +29,14 @@ function anElement(tag) {
   return el;
 }
 
-/** A reply form as `renderReplyForm` draws one, on a document whose window's fetch is the test's; `options` are a question's buttons, drawn before Reply. */
+/** A reply form as `renderReplyForm` draws one, on a document whose window's fetch is the test's; `options` are a question's buttons, drawn before Send. */
 function aForm(fetch, options = []) {
   const document = { createElement: anElement, defaultView: { fetch, AbortController } };
   const form = anElement('form');
   const id = Object.assign(anElement('input'), { value: 'itm_0123456789ab' });
   const box = anElement('textarea');
   box.setAttribute('required', '');
-  const send = Object.assign(anElement('button'), { textContent: 'Reply' });
+  const send = Object.assign(anElement('button'), { textContent: 'Send' });
   const buttons = [...options.map(([label, disabled = false]) => Object.assign(anElement('button'), { name: 'choice', value: label, textContent: label, disabled })), send];
   form.ownerDocument = document;
   form.querySelector = (selector) => ({ 'input[name="id"]': id, textarea: box })[selector] ?? null;
@@ -47,6 +49,10 @@ const asItem = (file, folder = false) => ({ kind: 'file', getAsFile: () => file,
 const drop = (form, ...items) => form.fire('drop', { preventDefault() {}, dataTransfer: { types: ['Files'], items } });
 const chipsOf = (form) => form.deckMedia.chips.map((chip) => ({ name: chip.name, state: chip.state, why: chip.why.textContent }));
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** Send during an upload looks off and still takes the focus: a `disabled` button is skipped by Tab, which then lands on Remove (paste-files spec 8). */
+const waits = (send) => ({ looksOff: send.attributes['aria-disabled'] === 'true', focusable: !send.disabled });
+const WAITING = { looksOff: true, focusable: true };
+const READY = { looksOff: false, focusable: true };
 
 /** A deck that takes every upload, numbering the ids it hands back. */
 const taking = () => {
@@ -67,7 +73,7 @@ test('a dropped file uploads, its id joins the files field, and the box stops as
   drop(form, asItem(aFile('shot.png')));
 
   assert.equal(uploading(form), true);
-  assert.equal(send.disabled, true);
+  assert.deepEqual(waits(send), WAITING);
   assert.equal(send.textContent, 'Uploading 1 of 1…');
   assert.equal(deck.calls[0].url, '/api/media?item=itm_0123456789ab&name=shot.png');
   await settled();
@@ -75,7 +81,7 @@ test('a dropped file uploads, its id joins the files field, and the box stops as
   assert.deepEqual(chipsOf(form), [{ name: 'shot.png', state: 'done', why: '' }]);
   assert.equal(form.deckMedia.field.value, 'med_000000000001');
   assert.equal(box.hasAttribute('required'), false);
-  assert.deepEqual({ disabled: send.disabled, label: send.textContent }, { disabled: false, label: 'Reply' });
+  assert.deepEqual({ ...waits(send), label: send.textContent }, { ...READY, label: 'Send' });
 
   sentFiles(form, 'med_000000000001');
   assert.deepEqual(chipsOf(form), []);
@@ -143,16 +149,34 @@ test('a file removed on its way up is called off, and Send comes back', () => {
   });
   dropFiles(form);
   drop(form, asItem(aFile('slow.png')));
-  assert.equal(send.disabled, true);
+  assert.deepEqual(waits(send), WAITING);
 
   const [chip] = form.deckMedia.chips;
   chip.actions.children.find((button) => button.textContent === 'Remove').fire('click');
 
   assert.equal(signal.aborted, true);
-  assert.deepEqual({ disabled: send.disabled, label: send.textContent, chips: form.deckMedia.chips.length }, { disabled: false, label: 'Reply', chips: 0 });
+  assert.deepEqual({ ...waits(send), label: send.textContent, chips: form.deckMedia.chips.length }, { ...READY, label: 'Send', chips: 0 });
 });
 
-test("on a question, Reply is the button that waits on an upload, and the options go off with it (E6)", async () => {
+test('while a file uploads, Send in a thread and in the chat takes the focus, and a press sends nothing and keeps the file (paste-files spec 8)', () => {
+  for (const [where, install, chat] of [['thread', (env) => installInPlace(env, () => {}, () => {}), false], ['chat', (env) => installReply(env, () => {}), true]]) {
+    const { form, send } = aForm(() => new Promise(() => {}));
+    if (chat) Object.assign(send, { name: 'choice' });
+    form.getAttribute = (name) => ({ action: '/reply', 'data-in-place': chat ? null : '' })[name] ?? null;
+    const listeners = {};
+    const posts = [];
+    install({ document: { addEventListener: (type, run) => { listeners[type] = run; } }, fetch: (url) => posts.push(url), URLSearchParams });
+    dropFiles(form);
+    drop(form, asItem(aFile('slow.png')));
+
+    assert.deepEqual({ ...waits(send), label: send.textContent }, { ...WAITING, label: 'Uploading 1 of 1…' }, where);
+    let prevented = false;
+    listeners.submit({ target: form, submitter: send, preventDefault() { prevented = true; } });
+    assert.deepEqual({ prevented, posts, chips: chipsOf(form).map((chip) => chip.name) }, { prevented: true, posts: [], chips: ['slow.png'] }, where);
+  }
+});
+
+test("on a question, Send is the button that waits on an upload, and the options go off with it (E6)", async () => {
   let arrive = null;
   const { form, send, options } = aForm(() => new Promise((resolve) => {
     arrive = () => resolve({ status: 201, json: () => Promise.resolve({ id: 'med_000000000001' }) });
@@ -160,11 +184,11 @@ test("on a question, Reply is the button that waits on an upload, and the option
   dropFiles(form);
   drop(form, asItem(aFile('shot.png')));
 
-  const look = () => ({ reply: [send.disabled, send.textContent], options: options.map((button) => [button.textContent, button.disabled]) });
+  const look = () => ({ reply: [waits(send).looksOff, send.textContent], options: options.map((button) => [button.textContent, button.disabled]) });
   assert.deepEqual(look(), { reply: [true, 'Uploading 1 of 1…'], options: [['Yes', true], ['No', true], ['Later', true]] });
   arrive();
   await settled();
-  assert.deepEqual(look(), { reply: [false, 'Reply'], options: [['Yes', false], ['No', false], ['Later', true]] }, 'an option off before the upload stays off');
+  assert.deepEqual(look(), { reply: [false, 'Send'], options: [['Yes', false], ['No', false], ['Later', true]] }, 'an option off before the upload stays off');
 });
 
 test('a sent reply draws its image lazily, linked full size, and a name is text, never markup', () => {
