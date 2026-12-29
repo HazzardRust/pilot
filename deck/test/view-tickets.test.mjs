@@ -39,7 +39,6 @@ function pageRows(r) {
         state: [
           row.match(/<span class="ticket-state"[^>]*>([^<]*)</)[1],
           row.match(/<a class="waiting-on-you"[^>]*>([^<]*)</)?.[1],
-          row.match(/<p class="starts-after">(.*?)<\/p>/)?.[1].replace(/<[^>]*>/g, ''),
         ].filter(Boolean).join(' · '),
         ...((step) => step && { step })(row.match(/<a class="waiting-on-you" href="\/thread\/([^"]*)"/)?.[1]),
         up: /value="up"(?! title="Move up" aria-label="Move up" disabled)/.test(row),
@@ -71,11 +70,13 @@ test('a ticket that waits says so alike on the page and in the view', () => {
   const view = ticketsView(r, { run: MINE });
   assert.deepEqual(flat(view), pageRows(r));
   const rows = Object.fromEntries(view.groups.flatMap((group) => group.rows).map((row) => [row.id, row]));
-  assert.equal(rows.itm_0000000000y1.state, 'planned · waiting on you: walkthrough · after ticket itm_0000000000g1');
+  assert.equal(rows.itm_0000000000y1.state, 'planned · waiting on you: walkthrough');
   assert.deepEqual(rows.itm_0000000000y1.waiting, { step: { id: 'itm_0000000000w1', needs: 'walkthrough' }, after: [{ id: 'itm_0000000000g1', title: 'ticket itm_0000000000g1' }], own: false });
   assert.equal(rows.itm_0000000000y2.waiting, null);
   const tabs = tabsOf(r.runs, r.items, r.agents, r.added, r.lanes);
-  assert.match(renderStrips(tabFor(tabs, MINE), tabs, r.items), /<summary data-count="3, 1 waiting on you">Tickets</);
+  const html = renderStrips(tabFor(tabs, MINE), tabs, r.items);
+  assert.match(html, /<summary data-count="3, 1 waiting on you">Tickets</);
+  assert.match(html, /<p class="starts-after">after <a href="\/thread\/itm_0000000000g1">/);
 });
 
 test('the queues are the page\'s', () => {

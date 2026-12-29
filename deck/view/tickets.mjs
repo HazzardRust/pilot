@@ -31,8 +31,8 @@ const QUEUES = [
   ['small', 'Small jobs'],
 ];
 
-/** A row's state in words: its label, the mark and the tickets it starts after, which Rune draws as sent. */
-const stateWords = (label, wait) => [label, markWords(wait), wait.after.length && `after ${wait.after.map(({ title }) => title).join(', ')}`].filter(Boolean).join(' · ');
+/** A row's state in words: its label and the mark. Rune draws them on one line that does not wrap, so no title joins them. */
+const stateWords = (label, wait) => [label, markWords(wait)].filter(Boolean).join(' · ');
 
 export function ticketsView(reads, query = {}) {
   const { run = null } = query;
