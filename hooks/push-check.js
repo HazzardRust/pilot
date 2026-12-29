@@ -57,7 +57,7 @@ function pushCheckGap(cwd, env = process.env) {
 
 /** Why the push git describes on `stdin` is refused, or null. */
 function refusal(remote, stdin) {
-  const sent = stdin.split('\n').map((line) => line.split(' ')[1]).filter((sha) => sha && !/^0+$/.test(sha));
+  const sent = stdin.split('\n').filter(Boolean).map((line) => line.split(' ').at(-3) ?? line).filter((sha) => !/^0+$/.test(sha)); // from the end: a local ref may hold spaces
   if (sent.length === 0) return null; // only deletions, or nothing new
   const env = withoutPushCheck(process.env);
   delete env.GIT_CONFIG_PARAMETERS; // so `git -c pilot.allow-text=…` allows nothing

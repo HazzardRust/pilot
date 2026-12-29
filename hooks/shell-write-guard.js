@@ -18,6 +18,7 @@
 'use strict';
 
 const { execFileSync } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 const { readStdin } = require('./lib/stdin.js');
 const { isWindows } = require('./lib/platform.js');
@@ -56,20 +57,21 @@ function ticked(text, from) {
 }
 
 /**
- * Shell words and operators, heredoc bodies dropped; a word is `lit` when no expansion or glob can change it, and `to` is
- * the index past it. With `from`, the script starts there and ends at the `)` of its `$(`, and `end` is the index past that.
+ * Shell words and operators, heredoc bodies dropped; a word is `lit` when no expansion or glob can change it, and `at`
+ * and `to` are where it starts and ends. With `from`, the script starts there and ends at the `)` of its `$(`, and `end` is the index past that.
  */
 function tokens(command, from = null) {
   const out = [];
   const pending = [];
   let i = from || 0;
+  let at = i;
   let heredoc = null;
   let word = null;
   let lit = true;
   let depth = 0;
   const end = () => {
     if (word !== null) {
-      out.push({ w: word, lit, to: i });
+      out.push({ w: word, lit, at, to: i });
       if (heredoc) pending.push({ delim: word, tabs: heredoc === '<<-' });
       heredoc = null;
     }
@@ -77,7 +79,13 @@ function tokens(command, from = null) {
   };
   while (i < command.length) {
     const c = command[i];
-    if (c === "'") {
+    if (word === null) at = i;
+    const ansi = c === '$' && /^\$'(?:\\[^]|[^'\\])*'/.exec(command.slice(i)); // `$'don\'t'`, whose `\'` ends nothing
+    if (ansi) {
+      word = (word || '') + ansi[0];
+      lit = false;
+      i += ansi[0].length;
+    } else if (c === "'") {
       const stop = command.indexOf("'", i + 1);
       word = (word || '') + command.slice(i + 1, stop < 0 ? command.length : stop);
       i = stop < 0 ? command.length : stop + 1;
@@ -411,11 +419,12 @@ function setsGitSetting(words, args) {
   return /^(?:\$\{?env:GIT_CONFIG|\[(?:System\.)?Environment\]::SetEnvironmentVariable)/i.test(args[0].w) || (SETS_VARIABLE.test(args[0].w) && args.some(({ w }) => GIT_SETTING.test(w)));
 }
 
-/** `script` of PowerShell as the splitter can read it, each index kept: here-strings emptied, a backtick the escape, `\\` a plain character, `$out =` gone. */
+/** `script` of PowerShell as the splitter can read it, each index kept: here-strings emptied, a backtick the escape, `\\` a plain character, a block's braces separators, `$out =` gone. */
 const fromPowerShell = (script) => script
   .replace(/@(['"])[ \t]*\r?\n(?:[^]*?\r?\n)?\1@/g, (whole) => `''${' '.repeat(whole.length - 2)}`)
   .replace(/`(?:\r?\n|[^])/g, (pair) => (pair.endsWith('\n') ? ' ' : '_').repeat(pair.length))
   .replace(/\\/g, '/')
+  .replace(/\$\{[^}]*\}|[{}]/g, (brace) => (brace.length > 1 ? brace : ';'))
   .replace(/\$\w+\s*=(?!=)/g, (assigned) => ' '.repeat(assigned.length));
 
 /** Why a call's `git push` is refused by its words, or because git would not run the check there; null for neither (push-check spec 8, 9, 11). */
@@ -436,14 +445,14 @@ function pushRefusal(script, cwd, powershell, depth = 0) {
     }
     if ([...settings, ...(verb === 'config' ? operands.map(({ w }) => w) : [])].some((w) => /^hook\./i.test(w))) changes = true;
     if (verb !== 'push') continue;
-    dirs.push(dir);
+    dirs.push(fs.existsSync(dir) ? dir : cwd); // one the call itself makes is not there yet
     const skips = operands.filter(({ w }) => skipsCheck(w));
-    if (skips.length > 0) edits.push({ at: args[0].to, add: ' -c core.hooksPath=/dev/null' }, ...skips.map(({ w, to }) => ({ at: to, drop: w.length })));
+    if (skips.length > 0) edits.push({ at: args[0].to, to: args[0].to, add: ' -c core.hooksPath=/dev/null' }, ...skips);
   }
   if (dirs.length === 0) return null;
   if (changes) return "This call changes git's `hook.*` or `GIT_CONFIG_*` settings beside a push, and they carry pilot's check for personal text: push without changing them. ";
   if (edits.length > 0) {
-    const fixed = edits.sort((a, b) => b.at - a.at).reduce((said, { at, drop = 0, add = '' }) => said.slice(0, at - drop) + add + said.slice(at), script);
+    const fixed = edits.sort((a, b) => b.at - a.at).reduce((said, { at, to, add = '' }) => said.slice(0, at) + add + said.slice(to), script);
     return `\`--no-verify\` skips pilot's check for personal text too. To skip only the repository's own push hook, run:\n${fixed}\n`;
   }
   const gap = dirs.map((dir) => pushCheckGap(dir)).find(Boolean);

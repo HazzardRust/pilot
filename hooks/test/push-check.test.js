@@ -116,6 +116,12 @@ for (const shell of SHELLS) {
   });
 }
 
+test('the commit that is sent is read, however its source is written', () => {
+  const { dir, bare } = personal();
+  git(dir, 'commit', '-q', '--allow-empty', '-m', 'on main now');
+  assert.match(refusedPush({ dir, bare }, process.env, ['push', 'origin', 'HEAD^{/on main now}:refs/heads/x']), /a\.md:2 user folder/);
+});
+
 test('a deletion is not read, and a push to a path reads all it sends', () => {
   const { dir, bare } = personal();
   git(dir, 'push', '-q', 'origin', 'main:old');
