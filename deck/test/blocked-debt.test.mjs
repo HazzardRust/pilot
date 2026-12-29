@@ -125,15 +125,25 @@ test('a command that may write or run anything is a debt step', () => {
     ['npx eslint *', false],
     ['npx tsc --noEmit false', false],
     ['npx tsc --noEmit false x.ts', false],
-    [`ls ${'x'.repeat(600)}`, false],
+    [`ls ${'x'.repeat(600)}`, true], // a fenced command is never cut, so its length hides nothing
     ['', false],
   ];
   for (const [command, leavesNothing] of cases) assert.equal(skipLeavesNothing(command), leavesNothing, JSON.stringify(command.slice(0, 40)));
 
-  // The hook's own post (`itemFor`), so the `Command:` and `Reason:` lines are its producer's, never typed here.
-  const hook = (command) => itemFor({ command, source: 'denied', reason: 'denied', agent: 'pilot:pilot-qa', repo: REPO }, { id: 'itm_held' });
+  // The hook's own post (`itemFor`), so the fence and the lines around it are its producer's, never typed here.
+  const hook = (command, extra) => itemFor({ command, shell: 'bash', ...extra, source: 'denied', reason: 'denied', agent: 'pilot:pilot-qa', repo: REPO }, { id: 'itm_held' });
   assert.deepEqual(blockedStepFields(hook('ls\npilot worktrees prune')).options, ['I ran it'], 'a second line owes work');
   assert.deepEqual(blockedStepFields(hook('ls deck')).options, ['I ran it', 'Skip it'], 'a check keeps Skip it');
+  const long = `ls ${'deck '.repeat(200)}`;
+  assert.deepEqual(blockedStepFields(hook(long)).options, ['I ran it', 'Skip it'], 'a check over 600 characters keeps Skip it');
+  assert.deepEqual(blockedStepFields(hook(`${long}\npilot worktrees prune`)).options, ['I ran it'], 'an owed tail past 600 characters is read');
+  assert.deepEqual(blockedStepFields(hook('Agent', { shell: undefined })).options, ['I ran it'], "a tool's name is no check");
+  assert.deepEqual(blockedStepFields(hook('ls deck', { description: '\n```bash\nls\n```', cwd: 'D:/x' })).options, ['I ran it', 'Skip it'], 'a description opens no fence');
+  assert.deepEqual(blockedStepFields(hook('pilot worktrees prune', { description: '\n```bash\nls\n```' })).options, ['I ran it'], 'nor passes for the command');
+  assert.deepEqual(blockedStepFields(hook(`cat ghp_${'a'.repeat(36)}`)).options, ['I ran it'], 'a withheld command is never skipped on its own');
+  const decoy = { ...hook('ls'), body: '```bash\nls\n```\n\n```bash\nnpm publish\n```' };
+  assert.deepEqual(blockedStepFields(decoy).options, ['I ran it'], 'a second fence is not hidden by a harmless first');
+  assert.deepEqual(blockedStepFields(stored(long, 'denied', 'x', 'itm_held')).options, ['I ran it'], 'an old line that long may be cut');
   const titled = { kind: KIND_QUESTION, title: 'Blocked: npx jscpd src', body: 'jscpd was denied.', ticket: 'itm_held', options: ['I ran it', 'Skip it'], recommended: 'Skip it' };
   assert.deepEqual(blockedStepFields(titled), titled, 'no Command: line reads the title');
   assert.equal('recommended' in blockedStepFields({ ...titled, title: 'Blocked: pilot worktrees prune' }), false);
