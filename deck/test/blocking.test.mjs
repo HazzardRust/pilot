@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { ASSUME_DEFAULT, KIND_GATE2, KIND_QUESTION, KIND_TICKET, SIGN_OFF, chosenOf, gate2Blockers, isBlocking, nextTicketOf } from '../items.mjs';
+import { ASSUME_DEFAULT, KIND_GATE2, KIND_QUESTION, KIND_TICKET, SIGN_OFF, chosenOf, gate2Blockers, isBlocking, isOpen, nextTicketOf } from '../items.mjs';
 import { DeckRefusal, addReply, listItems, parkTicket, postItem, registerRun, resolveItem } from '../store.mjs';
 import { callTool } from '../server.mjs';
 import { renderHomePage, renderThreadPage } from '../ui/render.mjs';
@@ -57,7 +57,7 @@ test('a gate2 post is refused by name only by an open blocking question on its o
   assert.equal(reread(loose.id).state, 'green', 'a question naming no ticket refuses nothing');
 });
 
-test("a gate1's post is refused by its own ticket's blocking question, its press by its own and an unticketed open one, never another ticket's (spec 17)", (t) => {
+test("a gate1's post is refused by its own ticket's blocking question, its press by its own open one, never another ticket's or an unticketed one (spec 17, standard-steps A3)", (t) => {
   tempDeck(t);
   const aGate1 = (ticket) => postItem({
     kind: 'gate1', title: 'Gate 1', body: 'design\nBase: pilot\nExpected size: 100 changed lines in 1 layer', repo: REPO, artefact: 'docs/design/x/architecture.md', sha: '0305827',
@@ -72,10 +72,10 @@ test("a gate1's post is refused by its own ticket's blocking question, its press
   addReply(own.id, ASSUME_DEFAULT);
   const loose = postItem({ kind: KIND_QUESTION, title: 'No ticket', body: 'which?', repo: REPO, options: ['A'], recommended: 'A' });
   const gate1 = aGate1(red);
-  const waits = (error) => refusedNaming('gate1', own.id, loose.id)(error) && !error.message.includes(theirs.id);
+  const waits = (error) => refusedNaming('gate1', own.id)(error) && ![theirs.id, loose.id].some((id) => error.message.includes(id));
   assert.throws(() => addReply(gate1.id, SIGN_OFF), waits);
   resolveItem(own.id, 'A');
-  resolveItem(loose.id, 'A');
+  assert.equal(isOpen(reread(loose.id)), true, 'the unticketed question is still open');
   addReply(gate1.id, SIGN_OFF);
   assert.equal(chosenOf(reread(gate1.id)), SIGN_OFF);
 });

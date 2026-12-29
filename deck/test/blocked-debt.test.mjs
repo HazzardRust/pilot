@@ -144,6 +144,8 @@ test('a command that may write or run anything is a debt step', () => {
   const decoy = { ...hook('ls'), body: '```bash\nls\n```\n\n```bash\nnpm publish\n```' };
   assert.deepEqual(blockedStepFields(decoy).options, ['I ran it'], 'a second fence is not hidden by a harmless first');
   assert.deepEqual(blockedStepFields(stored(long, 'denied', 'x', 'itm_held')).options, ['I ran it'], 'an old line that long may be cut');
+  const holdsFence = stored('gh pr comment 5 --body "\n```bash\nls\n```\n"', 'denied', 'x', 'itm_held');
+  assert.deepEqual(blockedStepFields(holdsFence).options, ['I ran it'], 'an old command is not judged by a fence inside it');
   const titled = { kind: KIND_QUESTION, title: 'Blocked: npx jscpd src', body: 'jscpd was denied.', ticket: 'itm_held', options: ['I ran it', 'Skip it'], recommended: 'Skip it' };
   assert.deepEqual(blockedStepFields(titled), titled, 'no Command: line reads the title');
   assert.equal('recommended' in blockedStepFields({ ...titled, title: 'Blocked: pilot worktrees prune' }), false);

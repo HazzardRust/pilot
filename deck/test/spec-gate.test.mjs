@@ -64,16 +64,20 @@ test('the kinds held for open questions are the sign-off and the gates', () => {
   assert.deepEqual(GATED_KINDS, [KIND_SIGNOFF, KIND_GATE1, KIND_GATE2]);
 });
 
-test('a signoff and a gate1 post over a plain question, and their Sign off waits for it (gate1-over-plain-questions L2)', (t) => {
+test("a signoff and a gate1 post over a plain question, and their Sign off waits for it: a gate1's only on its own ticket (gate1-over-plain-questions L2, standard-steps A3)", (t) => {
   tempDeck(t);
   const open = aQuestion();
   const gates = [aSignoff(), aGate1()];
-  for (const gate of gates) {
-    const message = refusalOf(() => addReply(gate.id, SIGN_OFF));
-    assert.match(message, new RegExp(open.id));
+  const own = aQuestion({ ticket: gates[1].ticket });
+  const messages = gates.map((gate) => refusalOf(() => addReply(gate.id, SIGN_OFF)));
+  for (const message of messages) {
+    assert.match(message, new RegExp(own.id));
     assert.match(message, /open question/);
   }
+  assert.match(messages[0], new RegExp(open.id), 'a signoff waits for the ticketless one too');
+  assert.doesNotMatch(messages[1], new RegExp(open.id), 'a gate1 does not');
   resolveItem(open.id, 'a');
+  resolveItem(own.id, 'a');
   for (const gate of gates) addReply(gate.id, SIGN_OFF);
   assert.deepEqual(listItems().filter((item) => gates.some((gate) => gate.id === item.id)).map(chosenOf), [SIGN_OFF, SIGN_OFF]);
 });

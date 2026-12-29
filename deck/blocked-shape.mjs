@@ -67,7 +67,7 @@ export function skipLeavesNothing(command) {
  */
 function fencedCommand(body) {
   const open = typeof body === 'string' ? /^ {0,3}(`{3,})[^\n`]*\n/m.exec(body) : null;
-  if (open === null) return undefined;
+  if (open === null || /^Command: /m.test(body.slice(0, open.index))) return undefined; // an old body's fence is part of its command
   const rest = body.slice(open.index + open[0].length);
   const close = rest.lastIndexOf(`\n${open[1]}`);
   return close === -1 ? rest : rest.slice(0, close);
