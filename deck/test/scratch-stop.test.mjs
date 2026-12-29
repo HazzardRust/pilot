@@ -33,9 +33,9 @@ function sleeper(t) {
   return child.pid;
 }
 
-/** A server whose /api/health reports `pid`, standing in for a deck that is not the one registered. */
-async function impostor(t, pid) {
-  const server = http.createServer((req, res) => res.end(JSON.stringify({ pid })));
+/** A server whose /api/health reports `pid` after `delayMs`, standing in for a deck on its registered port. */
+async function impostor(t, pid, delayMs = 0) {
+  const server = http.createServer((req, res) => setTimeout(() => res.end(JSON.stringify({ pid })), delayMs));
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close());
   return server.address().port;
@@ -79,6 +79,49 @@ test('a reused pid is refused', async (t) => {
   await assert.rejects(stopScratch(pid), { message: `pid ${pid} is not a scratch deck` });
   assert.equal(alive(pid), true);
   assert.equal(fs.existsSync(dir), true);
+});
+
+test('a deck slow to answer its health is still stopped', async (t) => {
+  const pid = sleeper(t);
+  const port = await impostor(t, pid, 1500); // past the start poll's 1 s, as a deck on a loaded machine
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-scratch-slow-'));
+  fs.writeFileSync(registryFile(pid), JSON.stringify({ pid, port, dir }));
+  t.after(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(registryFile(pid), { force: true });
+  });
+  await stopScratch(pid);
+  assert.equal(alive(pid), false);
+  assert.equal(fs.existsSync(dir), false);
+});
+
+test('a deck that closed the connection a blocked caller left idle is still stopped', async (t) => {
+  const pid = sleeper(t);
+  // Its own process, so it closes the idle connection while this one is blocked, as a deck does during synchronous git.
+  const deck = spawn(process.execPath, ['-e', `
+    const server = require('node:http').createServer((req, res) => res.end(JSON.stringify({ pid: ${pid} })));
+    server.keepAliveTimeout = 3000;
+    server.listen(0, '127.0.0.1', () => console.log(server.address().port));
+  `], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
+  t.after(() => deck.kill());
+  const port = Number(await new Promise((resolve) => deck.stdout.once('data', resolve)));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-scratch-idle-'));
+  fs.writeFileSync(registryFile(pid), JSON.stringify({ pid, port, dir }));
+  t.after(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(registryFile(pid), { force: true });
+  });
+  // As a caller of a real deck does: polled while it started, asked once more, then blocked with no timer turn between.
+  // A connection used only once does not show it.
+  const ask = async () => (await fetch(`http://127.0.0.1:${port}/`)).json();
+  for (let poll = 0; poll < 3; poll += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await ask();
+  }
+  await ask();
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4500);
+  await stopScratch(pid);
+  assert.equal(alive(pid), false);
 });
 
 test('a deck it cannot register is not left running', async (t) => {

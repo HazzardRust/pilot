@@ -6,9 +6,11 @@
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { json } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 
 import { bearer } from '../hooks/lib/deck-secret.js';
@@ -20,10 +22,12 @@ import { markGone, printable } from './store-gone.mjs';
 import { DECK_HOST, DECK_PORT } from './tools.mjs';
 
 const DAEMON = fileURLToPath(new URL('./daemon.mjs', import.meta.url));
-const START_TIMEOUT_MS = 10_000;
-// A real store (1464 items) took 6 s to answer on an idle machine and over 10 s under a test run (S3's live check).
-const SEEDED_START_TIMEOUT_MS = 30_000;
+// A real store (1464 items) took 6 s to answer on an idle machine and over 10 s under a test run (S3's live check),
+// where an unseeded deck has taken over 10 s too.
+const START_TIMEOUT_MS = 30_000;
 const START_INTERVAL_MS = 100;
+// `--stop` asks once, so a deck busy on a loaded machine gets far longer than a start poll, which asks again.
+const STOP_HEALTH_TIMEOUT_MS = 10_000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -43,11 +47,21 @@ function freePort(port) {
   });
 }
 
-/** The pid `/api/health` reports at `url`, or null while nothing answers there. */
-async function healthPid(url) {
+/**
+ * The pid `/api/health` reports on `port`, or null while nothing answers there. Asked on a connection of its own, never
+ * `fetch`'s pool: a pooled one the deck closed while this process was blocked fails the next request at once.
+ */
+async function healthPid(port, timeoutMs = 1000) {
+  // `http.get` would read a missing port, or 0, as 80.
+  if (!Number.isInteger(port) || port <= 0) return null;
   try {
-    const response = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(1000) });
-    return response.ok ? (await response.json()).pid : null;
+    const response = await new Promise((resolve, reject) => {
+      const options = { host: DECK_HOST, port, path: '/api/health', agent: false, signal: AbortSignal.timeout(timeoutMs) };
+      http.get(options, resolve).on('error', reject);
+    });
+    if (response.statusCode === 200) return (await json(response)).pid;
+    response.resume();
+    return null;
   } catch {
     return null;
   }
@@ -169,12 +183,11 @@ async function startAt(chosen, seed) {
   daemon.on('exit', (code) => (exited = `it exited with code ${code}`));
   daemon.unref();
 
-  const timeout = seed ? SEEDED_START_TIMEOUT_MS : START_TIMEOUT_MS;
-  const deadline = Date.now() + timeout;
+  const deadline = Date.now() + START_TIMEOUT_MS;
   while (exited === null && Date.now() < deadline) {
     await sleep(START_INTERVAL_MS);
     // Up once it answers as our pid and has written its open file, which it does just after (deck-token A2).
-    if ((await healthPid(url)) === daemon.pid && fs.existsSync(openFile(dir))) {
+    if ((await healthPid(chosen)) === daemon.pid && fs.existsSync(openFile(dir))) {
       const file = registryFile(daemon.pid);
       try {
         // Our daemon holds this pid now, so a file already there is a dead deck's: remove the path
@@ -194,7 +207,7 @@ async function startAt(chosen, seed) {
   if (exited === null) daemon.kill();
   const said = lastWords(dir);
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-  throw new Error(`no scratch deck answered ${url}: ${exited ?? `none after ${timeout}ms`}${said}`);
+  throw new Error(`no scratch deck answered ${url}: ${exited ?? `none after ${START_TIMEOUT_MS}ms`}${said}`);
 }
 
 /**
@@ -214,7 +227,7 @@ export async function stopScratch(pid) {
   }
   // Only a dir startScratch would have made: a planted registry must not aim the rm elsewhere.
   if (entry?.pid !== pid || !isScratchDir(entry?.dir) || Number(entry.port) === DECK_PORT) throw refused;
-  const answered = await healthPid(`http://${DECK_HOST}:${entry.port}`);
+  const answered = await healthPid(entry.port, STOP_HEALTH_TIMEOUT_MS);
   if (answered === null) throw new Error(`${refused.message}: no answer came from it`);
   if (answered !== pid) throw refused;
   await end(pid, entry.dir);
