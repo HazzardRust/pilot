@@ -9,10 +9,10 @@
   "slices": [
     {
       "slice": "S1 Ctrl+V attaches in the web reply boxes",
-      "state": "pushed 8b90b8f, gate green, reviewed; ready to integrate with the clipboard look not done",
+      "state": "integrated",
       "branch": "slice/paste-files-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-paste-files-s1",
-      "at": "2026-12-29T07:08:47.651Z",
+      "at": "2026-12-29T08:18:42.056Z",
       "sha": "8b90b8f6d1acb31f8d8f868757af71e7790b5c46"
     },
     {
@@ -25,11 +25,11 @@
     },
     {
       "slice": "S3 Ctrl+V attaches in Rune's reply box and chat",
-      "state": "implementing: feat merged at 27d322f (local), last fix written and reviewed, untested; waits for the computer",
+      "state": "pushed e262026",
       "branch": "slice/paste-files-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-paste-files-s3",
-      "at": "2026-12-29T07:28:09.805Z",
-      "sha": "b0edb5e8e28f6d5028556e7d2bbcbb95d9426818"
+      "at": "2026-12-29T08:27:13.313Z",
+      "sha": "e26202657e4dd07076ffc80906f3e162c8c8f1ea"
     },
     {
       "slice": "S4 Rune shows and downloads the new formats",
@@ -78,7 +78,8 @@
     {
       "source": "reviewer",
       "decision": "kept",
-      "what": "MEDIUM deck/rune/src/regions/chat.rs:258: while a chat message is being sent, Send leaves the Tab order, so Tab, Enter can press Remove. Fix: .focusable(true), the comment above it, a test red first"
+      "what": "MEDIUM deck/rune/src/regions/chat.rs:258: while a chat message is being sent, Send leaves the Tab order, so Tab, Enter can press Remove. Fix: .focusable(true), the comment above it, a test red first",
+      "fixed": "e2620265"
     },
     {
       "source": "security",
@@ -87,24 +88,13 @@
       "fixed": "f90e0cde955d8ad816fab4706fa7db32cdbdfcb7"
     }
   ],
-  "next": "on main's \"computer yours\": resume S3's implementer aa812bee602fd98bb for its test runs, then integrate S1 (8b90b8f) and S3; then S4. No Gate 2 before the clipboard test or the user's choice",
+  "next": "integrate S3 (e262026), then S4 merges the tip, gate, integrate; rebuild the clipboard test on feat/paste-files outside temp, send main \"clipboard test ready\"",
   "note": {
     "text": "Gate 2, assumed: agent's `fix.bat` becomes `fix.bat.txt` (A3); look not shaped; card's Reply link stays; with a newer file attached a failed reply is not re-posted. QA: see that note in a browser; chat draws files below Send. P: C:/Users/jrylk/AppData/Local/Temp/claude/bf0d3f8195aecfc7/856676bd-ecb0-4eab-b919-a069b285abf8/scratchpad/p",
     "at": "2026-12-29T07:08:47.658Z"
   },
-  "updatedAt": "2026-12-29T07:28:09.819Z",
+  "updatedAt": "2026-12-29T08:28:12.846Z",
   "friction": [
-    {
-      "agent": "pilot",
-      "what": "the planning step does not list the Fonts, Colour means, Reference and Base lines a gate1 needs; they are only in the architect's file",
-      "evidence": "first gate1 post for paste-files refused"
-    },
-    {
-      "agent": "pilot:pilot",
-      "what": "a landing's own run record commit restarts all GitHub checks, and Windows then outlasts the 30 minute limit",
-      "evidence": "deck-in-memory 4929f073: Windows 30 min, landing timed out",
-      "size": 40
-    },
     {
       "agent": "pilot:pilot",
       "what": "a lander parked after Needs attention hears no pilot reply until its 55 minute idle end",
@@ -302,6 +292,16 @@
       "what": "much of a co-pilot's context went on waiting for the computer in short waits, each re-sending the whole context",
       "evidence": "05:31Z to 07:08Z: no slice integrated, held for 3 landings and other runs",
       "size": 100
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a throwaway worktree sharing another worktree's cargo target folder runs the wrong binary, a false red and possibly a false green",
+      "evidence": "S3 2026-12-29: both trees got build hash 9d891aae63874ba5; two extra runs"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "integrating a slice deletes its worktree while a test deck still runs from it",
+      "evidence": "S1 at 380e08b, 2026-12-29: the clipboard test deck pid 11356 on port 4467 died"
     }
   ],
   "trailers": {
@@ -347,19 +347,20 @@
       ]
     },
     "S3": {
-      "at": "b0edb5e8e28f6d5028556e7d2bbcbb95d9426818",
+      "at": "e26202657e4dd07076ffc80906f3e162c8c8f1ea",
       "lines": [
-        "Reviewed-by: pilot:rust-reviewer: WARN",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
         "Review: pilot:rust-reviewer a44cd59b54e307e68 0/0/0/1/0 0 0 1 0",
         "Review: pilot:rust-reviewer ab90ffe01c11d666d 0/0/1/0/0 0 0 0 0",
-        "Evidence: B1 test: files give a chip each even with text and a picture beside them; text beside a picture returns false; a lone picture is pasted-image-1.png and its PNG bytes arrive at the stand-in deck",
-        "Evidence: B2 test: 4,096 bytes returns false; 4,097 becomes pasted-text-1.txt with the same bytes sent",
-        "Evidence: B3 test: `paste_content` in the reply text, the part after a table, a table cell and the chat adds a chip to that box only",
-        "Evidence: B4 test: a folder, five files and a repeat give the same chips and notes pasted as dropped; a long text with 4 held gets the note",
-        "Evidence: B5 test: a sparse file one byte over 50 MB gives a red chip and no request, pasted and dropped; Retry on a stopped picture sends the same bytes",
-        "Evidence: B6 look: not done, the pass stopped at a locked screen before any copy; real clipboard pending.",
-        "Evidence: B7 test: `tab_then_enter_sends_the_reply_with_its_file` and `tab_then_enter_sends_the_chat_message_with_its_file` pass. Without the new order the first Tab lands on a chip's Remove in both boxes; without the Tab stop during an upload it lands on Remove in the chat and on Close in the reply box. The part after a table passes, but was not seen red by itself.",
-        "Evidence: B8 test: `the_hover_says_so` and the label check in the Tab tests pass; without the rename they read `Reply (Ctrl+Enter)` and `Reply`. The \"Uploading n of m…\" label is unchanged code that no new test checks."
+        "Review: pilot:rust-reviewer a3df31af4ba175f4b 0/0/0/2/0 0 0 1 1",
+        "Evidence: B1 test: `files_win_then_text_then_a_lone_picture` passes.",
+        "Evidence: B2 test: `a_text_over_4096_bytes_becomes_a_file` passes: 4,096 bytes stay text, 4,097 become `pasted-text-1.txt`.",
+        "Evidence: B3 test: `every_box_takes_a_paste_as_its_own_chip` passes for the reply box, the part after a table, a table cell and the chat.",
+        "Evidence: B4 test: `a_paste_is_refused_as_a_drop_is` passes.",
+        "Evidence: B5 test: `a_file_over_50_mb_is_refused_unread` and `retry_sends_a_stopped_picture_again` pass.",
+        "Evidence: B6 look: not done, the pass stopped at a locked screen before any copy; real clipboard pending",
+        "Evidence: B7 test: `tab_then_enter_sends_the_reply_with_its_file` and `tab_then_enter_sends_the_chat_message_with_its_file` pass. New part, mine: without the fix, Tab from the chat's box during a send landed on `chip-1-remove`; with it, on `chat-send`, and Enter removes nothing.",
+        "Evidence: B8 test: the same two tests read the button's label as \"Send\"."
       ]
     },
     "S4": {
@@ -544,8 +545,8 @@
       "agent": "implementer",
       "slice": "S3",
       "start": "2026-12-29T07:10:10.506Z",
-      "id": "aa812bee602fd98bb",
-      "end": "2026-12-29T07:27:58.191Z"
+      "end": "2026-12-29T08:27:51.530Z",
+      "id": "aa812bee602fd98bb"
     },
     {
       "agent": "rust-reviewer",
@@ -618,6 +619,24 @@
       "exit": 0,
       "minutes": 5.21,
       "at": "2026-12-29T07:01:58.503Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/paste-files",
+      "sha": "d8e34699d992c7e4b40e05ea72cabb1823b7da5e",
+      "scope": "selected 360 of 866 test files since f626a09; deferred: tests past a hub",
+      "exit": 0,
+      "minutes": 23.75,
+      "at": "2026-12-29T08:17:59.746Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/paste-files-s3",
+      "sha": "e26202657e4dd07076ffc80906f3e162c8c8f1ea",
+      "scope": "selected 45 of 866 test files since 380e08b",
+      "exit": 0,
+      "minutes": 2.45,
+      "at": "2026-12-29T08:26:06.535Z"
     }
   ]
 }
