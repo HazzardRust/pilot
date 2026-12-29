@@ -142,6 +142,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `speed-summary.mjs` | `pilot speed`: reads Rune's speed log (`rune-speed.1.jsonl` then `rune-speed.jsonl`) and prints nearest-rank p50, p95 and max per timing, numbers only |
 | `step-route.mjs` | `POST /step`: the user's tick on one human step, behind the trusted-origin check; a 303 back to `back` or the thread (fewest-user-steps L5) |
 | `step-shell.mjs` | where a wizard's or a report's command steps run: a command step without a `dir` is refused, and a missing `shell` is the daemon's platform default (walkthrough-surface spec 9) |
+| `stop-message.mjs` | the one message when every queued ticket waits on the user: posted 20 minutes into the stop, closed once a co-pilot is granted |
 | `stopper-kinds.mjs` | the stopper kinds C1-C9 and `ledgerRows`: each kind's events, filtered on one event time in the window, with summed minutes, per-ticket union minutes and the last-24h count |
 | `stopper-logs.mjs` | the log stopper kinds C4-C8 and `readLogs`, which `stoppers.mjs` calls once to read each log in the store dir with its rotation (`classifier.log`, `tests/ledger.jsonl`, `handoff-trace.jsonl(.old)`, `wrapper.log(.old)`), names a missing file, and counts the lines it could not read; times, verdicts, minutes and ids only |
 | `stoppers.mjs` | `pilot stoppers --from <iso> --to <iso> [--blocking]`: the stopper ledger recounted read-only over `storeItems` (deck.json and the month archives), numbers and fixed labels only |
@@ -204,6 +205,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `view-worker.mjs` | the view pool's worker entry: a view request in, the view as JSON text out |
 | `wait-for.mjs` | `pilot wait-for`: a wait on a file for a matching line that ends by itself at a required deadline |
 | `wait.mjs` | `pilot wait`: what wakes an idle agent |
+| `waiting.mjs` | which tickets wait on the user and on which thread, what a ticket starts after, and when a stop is due its message |
 | `walkthrough-shape.mjs` | checks a QA walkthrough is a look, not a script |
 | `work.mjs` | the gates the pilot has signed in a directory since its last hand-off, for the guard's advice; served on `/api/record` |
 | `write-line.mjs` | `writeTurn`, `startTurns`, `tellPagesOf`: every request with a body, `deck_read` and `deck_wait` included, each write and each step of a landing takes a pass of the loop of its own, in the order asked, and the start's own writes come behind the requests in line; pages go on, and are told once of what a line of writes changed, within 250 ms (deck-never-blocks S15, S17, S18) |
