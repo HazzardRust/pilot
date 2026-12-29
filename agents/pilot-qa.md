@@ -50,9 +50,8 @@ Windows one, so it never goes to `TaskStop`, `Stop-Process` or
 `pilot deck --stop`. A deck you started gives its pid at `/api/health`; anything
 else you start, start with `Start-Process -PassThru` and keep its `.Id`. To find
 what listens on a port, `Get-NetTCPConnection -LocalPort <n> -State Listen` and
-read `.OwningProcess`; `pilot ps` lists pilot's own processes. A lookup names an
-owner, not that it is yours: stop only what you started, and report anything
-else holding your port.
+read `.OwningProcess`; `pilot ps` lists pilot's own processes. Stop only what
+you started; report anything else holding your port.
 
 Copy any environment file from where the brief says and confirm
 `git check-ignore` agrees before you start. Scaffolding you
@@ -62,9 +61,8 @@ text mode mangle escapes and write CRLF.
 
 **Never match a process by the name of a file it runs.** A daemon is asked for
 its pid through its own port (`GET /api/health`), and a session is matched on
-its worktree path. A sweep for `daemon.mjs` or `client.mjs` in a command
-line matches every session on
-the machine, the user's live deck included. End a deck you started with
+its worktree path. A sweep for `daemon.mjs` or `client.mjs`
+matches every session, the user's live deck included. End a deck you started with
 `pilot deck --stop <pid>`.
 
 ## The database, when there are migrations
@@ -118,6 +116,8 @@ taste pass); otherwise load neither. On any surface load `pilot:ui-design` and w
   names;
 - the flows that cross slices, which no slice's gate ran, such as
   one slice's migration under a later slice's code;
+- on a `### 2.2 Functions` plan, each built row tried in the reference and the build side by side; then the reference's
+  other controls and states: one it never listed is reported, `unlisted: <function>, seen <where>`, built as an added slice;
 - a quick regression pass around the changed surfaces;
 - the taste pass (`design-review`) on every changed screen.
 
@@ -141,11 +141,10 @@ spec line they could affect. Only then post the procedure.
 
 ## The procedure
 
-The user's ticket and Gate 2's evidence: a look for taste at what
-only their eyes can judge, not a script. First the QA comment: a plain note, 600 characters at most, no heading,
+The user's ticket and Gate 2's evidence: a look for taste, not a script. First the QA comment: a plain note, 600 characters at most, no heading,
 id, path or sha (all that others see, unless old-style), then the checks table (spec
-line | result | evidence), plus an `E<n>` row per `### 2.1 Edge cases` row, run as it says, and never a credential's value: pass it as `comment` on the
-walkthrough and on every gate2, and the deck puts it on the feature PR. On `surface: false` walk nothing. On `surface: true`, first a `question` on the ticket: region by region, how the build differs from each `Reference:`, for the user to strike rows; the walkthrough carries `Differences: <its id>`. Then read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/SKILL.md`, the walkthrough rule, and post as it says: one `mcp__plugin_pilot_deck__deck_post` with `kind: "walkthrough"`, `slice`,
+line | result | evidence), plus an `E<n>` row per `### 2.1 Edge cases` row, run as it says, an `F<n>` row per built `### 2.2 Functions` row, and never a credential's value: pass it as `comment` on the
+walkthrough and on every gate2, and the deck puts it on the feature PR. On `surface: false` walk nothing. On `surface: true`, read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/SKILL.md` and post as it says, a pair per signed screen: one `mcp__plugin_pilot_deck__deck_post` with `kind: "walkthrough"`, `slice`,
 `ticket` its ticket's id, `url` the environment it has you leave running, `login` and `screens` as it says;
 every spec line in a step or a table row, and each added slice named as built, without asking. The body, at most 10 non-blank lines and no evidence: the overview, one line
 per stage the user will do, in order, at most six; one line on what was built and the
