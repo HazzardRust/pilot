@@ -6,7 +6,7 @@ use rune::tok;
 use rune::{Cx, El, col, el, row, text};
 use serde::Deserialize;
 
-use super::notifications::{keep, open_thread};
+use super::notifications::{keep, names, open_from};
 use crate::app::State;
 use crate::prefs::Prefs;
 use crate::theme::{self, size, space};
@@ -101,7 +101,7 @@ pub fn draw(v: &serde_json::Value, prefs: &Prefs, cx: &mut Cx<State>) -> El {
                     .wrap()
                     .shrink()
                     .min_w(0.0)
-                    .on_press(move |s: &mut State| open_thread(s, &open)),
+                    .on_press(move |s: &mut State| open_from(s, "reports", &open)),
             );
         // deck.css `.reports-list .open`: the word just after the title, in the waiting colour.
         if one.open {
@@ -121,8 +121,10 @@ pub fn draw(v: &serde_json::Value, prefs: &Prefs, cx: &mut Cx<State>) -> El {
                     .color(t.text_secondary)
                     .role("button")
                     .on_press(move |s: &mut State| {
-                        hide(&mut s.prefs, &hidden);
-                        keep(&s.prefs);
+                        if names(s, "reports", &hidden) {
+                            hide(&mut s.prefs, &hidden);
+                            keep(&s.prefs);
+                        }
                     }),
             ),
         );

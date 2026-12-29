@@ -12,7 +12,7 @@ use pilot_deck::act::Action;
 use pilot_deck::app::{self, State};
 use pilot_deck::client::{Descriptor, Query};
 use pilot_deck::regions::media::{self, ChipState};
-use rune::{Env, Key, Runtime};
+use rune::{Env, Ime, Key, Runtime};
 
 /// The window on a scratch deck whose chat holds one message of `files` under `text`, at home or on the chat's own
 /// thread, and what the test needs to say more: the chat's id and the files.
@@ -241,6 +241,40 @@ fn a_chat_clip_plays_on_until_the_chat_is_folded() {
     rt.state.prefs.folded_panels.insert("chat".into());
     rt.frame(1.0);
     assert!(!playing(rt), "nobody can reach its Pause");
+}
+
+/// The kept chat follows its clip: while it plays, once it is paused, and on a seek while it stands still.
+#[test]
+fn a_chat_clips_time_is_drawn_as_it_moves() {
+    let Window { rt, files, .. } = &mut window(&[("tone.wav", support::wav(30))], false);
+    let clip = format!("media-{}", files[0].id);
+    press(rt, &format!("{clip}-play"));
+    frame_until(rt, "a second played", |rt| says(rt, "0:01 / 0:30"));
+    press(rt, &format!("{clip}-play"));
+    let play = |rt: &Runtime<State>| {
+        let mut drawn = rt.elements().into_iter();
+        drawn.any(|el| {
+            el.key.as_ref() == Some(&format!("{clip}-play")) && el.label.as_deref() == Some("Play")
+        })
+    };
+    frame_until(rt, "Play is offered again", play);
+    press(rt, &format!("{clip}-seek"));
+    assert!(says(rt, "0:15 / 0:30"), "the seek is drawn at once");
+    // The second key moves neither the focus nor the pointer, so only the clip's time is new.
+    for time in ["0:20 / 0:30", "0:25 / 0:30"] {
+        key(rt, Key::Right);
+        assert!(says(rt, time), "{time} is drawn");
+    }
+}
+
+/// What is typed in the kept chat's box is drawn at once.
+#[test]
+fn a_draft_typed_in_the_chat_is_drawn() {
+    let Window { rt, .. } = &mut window(&[], false);
+    press(rt, "chat-draft");
+    rt.ime(Ime::Commit("hey".into()));
+    rt.frame(1.0 / 60.0);
+    assert!(says(rt, "hey"), "the draft is drawn");
 }
 
 #[test]
