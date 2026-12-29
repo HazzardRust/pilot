@@ -107,7 +107,8 @@ function written(given, steps, where) {
 /** The listed wording as a pattern, any value in its parts, so a line an agent copied from a written step passes. */
 function wordingPattern(step) {
   const literal = wordingOf(step).split(PART).map((piece, at) => (at % 2 ? '[^`\\n]+?' : piece.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  return new RegExp(literal.join(''), 'g');
+  // A part that ends the wording takes the rest of the line: a lazy one would stop at its value's first character.
+  return new RegExp(literal.join('').replace(/\]\+\?$/, ']+'), 'g');
 }
 
 /** Refuses a line of `text` that words a listed step freely: it holds the step's fixed part outside the step's own wording. */

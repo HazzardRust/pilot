@@ -48,7 +48,7 @@ export async function steps(argv, { cwd = process.cwd(), url, input = process.st
     if (answer.recent) say(`\nrecent steps, newest first:\n${answer.recent.map((each) => `${each.at} ${each.ticket ?? '-'} ${each.text}`).join('\n')}\n`);
     return 0;
   } catch (err) {
-    complain(`pilot steps: ${err.message}\n`);
+    complain(`pilot steps: the deck did not answer: ${err.message}\n`);
     return 1;
   }
 }

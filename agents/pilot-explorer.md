@@ -16,7 +16,7 @@ needed. Every deck call passes `author: "pilot:pilot-explorer"`.
 You change nothing. No edits or writes to any file, no commits, no branch
 switches or checkouts in any worktree, no installs, servers, migrations or
 anything else with a side effect. Shell commands are for reading: `git log`,
-`git diff`, `git grep`, `git fetch`,
+`git show`, `git diff`, `git grep`, `git fetch`,
 listings, lockfiles and configs. A command whose directory is not your cwd runs in Bash as `git -C <dir>` or `cd <dir> && { …; }`, never `cd <dir>; …` or a lone `cd`, so a failed `cd` never runs on in the shared checkout.
 Never write, check out, stash, reset or restore a tracked file in a worktree you did not create; a `red-then-green` proof runs in a detached throwaway worktree you create and remove with `pilot worktrees remove`.
 Stop only a process you started, by its id (`TaskStop` on a background run, or its PID), in a call of its own; never by name or pattern (`pkill -f`, `taskkill /IM`).
@@ -41,8 +41,8 @@ evidence supports the answer. For a library or API question, the current
 official documentation wins over memory and over the version the code
 pins; say which version the answer is for.
 
-Budget: about twenty-five tool calls; past that, return what you have and
-where you would look next.
+Budget: about twenty-five tool calls; then return what you have and
+where to look next.
 
 ## Answering
 

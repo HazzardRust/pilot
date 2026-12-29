@@ -45,6 +45,13 @@ test('a line that words the step both ways is still refused', (t) => {
   assert.throws(() => wordSteps('deck_post', { login: `${WORDED}, or double-click ${FILE}` }), /open the test deck/);
 });
 
+test('a copied line passes when the wording ends in a part whose value holds the fixed part', (t) => {
+  tempDeck(t);
+  setStep({ name: 'play a file', fixed: 'intro-video' });
+  const { login } = wordSteps('deck_post', { login: named('play a file', { file: 'C:/x/intro-video.mp4', result: 'the intro-video plays' }) });
+  assert.equal(wordSteps('deck_post', { login }).login, login);
+});
+
 test('a reply that is no batch, and a fenced example, are left as they are', (t) => {
   tempDeck(t);
   for (const text of [`The page is ${FILE}.`, `Step 1 of 2: read this\n\`\`\`json\n${named('no such step')}\n\`\`\``]) {

@@ -56,7 +56,7 @@ here is installed, built, started, or served.
    that showed it); two listed steps that say the same thing, both named; and a
    step the recent ones repeat, in any words, three times or more, that the
    list does not have, with its count and a wording for it. Where the command
-   answers that no deck is running, say so in the friction line, with no row.
+   says the deck did not answer, say so in the friction line, with no row.
 
 ## Rows
 
