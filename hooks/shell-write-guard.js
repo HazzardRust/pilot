@@ -417,13 +417,20 @@ function setsGitSetting(words, args) {
   return /^(?:\$\{?env:GIT_CONFIG|\[(?:System\.)?Environment\]::SetEnvironmentVariable)/i.test(args[0].w) || (SETS_VARIABLE.test(args[0].w) && args.some(({ w }) => GIT_SETTING.test(w)));
 }
 
-/** `script` of PowerShell as the splitter can read it, each index kept: here-strings emptied, a backtick the escape, `\\` a plain character, a block's braces separators, `$out =` gone. */
-const fromPowerShell = (script) => script
-  .replace(/@(['"])[ \t]*\r?\n(?:[^]*?\r?\n)?\1@/g, (whole) => `''${' '.repeat(whole.length - 2)}`)
-  .replace(/`(?:\r?\n|[^])/g, (pair) => (pair.endsWith('\n') ? ' ' : '_').repeat(pair.length))
-  .replace(/\\/g, '/')
-  .replace(/\$\{[^}]*\}|[{}]/g, (brace) => (brace.length > 1 ? brace : ';'))
-  .replace(/\$\w+\s*=(?!=)/g, (assigned) => ' '.repeat(assigned.length));
+/** What PowerShell writes otherwise than Bash: a here-string, a comment, each kind of string, then the characters that mean something else. */
+const POWERSHELL = /@(['"])[ \t]*\r?\n(?:[^]*?\r?\n)?\1@|<#[^]*?#>|(?<![^\s;(){}|&])#.*|'(?:[^']|'')*'|"(?:`[^]|""|[^"`])*"|`(?:\r?\n|[^])|\$\{[^}]*\}|\$\w+\s*=(?!=)|[\\{}(]/g;
+
+/** `script` of PowerShell as the splitter can read it, in one pass, so a quote inside a string or a comment opens nothing. */
+const fromPowerShell = (script) => script.replace(POWERSHELL, (part) => {
+  if (part[0] === '@') return "''";
+  if (part[0] === "'") return `'${part.slice(1, -1).replace(/''/g, '_').replace(/\\/g, '/')}'`; // a backtick is a plain character here
+  if (part[0] === '"') return `"${part.slice(1, -1).replace(/`[^]|""/g, '_').replace(/\\/g, '/')}"`;
+  if (part[0] === '`') return part.endsWith('\n') ? ' ' : '_';
+  if (part[0] === '{' || part[0] === '}') return ';'; // a block's braces separate commands
+  if (part === '(') return '( '; // two in a row are no arithmetic
+  if (part === '\\') return '/';
+  return part.startsWith('${') ? part : ' '; // a comment and `$out =` say nothing
+});
 
 /** Why a call's `git push` is refused by its words, or because git would not run the check there; null for neither (push-check spec 8, 9, 11). */
 function pushRefusal(script, cwd, powershell, depth = 0) {

@@ -47,6 +47,15 @@ test('skipping the check is refused in both shells, and only mentioning it is no
   }
 });
 
+test('PowerShell quotes, comments and nested brackets hide no push that follows', () => {
+  const skip = 'git push --no-verify origin HEAD';
+  for (const command of [`git commit -m 'fix \`foo\`'; ${skip}`, `git commit -m "it's"; ${skip}`, `git status # it's\n${skip}`, `<# it's #> ${skip}`, `git commit -m 'it''s'; ${skip}`,
+    `git commit -m "say \`"it's"; ${skip}`, `if ((Test-Path a) -and $b) { ${skip} }`]) {
+    assert.match(reasonOf(call('PowerShell', command)), /pilot's check for personal text/, command);
+  }
+  for (const command of [`git commit -m 'why \`--no-verify\` goes'; git push`, 'git commit -m "it\'s --no-verify"; git push', 'git push # not --no-verify']) assert.strictEqual(call('PowerShell', command), null, command);
+});
+
 test('a quoted word is read, and a folder the call makes is no gap', () => {
   for (const tool of ['Bash', 'PowerShell']) {
     for (const word of ['"--no-verify"', "'--no-verify'"]) assert.match(reasonOf(call(tool, `git push ${word} origin main`)), /repeat the push from the same folder without it, as `git -c core\.hooksPath=\/dev\/null push …`/);
