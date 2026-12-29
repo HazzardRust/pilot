@@ -206,7 +206,7 @@ test('a typed reply posts in place', async () => {
   answer();
   await turn();
   assert.equal(box.value, '', 'the box is cleared');
-  assert.equal(document.activeElement, null, 'Reply lets go of the focus');
+  assert.equal(document.activeElement, null, 'Send lets go of the focus');
   assert.deepEqual(settled, [true], 'and the redraw it held back is taken, drawing the reply above the box');
 });
 

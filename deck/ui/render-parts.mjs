@@ -451,7 +451,7 @@ const GENERIC_RENDERER = { detail: nothing, choices: nothing };
 const rendererFor = (kind) => KIND_RENDERERS[kind] ?? GENERIC_RENDERER;
 
 /**
- * Close, on an open question, beside Reply in the reply form's own last row
+ * Close, on an open question, beside Send in the reply form's own last row
  * (spec 14, L17), confirmed in place (handoff-failed-confirm spec 6, L1): Close
  * is a trigger, the `.send` row its confirm row, and the hidden step its
  * sentence and a Confirm posting the close form. Hidden, so with no script
@@ -473,10 +473,10 @@ function renderCloseConfirm(item) {
   );
 }
 
-/** The reply form's last line: Reply, and Close beside it on an open question or user thread; a steps thread's close is its own Done. */
+/** The reply form's last line: Send, and Close beside it on an open question or user thread; a steps thread's close is its own Done. */
 function renderSend(item) {
   const close = CLOSABLE_KINDS.includes(item.kind) && item.kind !== KIND_STEPS ? renderCloseConfirm(item) : '';
-  return `<div class="send"${close ? ' data-confirm-row' : ''}><button type="submit">Reply</button>${close}</div>`;
+  return `<div class="send"${close ? ' data-confirm-row' : ''}><button type="submit">Send</button>${close}</div>`;
 }
 
 /** A gate's reply box once its Sign off stands (gate-stays-signed spec 4, A2): still a box, now for a comment. */

@@ -9,54 +9,92 @@
   "slices": [
     {
       "slice": "S1 Ctrl+V attaches in the web reply boxes",
-      "state": "planned"
+      "state": "integrated",
+      "branch": "slice/paste-files-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-paste-files-s1",
+      "at": "2026-12-29T08:18:42.056Z",
+      "sha": "8b90b8f6d1acb31f8d8f868757af71e7790b5c46"
     },
     {
       "slice": "S2 The deck takes any format and only hands it back",
-      "state": "planned"
+      "state": "integrated",
+      "branch": "slice/paste-files-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-paste-files-s2",
+      "at": "2026-12-27T23:08:43.139Z",
+      "sha": "f90e0cde955d8ad816fab4706fa7db32cdbdfcb7"
     },
     {
       "slice": "S3 Ctrl+V attaches in Rune's reply box and chat",
-      "state": "planned"
+      "state": "pushed e262026",
+      "branch": "slice/paste-files-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-paste-files-s3",
+      "at": "2026-12-29T08:27:13.313Z",
+      "sha": "e26202657e4dd07076ffc80906f3e162c8c8f1ea"
     },
     {
       "slice": "S4 Rune shows and downloads the new formats",
-      "state": "planned",
+      "state": "pushed 60d00e3, reviewed; merges the tip with S2 and S3 before its last gate",
       "after": [
         "S2",
         "S3"
-      ]
+      ],
+      "branch": "slice/paste-files-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-paste-files-s4",
+      "at": "2026-12-27T23:10:00.558Z",
+      "sha": "60d00e3194d78378467f4a60d251ebc2b2489675"
     }
   ],
-  "next": "User owes gate1 itm_bba8b5bfeec9 and itm_e9e93b738a9d (relay to co-pilot a9b3b8a3b7e5eb3d9, live on itm_2318753690b8, fixing S3's import). deck-in-memory landed 3aff3f84, report done. Yellow next: itm_7c670d46a26d (line 14 = added slice), itm_70fd73309b49, itm_54f03933ff50, itm_a58df08cb7b8. In a landing run no other tests; a lander after Needs attention is deaf 55 min.",
-  "updatedAt": "2026-12-25T10:05:28.184Z",
+  "findings": [
+    {
+      "source": "user",
+      "decision": "kept",
+      "what": "with a file attached, the first Tab from the reply box lands on Remove, not Send; spec line 8 (web 29cb05ab, Rune b0edb5e8)",
+      "fixed": "b0edb5e8"
+    },
+    {
+      "source": "user",
+      "decision": "kept",
+      "what": "the button that sends a typed reply says Send, not Reply, in both decks; spec line 8 (web 22bee1c2, Rune b0edb5e8)",
+      "fixed": "b0edb5e8"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "while a file uploads, Tab skips Send to Remove (web 22bee1c2, Rune b0edb5e8)",
+      "fixed": "b0edb5e8"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "two quick Sends in the web chat post the message and its files twice",
+      "fixed": "157fa246"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "a file still uploading when an earlier reply fails is lost by the page load (web only)",
+      "fixed": "8b90b8f6"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "MEDIUM deck/rune/src/regions/chat.rs:258: while a chat message is being sent, Send leaves the Tab order, so Tab, Enter can press Remove. Fix: .focusable(true), the comment above it, a test red first",
+      "fixed": "e2620265"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "MEDIUM deck/ui/render-media.mjs:50: the download beside a text file saves an agent's script under a runnable name",
+      "fixed": "f90e0cde955d8ad816fab4706fa7db32cdbdfcb7"
+    }
+  ],
+  "next": "integrate S3 (e262026), then S4 merges the tip, gate, integrate; rebuild the clipboard test on feat/paste-files outside temp, send main \"clipboard test ready\"",
+  "note": {
+    "text": "Gate 2, assumed: agent's `fix.bat` becomes `fix.bat.txt` (A3); look not shaped; card's Reply link stays; with a newer file attached a failed reply is not re-posted. QA: see that note in a browser; chat draws files below Send. P: C:/Users/jrylk/AppData/Local/Temp/claude/bf0d3f8195aecfc7/856676bd-ecb0-4eab-b919-a069b285abf8/scratchpad/p",
+    "at": "2026-12-29T07:08:47.658Z"
+  },
+  "updatedAt": "2026-12-29T08:28:12.846Z",
   "friction": [
-    {
-      "agent": "pilot-architect",
-      "what": "the media plan, media.rs and reply.rs have to be read in long stretches",
-      "evidence": "most of a 250k-token context for a 4-slice plan"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "the installed architect rules lack the edge-case table the repository's check-slices requires",
-      "evidence": "found only by comparing the two copies"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "a finished architect's own pilot waits keep it listed as running, and it has no tool to stop them",
-      "evidence": "7 waits left on paste-files, same on build-in-layers"
-    },
-    {
-      "agent": "pilot",
-      "what": "the planning step does not list the Fonts, Colour means, Reference and Base lines a gate1 needs; they are only in the architect's file",
-      "evidence": "first gate1 post for paste-files refused"
-    },
-    {
-      "agent": "pilot:pilot",
-      "what": "a landing's own run record commit restarts all GitHub checks, and Windows then outlasts the 30 minute limit",
-      "evidence": "deck-in-memory 4929f073: Windows 30 min, landing timed out",
-      "size": 40
-    },
     {
       "agent": "pilot:pilot",
       "what": "a lander parked after Needs attention hears no pilot reply until its 55 minute idle end",
@@ -83,6 +121,522 @@
       "kind": "drain",
       "what": "lander.mjs and landing-replies.mjs read in the pilot to learn what wakes a lander",
       "size": 14000
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "pilot wait exits 1 on a single deck timeout instead of retrying, which wakes the pilot for nothing",
+      "evidence": "twice on 2026-12-25 (tasks bqls13uoj, brlspxekq); the deck answered in under 20 ms when checked just after"
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "a landing that merged seconds before the 30 minute limit is reported as NOT landed, and a second landing starts",
+      "evidence": "itm_a71fcf1a732e: PR 298 merged 23:01:49Z as 2517f2af, timeout posted 23:02:06Z",
+      "size": 30
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "the build lane showed as released while its co-pilot was live, so the stop hook asked for a second co-pilot",
+      "evidence": "itm_7c670d46a26d at 2026-12-25T22:33Z, after a grant at 20:21Z with no crew-handoff item"
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "a replan is refused when the plan names a slice the user added after Gate 1, and the only way offered is a new Gate 1",
+      "evidence": "itm_7c670d46a26d at e9f12c9b: `§2, §8 changed since a40a83f; deck_ticket recut`"
+    },
+    {
+      "agent": "pilot:pilot",
+      "what": "deck_resolve closes a live implementing ticket without a refusal, and the pilot has no way to undo it",
+      "evidence": "itm_70fd73309b49 closed 2026-12-26T04:05:58Z, seconds after its co-pilot was granted"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a replan says unchanged when a landing removed the rule a signed decision acts on",
+      "evidence": "itm_70fd73309b49: L11 sets the short path at 300 lines, 0e10e1cd had deleted the short path"
+    },
+    {
+      "kind": "drain",
+      "what": "a deck listener that wakes every 50 minutes with nothing new, each with a progress check and an update",
+      "size": 25000
+    },
+    {
+      "kind": "drain",
+      "what": "the gate2 comment read three times to follow one landing",
+      "size": 9000
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot deck --help runs the command instead of printing help, against the user's own deck",
+      "evidence": "S1, 2026-12-27: run with the installed pilot; the deck on 4321 stayed pid 18132, at most its window came forward"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add leaves a tree untagged when several slices add theirs at the same moment",
+      "evidence": "S1: `found 2 new trees, not one; the tree, if added, is untagged`; a prune by run may miss pilot-slice-paste-files-s1"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the gate does not say what it selected until it ends, so ruling out a full suite meant reading process arguments",
+      "evidence": "S1 at 127684e4: `deferred: selection is 40508 characters of argv, over 24000`; 47 of 865 test files ran"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a scratch deck started from a script closes when its parent process exits",
+      "evidence": "S2, 2026-12-27: one restart"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot deck --help has no help text and reports on the user's own deck; a second agent hit it",
+      "evidence": "S3, 2026-12-27: no new window or process started, by its own check"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "cargo clippy --all-targets was red on the feature branch, and the slice gate does not run clippy",
+      "evidence": "S3: deck/rune/tests/deck/layout.rs:474 at 81f45b0f; fixed in 82de3e9d"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "check-syntax has a wall-clock limit that trips under load",
+      "evidence": "S4: `the real tree is clean and fast` 10.9 s against 10 s, alone 2.9 s and green"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "scripted scratch decks stayed live after their node parent exited, the opposite of what S2 saw",
+      "evidence": "S4: 4 decks in pilot ps, stopped by PID"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the brief fixes one model in the commit trailer, so a Sonnet slice is credited to Opus",
+      "evidence": "S4 at 60d00e31, docs/design/paste-files/brief.md Commit trailer"
+    },
+    {
+      "agent": "pilot",
+      "what": "a co-pilot named in a hand-off could not be resumed after the clear, so its successor starts cold",
+      "evidence": "SendMessage: no transcript found, itm_c14dd90ed678, 29 December"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "pilot budget gives no number from a co-pilot's shell outside the repository, so agents are counted by hand",
+      "evidence": "\"has no session on this deck\", run in C:/Users/jrylk/Projects, 29 December"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot budget gives a co-pilot no number outside a session's folder",
+      "evidence": "2026-12-29 in C:/Users/jrylk/Projects: has no session on this deck"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1 and S3 clipboard look handed over once prepared, 0 of 2 looks done: context notice at 225k tokens",
+      "evidence": "a6e63dbd9cb948e1b, 53 tool calls; full Rune window dumps in its log used much of it",
+      "size": 234
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1's evidence said the chat reply was sent and drawn, but the web chat keeps the chips and hides the message",
+      "evidence": "deck/ui/js/reply.mjs has no sentFiles call at 127684e4; found in rehearsal 2026-12-29"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a landing's suite hit its 30 minute limit while this run's cargo and browser runs shared the computer",
+      "evidence": "six-builds landing pid 28176, 2026-12-29, reported by main",
+      "size": 5
+    },
+    {
+      "kind": "drain",
+      "what": "long walkthrough and gate2 bodies read or posted whole, one gate2 posted three times after refusals on comment and pr shape",
+      "size": 25
+    },
+    {
+      "kind": "drain",
+      "what": "a wrong command name printed the whole pilot help",
+      "size": 9
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1 handed over at 1c2e179, 8 of 9 behaviours done (the clipboard look is left)",
+      "evidence": "a9da6c7e2dec219c0: context limit after three added asks, 115 tool calls",
+      "size": 240
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "waiting for the computer between landings costs agents context and time",
+      "evidence": "2026-12-29: browser and cargo runs held from about 06:01Z, two landings alive at 06:10Z"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the user's one clipboard pass ended on the lock screen before any copy; nobody checked that the screen was unlocked",
+      "evidence": "2026-12-29T06:55:13Z: STOP foreground is not the test window (pid 21968), LockApp; log: nothing copied"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3 handed over at 82de3e9, 5 of 8 behaviours done, 2 written and uncompiled: the agent could not be resumed",
+      "evidence": "a005abbdbcec2963d: No transcript found, after main's clear, 2026-12-29T06:56Z",
+      "size": 160
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the deck showed this ticket's lane as released while its co-pilot was live and had sent no hand-back",
+      "evidence": "itm_c14dd90ed678, about 2026-12-29T07:00Z, reported by main; the same was seen on itm_7c670d46a26d"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a new throwaway worktree has no node_modules, so a red run failed for the wrong reason",
+      "evidence": "S3: Cannot find package '@modelcontextprotocol/sdk' imported from deck/client.mjs; npm ci (8 s) fixed it"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees remove keeps a red-proof worktree as dirty until its changes are restored",
+      "evidence": "S3, 2026-12-29: `kept dirty`"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "much of a co-pilot's context went on waiting for the computer in short waits, each re-sending the whole context",
+      "evidence": "05:31Z to 07:08Z: no slice integrated, held for 3 landings and other runs",
+      "size": 100
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a throwaway worktree sharing another worktree's cargo target folder runs the wrong binary, a false red and possibly a false green",
+      "evidence": "S3 2026-12-29: both trees got build hash 9d891aae63874ba5; two extra runs"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "integrating a slice deletes its worktree while a test deck still runs from it",
+      "evidence": "S1 at 380e08b, 2026-12-29: the clipboard test deck pid 11356 on port 4467 died"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "8b90b8f6d1acb31f8d8f868757af71e7790b5c46",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a3f1ec2a503e6d618 0/0/0/1/0 0 0 0 0",
+        "Review: pilot:typescript-reviewer abf07c2308a33cfc1 0/0/0/4/4 0 0 4 3",
+        "Review: pilot:typescript-reviewer a41b171f68a6b9685 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: the same file pasted and dropped gives equal url, method, headers, body and chip",
+        "Evidence: B1 test: the web chat's Send lets go of the files it sent, for pasted and dropped files, and two quick Sends make one post; each red without its fix, green with it.",
+        "Evidence: B2 test: false and no chip for text plus one picture, and for an empty copy; true for a copied file whose name is also the text",
+        "Evidence: B3 test: false at 4,096 bytes of two-byte characters; at 4,097 one upload, `pasted-text-1.txt`, exact text with its CRLF",
+        "Evidence: B4 test: `pasted-image-1.png`, `pasted-image-2.png`; `holiday.png` keeps its name",
+        "Evidence: B5 test: MAX_BYTES + 1 makes no upload and a red chip \"big.zip is 50 MB. Files can be at most 50 MB.\"; a fifth file gives the note; the same file again is refused",
+        "Evidence: B6 test: `mediaLines` gives 4,096 bytes whole and 4,097 as a head; MAX_BYTES equals the largest of LIMITS' kinds",
+        "Evidence: B7 look: not done, the pass stopped at a locked screen before any copy; real clipboard pending.",
+        "Evidence: B8 test: the page-order test is red without the fix, green with it. By the last agent, real Tab and Enter in headless Chrome: a plain thread now goes `Reply > Close > Remove`, before `Remove > Reply > Close` (the button has since become \"Send\").",
+        "Evidence: B8 test: during an upload Send takes the focus, and a press posts nothing and keeps the file, in a thread and the chat; red before, green after.",
+        "Evidence: B8 read: `form:has(> .chips) > :is(.send, .refused) { order: 1; }` keeps a refusal note below the buttons.",
+        "Evidence: B8 test: a reply that fails (no answer, a 403, a 400) keeps a later file that is uploading, stopped or taken, in a thread and the chat, and the next Send works; red before, green after.",
+        "Evidence: B8 look: the failed-reply note, in real Chrome on the hidden desktop, in a thread and in the chat, with the reply's connection cut during an upload: the page did not load, the note showed under the box, words and both files stayed, and the next Send stored one reply with both files. Pastes were simulated.",
+        "Evidence: B9 test: three label tests red on \"Reply\", green on \"Send\"."
+      ]
+    },
+    "S2": {
+      "at": "f90e0cde955d8ad816fab4706fa7db32cdbdfcb7",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a91658e62d2d0fc5f 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:typescript-reviewer a82ec2052f23092bc 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:security-reviewer a1883c61a5952c9a8 0/0/1/0/0 0 0 1 0",
+        "Evidence: B1 test: `ingest` stored a PDF, ZIP, DOCX, EXE, HEIC and UTF-16 text byte for byte as .pdf, .zip, .zip, .bin, .bin, .bin",
+        "Evidence: B2 test: `limitRefusal` gave 415 for a program named `shot.png`, with E13's sentence",
+        "Evidence: B3 test: 50 MB taken; one byte more is 413 \"big.pdf is 50 MB. Files can be at most 50 MB.\"; an empty PDF is 400; of two uploads crossing the ticket's 200 MB, one is refused",
+        "Evidence: B4 test: an agent's ZIP is 415 with nothing left, its MP4 and text are taken; an agent's `fix.bat` is stored as `fix.bat.txt` and its PNG-prefixed `tool.jar` as `tool.jar.png`; its `run.log` and the user's own `fix.bat` are unchanged. The naming test was red at 1c525c4d. It also covers `fix.BAT. .`, `RUN.LOG`, `Makefile`, `photo.jpeg` and `run.mp4`.",
+        "Evidence: B5 test: PDF and EXE answer `application/octet-stream` and `attachment` with no filename; HTML and SVG answer `text/plain`; all four carry `nosniff` and `sandbox` on GET, HEAD and Range",
+        "Evidence: B6 look: in headless Chrome 159 on a scratch deck (port 4397), a PDF, ZIP, DOCX, EXE and HTML file were dropped, sent and downloaded, each under its own name with an equal sha256. The HTML opened as source, its script did not run. The EXE was a copy of Windows' `where.exe`, never started",
+        "Evidence: B7 test: a new format is a download link with no `target`; a text file has its link plus a download; a hostile name is escaped and its direction marks removed",
+        "Evidence: B8 test: one line for a 50 MB PDF and ZIP with none of the marker; missing file and hostile name as E16 and E17"
+      ]
+    },
+    "S3": {
+      "at": "e26202657e4dd07076ffc80906f3e162c8c8f1ea",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:rust-reviewer a44cd59b54e307e68 0/0/0/1/0 0 0 1 0",
+        "Review: pilot:rust-reviewer ab90ffe01c11d666d 0/0/1/0/0 0 0 0 0",
+        "Review: pilot:rust-reviewer a3df31af4ba175f4b 0/0/0/2/0 0 0 1 1",
+        "Evidence: B1 test: `files_win_then_text_then_a_lone_picture` passes.",
+        "Evidence: B2 test: `a_text_over_4096_bytes_becomes_a_file` passes: 4,096 bytes stay text, 4,097 become `pasted-text-1.txt`.",
+        "Evidence: B3 test: `every_box_takes_a_paste_as_its_own_chip` passes for the reply box, the part after a table, a table cell and the chat.",
+        "Evidence: B4 test: `a_paste_is_refused_as_a_drop_is` passes.",
+        "Evidence: B5 test: `a_file_over_50_mb_is_refused_unread` and `retry_sends_a_stopped_picture_again` pass.",
+        "Evidence: B6 look: not done, the pass stopped at a locked screen before any copy; real clipboard pending",
+        "Evidence: B7 test: `tab_then_enter_sends_the_reply_with_its_file` and `tab_then_enter_sends_the_chat_message_with_its_file` pass. New part, mine: without the fix, Tab from the chat's box during a send landed on `chip-1-remove`; with it, on `chat-send`, and Enter removes nothing.",
+        "Evidence: B8 test: the same two tests read the button's label as \"Send\"."
+      ]
+    },
+    "S4": {
+      "at": "60d00e3194d78378467f4a60d251ebc2b2489675",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: WARN",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Review: pilot:rust-reviewer ad3ee6ae61a4e784e 0/0/1/0/0 0 0 1 0",
+        "Review: pilot:security-reviewer a20c8c389f6088afc 0/0/0/0/1 0 0 0 1",
+        "Evidence: B1 test: `the_window_takes_every_extension_the_deck_stores` (reads KINDS through node): red on 1c525c4d with \"pdf is stored by the deck\", green after",
+        "Evidence: B2 test: `a_press_on_a_name_saves_a_download_and_opens_text`: red with only the url fix (a press on the PDF's name opened its page), green after",
+        "Evidence: B3 look: built pilot-deck.exe, headless `--script` run against a scratch deck. Attached by a SCRIPTED drop_files event on the reply box (not a real OS drag, no upload call, no clipboard), sent with Reply, pressed each name. PNG read: 4 rows, each \"Saved to Downloads\".",
+        "Evidence: B3 look, continued: sha256 equal for paper.pdf 4579fbf2, bundle.zip 88099b44, letter.docx 25ee7ad6, tool.exe (copy of where.exe, never started) f51fab80. Downloads under my scratchpad via RUNE_DIRS_ROOT"
+      ]
+    }
+  },
+  "gate1At": "2026-12-27T03:42:50.312Z",
+  "agents": [
+    {
+      "agent": "co-pilot",
+      "start": "2026-12-27T22:29:19.765Z",
+      "id": "a93608d619d734353",
+      "end": "2026-12-27T23:15:14.837Z"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S1",
+      "start": "2026-12-27T22:31:26.147Z",
+      "end": "2026-12-27T22:40:54.335Z",
+      "id": "a1e7317f212b8ceff"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S2",
+      "start": "2026-12-27T22:31:34.012Z",
+      "end": "2026-12-27T22:47:35.635Z",
+      "id": "a2ca7888fb0c450d1"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S3",
+      "start": "2026-12-27T22:31:42.715Z",
+      "end": "2026-12-27T23:03:54.138Z",
+      "id": "a61985ae2d4320978"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S1",
+      "start": "2026-12-27T22:36:45.428Z",
+      "id": "a3f1ec2a503e6d618",
+      "end": "2026-12-27T22:37:34.623Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S2",
+      "start": "2026-12-27T22:36:52.668Z",
+      "id": "a91658e62d2d0fc5f",
+      "end": "2026-12-27T22:37:49.893Z"
+    },
+    {
+      "agent": "security-reviewer",
+      "slice": "S2",
+      "start": "2026-12-27T22:41:06.531Z",
+      "end": "2026-12-27T22:42:47.940Z",
+      "id": "a1883c61a5952c9a8"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S4",
+      "start": "2026-12-27T22:43:17.778Z",
+      "end": "2026-12-27T23:07:32.612Z",
+      "id": "a897c6c047c615285"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S2",
+      "start": "2026-12-27T22:43:48.599Z",
+      "id": "a82ec2052f23092bc",
+      "end": "2026-12-27T22:44:23.510Z"
+    },
+    {
+      "agent": "rust-reviewer",
+      "slice": "S3",
+      "start": "2026-12-27T22:46:06.106Z",
+      "id": "a44cd59b54e307e68",
+      "end": "2026-12-27T22:56:55.112Z"
+    },
+    {
+      "agent": "rust-reviewer",
+      "slice": "S4",
+      "start": "2026-12-27T22:56:12.736Z",
+      "id": "ad3ee6ae61a4e784e",
+      "end": "2026-12-27T22:56:48.148Z"
+    },
+    {
+      "agent": "security-reviewer",
+      "slice": "S4",
+      "start": "2026-12-27T23:07:44.426Z",
+      "end": "2026-12-27T23:08:51.477Z",
+      "id": "a20c8c389f6088afc"
+    },
+    {
+      "agent": "co-pilot",
+      "start": "2026-12-29T05:30:03.298Z",
+      "id": "a28e53239958f6d0b",
+      "end": "2026-12-29T07:11:12.223Z"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S1",
+      "start": "2026-12-29T05:31:28.946Z",
+      "end": "2026-12-29T05:46:51.226Z",
+      "id": "a6e63dbd9cb948e1b"
+    },
+    {
+      "agent": "implementer",
+      "start": "2026-12-29T05:47:33.172Z",
+      "id": "a9da6c7e2dec219c0",
+      "end": "2026-12-29T06:11:47.152Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "start": "2026-12-29T05:48:40.714Z",
+      "id": "abf07c2308a33cfc1",
+      "end": "2026-12-29T06:05:47.917Z"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S3",
+      "start": "2026-12-29T05:56:54.289Z",
+      "end": "2026-12-29T06:15:18.749Z",
+      "id": "a005abbdbcec2963d"
+    },
+    {
+      "agent": "rust-reviewer",
+      "slice": "S3",
+      "start": "2026-12-29T06:04:10.081Z",
+      "id": "a4b9e9f09059c7108",
+      "end": "2026-12-29T06:05:58.954Z"
+    },
+    {
+      "agent": "rust-reviewer",
+      "slice": "S3",
+      "start": "2026-12-29T06:06:08.284Z",
+      "id": "aab522a4ad4de6744",
+      "end": "2026-12-29T06:06:39.347Z"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S1",
+      "start": "2026-12-29T06:12:16.002Z",
+      "end": "2026-12-29T07:06:58.473Z",
+      "id": "af13752b20fd3560f"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S1",
+      "start": "2026-12-29T06:14:19.933Z",
+      "id": "a41b171f68a6b9685",
+      "end": "2026-12-29T06:15:04.197Z"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S3",
+      "start": "2026-12-29T06:56:37.260Z",
+      "end": "2026-12-29T07:07:56.295Z",
+      "id": "adc2d9807c568f077"
+    },
+    {
+      "agent": "rust-reviewer",
+      "slice": "S3",
+      "start": "2026-12-29T07:01:21.776Z",
+      "id": "ab90ffe01c11d666d",
+      "end": "2026-12-29T07:02:35.579Z"
+    },
+    {
+      "agent": "co-pilot",
+      "start": "2026-12-29T07:09:21.405Z",
+      "id": "aacc78c135f393ac4"
+    },
+    {
+      "agent": "implementer",
+      "slice": "S3",
+      "start": "2026-12-29T07:10:10.506Z",
+      "end": "2026-12-29T08:27:51.530Z",
+      "id": "aa812bee602fd98bb"
+    },
+    {
+      "agent": "rust-reviewer",
+      "slice": "S3",
+      "start": "2026-12-29T07:11:52.878Z",
+      "id": "a3df31af4ba175f4b",
+      "end": "2026-12-29T07:14:07.321Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/paste-files-s1",
+      "sha": "127684e468a80eca3768a460b1196f0554e20718",
+      "scope": "selected 47 of 865 test files since 81f45b0; deferred: selection is 40508 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.37,
+      "at": "2026-12-27T22:39:07.987Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/paste-files-s2",
+      "sha": "1c525c4d020778a90038729e06013c5cbb7e38d3",
+      "scope": "selected 51 of 865 test files since 81f45b0; deferred: selection is 52832 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.39,
+      "at": "2026-12-27T22:40:23.633Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/paste-files-s2",
+      "sha": "f90e0cde955d8ad816fab4706fa7db32cdbdfcb7",
+      "scope": "selected 51 of 865 test files since 81f45b0; deferred: selection is 52832 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.78,
+      "at": "2026-12-27T22:47:18.000Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/paste-files-s3",
+      "sha": "82de3e9d0ea851b1957a849c13d27024fbd6d40f",
+      "scope": "selected 44 of 864 test files since 81f45b0",
+      "exit": 0,
+      "minutes": 3.33,
+      "at": "2026-12-27T23:02:46.552Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/paste-files-s4",
+      "sha": "60d00e3194d78378467f4a60d251ebc2b2489675",
+      "scope": "selected 51 of 865 test files since 81f45b0; deferred: selection is 53006 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 5.54,
+      "at": "2026-12-27T23:06:46.581Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/paste-files",
+      "sha": "81f45b0f7c01e023724b0ec8254273075c0c85fe",
+      "scope": "selected 237 of 865 test files since 81f45b0; deferred: tests past a hub",
+      "exit": 0,
+      "minutes": 19.59,
+      "at": "2026-12-27T23:08:09.030Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/paste-files-s1",
+      "sha": "8b90b8f6d1acb31f8d8f868757af71e7790b5c46",
+      "scope": "selected 58 of 865 test files since 81f45b0; deferred: selection is 48373 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 5.21,
+      "at": "2026-12-29T07:01:58.503Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/paste-files",
+      "sha": "d8e34699d992c7e4b40e05ea72cabb1823b7da5e",
+      "scope": "selected 360 of 866 test files since f626a09; deferred: tests past a hub",
+      "exit": 0,
+      "minutes": 23.75,
+      "at": "2026-12-29T08:17:59.746Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/paste-files-s3",
+      "sha": "e26202657e4dd07076ffc80906f3e162c8c8f1ea",
+      "scope": "selected 45 of 866 test files since 380e08b",
+      "exit": 0,
+      "minutes": 2.45,
+      "at": "2026-12-29T08:26:06.535Z"
     }
   ]
 }

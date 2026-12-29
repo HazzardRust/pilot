@@ -20,7 +20,7 @@ use serde_json::json;
 const ITEM: &str = "itm_0123456789ab";
 
 /// A fresh dir of this test's own under the OS temp folder.
-fn scratch_dir(name: &str) -> PathBuf {
+pub fn scratch_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("pilot-rune-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("a scratch dir");
@@ -70,7 +70,7 @@ fn recording_deck() -> (u16, Arc<Mutex<Vec<String>>>) {
 }
 
 /// A Rune client on `port` with a store dir holding a secret, read from the environment as the window reads it.
-fn client_at(dir: &Path, port: u16) -> Client {
+pub fn client_at(dir: &Path, port: u16) -> Client {
     std::fs::write(dir.join("deck.secret"), "a".repeat(64)).expect("a secret");
     let _held = support::ENV
         .lock()

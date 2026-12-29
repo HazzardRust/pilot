@@ -11,6 +11,10 @@
  * form (`deck/test/media-drop.test.mjs`). Names are only ever set as text, never as markup.
  */
 
+/** Pasted text over this many bytes of UTF-8 becomes a file: the size up to which an agent gets a text file whole (`media-lines.mjs`). */
+export var LONG_TEXT = 4096;
+/** The deck's largest file (`media-limits.mjs`): one over it is refused here, before any of it is sent. */
+export var MAX_BYTES = 52428800;
 var MAX_FILES = 4;
 var FOLDER = "Folders can't be attached; drop the files inside.";
 var TOO_MANY = 'A reply takes at most 4 files.';
@@ -29,6 +33,15 @@ export function uploading(form) {
   if (!state) return false;
   for (var at = 0; at < state.chips.length; at += 1) if (state.chips[at].state === 'uploading') return true;
   return false;
+}
+
+/** Whether the box holds a file that `sent`, the ids a reply carried, does not name: loading the page would lose it. */
+export function unsentFiles(form, sent) {
+  var state = stateOf(form);
+  var ids = String(sent || '').split(',');
+  return Boolean(state) && state.chips.some(function (chip) {
+    return chip.file && ids.indexOf(chip.id) === -1;
+  });
 }
 
 /** The chips whose ids a reply just carried, taken away; a chip dropped while it was in flight stays for the next (E6). */
@@ -66,7 +79,9 @@ function sync(state) {
     else if (state.boxRequired) state.box.setAttribute('required', '');
   }
   if (state.send) {
-    state.send.disabled = flying > 0;
+    // Looks off but keeps the focus: past a disabled Send, Tab lands on Remove (paste-files spec 8). The submit handlers refuse the press by `uploading`.
+    if (flying > 0) state.send.setAttribute('aria-disabled', 'true');
+    else state.send.removeAttribute('aria-disabled');
     state.send.textContent = flying > 0 ? 'Uploading ' + (taken.length + 1) + ' of ' + (taken.length + flying) + '…' : state.sendLabel;
   }
   // A question's options wait too; only those this upload turned off come back on, so a locked option stays locked.
@@ -216,6 +231,7 @@ function take(state, transfer) {
     var held = state.chips.filter(function (chip) {
       return chip.state !== 'refused';
     }).length;
+    if (file.size > MAX_BYTES) return refuse(state, file.name, file.size, file.name + ' is ' + sizeLabel(file.size) + '. Files can be at most ' + sizeLabel(MAX_BYTES) + '.');
     // A fifth is not uploaded at all; the note says why (E3).
     if (held >= MAX_FILES) {
       state.note.textContent = TOO_MANY;
@@ -225,6 +241,40 @@ function take(state, transfer) {
     chip.file = file;
     send(state, chip);
   });
+}
+
+/** `<stem>-<n><ext>`, n the first number no chip of the box uses (paste-files A7). */
+function pastedName(state, stem, ext) {
+  var n = 1;
+  var used = function (chip) {
+    return chip.name === stem + '-' + n + ext;
+  };
+  while (state.chips.some(used)) n += 1;
+  return stem + '-' + n + ext;
+}
+
+/**
+ * A paste into a reply box (paste-files spec 1-3), on a form `dropFiles` made ready. True when it took the paste, which
+ * the caller then keeps from the box. Copied files go the drop's way. A copied picture has no name of its own, and every
+ * browser calls it `image.png`: beside text (copied cells) the text wins (A5), unless that text is the file's own name,
+ * as macOS writes it. Text over LONG_TEXT becomes a file.
+ */
+export function pasteFiles(form, transfer) {
+  var state = stateOf(form);
+  if (!state || !transfer) return false;
+  var view = state.document.defaultView;
+  var copied = droppedOf(transfer);
+  var text = transfer.getData('text/plain');
+  var picture = copied.length === 1 && copied[0].file && copied[0].file.name === 'image.png' ? copied[0].file : null;
+
+  if (copied.length && !(picture && text && text !== picture.name)) {
+    var named = picture && !text;
+    take(state, named ? { files: [new view.File([picture], pastedName(state, 'pasted-image', '.png'), { type: picture.type, lastModified: picture.lastModified })] } : transfer);
+    return true;
+  }
+  if (!text || new view.Blob([text]).size <= LONG_TEXT) return false;
+  take(state, { files: [new view.File([text], pastedName(state, 'pasted-text', '.txt'), { type: 'text/plain' })] });
+  return true;
 }
 
 /*
@@ -403,18 +453,18 @@ export function dropFiles(form) {
   field.name = 'files';
   field.value = '';
   var box = form.querySelector('textarea');
-  // A question draws its options (`name="choice"`) before Reply, so Send is the first submit button with no name (E6).
+  // A question draws its options (`name="choice"`) before Send, the first submit button with no name (E6); the chat's Send is a `choice` with no value.
   var send = null;
   var options = [];
   var buttons = form.querySelectorAll('button[type="submit"]');
   for (var at = 0; at < buttons.length; at += 1) {
-    if (buttons[at].name === 'choice') options.push(buttons[at]);
-    else if (!send && !buttons[at].name) send = buttons[at];
+    if (buttons[at].name === 'choice' && buttons[at].value) options.push(buttons[at]);
+    else if (!send && !buttons[at].value) send = buttons[at];
   }
-  var row = form.querySelector('.send');
-  form.insertBefore(field, row || null);
-  form.insertBefore(list, row || null);
-  form.insertBefore(note, row || null);
+  // After the send row, so Tab from the box meets the send buttons before a chip's Remove (paste-files spec 8); `deck.css` draws them above it.
+  form.appendChild(field);
+  form.appendChild(list);
+  form.appendChild(note);
   var state = {
     document: document,
     fetch: function (url, options) {
