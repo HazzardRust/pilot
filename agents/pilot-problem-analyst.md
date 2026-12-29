@@ -115,7 +115,8 @@ in `${CLAUDE_PLUGIN_ROOT}/scripts/self-right-bar.mjs`; `problem-analysis`'s
   `pilot self-right start --problem <file>`: it makes a worktree and a branch of
   its own, which are not yours to remove. It fixes the pilot branch; add
   `--branch feat/<slug>` only where the cause is on that branch alone. It prints
-  the right's id; the deck starts the agent, and you do not wait for it.
+  the right's id; the deck starts the agent, and you do not wait for it. Where `## Propose` sends a
+  trim's case on as well, return `case:` with that id.
 - **Past it, a case.** Run `## Cleanup` and return `case:`. A `start` that is
   refused or fails is a case too, with the line it printed.
 
@@ -153,7 +154,7 @@ Your final message to `main`, under fifteen lines, is one of:
 
 - `self-right: <right id> · <cause in one line>`, then the state thread's id;
 - `case: <state thread id> · logbook <path> · causes <n> · estimate <lines> lines in <files> files, <lines> test lines, protected <path or none>`,
-  with `· start refused: <its line>` where it was, then each confirmed cause in a line with its chosen fix;
+  with `· start refused: <its line>` where it was, or `· self-right <right id>` where a trim is being landed, then each confirmed cause in a line with its chosen fix;
 - `busy: <open thread id>`;
 - `no cause: <state thread id>`, then the ranked causes and what was tried;
 - `stopped: <state thread id> · <why>`;

@@ -22,6 +22,7 @@ The ticket's six lines, sharpened. *a* marks a bar that rests on §6.
 5. An agent gets 1 line for such a file, with its location, name, type and size, and 0 bytes of its contents. Evidence: a test on what `pilot wait` prints for a PDF and a ZIP of 50 MB.
 6. The deck never opens, unpacks or runs an attached file. A new format is always a download; an HTML, SVG or script file is only ever its source as plain text, with a download beside it *a* (A4). practitioner: a web security engineer, who reads the answer's headers. Evidence: a test on the headers of 4 files: HTML, SVG, PDF and EXE.
 7. A file over 50 MB is refused in both windows before it is read or sent. Evidence: a test that a 51 MB file makes 0 uploads in each client. *Added: Rune reads a dropped file whole into memory today (`media.rs` `upload`), which any format would let grow without bound.*
+8. From a reply box, the first Tab reaches the send buttons with files attached as without, also while a file uploads; Remove comes after them. The button that sends a typed reply says "Send". Evidence: a test of the label; a test of the page's order; in a real browser, Tab and Enter from the box of a thread, a card and the chat with one file attached stop at the same buttons as with none, and the reply carries the file. *Added, source: user, itm_2d0e15695904.*
 
 *Cannot mean here*: the deck cannot look inside a PDF or ZIP for a password; it scans file names and text files only (A8).
 
@@ -176,7 +177,7 @@ Width 3; longest stem 2
 
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | Ctrl+V attaches in the web reply boxes | 1, 2, 3, 7 | `deck/ui/js/media.mjs`, `deck/ui/js/inplace.mjs`, `deck/test/media-paste.test.mjs` (new) | – | `pilot:typescript-reviewer` | [S1](slices/S1.md) |
+| S1 | Ctrl+V attaches in the web reply boxes | 1, 2, 3, 7, 8 | `deck/ui/js/media.mjs`, `deck/ui/js/inplace.mjs`, `deck/ui/js/reply.mjs`, `deck/ui/deck.css`, `deck/ui/render-parts.mjs`, `deck/test/media-paste.test.mjs` (new), and the tests S1.md names | – | `pilot:typescript-reviewer` | [S1](slices/S1.md) |
 | S2 | The deck takes any format and only ever hands it back | 4, 5, 6 | `deck/media-limits.mjs`, `deck/media-store.mjs`, `deck/media-route.mjs`, `deck/ui/render-media.mjs`, `docs/adr/NNNN-paste-files.md` (new), `deck/README.md`, `GLOSSARY.md`, `deck/test/media-any.test.mjs` (new), `deck/test/media-limits.test.mjs`, `deck/test/media-store.test.mjs` | – | `pilot:typescript-reviewer` | [S2](slices/S2.md) |
 | S3 | Ctrl+V attaches in Rune's reply box and chat | 1, 2, 3, 7 | `deck/rune/src/regions/media.rs`, `deck/rune/src/regions/reply.rs`, `deck/rune/src/regions/chat.rs`, `deck/rune/tests/deck/media_paste.rs` (new), `deck/rune/tests/deck/main.rs` | – | `pilot:rust-reviewer` | [S3](slices/S3.md) |
 | S4 | Rune shows and downloads the new formats | 4, 6 | `deck/rune/src/client.rs`, `deck/rune/src/regions/media.rs`, `deck/rune/tests/deck/media_any.rs` (new), `deck/rune/tests/deck/main.rs` | S2 (`KINDS`), S3 (`media.rs`) | `pilot:rust-reviewer` | [S4](slices/S4.md) |
