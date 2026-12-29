@@ -2,13 +2,14 @@
 import { accentOf, coPilotStateOf, isOpen, lastSaidAt, livePhaseOf, threadState } from '../items.mjs';
 import { pilotStateOf } from '../pilot-state.mjs';
 import { foldedOf, queueOf, shownOf } from '../status.mjs';
-import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
+import { landingFor, tabFor } from '../tabs.mjs';
 import {
   BLOCKING_BADGE, STATE_BUCKETS, cutBody, hrefFor, renderCardDone, renderKind, stepsOwedOf,
 } from '../ui/render-cards.mjs';
 import { foldSummary } from '../ui/render-pages.mjs';
 import { renderByline, renderCardClose } from '../ui/render-parts.mjs';
 import { ENDED_NOTE } from '../ui/render-rail.mjs';
+import { tabsIn } from './derived.mjs';
 import { confirmWords, optionsOf } from './reply.mjs';
 import { ticketLineOf, titled } from './thread.mjs';
 
@@ -70,7 +71,7 @@ export function queueView(reads, query = {}, now = Date.now()) {
   // The queue is the home page's: the thread page and `/items` draw none of its cards or lines.
   if (screen !== 'home') return { cards: [], folded: [], stateLines: [] };
   const { items } = reads;
-  const tabs = tabsOf(reads.runs, items, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsIn(reads);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   const back = hrefFor(tab, all);
   const scoped = tab ? tab.open : queueOf(items);

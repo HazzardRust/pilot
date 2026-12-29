@@ -96,6 +96,13 @@ fn visit(s: &mut State, query: Query) {
     if let Some(live) = &s.live {
         live.ask(&query);
     }
+    // A reply the deck took, left before the view that lists it, is there on a quick return.
+    let reply = &s.regions.reply;
+    if let (Some(live), Some(id), Some(echo), None) =
+        (&s.live, &s.query.id, reply.echo(), &reply.sent)
+    {
+        live.held().said(id, echo);
+    }
     // Each thread has its own reply box: words typed here never post on another, the box left is
     // kept for its thread's return (spec 14), and the last thread's box is not drawn while the next
     // one's view is on its way.
@@ -108,6 +115,10 @@ fn visit(s: &mut State, query: Query) {
             query.id.as_deref(),
         );
         s.view.regions.remove("reply");
+    }
+    // A held screen draws on the press; the answer just asked for then replaces it (rune-memory spec 1).
+    if let Some(live) = &s.live {
+        live.held().show(&query, &mut s.view);
     }
     s.query = query;
 }
@@ -433,6 +444,11 @@ pub fn poll(s: &mut State, clock: f64, tx: &mut Tx) -> bool {
             None => &mut r.reply,
         };
         regions::reply::answered(reply, key, reason.clone());
+        // Done's answer is for the thread it was pressed on, and shows only while that one is open.
+        let done = key.strip_prefix(regions::thread::DONE);
+        if done.is_some() && done == s.query.id.as_deref() {
+            r.reply.refused = reason.clone();
+        }
         regions::tickets::answered(&mut r.tickets, key, reason.clone());
         regions::notifications::answered(&mut r.notifications, key, reason);
         regions::tabs::answered(s, key, acted);
@@ -446,7 +462,9 @@ pub fn poll(s: &mut State, clock: f64, tx: &mut Tx) -> bool {
         Some(Feed::View(view)) => {
             // Data the server brought lands instantly unless asked: a card arriving live springs in (spec 5).
             tx.animated();
-            s.view = view;
+            // Region by region, so a side pane whose data did not change stays kept (rune-memory L7).
+            (s.view.screen, s.view.seq) = (view.screen, view.seq);
+            s.view.regions.land(view.regions);
             s.regions.archive.new_view();
             s.down = false;
             true
@@ -582,6 +600,13 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
                 cx,
             ))
             .child(regions::reply::draw(region("reply"), &r.reply, cx));
+        // The reply box says why a press was refused; a closed thread has no box (rune-memory E3).
+        let boxed = region("reply")["mode"] == "reply";
+        if let (false, Some(reason)) = (boxed, &r.reply.refused) {
+            let red = theme::tokens(dark).accent.red;
+            let words = text(reason).key("refused").font(type_::BODY).color(red);
+            body = body.child(words.wrap());
+        }
     }
     // The archive withholds history's rows (archive-page L11).
     if archive_list {

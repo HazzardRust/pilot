@@ -15,14 +15,18 @@ use pilot_deck::live::{self, Feed};
 use pilot_deck::prefs::Prefs;
 use pilot_deck::regions;
 use pilot_deck::theme::size;
-use rune::{Cx, El, Env, Runtime, col};
+use rune::{Cx, El, Env, Runtime, ScrollSpec, col};
 use serde_json::{Value, json};
 use support::{Scratch, secret};
 
 fn panels(s: &State, cx: &mut Cx<State>) -> El {
     let none = Value::Null;
     let region = |name: &str| s.view.regions.get(name).unwrap_or(&none);
+    // The app draws Notifications in the side area's scroll, which its rows are built by.
     col()
+        .scroll(ScrollSpec {
+            stick_bottom: false,
+        })
         .child(regions::notifications::draw(
             region("notifications"),
             &s.prefs,
@@ -42,7 +46,11 @@ fn window(regions: Value, prefs: Prefs) -> Runtime<State> {
     let view = View {
         screen: "home".into(),
         seq: 1,
-        regions: regions.as_object().expect("an object of regions").clone(),
+        regions: regions
+            .as_object()
+            .expect("an object of regions")
+            .clone()
+            .into(),
     };
     let state = State {
         view,
@@ -382,7 +390,11 @@ fn a_long_report_title_is_shown_whole_at_the_default_side_width() {
         view: View {
             screen: "home".into(),
             seq: 1,
-            regions: regions.as_object().expect("an object of regions").clone(),
+            regions: regions
+                .as_object()
+                .expect("an object of regions")
+                .clone()
+                .into(),
         },
         ..State::default()
     };
