@@ -95,7 +95,7 @@ is a follow-up migration or a manual correction written into the QA comment.
 Stand the feature up from your worktree in the environment the brief names. Run
 the project's own checks once (type check, lint, `pilot test --as qa --since <run remote>/pilot`,
 with only the brief's known failures, build) and read the
-output; the full suite runs once, at `pilot land`. A test red in that run is rerun alone once, by the `one test file` line of `pilot tools` on the file holding each name it printed, before you change code; report both results and call each `flake` (green alone) or `regression` (red alone), the call and any `tests reused:` line in your PR comment. When the feature
+output; the full suite runs once, at `pilot land`. A test red in that run is rerun alone once, per `pilot tools`, on the file holding each name it printed, before you change code; report both results and call each `flake` (green alone) or `regression` (red alone), the call and any `tests reused:` line in your PR comment. When the feature
 under QA is this package itself (no database, migration or dev server): `npm ci` in your fresh worktree, then those tests with `run_in_background` or a `timeout` of 600000 ms, is the whole of that gate, and the live pass is
 standing up your own deck beside the machine's one instead: `pilot deck --scratch --seed-run
 <run folder>/run.json` (`pilot plan dir <slug>` prints the folder) sets `PILOT_DECK_DIR`, `PILOT_DECK_PORT`
