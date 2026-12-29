@@ -37,13 +37,13 @@ export function gateAsk(name, args, { lineageTimeout, ledgerHome } = {}) {
   return fill && { kind: KIND_REPORT, repo: fill.gate.repo, slug: fill.record.slug };
 }
 
-function gate1Ask({ ticket: id, repo, branch, sha, planVersion, artefact, body }, limits) {
+function gate1Ask({ ticket: id, repo, branch, sha, planVersion, artefact, body, surface }, limits) {
   const deck = deckSnapshot();
   // The record is read off the gate's own ticket, in its own repository, whoever posts it (architect-runs-red A1).
   const ticket = deck.items.find((item) => item.id === id && item.kind === KIND_TICKET && sameRepo(item.repo, repo));
   // Its run base, when the record names one, is the ref the design branch is cut from (audit-f14 S2).
   const base = ticket ? recordForTicket(repo, ticket.id, deck).record?.base : undefined;
-  return { kind: KIND_GATE1, repo, branch, sha, planVersion, artefact, body, base, record: ticket?.verdicts, ...limits };
+  return { kind: KIND_GATE1, repo, branch, sha, planVersion, artefact, body, surface, base, record: ticket?.verdicts, ...limits };
 }
 
 function gate2Ask({ ticket: given, repo, sha, checks, author }) {

@@ -2,6 +2,10 @@
 
 Feature `glossary` · delivers spec 1 · source: `../architecture.md` §2 · after: S1 (`lookup`)
 Model: sonnet — the seam and its behaviours leave no choice open.
+Picture: word page: ../pictures/word-page.png
+Fonts: the site's own serif, one size up for the word
+Colour means: nothing; the page is black on white
+Functions: F1
 ## Files owned
 
 - `src/lookup.mjs` (new): finds a word's entry, and prints it from the command line.
