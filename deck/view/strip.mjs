@@ -5,12 +5,13 @@
  * posts; a refused Start's reason is said only where the page says it, beside a Start.
  */
 import { isWindows } from '../../hooks/lib/platform.js';
-import { deckChoices, landingFor, tabFor, tabsOf } from '../tabs.mjs';
+import { deckChoices, landingFor, tabFor } from '../tabs.mjs';
+import { tabsIn } from './derived.mjs';
 
 /** `query` is `{ run, all, sessionRefused }`; no tab is the overview, where Create asks which deck. */
 export function stripView(reads, query = {}) {
   const { run = null, all = false, sessionRefused = null } = query;
-  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsIn(reads);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   // `readAlertSwitch` always answers a boolean; anything else reads as the page's button does, off.
   const weekly = reads.alerts?.weekly === true;

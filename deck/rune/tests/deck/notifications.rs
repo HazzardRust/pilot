@@ -147,7 +147,8 @@ fn the_x_and_mark_all_seen_clear_the_decks_notices() {
         closed(&deck, "C:/work/beta"),
     ];
     assert_eq!(notices(&client).len(), more.len(), "two more are listed");
-    taken(client.act(&DeckAction::ClearNotices).expect("an answer"));
+    let all = DeckAction::ClearNotices { ids: more.to_vec() };
+    taken(client.act(&all).expect("an answer"));
     assert!(notices(&client).is_empty(), "Mark all seen clears them all");
 }
 
@@ -186,6 +187,24 @@ fn press(rt: &mut Runtime<State>, key: &str) {
 
 fn texts(rt: &Runtime<State>) -> Vec<String> {
     rt.elements().into_iter().filter_map(|e| e.text).collect()
+}
+
+#[test]
+fn mark_all_seen_leaves_a_notice_it_never_drew() {
+    let deck = Scratch::start();
+    let drawn = closed(&deck, "C:/work/alpha");
+    let client = client_for(&deck);
+    let mut rt = window(&deck, client_for(&deck));
+    let late = closed(&deck, "C:/work/beta");
+
+    press(&mut rt, "notifications-mark-all");
+
+    let start = Instant::now();
+    while notices(&client).contains(&drawn) {
+        assert!(start.elapsed() < Duration::from_secs(5), "never cleared");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(notices(&client), [late], "the one never drawn stays");
 }
 
 #[test]
