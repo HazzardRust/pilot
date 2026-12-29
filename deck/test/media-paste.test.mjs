@@ -14,6 +14,7 @@ import { KINDS, LIMITS } from '../media-limits.mjs';
 import { mediaLines } from '../media-lines.mjs';
 import { ingest } from '../media-store.mjs';
 import { postStored, tempDeck } from '../testUtils.mjs';
+import { install as installInPlace } from '../ui/js/inplace.mjs';
 import { LONG_TEXT, MAX_BYTES, dropFiles, pasteFiles } from '../ui/js/media.mjs';
 import { install as installReply } from '../ui/js/reply.mjs';
 
@@ -146,17 +147,19 @@ test('the chips come after the send row in the page, so Tab from the box meets t
   assert.ok(form.children.includes(form.deckMedia.list));
 });
 
-/** The web chat's form, whose Send is a `choice` button `reply.mjs` posts; `answer` is what the deck says to each post. */
-function aChat(answer = async () => ({ type: 'opaqueredirect' })) {
+/** The web chat's form, whose Send is a `choice` button `reply.mjs` posts, or with `thread` a thread's, which `inplace.mjs` posts; `answer` is what the deck says to each post. */
+function aChat(answer = async () => ({ type: 'opaqueredirect' }), thread = false) {
   const { form } = aBox();
-  form.getAttribute = (name) => (name === 'action' ? '/reply' : null);
-  form.querySelectorAll = (selector) => (selector === 'input[name], textarea[name]' ? [form.deckMedia.field] : []);
+  form.getAttribute = (name) => ({ action: '/reply', 'data-in-place': thread ? '' : null })[name] ?? null;
+  form.deckMedia.field.getAttribute = () => 'hidden';
+  form.querySelectorAll = (selector) => (selector.startsWith('input[name], textarea[name]') ? [form.deckMedia.field] : []);
   form.posted = 0;
   form.submit = () => { form.posted += 1; };
   const listeners = {};
   const sent = [];
   const classList = { add() {}, remove() {} };
-  installReply({
+  const install = thread ? (env, settle) => installInPlace(env, () => {}, settle) : installReply;
+  install({
     document: { addEventListener: (type, run) => { listeners[type] = run; }, createElement: () => ({ classList }) },
     fetch: (url, { body }) => {
       sent.push(new URLSearchParams(body).get('files'));
@@ -164,7 +167,7 @@ function aChat(answer = async () => ({ type: 'opaqueredirect' })) {
     },
     URLSearchParams,
   }, () => {});
-  const send = { name: 'choice', value: '', classList, closest: () => null, blur() {}, focus() {} };
+  const send = { name: thread ? '' : 'choice', value: '', classList, closest: () => null, blur() {}, focus() {} };
   const press = () => {
     listeners.submit({ target: form, submitter: send, preventDefault() {} });
     return settled();
@@ -208,6 +211,47 @@ test("two quick Sends in the web chat make one post, and a refused or failed one
   await press();
   assert.equal(sent.length, 3, 'and that ending lets go too');
   assert.deepEqual(names(form), []);
+});
+
+test('a reply that fails keeps the page while the box holds a file it did not carry, and loads it as before when it holds none', async () => {
+  const lost = () => Promise.reject(new TypeError('Failed to fetch'));
+  const refused = async () => ({ type: 'basic', ok: false, status: 403 });
+  const explained = async () => ({ type: 'basic', ok: false, status: 400, text: async () => 'no such item' });
+  const uploads = {
+    uploading: () => new Promise(() => {}),
+    stopped: lost, // the cut that lost the reply took the upload too, and Retry is on its chip
+    taken: async () => ({ status: 201, json: async () => ({ id: 'med_2' }) }),
+  };
+  for (const thread of [true, false]) {
+    for (const [how, answer, says] of [['no answer', lost, /may not have got through/], ['a 403', refused, /may not have got through/], ['a 400', explained, /no such item/]]) {
+      for (const [state, upload] of [['none', null], ...Object.entries(uploads)]) {
+        const where = `${thread ? 'thread' : 'chat'}, ${how}, ${state}`;
+        let fail;
+        const gate = new Promise((resolve) => { fail = resolve; });
+        const answers = [() => gate.then(answer), async () => ({ type: 'opaqueredirect' })];
+        const { form, sent, press } = aChat(() => answers.shift()(), thread);
+        pasteFiles(form, copy([aFile('first.txt')]));
+        await settled();
+
+        await press();
+        if (upload) {
+          form.ownerDocument.defaultView.fetch = upload;
+          pasteFiles(form, copy([aFile('later.txt')]));
+          await settled();
+        }
+        fail();
+        await settled();
+
+        assert.equal(form.posted, upload ? 0 : 1, where);
+        if (!upload) continue;
+        assert.deepEqual(names(form), ['first.txt', 'later.txt'], where);
+        assert.match(form.children.at(-1).textContent, says, where);
+        if (state !== 'taken') continue;
+        await press();
+        assert.deepEqual(sent, ['med_1', 'med_1,med_2'], `${where}: Send works again`);
+      }
+    }
+  }
 });
 
 test("the page's limits are the deck's: the text an agent gets whole, and the largest kind", async (t) => {

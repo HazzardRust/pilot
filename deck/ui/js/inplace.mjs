@@ -15,14 +15,21 @@
  */
 
 import { forEach } from './dom.mjs';
-import { dropFiles, pasteFiles, sentFiles, uploading } from './media.mjs';
+import { dropFiles, pasteFiles, sentFiles, unsentFiles, uploading } from './media.mjs';
 
 /**
  * The form posted for real, the submitter carried as a hidden field because
  * `form.submit()` sends none. Only reached when the press could not be delivered
- * or was refused, so the user reads the deck's reason on its own page.
+ * or was refused, so the user reads the deck's reason on its own page. A form
+ * holding a file attached since the press (`sent` is the ids that went) is not
+ * posted, since the page load would lose the file: it says so and `kept` runs.
  */
-export function resend(document, form, pressed) {
+export function resend(document, form, pressed, sent, kept) {
+  if (unsentFiles(form, sent)) {
+    say(document, form, 'Your reply may not have got through. Your words and files are still here, so you can send it again.');
+    if (kept) kept();
+    return;
+  }
   if (pressed && pressed.name) {
     var field = document.createElement('input');
     field.type = 'hidden';
@@ -42,7 +49,7 @@ export function unrefuse(at) {
   if (note) note.hidden = true;
 }
 
-function refuse(document, at, why) {
+function say(document, at, words) {
   var note = at.querySelector('.refused');
   if (!note) {
     note = document.createElement('p');
@@ -50,7 +57,7 @@ function refuse(document, at, why) {
     note.role = 'alert';
     at.appendChild(note);
   }
-  note.textContent = 'The deck refused that press: ' + why.trim();
+  note.textContent = words;
   note.hidden = false;
 }
 
@@ -59,18 +66,18 @@ function refuse(document, at, why) {
  * what is drawn is still right and the press only has to be made again, so the
  * refusal is said in `at` and `kept` runs; it is never posted again here. Any
  * other refusal is about what the page shows, and posting for real is what draws
- * it afresh.
+ * it afresh, unless that would lose a file (`resend`).
  */
-export function notTaken(document, answer, form, pressed, at, kept) {
-  if (answer.status !== 400) return resend(document, form, pressed);
+export function notTaken(document, answer, form, pressed, at, kept, sent) {
+  if (answer.status !== 400) return resend(document, form, pressed, sent, kept);
   return answer.text().then(
     function (why) {
-      if (why.indexOf(STALE) !== 0) return resend(document, form, pressed);
-      refuse(document, at, why);
+      if (why.indexOf(STALE) !== 0 && !unsentFiles(form, sent)) return resend(document, form, pressed, sent, kept);
+      say(document, at, 'The deck refused that press: ' + why.trim());
       if (kept) kept();
     },
     function () {
-      resend(document, form, pressed);
+      resend(document, form, pressed, sent, kept);
     },
   );
 }
@@ -149,7 +156,7 @@ export function install(env, refresh, settle) {
         land(form);
         // A followed redirect is the deck's own word that it took the POST, whatever the page after it answered.
         // A typed reply keeps its words and choices when it is refused: nothing else to let go of.
-        if (answer.type !== 'opaqueredirect' && !answer.redirected && !answer.ok) return notTaken(document, answer, form, pressed, form);
+        if (answer.type !== 'opaqueredirect' && !answer.redirected && !answer.ok) return notTaken(document, answer, form, pressed, form, null, body.get('files'));
         if (!move) {
           // A typed reply is sent, so its box empties as a reloaded page's would; `settle` (`live.mjs`'s)
           // takes the redraw the focus held back, drawing the reply above it (handoff-failed-confirm L8).
@@ -167,7 +174,7 @@ export function install(env, refresh, settle) {
       // too: rarer than a dropped POST, whose loss would say nothing at all.
       function () {
         land(form);
-        resend(document, form, pressed);
+        resend(document, form, pressed, body.get('files'));
       },
     );
   });

@@ -35,6 +35,15 @@ export function uploading(form) {
   return false;
 }
 
+/** Whether the box holds a file that `sent`, the ids a reply carried, does not name: loading the page would lose it. */
+export function unsentFiles(form, sent) {
+  var state = stateOf(form);
+  var ids = String(sent || '').split(',');
+  return Boolean(state) && state.chips.some(function (chip) {
+    return chip.file && ids.indexOf(chip.id) === -1;
+  });
+}
+
 /** The chips whose ids a reply just carried, taken away; a chip dropped while it was in flight stays for the next (E6). */
 export function sentFiles(form, sent) {
   var state = stateOf(form);

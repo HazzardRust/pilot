@@ -187,6 +187,12 @@ export function install(env, settle) {
     });
     body.append(pressed.name, pressed.value);
 
+    // The press undone, when the page stays for another.
+    var kept = function () {
+      if (named) delete answered[named.value];
+      untake();
+    };
+
     fetch(form.getAttribute('action'), {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -199,10 +205,7 @@ export function install(env, settle) {
       .then(function (answer) {
         land(form);
         if (answer.type !== 'opaqueredirect' && !answer.ok) {
-          return notTaken(document, answer, form, pressed, form, function () {
-            if (named) delete answered[named.value];
-            untake();
-          });
+          return notTaken(document, answer, form, pressed, form, kept, body.get('files'));
         }
         // The box has been sent, so it is emptied the way a reloaded page's
         // would have been. Unsent text is what `busy` protects, and text that
@@ -224,7 +227,7 @@ export function install(env, settle) {
         land(form);
         // Only a fetch that failed is resent: a throw after the deck took the
         // reply would post it twice, so it is left to surface instead.
-        resend(document, form, pressed);
+        resend(document, form, pressed, body.get('files'), kept);
       });
   });
 
