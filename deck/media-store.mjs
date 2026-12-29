@@ -96,6 +96,20 @@ function cleanName(name) {
   return last;
 }
 
+/** The endings an agent's file may keep, by its sniffed extension: its own format's, and for text ones no program runs. */
+const AGENT_ENDINGS = { jpg: ['jpg', 'jpeg'], txt: ['txt', 'log', 'md', 'json', 'jsonl', 'csv', 'tsv', 'yaml', 'yml', 'diff', 'patch'] };
+
+/**
+ * An agent's file name, with `.<ext>` added when its ending does not fit its bytes, so `fix.bat` is never saved under a
+ * name that runs (ADR NNNN). Trailing dots and spaces go first: Windows drops them on saving, which would bare the ending.
+ */
+function agentName(name, ext) {
+  const bare = name.replace(/[\s.]+$/, '');
+  const dot = bare.lastIndexOf('.');
+  if (dot === -1 || (AGENT_ENDINGS[ext] ?? [ext]).includes(bare.slice(dot + 1).toLowerCase())) return bare || name;
+  return `${bare}.${ext}`;
+}
+
 const removeQuietly = (file) => fs.rmSync(file, { force: true });
 
 /**
@@ -123,6 +137,8 @@ export async function ingest(owner, source, by) {
     const judge = (head) => {
       found = sniff(head);
       refuse(limitRefusal(name, length, found, claimedKind(name)));
+      // Only the user can attach a download-only file, so an agent never hands them a program it fetched (ADR NNNN).
+      if (agent && found.kind === 'file') throw new MediaRefusal(415, `${name} can't be attached by an agent. Allowed: PNG, JPEG, GIF, WebP, MP4, text.`);
       // An agent's audio or video is a recording: its kind and size are judged here, its length and count at commit.
       if (agent && found.kind !== 'image' && found.kind !== 'text') refuse(recordingRefusal(name, length, found, 0, 0));
     };
@@ -164,7 +180,7 @@ export async function ingest(owner, source, by) {
     checkQuota(owner, length, true);
 
     const { ext, type } = found;
-    const descriptor = { id, type, name, bytes: length, url: mediaUrl(owner, `${id}.${ext}`), ...(ms ? { ms } : {}) };
+    const descriptor = { id, type, name: agent ? agentName(name, ext) : name, bytes: length, url: mediaUrl(owner, `${id}.${ext}`), ...(ms ? { ms } : {}) };
     // The descriptor first: a file is never on disk without one, and a descriptor without its file is not held.
     fs.writeFileSync(path.join(folder, `${id}.json`), JSON.stringify({ ...descriptor, by: String(by), at: new Date().toISOString() }));
     fs.renameSync(part, path.join(folder, `${id}.${ext}`));
