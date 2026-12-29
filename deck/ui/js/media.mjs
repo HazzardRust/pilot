@@ -19,6 +19,7 @@ export var MAX_BYTES = 52428800;
 var MAX_FILES = 4;
 var FOLDER = "Folders can't be attached; drop the files inside.";
 var TOO_MANY = 'A reply takes at most 4 files.';
+var UNREAD = 'A file could not be read. Paste or drop it again.';
 
 var sizeLabel = function (bytes) {
   return bytes >= 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '') + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
@@ -212,7 +213,7 @@ function send(state, chip) {
     );
 }
 
-/** What one drop holds: each a file, or a folder the browser says is one (E5). */
+/** What one drop holds: each a file, a folder the browser says is one (E5), or a file it lists and cannot hand over. */
 function droppedOf(transfer) {
   var found = [];
   var items = transfer && transfer.items;
@@ -223,7 +224,7 @@ function droppedOf(transfer) {
       var entry = typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null;
       var file = item.getAsFile();
       if (entry && entry.isDirectory) found.push({ folder: true, name: (file && file.name) || entry.name });
-      else if (file) found.push({ file: file });
+      else found.push(file ? { file: file } : { unread: true });
     }
     return found;
   }
@@ -232,9 +233,11 @@ function droppedOf(transfer) {
   return found;
 }
 
-function take(state, transfer) {
+function take(state, found) {
   state.note.textContent = '';
-  droppedOf(transfer).forEach(function (dropped) {
+  var unread = false;
+  found.forEach(function (dropped) {
+    if (dropped.unread) return void (unread = true);
     if (dropped.folder) return refuse(state, dropped.name, null, FOLDER);
     var file = dropped.file;
     var same = state.chips.some(function (chip) {
@@ -247,6 +250,7 @@ function take(state, transfer) {
     chip.file = file;
     send(state, chip);
   });
+  if (unread) state.note.textContent = (state.note.textContent + ' ' + UNREAD).trim();
 }
 
 /** `<stem>-<n><ext>`, n the first number no chip of the box uses (paste-files A7). */
@@ -263,7 +267,7 @@ function pastedName(state, stem, ext) {
  * A paste into a reply box (paste-files spec 1-3), on a form `dropFiles` made ready. True when it took the paste, which
  * the caller then keeps from the box. Copied files go the drop's way. A copied picture has no name of its own, and every
  * browser calls it `image.png`: beside text (copied cells) the text wins (A5), unless that text is the file's own name,
- * as macOS writes it. Text over LONG_TEXT becomes a file.
+ * as macOS writes it. Text wins over files the browser cannot hand over too. Text over LONG_TEXT becomes a file.
  */
 export function pasteFiles(form, transfer) {
   var state = stateOf(form);
@@ -271,15 +275,18 @@ export function pasteFiles(form, transfer) {
   var view = state.document.defaultView;
   var copied = droppedOf(transfer);
   var text = transfer.getData('text/plain');
-  var picture = copied.length === 1 && copied[0].file && copied[0].file.name === 'image.png' ? copied[0].file : null;
+  var read = copied.filter(function (one) {
+    return !one.unread;
+  });
+  var picture = read.length === 1 && read[0].file && read[0].file.name === 'image.png' ? read[0].file : null;
 
-  if (copied.length && !(picture && text && text !== picture.name)) {
-    var named = picture && !text;
-    take(state, named ? { files: [new view.File([picture], pastedName(state, 'pasted-image', '.png'), { type: picture.type, lastModified: picture.lastModified })] } : transfer);
+  if (copied.length && !(text && (!read.length || (picture && text !== picture.name)))) {
+    if (picture && !text) read[0].file = new view.File([picture], pastedName(state, 'pasted-image', '.png'), { type: picture.type, lastModified: picture.lastModified });
+    take(state, copied);
     return true;
   }
   if (!text || new view.Blob([text]).size <= LONG_TEXT) return false;
-  take(state, { files: [new view.File([text], pastedName(state, 'pasted-text', '.txt'), { type: 'text/plain' })] });
+  take(state, [{ file: new view.File([text], pastedName(state, 'pasted-text', '.txt'), { type: 'text/plain' }) }]);
   return true;
 }
 
@@ -509,6 +516,6 @@ export function dropFiles(form) {
     if (!holdsFiles(event)) return;
     event.preventDefault();
     form.removeAttribute('data-dropping');
-    take(state, event.dataTransfer);
+    take(state, droppedOf(event.dataTransfer));
   });
 }

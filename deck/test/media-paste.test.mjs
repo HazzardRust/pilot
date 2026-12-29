@@ -106,6 +106,43 @@ test('text wins over a lone picture, never over copied files; an empty copy is n
   assert.deepEqual(names(files.form), ['photo.png', 'image.png', 'a.png', 'b.png']);
 });
 
+test('a file the browser cannot hand over leaves a note, pasted or dropped, and never costs the text or the files beside it', () => {
+  const unread = { type: 'image/png' }; // a copy whose picture could not be read: listed, with no file behind it
+  const withUnread = (files, text) => {
+    const transfer = copy([...files, unread], text);
+    transfer.items.at(-1).getAsFile = () => null;
+    return transfer;
+  };
+  const note = (form) => form.deckMedia.note.textContent;
+  const says = 'A file could not be read. Paste or drop it again.';
+
+  const pasted = aBox();
+  assert.equal(pasteFiles(pasted.form, withUnread([])), true);
+  assert.equal(note(pasted.form), says);
+  assert.equal(pasteFiles(pasted.form, copy([aFile('image.png')])), true);
+  assert.equal(note(pasted.form), '', 'the next paste clears it');
+
+  const dropped = aBox();
+  dropped.form.listeners.drop({ preventDefault() {}, dataTransfer: withUnread([aFile('a.png')]) });
+  assert.deepEqual(names(dropped.form), ['a.png']);
+  assert.equal(note(dropped.form), says);
+  pasteFiles(dropped.form, withUnread([aFile('b.png'), aFile('c.png'), aFile('d.png'), aFile('e.png')]));
+  assert.equal(note(dropped.form), `A reply takes at most 4 files. ${says}`);
+
+  const cells = aBox();
+  assert.equal(pasteFiles(cells.form, withUnread([], 'a\tb')), false, 'the text is left to the box');
+  assert.equal(pasteFiles(cells.form, withUnread([], 'x'.repeat(4097))), true);
+  assert.deepEqual(names(cells.form), ['pasted-text-1.txt']);
+  assert.equal(note(cells.form), '');
+
+  // A lone picture stays one with an unread item beside it.
+  const lone = aBox();
+  assert.equal(pasteFiles(lone.form, withUnread([aFile('image.png')], 'a\tb')), false);
+  assert.equal(pasteFiles(lone.form, withUnread([aFile('image.png')])), true);
+  assert.deepEqual(names(lone.form), ['pasted-image-1.png']);
+  assert.equal(note(lone.form), says);
+});
+
 test('text over 4,096 bytes of UTF-8 becomes a file holding it exactly (E8)', async () => {
   const { form, calls } = aBox();
   const whole = 'é'.repeat(2048);
