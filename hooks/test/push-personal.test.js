@@ -47,9 +47,9 @@ test('skipping the check is refused in both shells, and only mentioning it is no
   }
 });
 
-test('the command it gives is whole where the word is quoted, and a folder the call makes is no gap', () => {
+test('a quoted word is read, and a folder the call makes is no gap', () => {
   for (const tool of ['Bash', 'PowerShell']) {
-    for (const word of ['"--no-verify"', "'--no-verify'"]) assert.strictEqual(reasonOf(call(tool, `git push ${word} origin main`)).split('\n')[1], 'git -c core.hooksPath=/dev/null push  origin main');
+    for (const word of ['"--no-verify"', "'--no-verify'"]) assert.match(reasonOf(call(tool, `git push ${word} origin main`)), /repeat the push from the same folder without it, as `git -c core\.hooksPath=\/dev\/null push …`/);
     assert.strictEqual(call(tool, 'git init t; git -C t push origin main'), null);
   }
 });

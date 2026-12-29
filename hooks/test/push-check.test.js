@@ -190,14 +190,13 @@ test('a check that fails, hangs or is gone refuses the push on one line', () => 
   assert.match(lines[0], /pilot was updated.*pilot start/);
 });
 
-test("the command the refusal gives skips only the repository's own hook", () => {
+test("the form the refusal names skips only the repository's own hook", () => {
   for (const shell of SHELLS) {
     for (const [{ dir, bare }, goes] of [[clean(), true], [personal(), false]]) {
       ownHook(path.join(dir, '.git', 'hooks'), path.join(tmp, 'refuses'), 1);
       const before = refusedPush({ dir, bare }) && refs(bare);
-      const reason = reasonOf(ask(shell[0], 'git commit -q --allow-empty -m "not --no-verify"; git push --no-verify origin HEAD', dir));
-      const command = reason.split('\n')[1];
-      assert.match(command, /-m "not --no-verify"; git -c core\.hooksPath=\/dev\/null push +origin HEAD$/);
+      const [form] = /git -c \S+ push/.exec(reasonOf(ask(shell[0], 'git push --no-verify origin HEAD', dir)));
+      const command = `${form} origin HEAD`;
       assert.strictEqual(ask(shell[0], command, dir), null, command);
       const { status, said } = shellRun(shell, command, dir);
       assert.strictEqual(status, goes ? 0 : 1, said);

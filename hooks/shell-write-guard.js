@@ -57,21 +57,20 @@ function ticked(text, from) {
 }
 
 /**
- * Shell words and operators, heredoc bodies dropped; a word is `lit` when no expansion or glob can change it, and `at`
- * and `to` are where it starts and ends. With `from`, the script starts there and ends at the `)` of its `$(`, and `end` is the index past that.
+ * Shell words and operators, heredoc bodies dropped; a word is `lit` when no expansion or glob can change it.
+ * With `from`, the script starts there and ends at the `)` of its `$(`, and `end` is the index past that.
  */
 function tokens(command, from = null) {
   const out = [];
   const pending = [];
   let i = from || 0;
-  let at = i;
   let heredoc = null;
   let word = null;
   let lit = true;
   let depth = 0;
   const end = () => {
     if (word !== null) {
-      out.push({ w: word, lit, at, to: i });
+      out.push({ w: word, lit });
       if (heredoc) pending.push({ delim: word, tabs: heredoc === '<<-' });
       heredoc = null;
     }
@@ -79,7 +78,6 @@ function tokens(command, from = null) {
   };
   while (i < command.length) {
     const c = command[i];
-    if (word === null) at = i;
     const ansi = c === '$' && /^\$'(?:\\[^]|[^'\\])*'/.exec(command.slice(i)); // `$'don\'t'`, whose `\'` ends nothing
     if (ansi) {
       word = (word || '') + ansi[0];
@@ -430,8 +428,8 @@ const fromPowerShell = (script) => script
 /** Why a call's `git push` is refused by its words, or because git would not run the check there; null for neither (push-check spec 8, 9, 11). */
 function pushRefusal(script, cwd, powershell, depth = 0) {
   const dirs = [];
-  const edits = []; // what turns a skipped check into one that skips only the repository's own hook
   let changes = false;
+  let skips = false;
   for (const { words } of commands(tokens(powershell ? fromPowerShell(script) : script))) {
     const inner = depth < 3 ? shellScript(words) : null;
     const refused = inner && pushRefusal(inner.script, cwd, false, depth + 1);
@@ -446,15 +444,11 @@ function pushRefusal(script, cwd, powershell, depth = 0) {
     if ([...settings, ...(verb === 'config' ? operands.map(({ w }) => w) : [])].some((w) => /^hook\./i.test(w))) changes = true;
     if (verb !== 'push') continue;
     dirs.push(fs.existsSync(dir) ? dir : cwd); // one the call itself makes is not there yet
-    const skips = operands.filter(({ w }) => skipsCheck(w));
-    if (skips.length > 0) edits.push({ at: args[0].to, to: args[0].to, add: ' -c core.hooksPath=/dev/null' }, ...skips);
+    if (operands.some(({ w }) => skipsCheck(w))) skips = true;
   }
   if (dirs.length === 0) return null;
   if (changes) return "This call changes git's `hook.*` or `GIT_CONFIG_*` settings beside a push, and they carry pilot's check for personal text: push without changing them. ";
-  if (edits.length > 0) {
-    const fixed = edits.sort((a, b) => b.at - a.at).reduce((said, { at, to, add = '' }) => said.slice(0, at) + add + said.slice(to), script);
-    return `\`--no-verify\` skips pilot's check for personal text too. To skip only the repository's own push hook, run:\n${fixed}\n`;
-  }
+  if (skips) return "`--no-verify` skips pilot's check for personal text too. To skip only the repository's own push hook, repeat the push from the same folder without it, as `git -c core.hooksPath=/dev/null push …`. ";
   const gap = dirs.map((dir) => pushCheckGap(dir)).find(Boolean);
   return gap ? `Nothing pushed: ${gap} ` : null;
 }
