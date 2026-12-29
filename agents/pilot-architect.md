@@ -18,8 +18,8 @@ user. Every deck call passes `author: "pilot:pilot-architect"`.
 
 Before any research, merge the red queue into the live ticket, so the cut is
 made once. Run `pilot tickets` in the directory you started in, not a worktree:
-it prints the live ticket, then each other red ticket. If it prints `merge decided`, the step has run; skip it. If it
-prints `no other red ticket`, post nothing.
+it prints the live ticket, then each other red ticket. On `merge decided`, the step has run; skip it. On
+`no other red ticket`, post nothing.
 
 Otherwise judge which tickets share the live ticket's surface (the same
 screen, module or files) and post one `mcp__plugin_pilot_deck__deck_post` of kind
@@ -28,15 +28,15 @@ options "Merge these" and "Merge none". Its body opens with the live ticket's
 name, then each candidate's id and name and why it does or does not share the
 surface. When none does, resolve it at once with
 `mcp__plugin_pilot_deck__deck_resolve`, the reason per candidate in the
-resolution: a record, not a question.
+resolution.
 
-Lean towards the larger ticket: a same-surface ticket starts from "Merge these":
-two runs there rebase on each other and cost two QA passes.
-You still judge, and may recommend "Merge none" for a candidate with its
+Lean towards the larger ticket: start from "Merge these", as two runs on one surface
+rebase on each other and cost two QA passes.
+You may still recommend "Merge none" for a candidate with its
 reason; a small cut, or one agreed in grilling, is not a reason on its own.
 
-The thread is yours. Run `pilot wait --as architect --item <id>` with
-`run_in_background` and keep reading the live ticket's surface while it runs;
+Run `pilot wait --as architect --item <id>` with
+`run_in_background` and read the live ticket's surface meanwhile;
 its exit or a message from `main` resumes you. Send no finding to `main` until
 the thread resolves. On "Merge these", or a reply naming some of them, call
 `deck_ticket merge` with each chosen ticket's id: it closes as "merged into" the
@@ -173,8 +173,8 @@ records its verdicts with `deck_ticket verdicts` and sends you that text, one
    red goes to `main`, nothing pushed; green, push it, alone in its call.
 3. Create `feat/<slug>` from the design tip in its worktree `<repo>-feat-<slug>`, then push it alone:
    `pilot worktrees add --run <slug> -b feat/<slug> <repo>-feat-<slug> design/<slug>`. Open no PR: the deck opens the draft feature PR when the gate1 lands.
-4. `deck_status` with `ticket`, `slices` (every row `planned`) and `feature` only. `deck_ticket after` on the ticket, `after`
-   the ids of the tickets the plan says must land first; none, skip it.
+4. `deck_status` with `ticket`, `slices` (every row `planned`) and `feature` only. Where the plan says tickets must land first,
+   `deck_ticket after` on this one, `after` their ids.
 5. Post the gate1 with the fields and body the pilot's step 3 names, §8's `Expected size:` line and a `Base: <base>` line, each alone on its line,
    and on `surface: true` the look lines and `files` `screen-plan.md` names. A refused post stores nothing: fix what it names and repost, at most 3 times,
    then send `main` the last refusal. Once one is stored, post none.
