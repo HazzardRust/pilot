@@ -51,11 +51,11 @@ function pushCheckGap(cwd, env = process.env) {
   const { error, status, stdout, stderr } = ask('hook', 'list', 'pre-push');
   if (error) return `git could not be asked whether it checks a push for personal text (${error.message}): push again.`;
   if (stdout.split(/\r?\n/).includes(NAME)) return null;
-  if (stdout.includes(NAME)) return 'this repository turns its push hooks off, so git would skip the check for personal text: ask the user to run `git config --unset hook.pre-push.enabled`.';
-  if (status === 129 || /not a git command|unknown (?:subcommand|option|switch)/.test(stderr)) return 'pilot checks a push for personal text through git 2.54 or newer, and this git is older: ask the user to update git.';
+  if (stdout.includes(NAME)) return 'this repository turns its push hooks off, so git would skip the check for personal text. The user turns them on with `git config --unset hook.pre-push.enabled`.';
+  if (status === 129 || /not a git command|unknown (?:subcommand|option|switch)/.test(stderr)) return 'pilot checks a push for personal text through git 2.54 or newer, and this git is older. The user has to update git.';
   // Outside a repository git lists no hook, and a push there goes nowhere.
   if (hasPushCheck(env) && ask('rev-parse', '--git-dir').status !== 0) return null;
-  return 'this session was not opened by `pilot start`, or before pilot was updated, so git does not check a push for personal text: ask the user to open it again with `pilot start`.';
+  return 'this session was not opened by `pilot start`, or before pilot was updated, so git does not check a push for personal text. The user opens it again with `pilot start`.';
 }
 
 /** Why the push git describes on `stdin` is refused, or null. */
