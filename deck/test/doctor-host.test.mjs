@@ -5,7 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { checkAll, hostRow } from '../doctor.mjs';
+import { checkAll } from '../doctor.mjs';
+import { hostRow } from '../doctor-host.mjs';
 import { hostFor } from '../host.mjs';
 
 const TOKEN_LINE = 'Token: ghp_SECRET0123456789abcdefghijklmnopqrstuv';

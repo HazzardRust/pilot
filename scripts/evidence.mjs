@@ -77,8 +77,9 @@ function stop(child) {
 function run(start, { cwd, env, ms, signal }) {
   if (signal?.aborted) return Promise.resolve({ code: null, timedOut: false, output: 'interrupted' });
   return new Promise((resolve) => {
-    const options = { cwd, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: !platform.isWindows() };
-    const child = typeof start === 'string' ? spawn(start, { ...options, shell: true }) : spawn(process.execPath, start, options);
+    const shell = typeof start === 'string';
+    const [program, args] = shell ? [start, []] : [process.execPath, start];
+    const child = spawn(program, args, { cwd, env, shell, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: !platform.isWindows() });
     let output = '';
     const keep = (chunk) => { output = (output + chunk).slice(-4000); };
     child.stdout.on('data', keep);

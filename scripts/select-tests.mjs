@@ -96,6 +96,7 @@ export const TREE_TESTS = Object.freeze([
   'scripts/test/plan-move-tree.test.mjs',
   'scripts/test/platform-reads.test.mjs',
   'scripts/test/readme-flow.test.mjs',
+  'scripts/test/repo-tools-bar.test.mjs',
   'scripts/test/review-contract.test.mjs',
   'scripts/test/rules-dedup.test.mjs',
   'scripts/test/rules-globs.test.mjs',

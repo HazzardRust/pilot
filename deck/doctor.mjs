@@ -30,11 +30,11 @@ import { norm as pathKey, parseWorktrees } from '../scripts/worktree-remove.mjs'
 import { PILOT_MERGE_ALLOW, defaultSettingsPath, denyCovers, readSettings, resolvePluginRoot } from '../scripts/install-settings.mjs';
 import { LEGACY_PILOT, NO_NAME, firstLine, namePilotBranch, pilotBranch } from '../scripts/pilot-branch.mjs';
 import { PLUGIN_ID, readReach as defaultReadReach, rulesPlan } from '../scripts/reach.mjs';
-import { toolRows } from '../scripts/tools-cli.mjs';
 import { autoModeRow } from './doctor-automode.mjs';
 import { bypassRow } from './doctor-bypass.mjs';
+import { commandRows, hostRow } from './doctor-host.mjs';
 import { exportedRows } from './exported.mjs';
-import { HOST_KEY, HOST_NAMES, hostFor as hostForDefault, hostOf } from './host.mjs';
+import { hostFor as hostForDefault } from './host.mjs';
 import { powerRow, readPower } from './power.mjs';
 import { probeDeck } from './probe.mjs';
 import { findRune as defaultFindRune } from './rune-bin.mjs';
@@ -149,74 +149,6 @@ export function projectsRoot(cwd = process.cwd()) {
 /** The plugin's own root, where its package.json and node_modules sit. */
 const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DECK_DEP = '@modelcontextprotocol/sdk';
-
-/** The server `origin` is on, by its name alone (never the user or token beside it); null for a folder or no origin. */
-function originServer(git) {
-  let url;
-  try {
-    url = git(['remote', 'get-url', 'origin']).trim();
-  } catch {
-    return null;
-  }
-  // `git@server:path`; one letter before the colon is a Windows drive.
-  const short = /^(?:[^@/\s]+@)?([\w.-]{2,}):(?!\/\/)/.exec(url);
-  return (short?.[1] ?? URL.parse(url)?.hostname ?? '').toLowerCase() || null;
-}
-
-/** The server pilot would take for GitHub unasked: `origin`'s when it is not GitHub's own and `pilot.host` is unset, else null. */
-function assumedServer(git) {
-  try {
-    git(['config', '--get', HOST_KEY]);
-    return null;
-  } catch {
-    const server = originServer(git);
-    return server && /^(ssh\.)?github\.com$/.test(server) ? null : server;
-  }
-}
-
-/**
- * The host row: `pilot.host`'s forge and, at github or gitlab, its CLI on PATH and signed in. At `none` no
- * host CLI is touched. With `pilot.host` unset, an `origin` on a GitLab server fails and one on a server pilot does
- * not know is a warning at best. `signedIn` reads an exit status, so no token reaches a row.
- */
-export function hostRow({ git, hostFor, onPath, cwd }) {
-  const name = 'host';
-  let host;
-  try {
-    host = hostFor(cwd, { git });
-  } catch (error) {
-    return { name, verdict: 'fail', detail: error.message, steps: [`git config pilot.host ${HOST_NAMES.join('|')}`] };
-  }
-  if (host === null) return { name, verdict: 'pass', detail: 'none: no host CLI is used' };
-  const server = assumedServer(git);
-  if (server && /(^|\.)gitlab\./.test(server)) {
-    return { name, verdict: 'fail', detail: `origin is on ${server}, and with no ${HOST_KEY} pilot takes it for GitHub`, steps: ['pilot host gitlab --local'] };
-  }
-  // The forge as the setting names it; **Host** carries only its `cli` (itm_6eca66849bdb).
-  const which = hostOf(git);
-  const { cli } = host;
-  const found = onPath(cli);
-  if (found === false) return { name, verdict: 'fail', detail: `${which}: ${cli} is not on PATH`, steps: [`install ${cli} and put it on PATH`] };
-  if (found !== true) return { name, verdict: 'cannot tell', detail: `${which}: \`${cli} --version\` gave no answer doctor can read` };
-  let signedIn;
-  try {
-    signedIn = host.signedIn();
-  } catch (error) {
-    return { name, verdict: 'fail', detail: `${which}: ${error.message}` };
-  }
-  if (signedIn && server) {
-    return { name, verdict: 'warn', detail: `github is assumed for ${server}, a server pilot does not know`, steps: HOST_NAMES.map((one) => `pilot host ${one} --local`) };
-  }
-  return signedIn
-    ? { name, verdict: 'pass', detail: `${which}: ${cli} signed in` }
-    : { name, verdict: 'fail', detail: `${which}: ${cli} is not signed in`, steps: [`run \`${cli} auth login\``] };
-}
-
-/** The install and the test pilot will run in `cwd`'s repository, a warning where one is not known; none outside a repository. */
-const commandRows = (cwd) =>
-  toolRows(cwd)
-    .filter(({ name }) => name !== 'one test file')
-    .map(({ name, text, missing }) => ({ name: `${name} command`, verdict: missing ? 'warn' : 'pass', detail: text }));
 
 /** The Host `hostFor` builds, or null when none is set or it cannot be built (the host row says why). */
 function hostOrNull(hostFor, cwd, git) {
