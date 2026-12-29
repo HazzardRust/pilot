@@ -417,11 +417,15 @@ function folderAfter({ words, sep }, cwd) {
   return to.length === 1 && to[0].lit ? path.resolve(cwd, native(to[0].w)) : cwd;
 }
 
-/** Whether a simple command sets, drops or clears git's environment settings. */
-function setsGitSetting(words, args) {
+/** Whether what stands before the program a simple command runs changes git's environment settings, or drops the environment for it. */
+function runsWithoutSetting(words, args) {
   const before = words.slice(0, words.length - args.length).map(({ w }) => w);
-  if (before.some((w, k) => GIT_SETTING.test(w) || (/^(?:-i|-|--ignore-environment)$/.test(w) && before.slice(0, k).includes('env')))) return true;
-  if (args.length === 0) return false;
+  return before.some((w, k) => GIT_SETTING.test(w) || w === 'sudo' || (/^(?:-i|-|--ignore-environment)$/.test(w) && before.slice(0, k).includes('env')));
+}
+
+/** Whether a simple command sets, drops or clears git's environment settings for those after it. */
+function setsGitSetting(words, args) {
+  if (args.length === 0) return words.some(({ w }) => GIT_SETTING.test(w));
   return /^(?:\$\{?env:GIT_CONFIG|\[(?:System\.)?Environment\]::SetEnvironmentVariable)/i.test(args[0].w) || (SETS_VARIABLE.test(args[0].w) && args.some(({ w }) => GIT_SETTING.test(w)));
 }
 
@@ -451,8 +455,9 @@ function pushRefusal(script, cwd, powershell, depth = 0, changed = false) {
     here = folderAfter(cmd, here);
     const { args } = underTimeout(words);
     if (setsGitSetting(words, args)) changes = true;
+    const drops = runsWithoutSetting(words, args);
     const inner = depth < 3 ? shellScript(words) : null;
-    const refused = inner && pushRefusal(inner.script, here, false, depth + 1, changes);
+    const refused = inner && pushRefusal(inner.script, here, false, depth + 1, changes || drops);
     if (refused) return refused;
     if (args.length === 0 || baseName(args[0].w) !== 'git') continue;
     const { verb, operands, settings, dir } = gitCall(args, here);
@@ -461,11 +466,12 @@ function pushRefusal(script, cwd, powershell, depth = 0, changed = false) {
     }
     if ([...settings, ...(verb === 'config' ? operands.map(({ w }) => w) : [])].some((w) => /^hook\./i.test(w))) changes = true;
     if (verb !== 'push') continue;
+    if (drops) changes = true;
     dirs.push(fs.existsSync(dir) ? dir : cwd); // one the call itself makes is not there yet
     if (operands.some(({ w }) => skipsCheck(w))) skips = true;
   }
   if (dirs.length === 0) return null;
-  if (changes) return "This call changes git's `hook.*` or `GIT_CONFIG_*` settings beside a push, and they carry pilot's check for personal text: push without changing them. ";
+  if (changes) return "This call changes git's `hook.*` or `GIT_CONFIG_*` settings beside a push, or drops them (`sudo`, `env -i`), and they carry pilot's check for personal text: push without that. ";
   if (skips) return "`--no-verify` skips pilot's check for personal text too. To skip only the repository's own push hook, repeat the push from the same folder without it, as `git -c core.hooksPath=/dev/null push …`. ";
   const gap = dirs.map((dir) => pushCheckGap(dir)).find(Boolean);
   return gap ? `Nothing pushed: ${gap} ` : null;
