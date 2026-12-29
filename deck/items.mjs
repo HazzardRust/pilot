@@ -12,10 +12,8 @@
  * generically, and `appearsInYours` says no — `Yours` is the user's next action
  * for a slice, and an item the pilot posted to itself is not one.
  *
- * The three kinds that are known differ only in what the pilot may attach and
- * what the deck asks the user back for. That is deliberately a small,
- * data-shaped difference: a table of specs, read by the store for validation
- * and by `ui/render.mjs` for layout, rather than a branch in each of them.
+ * The known kinds differ only in what the pilot may attach and what the deck asks the user back for: a table of
+ * specs, read by the store for validation and by `ui/render.mjs` for layout, rather than a branch in each of them.
  */
 
 import { isReadPast, readDeckLine } from '../hooks/lib/deck-events.js';
@@ -23,11 +21,11 @@ import { pathKey } from '../hooks/lib/platform.js';
 import { crewWaitingOf } from './crew-wait.mjs';
 import { liveIn, namingIn, ticketNamed, ticketsIn } from './item-index.mjs';
 import {
-  DISMISSED_BY_USER, KIND_STEPS, KIND_TICKET, SIGN_OFF, NOT_YET, SHA_FIELD, PLAN_VERSION_FIELD, URL_FIELD, LOGIN_FIELD, SCREENS_FIELD, SLICE_FIELD, REPO_FIELD, NEXT_FIELD, DIR_FIELD, WORKDIR_FIELD, SHELL_FIELD, COMMENT_FIELD, CHECKS_FIELD,
+  DISMISSED_BY_USER, KIND_STEPS, KIND_TICKET, SIGN_OFF, DROP_IT, NOT_YET, SHA_FIELD, PLAN_VERSION_FIELD, URL_FIELD, LOGIN_FIELD, SCREENS_FIELD, SLICE_FIELD, REPO_FIELD, NEXT_FIELD, DIR_FIELD, WORKDIR_FIELD, SHELL_FIELD, COMMENT_FIELD, CHECKS_FIELD,
 } from './items-bounds.mjs';
 
 export {
-  MAX_OPTIONS, MAX_SCREENS, SIGN_OFF, TEACH_ME, ASSUME_DEFAULT, CLOSED_WITH, REOPENED,
+  MAX_OPTIONS, MAX_SCREENS, SIGN_OFF, DROP_IT, TEACH_ME, ASSUME_DEFAULT, CLOSED_WITH, REOPENED,
   DISMISSED_BY_USER, CLOSED_BY_USER, CLOSED, NOT_YET, stepParts, MAX_SLICE_CHARS, KIND_STEPS, KIND_TICKET,
 } from './items-bounds.mjs';
 
@@ -35,22 +33,23 @@ export const KIND_QUESTION = 'question';
 export const KIND_WALKTHROUGH = 'walkthrough';
 export const KIND_SIGNOFF = 'signoff';
 
-/**
- * The two human gates as kinds of their own (thread-kinds L5, ADR 0057): the pilot's
- * Gate 1 and Gate 2 threads, their evidence carried as fields the store checks by name.
- * A `signoff` stays for every sign-off that is not a gate.
- */
+/** The two human gates as kinds of their own (thread-kinds L5, ADR 0057), their evidence in fields the store checks by name; a `signoff` is any other sign-off. */
 export const KIND_GATE1 = 'gate1';
 export const KIND_GATE2 = 'gate2';
 
 /** Whether a kind is one of the two human gates (`hooks/lib/deck.js` keeps its CommonJS copy). */
 export const isGate = (kind) => kind === KIND_GATE1 || kind === KIND_GATE2;
 
+/** The answer only the deck's own page may send, in words, or undefined: what passes a gate (merge-first L12) or drops a signed part (picture-first spec 10). */
+export function pageOnly(kind, chosen) {
+  if (isGate(kind) && chosen === SIGN_OFF) return "a gate's Sign off";
+  return kind === KIND_QUESTION && chosen === DROP_IT ? `a question's "${DROP_IT}"` : undefined;
+}
+
 /**
- * A repository's chat (spec 4-7 of deferred-ledger, L4, ADR 0031): one per
- * `repoKey`, made by the daemon at registration, never ended and never waiting.
- * A known kind, so no Dismiss is drawn or accepted for it, and deliberately not
- * in `POSTABLE_KINDS`, which is what `deck_post` advertises and accepts.
+ * A repository's chat (spec 4-7 of deferred-ledger, L4, ADR 0031): one per `repoKey`, made by the daemon at registration,
+ * never ended and never waiting. A known kind, so no Dismiss is drawn or accepted for it, and deliberately not in
+ * `POSTABLE_KINDS`, which is what `deck_post` advertises and accepts.
  */
 export const KIND_CHAT = 'chat';
 

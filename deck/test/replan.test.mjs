@@ -57,10 +57,10 @@ function repo(t) {
 }
 
 /** A ticket in `dir` signed at `sha` through its own gate1: yellow. */
-function signed(dir, sha, artefact = ARTEFACT) {
+function signed(dir, sha, artefact = ARTEFACT, planVersion) {
   const ticket = postItem({ kind: KIND_TICKET, title: 'stale plan', body: shapedTicketBody('stale plan'), repo: dir });
   takeLive(ticket.id);
-  const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer', repo: dir, artefact, sha, branch: 'feat/x', locked: 3, slices: '| S1 |', sliceCount: 1, surface: false, ticket: ticket.id });
+  const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot\nExpected size: 100 changed lines in 1 layer', repo: dir, artefact, sha, planVersion, branch: 'feat/x', locked: 3, slices: '| S1 |', sliceCount: 1, surface: false, ticket: ticket.id });
   addReply(gate.id, SIGN_OFF);
   resolveItem(gate.id, 'Signed off.');
   return reread(ticket.id);
@@ -89,6 +89,17 @@ test('an unchanged design dir keeps the signature', async (t) => {
   assert.notEqual(stored.live, true);
   assert.equal(gate1sOn(ticket.id).length, before, 'no gate1 is posted');
   assert.deepEqual(reread(ticket.id).plan, stored.plan, 'returned as stored');
+});
+
+test('a replan keeps what was signed', (t) => {
+  tempDeck(t);
+  const [first, second] = ['a'.repeat(40), 'b'.repeat(40)];
+  const ticket = signed(path.resolve('D:/work/replan'), '1111111', 'plans/x/architecture.md', first);
+
+  const { plan } = replanTicket(ticket.id, '2222222', second);
+
+  assert.deepEqual([plan.sha, plan.planVersion], ['2222222', second], 'the replan moved both');
+  assert.deepEqual(plan.signed, { sha: '1111111', planVersion: first });
 });
 
 test('a wording-only change passes', async (t) => {

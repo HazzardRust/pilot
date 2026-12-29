@@ -1,0 +1,10 @@
+{
+  "name": "web-deck",
+  "tokens": "deck.css",
+  "rules": "../DESIGN.md",
+  "screens": {
+    "home": "/",
+    "items": "/items"
+  },
+  "open": { "kind": "running" }
+}
