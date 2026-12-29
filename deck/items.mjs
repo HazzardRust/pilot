@@ -19,7 +19,7 @@
  */
 
 import { isReadPast, readDeckLine } from '../hooks/lib/deck-events.js';
-import { pathKey as repoKey } from '../hooks/lib/platform.js';
+import { pathKey } from '../hooks/lib/platform.js';
 import { crewWaitingOf } from './crew-wait.mjs';
 import { liveIn, namingIn, ticketNamed, ticketsIn } from './item-index.mjs';
 import {
@@ -745,12 +745,23 @@ export function unansweredBlockers(items, ticketId) {
   return namingIn(items, ticketId).filter((item) => isBlocking(item) && item.ticket === ticketId && !isAnswered(item)).map((item) => item.id);
 }
 
+/** `repoKey`'s keys by spelling: a view asks tens of thousands of times for a few dozen folders, and `pathKey` resolves each time. Kept a second only, so a missing folder later made as a link gets its target's key. */
+const KEPT = { ms: 1000, max: 1024, keys: new Map() };
+
 /**
  * The key two paths share exactly when they are one repository; a deck's number is stored against it (L2).
  * It is `pathKey` (mac-linux L3), so a key stored before S3 through a symlink is not migrated and stops matching.
  * Here and not in `runs.mjs`: status -> runs -> tools -> status is a cycle that reads `MAX_STATE_CHARS` in its TDZ.
  */
-export { repoKey };
+export function repoKey(dir) {
+  const now = performance.now();
+  const held = KEPT.keys.get(dir);
+  if (held && now - held.at < KEPT.ms) return held.key;
+  const key = pathKey(dir);
+  if (KEPT.keys.size >= KEPT.max) KEPT.keys.clear();
+  KEPT.keys.set(dir, { key, at: now });
+  return key;
+}
 
 /**
  * Whether this item is the user's next action — what slice 4's `Yours` column
