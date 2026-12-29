@@ -441,19 +441,19 @@ const fromPowerShell = (script) => script.replace(POWERSHELL, (part) => {
 });
 
 /** Why a call's `git push` is refused by its words, or because git would not run the check there; null for neither (push-check spec 8, 9, 11). */
-function pushRefusal(script, cwd, powershell, depth = 0) {
+function pushRefusal(script, cwd, powershell, depth = 0, changed = false) {
   const dirs = [];
   let here = cwd;
-  let changes = false;
+  let changes = changed; // what a script inside another inherits
   let skips = false;
   for (const cmd of commands(tokens(powershell ? fromPowerShell(script) : script))) {
     const { words } = cmd;
     here = folderAfter(cmd, here);
-    const inner = depth < 3 ? shellScript(words) : null;
-    const refused = inner && pushRefusal(inner.script, here, false, depth + 1);
-    if (refused) return refused;
     const { args } = underTimeout(words);
     if (setsGitSetting(words, args)) changes = true;
+    const inner = depth < 3 ? shellScript(words) : null;
+    const refused = inner && pushRefusal(inner.script, here, false, depth + 1, changes);
+    if (refused) return refused;
     if (args.length === 0 || baseName(args[0].w) !== 'git') continue;
     const { verb, operands, settings, dir } = gitCall(args, here);
     if (verb === 'config' && operands.some(({ w }) => /^pilot\.allow-text(?:=|$)/i.test(w))) {

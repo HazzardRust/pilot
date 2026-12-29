@@ -30,6 +30,7 @@ test('skipping the check is refused in both shells, and only mentioning it is no
     'git -c hook.pilot-personal.command=true push', 'git --config-env=hook.pilot-personal.enabled=X push', 'git config hook.pre-push.enabled false; git push'];
   const refused = {
     Bash: [...both, 'GIT_CONFIG_COUNT=0 git push', 'unset GIT_CONFIG_COUNT; git push', 'export GIT_CONFIG_COUNT=0 && git push', 'env -u GIT_CONFIG_COUNT git push', 'env -i git push',
+      "GIT_CONFIG_COUNT=0 bash -c 'git push origin HEAD'", "export GIT_CONFIG_COUNT=0; bash -c 'git push origin HEAD'", "env -i bash -c 'git push'",
       'bash -c "git push --no-verify"', 'cd sub && timeout 60 git push --no-verify', 'if true; then git push --no-verify; fi', 'X=$(git push --no-verify)', "git commit -m $'don\\'t' && git push --no-verify"],
     PowerShell: [...both, '$env:GIT_CONFIG_COUNT = 0; git push', "$env:GIT_CONFIG_COUNT='0'; git push", 'Remove-Item Env:\\GIT_CONFIG_COUNT; git push', "[Environment]::SetEnvironmentVariable('GIT_CONFIG_COUNT', '0'); git push",
       '& "C:\\Program Files\\Git\\cmd\\git.exe" push --no-verify', 'if ($?) { git push --no-verify }', 'if ($?) {git push --no-verify}', '$out = git push --no-verify', 'git push `\r\n  --no-verify', 'git -C C:\\x\\ push --no-verify'],
