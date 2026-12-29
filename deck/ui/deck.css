@@ -588,6 +588,7 @@ button.copy { font-size: 0.8rem; padding: 0.05rem 0.5rem; }
 .detail dt { color: var(--quiet); letter-spacing: 0.08em; text-transform: uppercase; }
 .detail dd { margin: 0; }
 .detail code, .steps code, .human-steps code { overflow-wrap: anywhere; }
+.md td code, .md th code { overflow-wrap: anywhere; }
 
 /* A QA walkthrough's body follows its steps: its byline clears the table, and the table the reply slot. */
 .detail + .body { margin-bottom: 1.5rem; }
