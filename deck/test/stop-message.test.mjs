@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { armStops } from '../stop-message.mjs';
-import { closeItem, listItems, setCoPilot } from '../store.mjs';
+import { archiveOld, closeItem, listItems, setCoPilot } from '../store.mjs';
 import { postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
 const REPO = 'D:/work/alpha';
@@ -63,4 +63,21 @@ test('a message the user closes does not come back in the same stop', (t) => {
   closeItem(messages()[0].id);
   armNow();
   assert.equal(messages().length, 1);
+});
+
+test('a closed message outlives the archive while its stop lasts, and leaves once a grant ends it', (t) => {
+  tempDeck(t);
+  const archive = () => archiveOld({ now: new Date(Date.now() + 2 * 24 * 60 * 60_000) });
+  const first = queued('Letters');
+  postStored({ kind: 'question', title: 'Which font?', body: 'Which?', repo: REPO, ticket: first.id, blocking: true, postedAt: OLD });
+  armNow();
+  const [{ id }] = messages();
+  closeItem(id);
+  archive();
+  armNow();
+  assert.deepEqual(messages().map((message) => message.id), [id], 'the same stop posts nothing new');
+
+  setCoPilot(first.id, true);
+  archive();
+  assert.deepEqual(messages(), [], 'a message from an earlier stop is archived');
 });
