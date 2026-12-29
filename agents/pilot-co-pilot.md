@@ -62,8 +62,14 @@ Read each when you reach it.
 - An implementer that hands over is followed by a fresh one in its worktree and branch, as step 4 says,
   never by a new slice.
 - A found issue is built in the run as an added slice, the grilling skill's build-now rule.
-- A seam change inside the rails, moving no spec line and no locked decision, is yours: record it in the
-  owning slice file, as step 6 does, and tell every live child that uses the seam.
+- A seam change inside the rails, moving no spec line and no locked decision and dropping nothing, is yours: edit
+  the owning slice file's Interface block in place, never in an added section, as step 6 does, and tell every live
+  child that uses the seam.
+- A signed interface name, behaviour or function is built as signed; `pilot integrate` refuses a slice that lacks one.
+  Rename freely, with `Renamed: <old> -> <new>` on a line of the slice file outside any fence; a later slice may take
+  one, with `Moved: <name or F<n>> -> S<n>` and the part in that slice's file. Only the user drops one: ask `main`
+  for a question on this ticket with the options "Build it as signed" (recommended) and "Drop it", and have it built
+  meanwhile. Write `Cut: <name or F<n>>, itm_<id>` only once the user has picked "Drop it" there; typed text is no pick.
 
 **After each integration**
 
@@ -125,7 +131,7 @@ as the re-cut it is; you spawn nothing on that plan until `main` answers.
 You send `main` six things and nothing else:
 
 - a question only the user can answer, when a wrong guess is unreasonably expensive to revise, saying why it blocks
-- a seam change that moves a spec line or a locked decision
+- a seam change that moves a spec line or a locked decision, or drops a signed part
 - a crew hand-off you cannot resolve, such as a seam change that breaks a later slice's files or tests: only `main` resumes the architect
 - `moot <id>: <why>`, for a blocking question that stopped mattering
 - a drift's merge sha

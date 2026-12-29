@@ -84,7 +84,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `lineage.mjs` | the gate1 lineage check: refuses a design-docs-only post whose branch is not on pilot's lineage |
 | `listen-idle.mjs` | `listenIdleOf`, the one idle rule of a repository's listener: idle, since, and the let-go time `/api/record` serves as `idle` (idle-listen L2) |
 | `liveness.mjs` | whether a run's session is still there, by its pid and that process's start; in the daemon the list is read off main and the view worker is told the verdicts (deck-never-blocks L3-L5) |
-| `look.mjs` | `pilot look`: reads a surface's `surface.json` and captures a screen by route with one argv-started process; `apply` lays a playground export onto the token file |
+| `look.mjs` | `pilot look`: reads a surface's `surface.json` and captures a screen by route with argv-started processes, a page running on this machine included, once what it loads has arrived, refusing one that did not draw; `apply` lays a playground export onto the token file |
 | `machine.mjs` | `machine.json`: the store's machine-bound state (sessions, leases, switches, live tickets, landing pids) and root overrides |
 | `media-attach.mjs` | `attachPaths`: an agent's `files` paths, realpath'd, allowed only under the repository's worktrees or a Claude scratchpad, secret names refused, copied in through `ingest` all or nothing; `withFiles` wraps `deck_post` and `deck_reply` in `runTool` (deck-media S3) |
 | `media-lines.mjs` | `mediaLines`: a message's files as an agent reads them, an absolute path, name, type and size each, a text whole up to 4 KB or its first 20 lines in 1,500 chars, read from disk when handed over (deck-media S4) |
@@ -103,6 +103,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `pause-route.mjs` | `POST /pause` from the deck's own page and `POST /api/pause` behind the bearer: the two ways to pause or resume the deck (deck-message-events spec 7) |
 | `pilot-state.mjs` | `pilotStateOf`: the pilot's state for a repository, read at render time from items, runs and held waits and stored nowhere, in the precedence ADR 0149 records |
 | `plan-check.mjs` | `notePlanEdits`: one line on a ticket whose signed private plan changed or cannot be read, looked for at a grant, a status update and the gate2 (private-run-files L7) |
+| `png.mjs` | `pngSize` and `drawnShare`: a PNG's size, and how much of it is drawn, for `look.mjs` |
 | `posted-step.mjs` | `postedStep`: a hand-off's one `posted` trace row, for `deck_post` and the chain, with the token figure the deck chose (handoff-rate L4) |
 | `power.mjs` | the doctor's `Power` row: per-OS reads of the power source, the lid and power-button actions and Modern Standby, never a write (stay-awake spec 4, 9) |
 | `pr-writes.mjs` | `startPrWrite`: the deck write, `pilot pr --ticket <id>` spawned on a gate1 and each status of its ticket, one in flight per ticket plus one rerun, a failure one line on the ticket (deck-writes-github spec 2, 7) |
