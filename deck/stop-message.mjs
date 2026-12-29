@@ -24,13 +24,21 @@ const coPilotOf = (deck, repo) => {
 
 const dueOf = (deck, repo) => stopDue(deck.items, repo, { coPilot: coPilotOf(deck, repo), paused: pauseOf(deck) !== null });
 
-/** The message's words: how many tickets wait, the quickest step first, then the tickets. */
+/** What the message holds of the queue, so its body stays under a question's `MAX_QUESTION_CHARS` however long either is. */
+const MAX_LISTED = 5;
+const MAX_TITLE = 100;
+const titleIn = (items, id) => {
+  const { title } = itemNamed(items, id);
+  return title.length > MAX_TITLE ? `${title.slice(0, MAX_TITLE - 1)}…` : title;
+};
+
+/** The message's words: how many tickets wait, the quickest step first, then the first few tickets. */
 export function stopBody({ step, tickets }, items) {
   const count = tickets.length === 1 ? 'The one ticket ready to build waits' : `All ${tickets.length} tickets ready to build wait`;
   const quickest = { question: 'answer the question', plan: 'read the plan', walkthrough: 'do the walkthrough', 'Sign off': 'decide the Sign off' }[step.needs];
   return [
-    `${count} on you, so nothing is being built. Quickest first: ${quickest} "${itemNamed(items, step.id).title}" (${step.id}).`,
-    ['Waiting:', ...tickets.map((id) => `- ${itemNamed(items, id).title} (${id})`)].join('\n'),
+    `${count} on you, so nothing is being built. Quickest first: ${quickest} "${titleIn(items, step.id)}" (${step.id}).`,
+    ['Waiting:', ...tickets.slice(0, MAX_LISTED).map((id) => `- ${titleIn(items, id)} (${id})`), ...(tickets.length > MAX_LISTED ? [`- and ${tickets.length - MAX_LISTED} more`] : [])].join('\n'),
     'The deck closes this message when building starts again.',
   ].join('\n\n');
 }
@@ -61,7 +69,8 @@ export function armStops(armOneShots) {
     return;
   }
   const fire = (id, key) => (key === 'close' ? resolveItem(id, 'Building has started again.') : postStop(id));
-  armOneShots(stopTimers, due, fire, (err, id) => {
-    if (!(err instanceof DeckRefusal)) console.error(`[deck] the message about the stop (${id}) could not be written:`, err.message);
+  // A message the user closed first refuses the deck's close, which is no fault; a refused post would be a stop nobody hears of.
+  armOneShots(stopTimers, due, fire, (err, id, key) => {
+    if (key !== 'close' || !(err instanceof DeckRefusal)) console.error(`[deck] the message about the stop (${id}) could not be written:`, err.message);
   });
 }

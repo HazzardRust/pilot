@@ -45,6 +45,16 @@ test('one message names the quickest step, stays one when closed, and a grant cl
   assert.deepEqual(armNow(), [], 'the next stop is not 20 minutes old');
 });
 
+test('a long queue of long titles still gets its message', (t) => {
+  tempDeck(t);
+  const long = 'A very long title '.repeat(12);
+  const first = queued(long);
+  postStored({ kind: 'question', title: long, body: 'Which?', repo: REPO, ticket: first.id, blocking: true, postedAt: OLD });
+  for (let n = 0; n < 19; n += 1) queued(`${n} ${long}`, { startsAfter: [first.id] });
+  armNow();
+  assert.match(messages()[0].body, /All 20 tickets.*- and 15 more/s);
+});
+
 test('a message the user closes does not come back in the same stop', (t) => {
   tempDeck(t);
   const first = queued('Letters');
