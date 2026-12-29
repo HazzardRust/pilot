@@ -48,7 +48,8 @@ const run = (code, ...args) => new Promise((resolve) => {
   child.on('close', (code_) => resolve({ code: code_, stderr }));
 });
 
-test('two writers lose nothing', async (t) => {
+// 24 saves, one at a time, each several gits: more than the gate's 60 s a test on a busy machine.
+test('two writers lose nothing', { timeout: 180_000 }, async (t) => {
   const repo = repository(t);
   const writer = `
     const [repo, slug] = process.argv.slice(1);
