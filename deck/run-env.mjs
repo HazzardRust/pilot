@@ -67,7 +67,30 @@ export function runSettings(level, pluginRoot = PLUGIN_ROOT, { home, env = proce
   };
 }
 
-/** Where `startArgs` writes the run settings by default: one file, rewritten on every Start. */
+/** A file's text, or null when it cannot be read. */
+function readOr(file) {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+/** Write `settings` to `file` whole, renamed into place, unless the file already holds exactly that text. */
+export function writeSettings(file, settings) {
+  const text = `${JSON.stringify(settings, null, 2)}\n`;
+  if (readOr(file) === text) return;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const partial = `${file}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(partial, text, { mode: 0o600 }); // the user's own git settings are in it
+    fs.renameSync(partial, file);
+  } finally {
+    fs.rmSync(partial, { force: true });
+  }
+}
+
+/** Where `startArgs` writes the run settings by default: one file, shared by every Start. */
 export const startSettingsFile = (home = os.homedir()) => path.join(home, '.claude', 'pilot', 'start-settings.json');
 
 /**
@@ -81,14 +104,7 @@ export const startSettingsFile = (home = os.homedir()) => path.join(home, '.clau
 export function startArgs(reach, { settingsFile, home, env = process.env, repo } = {}) {
   const file = settingsFile ?? startSettingsFile(home);
   const { settings, addDirs } = runSettings(reach.level, PLUGIN_ROOT, { home, env });
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const partial = `${file}.${process.pid}.tmp`;
-  try {
-    fs.writeFileSync(partial, `${JSON.stringify(settings, null, 2)}\n`, { mode: 0o600 }); // the user's own git settings are in it
-    fs.renameSync(partial, file);
-  } finally {
-    fs.rmSync(partial, { force: true });
-  }
+  writeSettings(file, settings);
   const mode = repo !== undefined && isBypassed(repo, { home }) ? ['--permission-mode', 'bypassPermissions'] : [];
   return [...addDirs.flatMap((dir) => ['--add-dir', dir]), '--agent', 'pilot:pilot', '--settings', file, ...mode];
 }

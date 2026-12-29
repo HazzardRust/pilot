@@ -16,12 +16,12 @@
  */
 
 import { spawn as spawnChild } from 'node:child_process';
-import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 import { claudeBin, hostPlatform } from '../hooks/lib/platform.js';
 import { pushCheckEnv } from '../hooks/push-check.js';
+import { writeSettings } from './run-env.mjs';
 import { sessionEnv } from './session.mjs';
 
 /**
@@ -59,29 +59,6 @@ function specRefusal({ agent, tools, allowedTools, settings, settingsFile, addDi
 /** The environment a started child gets: `sessionEnv(env)` less the key variables, plus `PILOT_DECK_NO_RUN`. */
 export function headlessEnv(env) {
   return { ...withoutKeys(sessionEnv(env)), PILOT_DECK_NO_RUN: '1' };
-}
-
-/** A file's text, or null when it cannot be read. */
-function readOr(file) {
-  try {
-    return fs.readFileSync(file, 'utf8');
-  } catch {
-    return null;
-  }
-}
-
-/** Write `settings` to `file` whole, renamed into place, unless the file already holds exactly that text. */
-function writeSettings(file, settings) {
-  const text = `${JSON.stringify(settings, null, 2)}\n`;
-  if (readOr(file) === text) return;
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const partial = `${file}.${process.pid}.tmp`;
-  try {
-    fs.writeFileSync(partial, text, { mode: 0o600 }); // the user's own git settings are in it
-    fs.renameSync(partial, file);
-  } finally {
-    fs.rmSync(partial, { force: true });
-  }
 }
 
 /**
