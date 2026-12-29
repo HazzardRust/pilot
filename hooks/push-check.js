@@ -39,6 +39,9 @@ function asEnv(settings) {
 /** The `GIT_CONFIG_*` variables that make git run the check: the user's settings kept, the check's replaced or added. */
 const pushCheckEnv = (env) => asEnv([...userSettings(env), [`hook.${NAME}.event`, 'pre-push'], [`hook.${NAME}.command`, command()], [`hook.${NAME}.enabled`, 'true']]);
 
+/** Whether `env` carries the check's settings, as a session `pilot start` or the deck opened does. */
+const hasPushCheck = (env) => userSettings(env).length < Number(env.GIT_CONFIG_COUNT || 0);
+
 /** A copy of `env` without the check's settings, the user's renumbered. */
 const withoutPushCheck = (env) => ({ ...Object.fromEntries(Object.entries(env).filter(([name]) => !/^GIT_CONFIG_(?:COUNT|KEY_\d+|VALUE_\d+)$/.test(name))), ...asEnv(userSettings(env)) });
 
@@ -51,7 +54,7 @@ function pushCheckGap(cwd, env = process.env) {
   if (stdout.includes(NAME)) return 'this repository turns its push hooks off, so git would skip the check for personal text: ask the user to run `git config --unset hook.pre-push.enabled`.';
   if (status === 129 || /not a git command|unknown (?:subcommand|option|switch)/.test(stderr)) return 'pilot checks a push for personal text through git 2.54 or newer, and this git is older: ask the user to update git.';
   // Outside a repository git lists no hook, and a push there goes nowhere.
-  if (userSettings(env).length < Number(env.GIT_CONFIG_COUNT) && ask('rev-parse', '--git-dir').status !== 0) return null;
+  if (hasPushCheck(env) && ask('rev-parse', '--git-dir').status !== 0) return null;
   return 'this session was not opened by `pilot start`, or before pilot was updated, so git does not check a push for personal text: ask the user to open it again with `pilot start`.';
 }
 
@@ -68,7 +71,7 @@ function refusal(remote, stdin) {
   return `it could not be read for personal text: ${(run.error && (why[run.error.code] || run.error.message)) || run.stderr.trim().split('\n')[0] || 'the check stopped'}.`;
 }
 
-module.exports = { pushCheckEnv, withoutPushCheck, pushCheckGap, SCAN_MS };
+module.exports = { pushCheckEnv, withoutPushCheck, hasPushCheck, pushCheckGap, SCAN_MS };
 
 if (require.main === module) {
   let why;

@@ -63,6 +63,25 @@ test('a quoted word is read, and a folder the call makes is no gap', () => {
   }
 });
 
+test("the push rules cover every helper of a pilot session, and only a pilot session's", () => {
+  const helper = { agent_type: 'Explore', agent_id: 'a2' };
+  const setting = Object.entries(process.env).filter(([name]) => name.startsWith('GIT_CONFIG_'));
+  const agent = process.env.CLAUDE_CODE_AGENT;
+  delete process.env.CLAUDE_CODE_AGENT;
+  try {
+    for (const tool of ['Bash', 'PowerShell']) assert.match(reasonOf(call(tool, 'git push --no-verify', helper)), /pilot's check for personal text/, tool);
+    assert.strictEqual(call('Bash', 'until false; do sleep 1; done', helper), null, 'the wait rule keeps its reach');
+    for (const [name] of setting) delete process.env[name];
+    assert.strictEqual(call('Bash', 'git push --no-verify', helper), null, "not the pilot's session");
+    process.env.CLAUDE_CODE_AGENT = 'pilot:pilot'; // started by hand: no setting
+    assert.match(reasonOf(call('Bash', 'git push', helper)), /`pilot start`/);
+  } finally {
+    delete process.env.CLAUDE_CODE_AGENT;
+    if (agent !== undefined) process.env.CLAUDE_CODE_AGENT = agent;
+    Object.assign(process.env, Object.fromEntries(setting));
+  }
+});
+
 test("another plugin's session is not pilot's, and a call that pushes nothing is not asked about", () => {
   assert.strictEqual(call('Bash', 'git push --no-verify', { agent_type: 'other', agent_id: undefined }), null);
   for (const command of ['git stash push -m --no-verify', 'echo git push --no-verify', 'cat <<EOF\ngit push --no-verify\nEOF']) assert.strictEqual(call('Bash', command), null, command);

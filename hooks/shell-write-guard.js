@@ -23,7 +23,7 @@ const path = require('path');
 const { readStdin } = require('./lib/stdin.js');
 const { isWindows } = require('./lib/platform.js');
 const { isPilotLane } = require('./permission-denied.js');
-const { pushCheckGap } = require('./push-check.js');
+const { hasPushCheck, pushCheckGap } = require('./push-check.js');
 
 const SEPARATORS = ['&&', '||', ';', '|', '&', '\n', '(', ')'];
 const OPERATOR = /^(?:&&|\|\||&>>?|>>|>&|>\||<<<|<<-?|[<>;&|()\n])/;
@@ -471,16 +471,22 @@ function pushDenial(command, cwd, powershell) {
   return refusal && denied(`${refusal}This is not a blocked step: post nothing, put it right and push again.`);
 }
 
-/** The PreToolUse deny for a pilot lane's shell edit of a tracked file, its unbounded wait or a push git would not check, else null (all but the push fail open). PowerShell gets the push rules only. */
+/** Whether a call is a helper's in a pilot session, `Explore` say: the session holds the check's setting, or was started as the pilot by hand. */
+const isPilotHelper = (payload) => Boolean(payload.agent_id) && (hasPushCheck(process.env) || isPilotLane({ agent_type: process.env.CLAUDE_CODE_AGENT }));
+
+/** The PreToolUse deny for a pilot lane's shell edit of a tracked file, its unbounded wait or a push git would not check, else null (all but the push fail open). PowerShell and a pilot session's other helpers get the push rules only. */
 function decide(payload, deps) {
   try {
-    if (!payload || typeof payload !== 'object' || !isPilotLane(payload)) return null;
+    if (!payload || typeof payload !== 'object') return null;
+    const lane = isPilotLane(payload);
+    if (!lane && !isPilotHelper(payload)) return null;
     const command = payload.tool_input && payload.tool_input.command;
     if (typeof command !== 'string') return null;
     const cwd = typeof payload.cwd === 'string' ? payload.cwd : process.cwd();
     const powershell = payload.tool_name === 'PowerShell';
-    const denial = (!powershell && waitDenial(command)) || pushDenial(command, cwd, powershell);
-    if (denial || powershell) return denial;
+    const pushOnly = powershell || !lane;
+    const denial = (!pushOnly && waitDenial(command)) || pushDenial(command, cwd, powershell);
+    if (denial || pushOnly) return denial;
     const targets = writeTargets(command, cwd);
     if (targets.length === 0) return null;
     const tracked = ((deps && deps.isTracked) || isTracked)([...new Set(targets.map((t) => t.path))]);
