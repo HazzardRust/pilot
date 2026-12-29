@@ -29,4 +29,6 @@ text file as a download; and looking inside archives, which is where an archive 
 
 **Consequences**: four files at the limit fill a ticket's 200 MB. A download-only file is not scanned for a credential,
 only its name is, so a password inside a PDF stays on this computer until the ticket closes. The user's own program opens
-the file after the download, and nothing here makes a hostile file safe there.
+the file after the download, and nothing here makes a hostile file safe there. A text file
+an agent attached before this change keeps the name it was stored under, so one named `fix.bat` can now be downloaded as
+`fix.bat` until its ticket closes and the file is removed; we accept that leftover rather than rename stored files.

@@ -88,9 +88,12 @@ function recordingsHeld(owner) {
   }).length;
 }
 
-/** The name as the user sees it: the last part of whatever was sent, at most 200 characters, with no control characters. */
+/**
+ * The name as the user sees it: the last part of whatever was sent, at most 200 characters, with no control characters and
+ * without the direction marks that could make `x[mark]gnp.exe` read as a picture.
+ */
 function cleanName(name) {
-  const last = String(name ?? '').split(/[\\/]/).at(-1).trim();
+  const last = String(name ?? '').replace(/\p{Bidi_Control}/gu, '').split(/[\\/]/).at(-1).trim();
   if (last === '' || last.length > 200 || /[\u0000-\u001f\u007f]/.test(last)) throw new MediaRefusal(400, 'That file has no name the deck can show.');
   if (findCredential(last)) throw new MediaRefusal(422, 'That file name looks like it holds a credential, so it was not attached.');
   return last;

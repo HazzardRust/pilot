@@ -1,11 +1,12 @@
 /*
- * A page's media (deck-media; ADR 0297): files dropped on a reply box, the players, and the viewer, each under its own
- * comment.
+ * A page's media (deck-media; ADR 0297): files dropped on a reply box or pasted into it, the players, and the viewer,
+ * each under its own comment.
  *
- * Files dropped on a reply box (spec 1, §2a E3 E5 E6 E7 E15 E18). `dropFiles(form)` makes a reply
- * form take drops: each file gets a chip under the box (name, size, state), uploads at once to `POST /api/media`, and
+ * Files on a reply box (spec 1, §2a E3 E5 E6 E7 E15 E18). `dropFiles(form)` makes a reply form take drops, and
+ * `pasteFiles` hands it what a paste holds: each file gets a chip under the box (name, size, state), uploads at once to `POST /api/media`, and
  * once taken its id joins the hidden `files` field the reply posts. A refused chip turns red with the deck's own
- * sentence and a Remove; the other chips still send. While any upload runs, Send is off and says how far along it is.
+ * sentence and a Remove; the other chips still send. While any upload runs, Send looks off and says how far along it is;
+ * it keeps the focus, and the submit handlers drop its press.
  *
  * It reads its globals off the form's own document and window, never a page-wide one, so a test hands it a stand-in
  * form (`deck/test/media-drop.test.mjs`). Names are only ever set as text, never as markup.
@@ -44,13 +45,16 @@ export function unsentFiles(form, sent) {
   });
 }
 
-/** The chips whose ids a reply just carried, taken away; a chip dropped while it was in flight stays for the next (E6). */
+/**
+ * The chips whose ids a reply just carried, taken away; a chip dropped while it was in flight stays for the next (E6). A
+ * refused one goes too: left in the box, it would hold back the redraw that shows the reply (`live.mjs`).
+ */
 export function sentFiles(form, sent) {
   var state = stateOf(form);
-  if (!state || !sent) return;
-  var ids = String(sent).split(',');
+  if (!state) return;
+  var ids = String(sent || '').split(',');
   state.chips.slice().forEach(function (chip) {
-    if (chip.id && ids.indexOf(chip.id) !== -1) remove(state, chip);
+    if (chip.state === 'refused' || ids.indexOf(chip.id) !== -1) remove(state, chip);
   });
   state.note.textContent = '';
 }
@@ -62,6 +66,15 @@ function remove(state, chip) {
   if (chip.abort) chip.abort.abort();
   if (chip.el.parentNode) chip.el.parentNode.removeChild(chip.el);
   sync(state);
+}
+
+/** Whether the box holds all the files a reply takes, which the note then says (E3). */
+function full(state) {
+  var held = state.chips.filter(function (chip) {
+    return chip.state !== 'refused';
+  }).length;
+  state.note.textContent = held >= MAX_FILES ? TOO_MANY : '';
+  return held >= MAX_FILES;
 }
 
 /** The hidden field, the box's `required`, and Send, from the chips as they stand. */
@@ -109,7 +122,7 @@ function paint(state, chip, why, retry) {
     again.type = 'button';
     again.textContent = 'Retry';
     again.addEventListener('click', function () {
-      send(state, chip);
+      if (!full(state)) send(state, chip);
     });
     chip.actions.appendChild(again);
   }
@@ -228,15 +241,8 @@ function take(state, transfer) {
       return chip.state !== 'refused' && chip.file && chip.file.name === file.name && chip.file.size === file.size && chip.file.lastModified === file.lastModified;
     });
     if (same) return refuse(state, file.name, file.size, file.name + ' is already attached.');
-    var held = state.chips.filter(function (chip) {
-      return chip.state !== 'refused';
-    }).length;
     if (file.size > MAX_BYTES) return refuse(state, file.name, file.size, file.name + ' is ' + sizeLabel(file.size) + '. Files can be at most ' + sizeLabel(MAX_BYTES) + '.');
-    // A fifth is not uploaded at all; the note says why (E3).
-    if (held >= MAX_FILES) {
-      state.note.textContent = TOO_MANY;
-      return;
-    }
+    if (full(state)) return; // a fifth is not uploaded at all
     var chip = chipFor(state, file.name, file.size);
     chip.file = file;
     send(state, chip);

@@ -62,6 +62,15 @@ test('any bytes are taken, byte for byte, under an extension read from them', as
   }
 });
 
+test('a stored name holds no direction mark, so `x[mark]gnp.exe` never reads as a picture, and marks alone are no name (E17)', async (t) => {
+  const dir = tempDeck(t);
+  const owner = aThread();
+  for (const by of ['user', 'pilot']) assert.equal((await upload(owner, HTML, 'x\u202egnp.\u2066txt\u200f', by)).name, 'xgnp.txt', by);
+  const before = held(dir, owner);
+  await assert.rejects(upload(owner, EXE, '\u202e \u2069'), refusedAs(400, 'That file has no name the deck can show.'));
+  assert.deepEqual(held(dir, owner), before);
+});
+
 test('a name claiming a kind the deck shows is refused when its bytes deny it (E13)', () => {
   assert.deepEqual(limitRefusal('shot.png', EXE.length, sniff(EXE), claimedKind('shot.png')), { status: 415, said: 'shot.png is not a PNG: its contents are not a kind the deck shows.' });
 });
@@ -152,9 +161,9 @@ test('the page links a download-only file as a download, and a text file with a 
   assert.ok(text.includes(`<a class="file" href="${url('txt')}" target="_blank" rel="noopener">page.html (2 KB)</a>`), text);
   assert.ok(text.includes(`<a class="download" href="${url('txt')}" download="page.html"`), text);
 
-  const hostile = draw('"><b>x\u202egnp.\nexe', 'application/octet-stream', 'bin');
-  assert.ok(hostile.includes('download="&quot;&gt;&lt;b&gt;xgnp. exe"'), hostile);
-  assert.doesNotMatch(hostile, /<b>|\u202e|\n/);
+  const hostile = draw('"><b>x.exe', 'application/octet-stream', 'bin');
+  assert.ok(hostile.includes('download="&quot;&gt;&lt;b&gt;x.exe"'), hostile);
+  assert.doesNotMatch(hostile, /<b>/);
 });
 
 test('an agent reads one line of a download-only file and none of its contents (E16, E17)', async (t) => {

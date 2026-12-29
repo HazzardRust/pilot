@@ -40,6 +40,13 @@ export function resend(document, form, pressed, sent, kept) {
   form.submit();
 }
 
+/**
+ * The forms whose press is on its way, one set for every script that posts a form: a second submit from one is dropped,
+ * not posted. A double press must not ask the deck twice (Start opens two windows), and a thread's Send and its options
+ * (`reply.mjs`) carry the same words and files.
+ */
+export var flying = new WeakSet();
+
 /** The start of the refusal `stale-save.mjs` words (deck-in-memory L9). */
 var STALE = 'Not saved: ';
 
@@ -98,14 +105,6 @@ export function install(env, refresh, settle) {
     return (type !== 'checkbox' && type !== 'radio') || field.checked === true;
   };
 
-  // The forms whose press is on its way. A second submit from one is dropped, not
-  // posted: a double press must not ask the deck twice (Start opens two windows).
-  var flying = [];
-  var land = function (form) {
-    var at = flying.indexOf(form);
-    if (at !== -1) flying.splice(at, 1);
-  };
-
   // A reply box takes dropped files from the first drag over it (deck-media S1); a box a swap redrew is taken the same way.
   document.addEventListener('dragover', function (event) {
     var form = event.target && typeof event.target.closest === 'function' ? event.target.closest('form[action="/reply"]') : null;
@@ -127,8 +126,8 @@ export function install(env, refresh, settle) {
     if (event.defaultPrevented || !form || form.getAttribute('data-in-place') === null) return;
     event.preventDefault();
     // Send waits on the files still going up (deck-media E6); its button is off until they land.
-    if (flying.indexOf(form) !== -1 || uploading(form)) return;
-    flying.push(form);
+    if (flying.has(form) || uploading(form)) return;
+    flying.add(form);
     unrefuse(form);
     var pressed = event.submitter;
 
@@ -153,7 +152,7 @@ export function install(env, refresh, settle) {
       redirect: move ? 'follow' : 'manual',
     }).then(
       function (answer) {
-        land(form);
+        flying.delete(form);
         // A followed redirect is the deck's own word that it took the POST, whatever the page after it answered.
         // A typed reply keeps its words and choices when it is refused: nothing else to let go of.
         if (answer.type !== 'opaqueredirect' && !answer.redirected && !answer.ok) return notTaken(document, answer, form, pressed, form, null, body.get('files'));
@@ -173,7 +172,7 @@ export function install(env, refresh, settle) {
       // landing dropped after the deck took the POST looks the same here and is posted again
       // too: rarer than a dropped POST, whose loss would say nothing at all.
       function () {
-        land(form);
+        flying.delete(form);
         resend(document, form, pressed, body.get('files'));
       },
     );

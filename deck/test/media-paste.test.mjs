@@ -31,8 +31,8 @@ const anElement = () => ({
   addEventListener(type, run) { this.listeners[type] = run; },
 });
 
-/** A reply form taking files, on a deck that takes every upload; `calls` is what reached it. */
-function aBox() {
+/** A reply form taking files, or with `ready` false one as the page draws it, on a deck that takes every upload; `calls` is what reached it. */
+function aBox(ready = true) {
   const calls = [];
   const fetch = async (url, { method, headers, body }) => {
     calls.push({ url, method, headers, body });
@@ -43,7 +43,7 @@ function aBox() {
   const id = { value: 'itm_0123456789ab' };
   form.querySelector = (selector) => (selector === 'input[name="id"]' ? id : null);
   form.querySelectorAll = () => [];
-  dropFiles(form);
+  if (ready) dropFiles(form);
   return { form, calls };
 }
 
@@ -74,6 +74,23 @@ test('a pasted file makes the same upload and chip as the same file dropped', as
   assert.deepEqual(pasted.calls, dropped.calls);
   assert.deepEqual(chipsOf(pasted.form), chipsOf(dropped.form));
   assert.equal(pasted.form.deckMedia.field.value, 'med_1');
+});
+
+test('Ctrl+V in a box nothing was dragged over attaches a file and keeps it from the box, and leaves short text to the box', () => {
+  const { form, calls } = aBox(false);
+  const listeners = {};
+  installInPlace({ document: { addEventListener: (type, run) => { listeners[type] = run; } } }, () => {}, () => {});
+  const paste = (clipboardData) => {
+    let prevented = false;
+    listeners.paste({ target: { closest: (selector) => (selector === 'form[action="/reply"]' ? form : null) }, clipboardData, preventDefault() { prevented = true; } });
+    return prevented;
+  };
+
+  assert.equal(paste(copy([], 'words')), false);
+  assert.equal(calls.length, 0);
+  assert.equal(paste(copy([aFile('report.txt')])), true);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(names(form), ['report.txt']);
 });
 
 test('text wins over a lone picture, never over copied files; an empty copy is nothing (E1, E11)', () => {
@@ -189,6 +206,19 @@ test("the web chat's Send, a `choice` button, sends pasted and dropped files onc
     await press();
     assert.deepEqual(sent, ['med_1', ''], `${how}: the second Send carries no file`);
     assert.deepEqual(names(form), [], how);
+  }
+});
+
+test('a sent reply takes its red chips with it, in a thread and in the chat, so the page can draw it', async () => {
+  for (const thread of [true, false]) {
+    for (const files of [[aFile('report.txt')], []]) {
+      const { form, sent, press } = aChat(undefined, thread);
+      pasteFiles(form, copy([...files, sized('big.zip', MAX_BYTES + 1)]));
+      await settled();
+      await press();
+      assert.deepEqual(sent, [files.length ? 'med_1' : '']);
+      assert.deepEqual(names(form), [], `${thread ? 'thread' : 'chat'}, ${files.length} taken`);
+    }
   }
 });
 

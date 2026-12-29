@@ -6,12 +6,14 @@ use std::process::Command;
 use crate::media_viewer::{frame_until, press, window_with};
 use crate::support;
 
-/// The extensions of the deck's one table, asked of the module itself.
-fn deck_extensions() -> Vec<String> {
+use pilot_deck::regions::media;
+
+/// What `expression` says of the deck's one table, asked of the module itself.
+fn ask_deck(expression: &str) -> String {
     let script =
-        "import { KINDS } from './media-limits.mjs'; console.log(Object.keys(KINDS).join(' '));";
+        format!("import {{ KINDS, LIMITS }} from './media-limits.mjs'; console.log({expression});");
     let said = Command::new("node")
-        .args(["--input-type=module", "-e", script])
+        .args(["--input-type=module", "-e", &script])
         .current_dir(support::manifest_dir().join(".."))
         .output()
         .expect("node runs");
@@ -20,8 +22,7 @@ fn deck_extensions() -> Vec<String> {
         "{}",
         String::from_utf8_lossy(&said.stderr)
     );
-    let said = String::from_utf8(said.stdout).expect("extensions");
-    said.split_whitespace().map(str::to_string).collect()
+    String::from_utf8(said.stdout).expect("words")
 }
 
 #[test]
@@ -30,14 +31,21 @@ fn the_window_takes_every_extension_the_deck_stores() {
         let url = format!("/media/itm_0123456789ab/med_abcdef012345.{ext}");
         pilot_deck::client::is_media_url(&url)
     };
-    let stored = deck_extensions();
-    assert!(stored.iter().any(|ext| ext == "pdf"), "{stored:?}");
-    for ext in &stored {
+    let said = ask_deck("Object.keys(KINDS).join(' ')");
+    let stored: Vec<&str> = said.split_whitespace().collect();
+    assert!(stored.contains(&"pdf"), "{stored:?}");
+    for ext in stored {
         assert!(taken(ext), "{ext} is stored by the deck");
     }
     for ext in ["exe", "html"] {
         assert!(!taken(ext), "{ext} is not");
     }
+}
+
+#[test]
+fn the_window_refuses_over_the_largest_file_the_deck_takes() {
+    let largest = ask_deck("Math.max(...Object.values(KINDS).map(({ kind }) => LIMITS[kind]))");
+    assert_eq!(largest.trim(), media::MAX_BYTES.to_string());
 }
 
 #[test]

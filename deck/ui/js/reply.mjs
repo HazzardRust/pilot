@@ -9,7 +9,7 @@
  */
 
 import { forEach } from './dom.mjs';
-import { notTaken, resend, unrefuse } from './inplace.mjs';
+import { flying, notTaken, resend, unrefuse } from './inplace.mjs';
 import { sentFiles, uploading } from './media.mjs';
 
 export function install(env, settle) {
@@ -136,12 +136,6 @@ export function install(env, settle) {
     };
   };
 
-  // The forms whose reply is on its way, as in `inplace.mjs`: a double press must not post the words and files twice.
-  var flying = [];
-  var land = function (form) {
-    flying.splice(flying.indexOf(form), 1);
-  };
-
   /**
    * A one-click answer — a question's option, "Teach me", "Walkthrough
    * complete" — sent from where it was pressed, with no navigation at all.
@@ -169,8 +163,8 @@ export function install(env, settle) {
     if (!pressed || pressed.name !== 'choice') return;
     event.preventDefault();
     // Dropped, not posted: a second press before the deck answered, or one whose files are still going up (deck-media E6).
-    if (flying.indexOf(form) !== -1 || uploading(form)) return;
-    flying.push(form);
+    if (flying.has(form) || uploading(form)) return;
+    flying.add(form);
     unrefuse(form);
     var untake = taken(pressed);
     // Remembered under the item's own id, so the swap this send is about to
@@ -203,7 +197,7 @@ export function install(env, settle) {
       redirect: 'manual',
     })
       .then(function (answer) {
-        land(form);
+        flying.delete(form);
         if (answer.type !== 'opaqueredirect' && !answer.ok) {
           return notTaken(document, answer, form, pressed, form, kept, body.get('files'));
         }
@@ -224,7 +218,7 @@ export function install(env, settle) {
         // takes its next trial (ADR 0053). So the remembered press is let go too.
         if (named) delete answered[named.value];
       }, function () {
-        land(form);
+        flying.delete(form);
         // Only a fetch that failed is resent: a throw after the deck took the
         // reply would post it twice, so it is left to surface instead.
         resend(document, form, pressed, body.get('files'), kept);

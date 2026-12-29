@@ -141,6 +141,35 @@ test('Retry uploads the same file again, and its id joins the files field (E7)',
   assert.equal(form.deckMedia.field.value, 'med_000000000001');
 });
 
+test('Retry with four files held uploads nothing and says why, and works once one is removed', async () => {
+  const names = [];
+  const { form } = aForm((url) => {
+    names.push(new URL(url, 'http://deck').searchParams.get('name'));
+    const id = `med_${names.length}`;
+    return id === 'med_1' ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve({ status: 201, json: () => Promise.resolve({ id }) });
+  });
+  dropFiles(form);
+  drop(form, asItem(aFile('cut.png')));
+  await settled();
+  drop(form, ...['b.png', 'c.png', 'd.png', 'e.png'].map((name) => asItem(aFile(name))));
+  await settled();
+  const [cut, held] = form.deckMedia.chips;
+  const press = (chip, label) => chip.actions.children.find((button) => button.textContent === label).fire('click');
+
+  press(cut, 'Retry');
+  await settled();
+  assert.deepEqual(names, ['cut.png', 'b.png', 'c.png', 'd.png', 'e.png']);
+  assert.equal(form.deckMedia.note.textContent, 'A reply takes at most 4 files.');
+  assert.equal(cut.state, 'refused');
+
+  press(held, 'Remove');
+  press(cut, 'Retry');
+  await settled();
+  assert.deepEqual(names.slice(5), ['cut.png']);
+  assert.equal(form.deckMedia.note.textContent, '');
+  assert.equal(form.deckMedia.field.value, 'med_6,med_3,med_4,med_5');
+});
+
 test('a file removed on its way up is called off, and Send comes back', () => {
   let signal = null;
   const { form, send } = aForm((url, options) => {

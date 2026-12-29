@@ -29,9 +29,6 @@ const BIGGER = symbol('M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9');
 
 const download = (name, url) => `<a class="download" href="${url}" download="${name}" aria-label="Download ${name}" title="Download ${name}">${DOWNLOAD}</a>`;
 
-/** A stored name on one line, without the direction marks that could make `x[mark]gnp.exe` read as a picture. */
-const plainName = (name) => String(name ?? 'file').replace(/\p{Bidi_Control}/gu, '').replace(/\s+/g, ' ');
-
 /** The file's name with what can be done with it beside it. */
 const caption = (name, size, url, kind) =>
   `<figcaption><span class="player-name">${name}${size}</span>` +
@@ -39,7 +36,7 @@ const caption = (name, size, url, kind) =>
   `${download(name, url)}</figcaption>`;
 
 function renderFile(file) {
-  const name = escapeHtml(plainName(file?.name));
+  const name = escapeHtml(file?.name ?? 'file');
   const size = Number.isFinite(file?.bytes) ? ` (${sizeLabel(file.bytes)})` : '';
   const at = parseMediaUrl(file?.url);
   if (!at) return `<span class="file">${name}${size}</span>`;

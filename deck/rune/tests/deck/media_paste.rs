@@ -2,121 +2,23 @@
 //! text or a lone picture as the drop's own chips, and a file over 50 MB is refused unread. Each paste is driven
 //! by `paste_content` or `media::paste`; the clipboard itself is never touched.
 
-use std::io::{BufRead, BufReader, Read, Write};
-use std::net::TcpListener;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use crate::media_drop::{client_at, scratch_dir};
+use crate::media_drop::{ITEM, deck, reply_box, settle};
 use crate::media_viewer::{key, png, press, window_with};
 use crate::{chat, support};
 
 use pilot_deck::app::{self, State};
 use pilot_deck::client::View;
-use pilot_deck::regions::Locals;
 use pilot_deck::regions::media::{self, Chip, ChipState, LONG_TEXT, MAX_BYTES};
 use rune::clipboard::ClipboardImage;
 use rune::{ClipboardContent, Env, Key, Runtime};
 use serde_json::json;
 
-const ITEM: &str = "itm_0123456789ab";
 const CHAT: &str = "itm_ba9876543210";
-
-/// One upload: its item, its name and its bytes.
-type Upload = (String, String, Vec<u8>);
-
-/// A stand-in deck that keeps each upload's item, name and bytes, and refuses it, or, while `down`, hangs up unanswered.
-struct Deck {
-    dir: PathBuf,
-    got: Arc<Mutex<Vec<Upload>>>,
-    down: Arc<AtomicBool>,
-    state: State,
-}
-
-impl Drop for Deck {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.dir);
-    }
-}
-
-fn deck(name: &str) -> Deck {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("a free port");
-    let port = listener.local_addr().expect("its address").port();
-    let (got, down) = (
-        Arc::new(Mutex::new(Vec::new())),
-        Arc::<AtomicBool>::default(),
-    );
-    let (keep, hang_up) = (got.clone(), down.clone());
-    std::thread::spawn(move || {
-        for mut stream in listener.incoming().flatten() {
-            let mut reader = BufReader::new(stream.try_clone().expect("a second handle"));
-            let mut head = String::new();
-            let _ = reader.read_line(&mut head);
-            let query = |key: &str| {
-                let mut parts = head.split(['?', '&', ' ']);
-                parts
-                    .find_map(|part| part.strip_prefix(key))
-                    .unwrap_or("")
-                    .to_string()
-            };
-            let (mut length, mut line) = (0, String::new());
-            while reader.read_line(&mut line).is_ok_and(|n| n > 2) {
-                if let Some((key, value)) = line.split_once(':')
-                    && key.eq_ignore_ascii_case("content-length")
-                {
-                    length = value.trim().parse().unwrap_or(0);
-                }
-                line.clear();
-            }
-            let mut body = Vec::new();
-            let _ = (&mut reader).take(length).read_to_end(&mut body);
-            keep.lock()
-                .unwrap()
-                .push((query("item="), query("name="), body));
-            if hang_up.load(Ordering::Relaxed) {
-                continue;
-            }
-            let said = r#"{"error":"refused by the stand-in"}"#;
-            let _ = write!(
-                stream,
-                "HTTP/1.1 400 Bad Request\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{said}",
-                said.len()
-            );
-        }
-    });
-    let dir = scratch_dir(name);
-    let mut state = State::default();
-    state.pending.deck = Some(Arc::new(client_at(&dir, port)));
-    Deck {
-        dir,
-        got,
-        down,
-        state,
-    }
-}
-
-/// Polls until no chip of either box is on its way up, or fails after five seconds.
-fn settle(s: &mut State) {
-    let start = Instant::now();
-    let flying = |s: &State| {
-        let mut chips = s.regions.reply.chips.iter().chain(&s.regions.chat.chips);
-        chips.any(|chip| chip.state == ChipState::Uploading)
-    };
-    while flying(s) {
-        media::poll(s);
-        assert!(
-            start.elapsed() < Duration::from_secs(5),
-            "not answered within 5 s"
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
-}
-
-fn reply_box(r: &mut Locals) -> (&mut Vec<Chip>, &mut Option<String>) {
-    (&mut r.reply.chips, &mut r.reply.note)
-}
 
 fn paste(s: &mut State, content: &ClipboardContent) -> bool {
     media::paste(s, ITEM, content, reply_box)
@@ -298,6 +200,49 @@ fn a_file_over_50_mb_is_refused_unread() {
     // Give a stray request time to arrive before counting.
     std::thread::sleep(Duration::from_millis(200));
     assert!(deck.got.lock().unwrap().is_empty());
+}
+
+#[test]
+fn retry_with_four_files_held_uploads_nothing() {
+    let mut deck = deck("media-paste-retry-full");
+    let s = &mut deck.state;
+    let alone = ClipboardContent::default().with_image(picture());
+    let in_chat = |s: &mut State| {
+        media::paste(s, CHAT, &alone, |r| {
+            let note = r.chat.notes.entry(CHAT.to_string()).or_default();
+            (&mut r.chat.chips, note)
+        })
+    };
+    deck.down.store(true, Ordering::Relaxed);
+    assert!(paste(s, &alone) && in_chat(s));
+    settle(s);
+    for _ in 0..4 {
+        assert!(paste(s, &alone) && in_chat(s));
+    }
+    let keys = [&s.regions.reply.chips, &s.regions.chat.chips].map(|chips| chips[0].key);
+
+    for key in keys {
+        media::retry(s, key);
+    }
+    let r = &s.regions;
+    for chips in [&r.reply.chips, &r.chat.chips] {
+        assert!(matches!(chips[0].state, ChipState::Refused { .. }));
+    }
+    assert_eq!(r.reply.note.as_deref(), Some(media::TOO_MANY));
+    assert_eq!(r.chat.notes[CHAT].as_deref(), Some(media::TOO_MANY));
+
+    for (at, key) in keys.into_iter().enumerate() {
+        let r = &s.regions;
+        let held = [&r.reply.chips, &r.chat.chips][at][1].key;
+        media::remove(s, held);
+        media::retry(s, key);
+    }
+    let r = &s.regions;
+    for chips in [&r.reply.chips, &r.chat.chips] {
+        assert_eq!(chips[0].state, ChipState::Uploading);
+    }
+    assert_eq!((&r.reply.note, &r.chat.notes[CHAT]), (&None, &None));
+    settle(s);
 }
 
 #[test]

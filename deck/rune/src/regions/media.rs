@@ -850,7 +850,7 @@ fn attach(
         } else if let Some(size) = size.filter(|size| *size > MAX_BYTES) {
             let (size, most) = (size_label(size), size_label(MAX_BYTES));
             refuse(format!("{name} is {size}. Files can be at most {most}."))
-        } else if chips_of(chips, item).filter(|held| held.held()).count() >= MAX_FILES {
+        } else if is_full(chips, item) {
             *note = Some(TOO_MANY.to_string());
             continue;
         } else {
@@ -871,13 +871,30 @@ fn attach(
     }
 }
 
-/// Retry on a chip that stopped (E7): it uploads again from its source.
+/// Whether `item`'s box holds all the files a reply takes (E3).
+fn is_full(chips: &[Chip], item: &str) -> bool {
+    chips_of(chips, item).filter(|held| held.held()).count() >= MAX_FILES
+}
+
+/// Retry on a chip that stopped (E7), in the open reply box or the chat's: it uploads again from its source, or a full
+/// box's note says why not.
 pub fn retry(s: &mut State, key: u64) {
     let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
     let answers = s.regions.media.uploaded.0.clone();
-    if let Some(chip) = chip_mut(&mut s.regions, key) {
-        chip.state = ChipState::Uploading;
-        upload(&answers, chip, deck, wake);
+    let (reply, chat) = (&mut s.regions.reply, &mut s.regions.chat);
+    let is_it = |chip: &Chip| chip.key == key;
+    let (chips, at, note) = if let Some(at) = reply.chips.iter().position(is_it) {
+        (&mut reply.chips, at, &mut reply.note)
+    } else if let Some(at) = chat.chips.iter().position(is_it) {
+        let note = chat.notes.entry(chat.chips[at].item.clone()).or_default();
+        (&mut chat.chips, at, note)
+    } else {
+        return;
+    };
+    *note = is_full(chips, &chips[at].item).then(|| TOO_MANY.to_string());
+    if note.is_none() {
+        chips[at].state = ChipState::Uploading;
+        upload(&answers, &chips[at], deck, wake);
     }
 }
 

@@ -50,6 +50,7 @@ The ticket's six lines, sharpened. *a* marks a bar that rests on §6.
 | E18 | 6 | old data or an older version | A Rune window from before this, shown a PDF | the thread | the name and size, no link | update Rune | S4 | look |
 | E19 | 7 | at and past a limit | A 20 GB file dropped | a red chip at once | "<name> is 20480 MB. Files can be at most 50 MB." | send its path as text | S3 | test |
 | E20 | 4 | more than one at once | Two uploads that together pass the ticket's 200 MB | the later chip, red | "This ticket already holds 200 MB of media; it frees when the ticket closes." | send its path as text | S2 | test |
+| E21 | 2 | failure halfway | A reply fails after a newer file was attached | the note in the reply box | "Your reply may not have got through. Your words and files are still here, so you can send it again.", or the deck's own reason; nothing is posted again by itself | press Send again | S1 | test |
 
 None found: none; categories tried: unsupported input, at and past a limit, empty, repeated, interrupted mid-action, failure halfway, more than one at once, old data or an older version.
 
