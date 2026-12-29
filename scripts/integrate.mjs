@@ -8,6 +8,7 @@
  *   the deck wrote under docs/design/, and push again. With no branch it takes the base
  *   alone. A private run's record and slice files are read from its run folder (`recordIn`), its
  *   commits carry `publicTrailers` alone, and its record is saved there, never committed (private-run-files L10).
+ *   A slice that lacks a part it was signed with is undone before the tests (`signedGaps`; picture-first spec 10).
  *
  * The base is the pilot branch (pilot-branch spec 3; L5), the default branch for a run cut from it,
  * or a chained run's `feat/<N>` until N's tip is in the default branch (`baseOf`; audit-f14 L5): no PR is read for it,
@@ -58,6 +59,7 @@ import { hasStores, saveRecord } from './plan-home.mjs';
 import { remoteOf, runRef, runRemote, shortRef } from './remotes.mjs';
 import { CARGO_DEFERRED, CARGO_MISSING, scopeOf } from './select-tests.mjs';
 import { integrationFact, sendFact } from './send-fact.mjs';
+import { signedGaps } from './signed-parts.mjs';
 import { failingPart, failuresOf, NAMED, showsFailure } from './test-failures.mjs';
 import { headOf, ledgerHome, RECORDS, recordRun, slugOf, testsFor, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, recordIn } from './worktrees.mjs';
@@ -67,6 +69,9 @@ import { limitedRun } from './limited-run.mjs';
 import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, publicTrailers, trailerRefusal } from './trailers.mjs';
 
 export { git, TRAILER };
+
+/** What a slice file says of a signed part it no longer carries (`signed-parts.mjs`). */
+const WHERE_IT_WENT = '"Renamed: <old> -> <new>", "Moved: <part> -> S<n>", or "Cut: <part>, itm_<id>" once the user picks "Drop it" there: ask it on this ticket with the options "Build it as signed" (recommended) and "Drop it"';
 
 /** A run record row's `S<n> <title>` as the slice merge's subject, `feat(<slug>): S<n> <title>`, the title lower-case first (A3). */
 export function sliceSubject(slug, row) {
@@ -414,6 +419,7 @@ export function integrate(branch, options = {}) {
   let trailers = argv;
   let written; // those of them every commit carries
   let recorded = null;
+  let found;
   try {
     head = view(['symbolic-ref', '--short', 'HEAD']);
     pilot = pilotBranch(view);
@@ -421,7 +427,7 @@ export function integrate(branch, options = {}) {
     if (isPilotName(head.toLowerCase())) throw new Error(`refusing to integrate onto ${head.toLowerCase()}: pilot land is the only way onto it`);
     assertPushable(head, { git: view });
     // The merge's subject, from the run record before any merge: a slice it does not name is refused here.
-    const found = recordIn(cwd, head);
+    found = recordIn(cwd, head);
     if (slice) {
       subject = subjectOf(found, slice);
       if (!argv.length) recorded = recordedOf(found, slice);
@@ -518,6 +524,14 @@ export function integrate(branch, options = {}) {
     if (!merging) {
       return fail(`${not}: nothing to merge`);
     }
+    // Read after the merge, since a slice may carry its own slice file (picture-first spec 10).
+    let gaps;
+    try {
+      gaps = signedGaps({ cwd, found, n: sliceKey(found, slice) });
+    } catch (err) {
+      return fail(`${not}: ${firstLine(err)}; not pushed`);
+    }
+    if (gaps.length) return fail(`${not}: ${gaps.join('; ')}; or name where it went in the slice file: ${WHERE_IT_WENT}; not pushed`);
   }
 
   try {

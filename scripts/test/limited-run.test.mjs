@@ -17,6 +17,7 @@ import { pathToFileURL } from 'node:url';
 
 const { lateLine, limitedRun, stopRun } = await import('../limited-run.mjs');
 const { mergeIntoPilot } = await import('../sync.mjs');
+const { isRunning } = await import('../../deck/liveness.mjs');
 
 const HANG = 'setTimeout(() => {}, 30000);';
 
@@ -38,6 +39,20 @@ function run(t, command, limitMs, env = process.env, quietMs = undefined) {
   }
 }
 
+/**
+ * Those of `pids` still listed after 10 s. Off Windows a killed process stays listed until it is reaped, which the stop
+ * does not wait for. `isRunning` sends signal 0, so asking never ends a process that survived.
+ */
+function stillListed(pids) {
+  const until = Date.now() + 10_000;
+  let left = pids.filter(isRunning);
+  while (left.length > 0 && Date.now() < until) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    left = left.filter(isRunning);
+  }
+  return left;
+}
+
 test('a hung run is stopped whole', (t) => {
   const file = path.join(scratch(t), 'pids');
   const hang = script(t, `import { spawn } from 'node:child_process';
@@ -50,7 +65,8 @@ ${HANG}`, file, 'more');
 
   const pids = [...new Set(fs.readFileSync(file, 'utf8').trim().split(' ').map(Number))];
   assert.deepEqual([status, error?.code, pids.length], [null, 'ETIMEDOUT', 3], 'the shell and two nodes');
-  for (const pid of pids) assert.throws(() => process.kill(pid, 'SIGKILL'), { code: 'ESRCH' }, `${pid} is gone`);
+  const left = stillListed(pids);
+  assert.deepEqual(left, [], `still running: ${left.join(', ')}`);
   assert.match(error.message, /^ran past its \S+ min and was stopped$/);
 });
 

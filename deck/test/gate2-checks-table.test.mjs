@@ -18,6 +18,7 @@ import { gate2EvidenceGaps } from '../gate2-evidence.mjs';
 import { shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.resolve('D:/work/checks');
+const PICTURE = { id: 'med_0123456789ab', type: 'image/png', name: 'side.png', bytes: 1, url: '/media/itm_0123456789ab/med_0123456789ab.png' };
 const TABLE_GAP = 'a gate2 with no walkthrough carries the checks table: | spec line | result | evidence |';
 const WALKTHROUGH_GAP = 'a gate2 on a plan with a surface names its walkthrough or says why not: surface planned, no walkthrough: <reason>';
 const REASON = 'surface planned, no walkthrough: the screen QA planned to show did not change';
@@ -39,8 +40,8 @@ const refused = (message) => (error) => error instanceof DeckRefusal && error.me
 function signedPlan(surface) {
   const ticket = takeLive(postItem({ kind: KIND_TICKET, title: 'Wide', body: shapedTicketBody('wide'), repo: REPO }).id);
   const gate = postItem({
-    kind: KIND_GATE1, title: 'Gate 1', body: 'The artefact.\nFonts: Inter\nColour means: red is blocked\nReference: VS Code\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, artefact: 'docs/design/x/architecture.md',
-    sha: '31efcb0', locked: 1, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', ticket: ticket.id, surface,
+    kind: KIND_GATE1, title: 'Gate 1', body: 'The artefact.\nFonts: Inter\nColour means: red is blocked\nReference: side bar: side.png\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, artefact: 'docs/design/x/architecture.md',
+    sha: '31efcb0', locked: 1, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', ticket: ticket.id, surface, files: [PICTURE],
   });
   addReply(gate.id, SIGN_OFF);
   resolveItem(gate.id, 'Signed off.');

@@ -141,4 +141,8 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-26 | merge-rules | removed | CI proof |
 | 2026-12-26 | merge-rules | removed | Review stand-in |
 | 2026-12-27 | thread-agents | added | Default agent |
+| 2026-12-28 | picture-first | changed | Seam change |
+| 2026-12-28 | picture-first | added | Drop |
+| 2026-12-28 | picture-first | added | Reference picture |
+| 2026-12-28 | picture-first | added | Pair |
 | 2026-12-28 | test-turns | added | Turn |
