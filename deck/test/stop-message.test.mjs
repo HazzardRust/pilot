@@ -57,12 +57,13 @@ test('a long queue of long titles still gets its message', (t) => {
   assert.match(messages()[0].body, /All 20 tickets.*- and 15 more/s);
 });
 
-test('a title with brackets still opens its thread', (t) => {
+test('a title with brackets, a line break or a last backslash still opens its thread', (t) => {
   tempDeck(t);
-  const first = queued('Letters [draft]');
+  const first = queued('Letters [draft]\nin C:\\new\\');
   postStored({ kind: 'question', title: 'Which font?', body: 'Which?', repo: REPO, ticket: first.id, blocking: true, postedAt: OLD });
   armNow();
   assert.ok(renderMarkdown(messages()[0].body).includes(`<a href="/thread/${first.id}"`), messages()[0].body);
+  assert.ok(messages()[0].body.includes(`- [Letters (draft) in C:/new/](/thread/${first.id})`), 'no backslash is left to escape the closing bracket in Rune');
 });
 
 test('a ticket closed while it is built ends its co-pilot, so a late release tells the same stop once', (t) => {

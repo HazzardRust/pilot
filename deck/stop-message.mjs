@@ -32,8 +32,8 @@ const titleIn = (items, id) => {
   return title.length > MAX_TITLE ? `${title.slice(0, MAX_TITLE - 1)}…` : title;
 };
 
-/** A title that opens its thread; a bracket in it would end the link's words early. */
-const linkTo = (items, id) => `[${titleIn(items, id).replaceAll('[', '(').replaceAll(']', ')')}](/thread/${id})`;
+/** A title that opens its thread; a bracket, a line break or a last backslash in it would break the link. */
+const linkTo = (items, id) => `[${titleIn(items, id).replace(/\s+/g, ' ').replaceAll('\\', '/').replaceAll('[', '(').replaceAll(']', ')')}](/thread/${id})`;
 
 /** The message's words: how many tickets wait, the quickest step first, then the first few tickets. */
 function stopBody({ step, tickets }, items) {
