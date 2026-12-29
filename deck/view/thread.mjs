@@ -12,6 +12,7 @@ import {
 } from '../items.mjs';
 import { clearNotice, deckSnapshot } from '../store.mjs';
 import { tabFor, tabsOf } from '../tabs.mjs';
+import { holdsUpWords } from '../waiting.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
 import { GATE_NAMES, STATE_BUCKETS, stepsOwedOf } from '../ui/render-cards.mjs';
 import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
@@ -128,7 +129,8 @@ export function ticketLineOf(item, items, lanes) {
   if (!ticket) return undefined;
   const coPilot = typeof ticket.repo === 'string' ? lanes.coPilots[repoKey(ticket.repo)] ?? null : null;
   const standing = standingOf(ticket, items, coPilot);
-  return `${ticket.title} ${standing === 'paused' ? `paused on ${waitingOn(ticket, items)}` : standing}`;
+  const held = holdsUpWords(item, items);
+  return `${ticket.title} ${standing === 'paused' ? `paused on ${waitingOn(ticket, items)}` : standing}${held && ` · ${held}`}`;
 }
 
 const kindOf = (item) =>

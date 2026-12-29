@@ -46,7 +46,7 @@ test('the idle lane refusal is said once and the wait listens', async (t) => {
 
   assert.equal(await waiting, 0);
   const printed = said.join('');
-  const refusal = `yellow lane empty; ${yellow.id} is planned — deck_ticket co-pilot it first`;
+  const refusal = `yellow lane empty; ${yellow.id} is planned — deck_ticket co-pilot it first, or name the tickets it starts after with deck_ticket after`;
   assert.equal(printed.split('\n').filter((line) => line === refusal).length, 1, 'the refusal is said once');
   assert.match(printed, new RegExp(`^REPLY ${asked.id} "Which way"\ngo with A$`, 'm'));
   assert.doesNotMatch(printed, /NO REPLY/);

@@ -17,7 +17,8 @@ import path from 'node:path';
 import { atomicWriteFileSync, privateDir } from '../hooks/lib/atomic-write.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
 import { isOpen } from './items.mjs';
-import { readDeck, writeDeck } from './store-core.mjs';
+import { readDeck, storedCoPilot, writeDeck } from './store-core.mjs';
+import { isStopMessage } from './waiting.mjs';
 import { setAside } from './store-recovery.mjs';
 import { emptyMachine } from './machine.mjs';
 import { sweepMedia } from './media-sweep.mjs';
@@ -111,23 +112,26 @@ function migrateMonths() {
 
 /**
  * The ids that stay: open items, notices, items closed within `ARCHIVE_DAYS` or with no readable close, items
- * whose `ticket` names an open item, and, to a fixed point, every id an item that stays names by `ticket` or
- * `mergedInto`.
+ * whose `ticket` names an open item, and, to a fixed point, every id an item that stays names by `ticket`,
+ * `mergedInto` or `startsAfter`, so a merged ticket still leads to its host. The message about a stop stays until the
+ * next grant or release, since `stopDue` reads from it that this stop was told.
  */
-function keptIds(items, now) {
+function keptIds(deck, now) {
+  const { items } = deck;
+  const tellsThisStop = (item) => isStopMessage(item, item.repo) && item.postedAt >= (storedCoPilot(deck, item.repo)?.at ?? '');
   const cutoff = now.getTime() - ARCHIVE_DAYS * DAY_MS;
   // The open-ticket rule (deck-store-speed L5): a run's gate1 and questions are read until its ticket lands.
   const openIds = new Set(items.filter((item) => isOpen(item) && typeof item?.id === 'string').map((item) => item.id));
   const kept = new Set();
   for (const item of items) {
     const closedAt = Date.parse(item?.resolvedAt);
-    if (isOpen(item) || item?.notice === true || !(closedAt < cutoff) || openIds.has(item?.ticket)) kept.add(item?.id);
+    if (isOpen(item) || item?.notice === true || !(closedAt < cutoff) || openIds.has(item?.ticket) || tellsThisStop(item)) kept.add(item?.id);
   }
   for (let grew = true; grew; ) {
     grew = false;
     for (const item of items) {
       if (!kept.has(item?.id)) continue;
-      for (const named of [item.ticket, item.mergedInto]) {
+      for (const named of [item.ticket, item.mergedInto, ...(item.startsAfter ?? [])]) {
         if (typeof named === 'string' && !kept.has(named)) {
           kept.add(named);
           grew = true;
@@ -143,7 +147,7 @@ export function archiveOld({ now = new Date(), writeLive = writeDeck } = {}) {
   migrateMonths();
   const deck = readDeck();
   sweepMedia(deck.items, now.getTime()); // deck-media L5: before a closed item leaves, so its gate2 is still read
-  const kept = keptIds(deck.items, now);
+  const kept = keptIds(deck, now);
   // An item with no id could never be read back by one, so it stays.
   const stays = (item) => typeof item?.id !== 'string' || kept.has(item.id);
   const leaving = deck.items.filter((item) => !stays(item));
