@@ -23,6 +23,8 @@ const READS = [
   'Bash(pilot wait *)',
   'Bash(pilot budget)',
   'Bash(pilot tickets)',
+  'Bash(pilot steps)',
+  'Bash(pilot steps *)',
   'Bash(node bin/pilot.mjs deck --scratch *)',
 ];
 const WAIT = 'Bash(pilot wait *)';
@@ -39,7 +41,7 @@ function settingsFile(t, contents) {
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const install = (file) => installSettings({ settingsPath: file, pluginRoot: '/opt/pilot', pilotMerge: true });
 
-test('the install writes the five rules', (t) => {
+test('the install writes each of these rules', (t) => {
   const file = settingsFile(t, '{}');
 
   const report = install(file);
@@ -111,7 +113,7 @@ test('uninstall removes the node-spelling rule', (t) => {
 
   const allow = readJson(file).permissions.allow;
   assert.ok(!allow.includes(NODE_SCRATCH), 'the node-spelling rule is gone');
-  assert.ok(!allow.some((r) => READS.includes(r)), 'none of the five remains');
+  assert.ok(!allow.some((r) => READS.includes(r)), 'none of them remains');
   assert.ok(allow.includes('Bash(node foo.js)'), "the user's own node rule stays");
 });
 
