@@ -141,7 +141,8 @@ spec line they could affect. Only then post the procedure.
 
 ## The procedure
 
-The user's ticket and Gate 2's evidence: a look for taste, not a script. First the QA comment: a plain note, 600 characters at most, no heading,
+The user's ticket and Gate 2's evidence: a look for taste, not a script. Run `pilot steps` before you write any of it, name each step it lists instead of wording it, and add a step
+you had to word yourself and that is likely to come up again with `pilot steps set`, asking nobody; a listed wording the user corrects on your thread is one `pilot steps set` too. Then the QA comment: a plain note, 600 characters at most, no heading,
 id, path or sha (all that others see, unless old-style), then the checks table (spec
 line | result | evidence), plus an `E<n>` row per `### 2.1 Edge cases` row, run as it says, an `F<n>` row per built `### 2.2 Functions` row, and never a credential's value: pass it as `comment` on the
 walkthrough and on every gate2, and the deck puts it on the feature PR. On `surface: false` walk nothing. On `surface: true`, read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/SKILL.md` and post as it says, a pair per signed screen: one `mcp__plugin_pilot_deck__deck_post` with `kind: "walkthrough"`, `slice`,

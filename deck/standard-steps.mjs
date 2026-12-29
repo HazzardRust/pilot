@@ -30,7 +30,8 @@ const PART = /\{([a-z][\w -]*)\}/gi;
 /** A reply is a batch of steps when it numbers them, as the walkthrough skill has QA write it. */
 const BATCH = /\bStep \d+ of \d+/i;
 const FENCED = /^ {0,3}(`{3,}|~{3,}).*\n[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))/gm;
-const FORM = '{"step":"<name>","<part>":"<value>"}';
+/** How an agent names a step, as a refusal and `pilot steps` show it. */
+export const FORM = '{"step":"<name>","<part>":"<value>"}';
 
 export const wordingOf = (step) => `${step.do} → ${step.see}`;
 export const partsOf = (step) => [...new Set([...wordingOf(step).matchAll(PART)].map(([, part]) => part))];

@@ -6,11 +6,12 @@
 import { text as readAll } from 'node:stream/consumers';
 
 import { bearer } from '../hooks/lib/deck-secret.js';
-import { partsOf, wordingOf } from './standard-steps.mjs';
+import { FORM, partsOf, wordingOf } from './standard-steps.mjs';
 import { deckUrl } from './tools.mjs';
 
 const TIMEOUT_MS = 5000;
-const USAGE = 'usage: pilot steps [--recent] | pilot steps set, with {"name":…,"do":…,"see":…,"fixed":…} or {"name":…,"drop":true} on stdin';
+const SET = '`pilot steps set` changes one from {"name":…,"do":…,"see":…,"fixed":…} or {"name":…,"drop":true} on stdin';
+const USAGE = `usage: pilot steps [--recent] | pilot steps set; ${SET}`;
 
 const shown = (step) => [step.name, `  ${wordingOf(step)}`, `  parts: ${partsOf(step).join(', ') || 'none'}`, ...(step.fixed ? [`  fixed part: ${step.fixed}`] : [])].join('\n');
 
@@ -43,7 +44,7 @@ export async function steps(argv, { cwd = process.cwd(), url, input = process.st
       complain(`pilot steps: ${answer.error ?? `the deck answered ${response.status}`}\n`);
       return 1;
     }
-    say(`${answer.steps.map(shown).join('\n\n')}\n`);
+    say(`${answer.steps.map(shown).join('\n\n')}\n\nName a step in a post as ${FORM}; ${SET}\n`);
     if (answer.recent) say(`\nrecent steps, newest first:\n${answer.recent.map((each) => `${each.at} ${each.ticket ?? '-'} ${each.text}`).join('\n')}\n`);
     return 0;
   } catch (err) {

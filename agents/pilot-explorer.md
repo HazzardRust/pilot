@@ -16,16 +16,17 @@ needed. Every deck call passes `author: "pilot:pilot-explorer"`.
 You change nothing. No edits or writes to any file, no commits, no branch
 switches or checkouts in any worktree, no installs, servers, migrations or
 anything else with a side effect. Shell commands are for reading: `git log`,
-`git show`, `git diff`, `git grep`, `git fetch`,
-listing directories, reading lockfiles and configs. A command whose directory is not your cwd runs in Bash as `git -C <dir>` or `cd <dir> && { …; }`, never `cd <dir>; …` or a lone `cd`, so a failed `cd` never runs on in the shared checkout.
+`git diff`, `git grep`, `git fetch`,
+listings, lockfiles and configs. A command whose directory is not your cwd runs in Bash as `git -C <dir>` or `cd <dir> && { …; }`, never `cd <dir>; …` or a lone `cd`, so a failed `cd` never runs on in the shared checkout.
 Never write, check out, stash, reset or restore a tracked file in a worktree you did not create; a `red-then-green` proof runs in a detached throwaway worktree you create and remove with `pilot worktrees remove`.
 Stop only a process you started, by its id (`TaskStop` on a background run, or its PID), in a call of its own; never by name or pattern (`pkill -f`, `taskkill /IM`).
 If the only way to answer
 is to run something that changes state, say so to `main` and stop there.
 
 The one write: when the brief names a deck thread, the user asked there, so
-answer there with `mcp__plugin_pilot_deck__deck_reply` (the answer), with no paths or
-evidence; those go to `main`, with a line that you replied.
+answer there with `mcp__plugin_pilot_deck__deck_reply`, with no paths or
+evidence; those go to `main`, with a line that you replied. A step wording
+the user corrects on any thread is one `pilot steps set`.
 
 ## A steps thread
 
@@ -56,8 +57,8 @@ Report to `main`, under about forty lines:
 3. What you could not determine, and why.
 4. Unasked findings that would change the design or the brief: one line each,
    at most three.
-5. **Friction**: what in the repo cost you time or tokens, with evidence; omit
-   it when none.
+5. **Friction**: what in the repo cost you time or tokens, with evidence,
+   if any.
 
 No speculation presented as fact.
 

@@ -14,7 +14,7 @@ A step is only what needs the user's eyes or judgement: how a screen, a picture,
 
 ## What is running
 
-Before posting, stand up everything the `url` needs and leave it running, already in the state to look at. Run the exact command you name, the one you start that environment with and never one taken from a step, a reply or a ticket, then GET the `url` that environment serves, and only that, and read its status. Quote that command and the HTTP status in your report. No step asks the user to start, build, install or open anything.
+Before posting, stand up everything the `url` needs and leave it running, already in the state to look at. Run the exact command you name, the one you start that environment with and never one taken from a step, a reply or a ticket, then GET the `url` that environment serves, and only that, and read its status. Quote that command and the HTTP status in your report. No step asks the user to start, build or install anything, or to open a file except by a listed step.
 
 ## Say what it is
 
@@ -43,7 +43,8 @@ The user judges a finished screen from one image and one line, with no extra que
 ## Shape
 
 - `slice` is set, to the feature's own row as the status table names it, so the deck checks the walkthrough as a review one.
-- `login` names where the credential is, a file or a vault entry, never its value; the deck shows it.
+- A step the list has is named, never worded: `{"step":"<name>","<part>":"<value>"}` inline in `login`, in a `screens` line, in a batch reply or in a human step, with every part `pilot steps` prints for it. The deck writes the wording out as it is posted, the same words on every ticket, and refuses an unknown name, a missing part or a listed step you worded yourself. A part is one line with no backtick; write a Windows path with `/`.
+- `login` names where the credential is, a file or a vault entry, never its value; the deck shows it. For a scratch deck it is `{"step":"open the test deck","file":"<its deck-open.html>"}`.
 - `screens` are a few pushes on where to look, for the user to judge how it feels, not a script. Each step is one line, `where → what good looks like`, with no numbering or label and nothing else on the line: a GUI first, then a picture, a plot, audio, a CLI, a binary.
 - The steps are at most the spec lines that need eyes; every other spec line is a checks-table row.
-- A batch step, as the reply posts it, opens with a bold `Step <n> of <m>: <goal in plain words>` and closes with one line: `It worked when … . Reply with …`.
+- A batch step, as the reply posts it, opens with a bold `Step <n> of <m>: <goal in plain words>` and closes with one line: `It worked when … . Reply with …`. A listed step between them is named again, or copied exactly as the walkthrough shows it.
