@@ -66,12 +66,9 @@ pub struct Seen {
 
 /// The receipt under a delivered reply, as the HTML deck words it: "Seen by pilot · 4m", or
 /// "Seen by qa and pilot" for a reply two kinds took.
-pub fn seen_line(seen: &Seen, dark: bool) -> El {
+pub fn seen_line(seen: &Seen, now: SystemTime, dark: bool) -> El {
     let words = match seen.by.as_slice() {
-        [one] => format!(
-            "Seen by {one} · {}",
-            since(Some(&seen.at), SystemTime::now())
-        ),
+        [one] => format!("Seen by {one} · {}", since(Some(&seen.at), now)),
         many => format!("Seen by {}", many.join(" and ")),
     };
     theme::content(
@@ -267,10 +264,14 @@ fn steps_list(steps: &Steps, ink: Color, k: &theme::Tokens, dark: bool) -> El {
 /// The least widths the header's parts keep (S11), so a narrow window takes its room in order: the
 /// ticket line, then the nav's centring (X/N's mirror square), then the deck code down to
 /// `CODE_MIN`, and only then the state, down to `STATE_MIN`. Flexbox shares a shortfall by size,
-/// not by turn, so the turns are these floors, set from the header's width at the last layout.
+/// not by turn, so the turns are these floors. The state's own floor is what the header's width at the
+/// last layout leaves it: the view reads that floor, not the width, so a drag past it runs once a frame.
 struct Fit {
-    left: f32,
+    /// The kind line's whole parts, which the state's floor is added to.
+    beside: f32,
+    /// The state's whole width, and what the rest of the header takes at its least.
     state: f32,
+    rest: f32,
     code: f32,
     nav: f32,
     right: f32,
@@ -286,7 +287,7 @@ struct Part {
 }
 
 impl Fit {
-    fn of(th: &Thread, parts: &[Part], head: Option<f32>) -> Fit {
+    fn of(th: &Thread, parts: &[Part]) -> Fit {
         let wide = |words: &str| rune::text::measure(words, &[], type_::BODY, None).0;
         let k = &th.kind_line;
         // The kind line with what gives way gone and its state left out: the accent bar, the whole
@@ -312,14 +313,11 @@ impl Fit {
             .position
             .as_deref()
             .map_or(0.0, |p| wide(p) + space::within);
-        // What is left for the state once all else is at its least; a point spare for rounding.
-        let room = head.map_or(state, |w| {
-            w - 2.0 * space::between - back - fixed - nav - right - 1.0
-        });
-        let state = room.clamp(STATE_MIN.min(state), state);
         Fit {
-            left: back + fixed + state,
+            beside: back + fixed,
             state,
+            // A point spare for rounding.
+            rest: 2.0 * space::between + back + fixed + nav + right + 1.0,
             code,
             nav,
             right,
@@ -327,14 +325,14 @@ impl Fit {
     }
 }
 
-/// The key Done posts under: one press in flight at a time.
-const DONE: &str = "done";
+/// The key Done posts under, before the thread's id: one press in flight at a time on each.
+pub const DONE: &str = "done-";
 
 /// Done (L6): the thread on screen closed at once, no confirm, as the HTML deck's Done posts; the
 /// deck closes its ticket in the same write and the live reader brings the closed thread back.
 fn done(s: &mut State) {
     if let Some(id) = s.query.id.clone() {
-        act::send(&mut s.pending, DONE, Action::Close { id });
+        act::send(&mut s.pending, &format!("{DONE}{id}"), Action::Close { id });
     }
 }
 
@@ -489,8 +487,11 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         });
     }
     parts.extend([dot(), whole(owner, owner_ink, None)]);
-    // How the header gives way in a narrow window (S11), from its width at the last layout.
-    let fit = Fit::of(&th, &parts, cx.layout_with("thread-head", |r| r[2]));
+    // How the header gives way in a narrow window (S11).
+    let fit = Fit::of(&th, &parts);
+    let (rest, whole) = (fit.rest, fit.state);
+    let floor = move |r: [f32; 4]| (r[2] - rest).clamp(STATE_MIN.min(whole), whole);
+    let state_floor = cx.layout_with("thread-head", floor).unwrap_or(whole);
     let state = &kl.state;
     // The accent bar is a text line tall at most.
     let kind = row()
@@ -503,7 +504,7 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         .child(
             said(state, tone)
                 .truncate()
-                .min_w(fit.state)
+                .min_w(state_floor)
                 .help(state.as_str()),
         );
     let kind = parts.into_iter().fold(kind, |kind, p| {
@@ -576,7 +577,7 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         .child(text("←").font(type_::HEADER).color(t.text));
     let left = row()
         .grow(1.0)
-        .min_w(fit.left)
+        .min_w(fit.beside + state_floor)
         .items_center()
         .gap(space::within)
         .child(arrow)
@@ -762,7 +763,7 @@ pub fn draw(
             }
         }
         if let Some(seen) = &message.seen {
-            body = body.child(seen_line(seen, dark));
+            body = body.child(seen_line(seen, SystemTime::now(), dark));
         }
         page = page.child(
             row()

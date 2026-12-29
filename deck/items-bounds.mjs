@@ -41,6 +41,8 @@ export const MAX_SCREENS = 40;
  * not both count.
  */
 export const SIGN_OFF = 'Sign off';
+/** The one option of a question that lets a slice lose a signed part (`scripts/signed-parts.mjs`). */
+export const DROP_IT = 'Drop it';
 
 /**
  * The deck's line on its own report (gate2-frees-lane spec 4): it wakes the pilot to add what only the pilot knows.

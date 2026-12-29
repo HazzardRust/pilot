@@ -388,8 +388,9 @@ const renderNotice = (item, tab, items) =>
  * (deck-press-feedback spec 7-9, L6), newest close first.
  */
 export const renderNotifications = (items, tabs, back) => {
+  const noticed = noticesOf(items);
   const rows =
-    noticesOf(items).map((item) => renderClosedNotice(item, back, items)).join('') +
+    noticed.map((item) => renderClosedNotice(item, back, items)).join('') +
     items
       .filter(isQueued)
       .reverse()
@@ -399,6 +400,7 @@ export const renderNotifications = (items, tabs, back) => {
   return rows && (
     '<form method="post" action="/clear-notices" data-in-place class="mark-all-form">' +
     `<input type="hidden" name="back" value="${escapeHtml(back)}" />` +
+    `<input type="hidden" name="ids" value="${escapeHtml(noticed.map((item) => item.id).join(','))}" />` +
     '<button type="submit" class="mark-all">Mark all seen</button></form>' + rows
   );
 };

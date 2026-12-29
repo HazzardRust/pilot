@@ -122,6 +122,18 @@ _Avoid_: Ticket, incident, handoff
 A proposal row the opportunity analyst found in a case, of one kind: fix, further, latent or extension.
 _Avoid_: Idea, improvement, suggestion
 
+**Redesign**:
+A candidate fix that changes what holds or does the work: the data's shape, who owns it, or the path it takes, written "handles X like this instead of that".
+_Avoid_: Restructure, re-engineering
+
+**Trim**:
+A candidate fix that keeps the design and does less of it, such as fewer calls or archiving sooner; never a redesign.
+_Avoid_: Optimisation, reduction
+
+**Repair**:
+A candidate fix that keeps the design and corrects a fault in it.
+_Avoid_: Patch
+
 **Rung**:
 One step of "a bit further" past a case's chosen fix, with its own added cost in slices and the gain it buys.
 _Avoid_: Phase, stretch goal
@@ -175,8 +187,12 @@ The one slice whose Interface block states a seam; any other slice names it as `
 _Avoid_: Defining slice, source slice
 
 **Seam change**:
-An implementer's request to alter an Interface block, sent to `main` as the replacement block; the pilot decides it and edits the owning slice file.
+An implementer's request to alter an Interface block, sent to `main` as the replacement block; the pilot decides it and edits the block in place, in the owning slice file.
 _Avoid_: Interface drift, signature tweak
+
+**Drop**:
+Leaving out an interface name, a behaviour or a function the signed plan gives a slice. Only the user's own answer allows it, named on the slice file's `Cut:` line; a part renamed or moved to a later slice is not dropped.
+_Avoid_: Descope, trim
 
 **API surface**:
 Every entry point one kind of caller crosses into a module or system, with what it promises; the whole a changed part is read against (`skills/api-design`). It is `codebase-design`'s Interface seen from one kind of caller.
@@ -193,6 +209,14 @@ _Avoid_: Corner case, failure mode
 **Evidence kind**:
 `test`, `run`, `look` or `read`; the slice names it per behaviour, the implementer picks the instance, and `test` is for deterministic logic.
 _Avoid_: Proof type, verification mode
+
+**Reference picture**:
+The PNG of how a screen should look, attached to Gate 1 under its `Reference:` line and signed with the plan; the implementer opens it before the first edit.
+_Avoid_: Target image, design comp
+
+**Pair**:
+One PNG of a screen's reference picture beside the built screen, joined by `pilot look pair`; the reviewer, QA and the user judge the look from it.
+_Avoid_: Before and after, comparison shot
 
 **Ledger row**:
 One line of the user's test ledger, written once a test process has exited, with its own exit and the exact tree and command it ran, stamped by the ledger with its writer's platform and node; a later run on the same code, which only the run's own record may differ from, takes the newest row as its proof when it passed and covers what is asked, and starts no tests.
@@ -436,6 +460,26 @@ _Avoid_: Why, message, cause text
 **Held row**:
 A `held` trace step: a turn end that declined to clear this session's posted hand-off, with its reason code. It does not advance the hand-off.
 _Avoid_: Decline step, skip row
+
+**Held**:
+Of a thread or a deck's home: in the Rune window's memory, ready to draw on a press without the daemon. Not a Held row, a turn end's trace step, nor a Held lane, a lane with a live ticket.
+_Avoid_: Cached, preloaded
+
+**Load**:
+One pass of a Rune window over every open thread, in parts, that brings it only what changed since its Mark; it makes a thread Held.
+_Avoid_: Sync, refresh, prefetch
+
+**Mark**:
+The view worker's own count, given to a window with each Load, that says which threads the window already has. Not a read mark, nor a Stamp, which is Rune's.
+_Avoid_: Cursor, version
+
+**Kept pane**:
+A side pane Rune draws again without building it again, until something it reads changes. Kept is of what is drawn, Held of the data behind a press.
+_Avoid_: Cached pane, held pane
+
+**Stamp**:
+A region's number in Rune, raised only when its data differs, that tells a Kept pane when to be built again. Not a Mark, which is the worker's.
+_Avoid_: Version, hash
 
 **One-shot read**:
 The look's `turn` or `cleared` deck read, as against the 30 s wake poll.

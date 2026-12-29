@@ -17,10 +17,10 @@ import path from 'node:path';
 
 import { assumedIds, unverdicted } from '../../scripts/verdicts.mjs';
 import { KIND_GATE1 } from '../items.mjs';
-import { assertVerdicts } from '../lineage.mjs';
+import { assertVerdicts, gate1FunctionGaps } from '../lineage.mjs';
 import { DeckRefusal, listItems, postItem, recordVerdicts, resolveItem } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
-import { plan } from './lib/plan-fixture.mjs';
+import { NO_SCREEN, plan } from './lib/plan-fixture.mjs';
 
 const { callTool } = await import('../server.mjs');
 
@@ -28,6 +28,16 @@ const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8',
 const ARTEFACT = 'docs/design/x/architecture.md';
 
 const section6 = (...bullets) => plan(`## 5. Locked decisions\n\n- **L1 Y.** z\n\n## 6. Assumed decisions\n\n${bullets.join('\n')}\n\n## 7. Out of scope\n\n- **A9 Not here.** w\n`);
+
+/** A whole plan whose §2.2 lists `rows` (picture-first S8). */
+const listing = (...rows) => section6().replace(NO_SCREEN, `### 2.2 Functions\n\n| # | Screen | Function | Seen | Built by |\n|---|---|---|---|---|\n${rows.join('\n')}\n`);
+const LISTED = listing(
+  '| F1 | home | open a card | screen | S1 |',
+  '| F2 | home | pin a card | screen, code `ui/pin.js` | left out: nobody pins, says the user |',
+  '| F3 | Thread | reply | code `ui/reply.js` | S1 |',
+);
+const PICTURED = 'Reference: Home: home.png\nReference: `thread`: thread.png, the reply box';
+const TOLD = 'Left out: F2 pin a card, nobody pins';
 
 test('both bullet shapes are read', () => {
   assert.deepEqual(assumedIds(section6('- **A1** x', '- **A3 Title.** y')), ['A1', 'A3']);
@@ -65,6 +75,8 @@ function buildScratch(root) {
     off('two', { [ARTEFACT]: section6('- **A1 One.** x', '  Verdict: stands', '- **A2 Two.** y', '  Verdict: overturned: B instead') }),
     off('other', { 'other.md': 'x\n' }),
     off('none', { [ARTEFACT]: section6() }),
+    off('unbuilt', { [ARTEFACT]: listing('| F1 | home | open a card | screen | |') }),
+    off('listed', { [ARTEFACT]: LISTED }),
   ], { 'design/x': 'pilot' });
   const work = path.join(root, 'work');
   git(root, 'clone', '-q', '-b', 'design/x', origin, work);
@@ -72,11 +84,11 @@ function buildScratch(root) {
 }
 
 /** Posts a gate1 for `design/x` at `sha` through `callTool`, its red ticket put first, with the pilot's `verdicts` recorded when given. */
-function postGate1(repo, sha, body, verdicts) {
+function postGate1(repo, sha, body, verdicts, fields) {
   const evidence = withTicket({ artefact: ARTEFACT, sha, locked: 1, slices: '| S1 |' }, repo);
   resolveItem(postItem({ kind: 'question', title: 'Merge?', body: 'None.', repo, ticket: evidence.ticket, author: 'pilot:pilot-architect' }).id, 'merged nothing', 'pilot:pilot-architect');
   if (verdicts !== undefined) recordVerdicts(evidence.ticket, verdicts);
-  return callTool('deck_post', { kind: KIND_GATE1, title: 'Gate 1', body: `${body}\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices`, repo, ...evidence, branch: 'design/x' }, { lineageTimeout: GIT_SLOW_MS });
+  return callTool('deck_post', { kind: KIND_GATE1, title: 'Gate 1', body: `${body}\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices`, repo, ...evidence, ...fields, branch: 'design/x' }, { lineageTimeout: GIT_SLOW_MS });
 }
 
 const gate1s = () => listItems().filter((item) => item.kind === KIND_GATE1);
@@ -163,4 +175,39 @@ test('no A‹n› passes and a non-git repo is not checked', (t) => {
   const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'gate1-verdicts-plain-'));
   t.after(() => fs.rmSync(plain, { recursive: true, force: true }));
   assert.doesNotThrow(() => assertVerdicts(plain, { sha: '0305827', artefact: ARTEFACT, body: '' }, { timeout: GIT_SLOW_MS }));
+});
+
+test('the user sees what is left out before signing', () => {
+  const gaps = (body, surface = true, md = LISTED) => gate1FunctionGaps(md, body, surface);
+  assert.deepEqual(gaps(`${PICTURED}\n${TOLD}`), []);
+  const [untold, ...others] = gaps(PICTURED);
+  assert.match(untold, /^F2 is left out.*"Left out: F2 pin a card, nobody pins, says the user"/);
+  assert.deepEqual(others, []);
+  for (const vague of ['Left out: F2', 'Left out: F2 pin a card', 'Left out: F2, nobody pins', 'Left out: F20 pin a card, nobody pins', 'We left out: F2 pin a card, nobody pins']) {
+    assert.equal(gaps(`${PICTURED}\n${vague}`).length, 1, vague);
+  }
+  const unseen = gaps(`Reference: home: home.png\n${TOLD}`);
+  assert.equal(unseen.length, 1);
+  assert.match(unseen[0], /^the screen Thread .*"Reference: Thread: <file.png>"/);
+  assert.deepEqual(gaps('', false, section6()), []);
+  assert.match(gaps('', true, section6()).join(), /"No screen:".*surface: true/);
+});
+
+test('a reason stands in for the pictures of the listed screens', () => {
+  const gaps = (body, md = LISTED) => gate1FunctionGaps(md, body, true);
+  assert.deepEqual(gaps(`Reference: none, the app no longer starts\n${TOLD}`), []);
+  for (const bare of ['none', 'none,', 'none ,']) assert.equal(gaps(`Reference: ${bare}\n${TOLD}`).length, 2, bare);
+  assert.match(gaps('Reference: none, the app no longer starts').join(), /^F2 is left out/);
+  assert.match(gaps('Reference: none, the app no longer starts', section6()).join(), /"No screen:".*surface: true/);
+});
+
+test('a gate1 whose plan or body is silent about a function is refused', (t) => {
+  tempDeck(t);
+  const { work, at } = scratch(t);
+  assert.throws(() => postGate1(work, at.unbuilt, ''), refused(`function gaps at ${at.unbuilt.slice(0, 7)}`, 'F1: "Built by" is empty', 'fix them, commit, and post again'));
+  assert.throws(() => postGate1(work, at.listed, PICTURED), refused('F2 is left out'));
+  assert.throws(() => postGate1(work, at.none, '', undefined, { surface: true }), refused('"No screen:"', 'surface: true'));
+  assert.equal(gate1s().length, 0, 'no gate1 stored');
+  postGate1(work, at.listed, `${PICTURED}\n${TOLD}`);
+  assert.equal(gate1s().length, 1);
 });

@@ -26,6 +26,6 @@
     "coverage": "node scripts/gate.mjs --experimental-test-coverage --test-coverage-include=\"deck/**\""
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.30.0"
+    "@modelcontextprotocol/sdk": "1.32.3"
   }
 }
