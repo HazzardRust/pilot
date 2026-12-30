@@ -241,7 +241,7 @@ fn a_long_draft_is_styled_within_a_frame() {
     let text: String = (0..300).map(line).collect::<Vec<_>>().join("\n");
     let caret = text.len() / 2;
     let e = edit(&text, caret, caret);
-    let header = theme::type_::heading(1);
+    let header = theme::type_::TITLE;
 
     let mut best = std::time::Duration::MAX;
     let mut spans = Vec::new();

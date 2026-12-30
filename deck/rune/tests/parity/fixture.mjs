@@ -1,17 +1,18 @@
 /**
- * The test deck of `parity.rs`: seeds a scratch store with a thread of every kind and state, and prints the views
- * both clients are asked for as `{ missing, views: [{ name, web, rune }] }`. `missing` names each kind
- * `deck/items.mjs` exports that no seeded thread has. Ids are fixed and ages sit half an hour from any change of
- * words, so two runs draw the same page. Never the user's store: `dir` is required.
+ * The test deck of `parity.rs`: seeds a running scratch deck's store with a thread of every kind and state, and prints
+ * each view both clients are asked for as `{ missing, views: [{ name, rune, html }] }`: `rune` its query, `html` the
+ * page as the deck served it, with the times its own script writes. `missing` names each kind `deck/items.mjs` exports
+ * that no seeded thread has. Ages sit half an hour from any change of words, so two runs draw the same page.
+ * Never the user's store: `dir` and `url` are required.
  *
- *   node fixture.mjs <dir>
+ *   node fixture.mjs <dir> <url>
  */
 import fs from 'node:fs';
 import path from 'node:path';
 
-const [dir] = process.argv.slice(2);
-if (!dir) {
-  console.error('usage: node fixture.mjs <dir>');
+const [dir, url] = process.argv.slice(2);
+if (!dir || !url) {
+  console.error('usage: node fixture.mjs <dir> <url>');
   process.exit(2);
 }
 // Before the store loads, so every read and write lands in the scratch dir.
@@ -22,10 +23,11 @@ const { readDeck, writeDeck } = await import('../../../store-core.mjs');
 const { registerRun, setSlices } = await import('../../../store-runs.mjs');
 const { archiveOld } = await import('../../../store-archive.mjs');
 const { ingest } = await import('../../../media-store.mjs');
+const time = await import('../../../ui/js/time.mjs');
 
-const MAPS = 'C:/work/harbour-maps';
-const SEEDS = 'C:/work/seed-library';
-const ENDED = 'C:/work/tide-clock';
+const MAPS = path.resolve('C:/work/harbour-maps');
+const SEEDS = path.resolve('C:/work/seed-library');
+const ENDED = path.resolve('C:/work/tide-clock');
 const HOUR = 60;
 const ago = (hours) => new Date(Date.now() - (hours * HOUR + 30) * 60000).toISOString();
 
@@ -55,7 +57,7 @@ post('question', 'question', 'Which clock should tide times use?', 2, {
 post('question-open', 'question', 'What should a buoy be called?', 3);
 const media = post('question-media', 'question', 'Is this pan smooth enough?', 4, { options: ['Yes', 'No'] });
 post('question-sent', 'question', 'Should the chart zoom by itself?', 5, { options: ['Always', 'Never'], replies: [said('user', 'Never', 1, { choice: 'Never' })] });
-post('question-closed', 'question', 'Which map colours?', 6, { options: ['Blue', 'Grey'], replies: [said('user', 'Blue', 5)], resolvedAt: ago(5), resolution: 'Blue, as the printed charts.', notice: true });
+post('question-closed', 'question', 'Which map colours?', 6, { options: ['Blue', 'Grey'], replies: [said('user', 'Blue', 5)], resolvedAt: new Date().toISOString(), resolution: 'Blue, as the printed charts.', notice: true });
 post('signoff', 'signoff', 'Agree the harbour names', 7, { options: ['Not yet'], sha: 'c1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0' });
 post('gate1', 'gate1', 'Gate 1: Tide times on the chart', 8, {
   ticket: tide.id, artefact: 'docs/design/tide-times/architecture.md', sha: 'a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0', planVersion: 2,
@@ -72,7 +74,7 @@ post('audit', 'audit', 'What makes this repository slow', 11, { options: ['none'
 const lesson = post('lesson', 'lesson', 'Why the harbour clock', 12, { options: ['I see'], author: 'pilot:pilot-teacher' });
 lesson.body = `Teaches ${made.find((each) => each.name === 'question').item.id}: whose clock a tide follows.`;
 post('steps', 'steps', 'Human steps: seed swaps', 13, { repo: SEEDS, ticket: swaps.id, steps: [{ text: 'Turn on email in the dashboard' }, { text: 'Run `npm run seed`', done: ago(12) }] });
-post('crew-handoff', 'crew-handoff', 'Implementer handing off', 14, { repo: SEEDS, ticket: swaps.id, options: ['Handoff failed'], author: 'pilot:pilot-implementer' });
+post('crew-handoff', 'crew-handoff', 'Implementer handing off', 14, { ticket: offline.id, options: ['Handoff failed'], author: 'pilot:pilot-implementer' });
 post('handoff', 'handoff', 'Next run: Offline maps', 15, { next: offline.id, options: ['Handoff failed'] });
 post('handoff-failed', 'handoff', 'Next run: Seed swaps', 16, { repo: SEEDS, next: swaps.id, options: ['Handoff failed'], replies: [said('user', 'Handoff failed', 15, { choice: 'Handoff failed', pickedUpAt: ago(14) })] });
 post('user', 'user', 'Can the chart show wrecks?', 17, { author: undefined });
@@ -121,4 +123,21 @@ const views = [
   ...(chat ? [thread('chat', chat.id)] : []),
   ...made.map(({ name, item }) => thread(name, item.id)),
 ];
-console.log(JSON.stringify({ missing, views }));
+
+/** `html` with each `<time>` in the words the page's own script gives it. */
+const timed = (html) => {
+  const times = [...html.matchAll(/<time([^>]*)>([^<]*)<\/time>/g)].map(([tag, attributes, textContent]) => {
+    const attribute = (name) => attributes.match(new RegExp(`${name}="([^"]*)"`))?.[1];
+    return { tag, textContent, dataset: { calendar: attribute('data-calendar') }, getAttribute: attribute };
+  });
+  time.install({ document: { querySelectorAll: () => times }, setInterval: () => {} });
+  return times.reduce((page, each) => page.replace(each.tag, () => each.textContent), html);
+};
+const secret = fs.readFileSync(path.join(dir, 'deck.secret'), 'utf8').trim();
+const pages = [];
+for (const { name, web, rune } of views) {
+  const answer = await fetch(`${url}${web}`, { headers: { Authorization: `Bearer ${secret}` } });
+  if (answer.status !== 200) throw new Error(`${web} answered ${answer.status}`);
+  pages.push({ name, rune, html: timed(await answer.text()) });
+}
+console.log(JSON.stringify({ missing, views: pages }));
