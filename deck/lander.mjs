@@ -3,12 +3,14 @@
  * pilot, starts one `pilot:pilot-lander` per repository while a signed gate2 is due there, through the one headless
  * start (`deck/headless-start.mjs`). It is called on a Sign off press, on a settled refused landing and on its own
  * lander's exit. Its live record (`deck/store-landers.mjs`) is the claim; a lander that exits three times running
- * with no move is not restarted until the next press, and the pilot gets one `Needs attention:` line.
+ * with no move is not restarted until the next press, and the pilot gets one `Needs attention:` line. One the usage
+ * limit refused is no such exit: the next starts when the deck's wait is over (usage-limit-wait spec 4).
  */
 
 import os from 'node:os';
 
 import { EVENT } from '../hooks/lib/deck-events.js';
+import { endingOf } from './agent-ending.mjs';
 import { startHeadless, headlessArgs } from './headless-start.mjs';
 import { held } from './hold-log.mjs';
 import { writeTurn } from './write-line.mjs';
@@ -66,6 +68,7 @@ const settingsFileFor = (repo) => {
 const landerSpec = (repo, addDirs = []) => ({
   agent: LANDER_AGENT,
   restricted: true,
+  outlives: true,
   addDirs,
   tools: LANDER_TOOLS,
   allowedTools: allowFor(repo),
@@ -162,13 +165,47 @@ const notRead = () => {
   throw new Error('the process list was not read');
 };
 
+/** The repositories whose lander was asked for and whose pid has not come yet: each has one, so none gets a second. */
+const starting = new Set();
+/** The start of each repository's last lander whose exit this daemon has counted: its record stays, and is not counted again. */
+const counted = new Map();
+
+/** Claim `repo` for the lander `child`, listen for its exit, and close the hand-offs its brief named. Throws, the child ended, when the claim cannot be stored. */
+function recordLander(repo, child, { handoffs, ...fields }, deps) {
+  try {
+    writeLander(repo, { pid: child.pid, ...fields });
+  } catch (err) {
+    // Unrecorded, it would be a lander no claim knows of, and the next press would start a second: it goes.
+    child.kill();
+    throw err;
+  }
+  // This daemon heard it start, so its pid is its own until it exits; `reconcileLanders` leaves its exit to this listener.
+  heard.add(child.pid);
+  child.once('exit', () => {
+    heard.delete(child.pid);
+    held('lander:exit', () => landerExited(repo, child.pid, { ...deps, table: undefined })); // a list read for this start is long old by then
+  });
+  // Its brief named them, so they are handed: no lander resolves, and a ticketless one no settle closes. Closed once
+  // the brief is written, not read: a child dead before reading it loses only the resume lines, since its gate2 stays due.
+  for (const id of handoffs) {
+    try {
+      resolveItem(id, `briefed to the lander ${child.pid}`);
+    } catch (err) {
+      console.error(`[deck] the lander's crew-handoff ${id} left open:`, err.message);
+    }
+  }
+}
+
 /**
  * Start `repo`'s lander when a signed gate2 is due there and none is live (spec 1, 8): one spawn through
  * `startHeadless`, cwd the repository, the brief on stdin. On its exit the record is cleared, or kept as a crash count
- * when it made no move, and `ensureLander` runs again (L7). Never throws; `started: false` says why.
+ * when it made no move, and `ensureLander` runs again (L7). It is recorded once its pid is known, which `deps.announce`
+ * is told; until then the repository is held as starting. Never throws; `started: false` says why.
  */
 export function ensureLander(repo, deps = {}) {
   const { now = () => new Date(), alive = isRunning, table = notRead } = deps;
+  const key = repoKey(repo);
+  if (starting.has(key)) return { started: false, why: 'a lander is starting' };
   try {
     const items = deckSnapshot().items;
     const due = landerDue(items, repo);
@@ -186,35 +223,32 @@ export function ensureLander(repo, deps = {}) {
     const kept = keptOfDue(items, repo);
     const start = startHeadless({ ...landerSpec(repo, kept.map(({ dir }) => dir)), cwd: repo, brief: landerBrief(items, repo, kept) }, deps);
     if (!start.started) {
-      // A signed gate2 with no lander is never silent: the refusal goes to the daemon's log.
-      console.error(`[deck] no lander started in ${repo}: ${start.why}`);
+      // A signed gate2 with no lander is never silent: the refusal goes to the daemon's log, or the wait to the Tickets list.
+      if (!start.limited) console.error(`[deck] no lander started in ${repo}: ${start.why}`);
       return { started: false, why: start.why };
     }
-    const { child } = start;
-    // Before anything that can throw: an unheard `error` (a `claude` gone since the PATH read) would end the daemon.
-    child.on('error', (err) => console.error(`[deck] the lander in ${repo} failed:`, err.message));
+    const { child, ending } = start;
+    // Dated by the ask, so a reply that comes before the pid is still news to it.
     const startedAt = now().toISOString();
-    try {
-      writeLander(repo, { pid: child.pid, startedAt, lastMoveAt: startedAt, moveless });
-    } catch (err) {
-      // Unrecorded, it would be a lander no claim knows of, and the next press would start a second: it goes.
-      child.kill();
-      throw err;
-    }
-    // This daemon heard it start, so its pid is its own until it exits; `reconcileLanders` leaves its exit to this listener.
-    heard.add(child.pid);
-    child.once('exit', () => {
-      heard.delete(child.pid);
-      held('lander:exit', () => landerExited(repo, child.pid, { ...deps, table: undefined })); // a list read for this start is long old by then
+    const handoffs = handoffsOf(items, repo); // the ones its brief names
+    const store = () => recordLander(repo, child, { startedAt, lastMoveAt: startedAt, moveless, ending, handoffs }, deps);
+    // Before anything that can throw: an unheard `error` (a `claude` gone since the PATH read) would end the daemon.
+    child.on('error', (err) => {
+      starting.delete(key);
+      console.error(`[deck] the lander in ${repo} failed:`, err.message);
     });
-    // Its brief named them, so they are handed: no lander resolves, and a ticketless one no settle closes. Closed once
-    // the brief is written, not read: a child dead before reading it loses only the resume lines, since its gate2 stays due.
-    for (const id of handoffsOf(items, repo)) {
-      try {
-        resolveItem(id, `briefed to the lander ${child.pid}`);
-      } catch (err) {
-        console.error(`[deck] the lander's crew-handoff ${id} left open:`, err.message);
-      }
+    if (child.pid !== undefined) store();
+    else {
+      starting.add(key);
+      child.once('spawn', () => {
+        starting.delete(key);
+        try {
+          store();
+          deps.announce?.('lander');
+        } catch (err) {
+          console.error(`[deck] no lander started in ${repo}:`, err.message);
+        }
+      });
     }
     return { started: true };
   } catch (err) {
@@ -233,7 +267,7 @@ export function ensureLander(repo, deps = {}) {
 export function ensureLanderSoon(repo, announce, ensure = ensureLander) {
   const start = () => {
     try {
-      if (held('press:lander', () => ensure(repo)).started) announce('lander');
+      if (held('press:lander', () => ensure(repo, { announce })).started) announce('lander');
     } catch (err) {
       console.error(`[deck] no lander started in ${repo}:`, err);
     }
@@ -244,7 +278,8 @@ export function ensureLanderSoon(repo, announce, ensure = ensureLander) {
 /**
  * Its exit (L7, A9): a move resets the count and the record goes; a moveless exit counts, and the third says so once.
  * An exit at its idle clock is no crash: the record keeps `idleAt`, its idle end, and the next starts only on news since
- * then (QA-F2). The backstop's kill lands past the idle end, so it takes this branch too (L12).
+ * then (QA-F2). The backstop's kill lands past the idle end, so it takes this branch too (L12). One the usage limit
+ * refused, read however late, is neither: its record stays as it was, for the next to start on when the wait is over.
  */
 function landerExited(repo, pid, deps) {
   try {
@@ -254,7 +289,10 @@ function landerExited(repo, pid, deps) {
     const moved = record.lastMoveAt > record.startedAt || movedSince(items, repo, record.startedAt);
     const now = (deps.now ?? (() => new Date()))().getTime();
     const folded = withLandingMoves(record, items, repo);
-    if (landerWaitEnd(folded, now) === 0) {
+    if (endingOf(record.ending).limited) {
+      if (landerDue(items, repo).length === 0) writeLander(repo, null);
+      else if (moved && record.moveless !== 0) writeLander(repo, { ...record, moveless: 0 });
+    } else if (landerWaitEnd(folded, now) === 0) {
       // Stamped at the idle end its wait reported, not the exit, so a press or reply between the two is news.
       const idleAt = new Date(Date.parse(folded.lastMoveAt) + landerIdleMs()).toISOString();
       writeLander(repo, landerDue(items, repo).length === 0 ? null : { ...record, moveless: moved ? 0 : record.moveless, idleAt });
@@ -262,6 +300,7 @@ function landerExited(repo, pid, deps) {
       const moveless = moved ? 0 : record.moveless + 1;
       if (moveless === 0) writeLander(repo, null);
       else writeLander(repo, { ...record, moveless });
+      counted.set(repoKey(repo), record.startedAt);
       const [head] = landerDue(items, repo);
       if (moveless >= CRASH_CAP) {
         if (head !== undefined) noteDeck(head, EVENT.landerStopped, `Needs attention: the lander in ${repo} exited ${CRASH_CAP} times with no move; none restarts until the next Sign off`);
@@ -492,9 +531,10 @@ function reconcilePass(deps, at, only) {
   for (const item of items) if (item?.kind === KIND_GATE2 && typeof item.repo === 'string' && !repos.some((repo) => sameRepo(repo, item.repo))) repos.push(item.repo);
   for (const repo of only ?? repos) {
     try {
+      if (starting.has(repoKey(repo))) continue; // the record is still the last lander's
       const record = readLander(repo);
-      // An idle-ended lander's pid is dead by design: `ensureLander` starts the next only on news (QA-F2).
-      if (record === null || record.idleAt !== undefined) {
+      // An idle-ended lander's pid is dead by design: `ensureLander` starts the next only on news (QA-F2). So is one whose exit is counted.
+      if (record === null || record.idleAt !== undefined || counted.get(repoKey(repo)) === record.startedAt) {
         ensureLander(repo, startDeps);
         continue;
       }
