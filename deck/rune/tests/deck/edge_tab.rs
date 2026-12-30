@@ -64,6 +64,24 @@ fn the_overview_lists_no_repository_panel() {
     assert_eq!(layout::listed(&landed), DECK);
 }
 
+/// The page draws no Chat entry for a deck with neither a session's chat nor a thread of Create's.
+#[test]
+fn a_deck_with_no_chat_lists_none() {
+    let chat = |region: serde_json::Value| {
+        let mut state = on(Some("run_1"), &["chat", "~"]);
+        state.view.regions.insert("chat".into(), region);
+        let shown = layout::is_shown(&state, "chat");
+        assert_eq!(layout::listed(&state).contains(&"Chat"), shown);
+        shown
+    };
+    assert!(!chat(json!({ "messages": [], "threads": [] })));
+    assert!(chat(
+        json!({ "id": "itm_c", "messages": [], "threads": [] })
+    ));
+    let made = json!([{ "id": "itm_u", "title": "Try it", "href": "/thread/itm_u" }]);
+    assert!(chat(json!({ "messages": [], "threads": made })));
+}
+
 #[test]
 fn a_saved_open_panel_survives_the_overview() {
     let _scratch = ScratchPrefs::new("edge-tab-overview");

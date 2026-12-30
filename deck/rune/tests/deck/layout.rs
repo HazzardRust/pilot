@@ -509,6 +509,45 @@ fn the_first_box_and_tab_start_four_rem_down() {
     assert_eq!(rects(&rt, "edge-notifications").1[1], 64.0, "tab");
 }
 
+/// In a window too low for them, the word tabs and the panels scroll under the page's name, never over it.
+#[test]
+fn the_edge_and_the_panels_scroll_clear_of_the_name() {
+    for (key, first) in [
+        ("edge-left", "edge-notifications"),
+        ("side", "panel-notifications"),
+    ] {
+        let mut prefs = all_open(size::side_default);
+        prefs.open_panels.insert("handoffs".into());
+        let state = std::mem::take(&mut window(notices(9), prefs).state);
+        let mut rt = Runtime::new(state, app::view, (1280.0, 500.0), Env::new(true, 1.0));
+        rt.frame(0.0);
+        rt.frame(1.0);
+        let [x, before, w, _] = rects(&rt, first).0;
+        // Over a tab, or a panel's heading: its contents would take the wheel.
+        rt.pointer_move(x + w / 2.0, before + 12.0);
+        rt.wheel(x + w / 2.0, before + 12.0, -200.0);
+        for t in 0..60 {
+            rt.frame(2.0 + f64::from(t) * FRAME);
+        }
+        let all = rt.elements();
+        let find = |key: &str| {
+            all.iter()
+                .find(|e| e.key.as_deref() == Some(key))
+                .expect("drawn")
+        };
+        assert!(find(first).rect[1] < before, "{key} does not scroll");
+        let name = find("brand").rect;
+        for e in all.iter().filter(|e| e.path.contains(&format!("/{key}/"))) {
+            assert!(
+                e.visible[3] <= 0.0 || e.visible[1] >= name[1] + name[3],
+                "{:?} {:?} draws over the name {name:?}",
+                e.key,
+                e.visible
+            );
+        }
+    }
+}
+
 /// QA g (the user, 2026-11-20): line levels in a pane. A line between groups (Red / Yellow) is shorter than the
 /// content column and centred; a line between items narrower still and centred.
 #[test]

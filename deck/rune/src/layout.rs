@@ -143,9 +143,20 @@ pub fn side_width(prefs: &Prefs) -> f32 {
     prefs.side_width.unwrap_or(size::side_default)
 }
 
-/// Whether `panel` belongs to the page in hand: Chat, Tickets and Closing reports are one deck's.
+/// Whether `panel` belongs to the page in hand: Chat, Tickets and Closing reports are one deck's, and a deck with
+/// no session's chat and no thread of Create's has no Chat (`renderChat`, `deck/ui/render-rail.mjs`).
 fn here(s: &State, panel: &str) -> bool {
-    on_deck(s) || !matches!(panel, "chat" | "tickets" | "reports")
+    match panel {
+        "chat" => on_deck(s) && !no_chat(s),
+        "tickets" | "reports" => on_deck(s),
+        _ => true,
+    }
+}
+
+/// Whether the view in hand says its deck has nothing for Chat.
+fn no_chat(s: &State) -> bool {
+    let chat = s.view.regions.get("chat");
+    chat.is_some_and(|chat| chat["id"].is_null()) && list(s, "chat", "threads").is_empty()
 }
 
 /// Whether `panel` is open on the page in hand; one left open on a deck's tab waits there (E11).
@@ -533,6 +544,14 @@ fn stack(s: &State, cx: &mut Cx<State>) -> El {
 /// The room for the page's name, from the title bar down to the edge's first tab.
 const NAME: f32 = edge_tab::TOP + space::pad - theme::RING_ROOM;
 
+/// `column` under the page's name, which it scrolls clear of; its first box starts at `edge_tab::TOP`.
+fn under_name(column: El) -> El {
+    col()
+        .h_full()
+        .pt(edge_tab::TOP - theme::RING_ROOM)
+        .child(column.grow(1.0).min_h(space::s0).pt(theme::RING_ROOM))
+}
+
 /// The left side: the page's name, then the word tabs, then the side area of one width with the open panes stacked in it. The
 /// handle on the area's inner edge shows only on hover and stays when the area hides, so the area can be
 /// dragged back out.
@@ -547,10 +566,7 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
     let mut edge = col()
         .key("edge-left")
         .w(EDGE)
-        .h_full()
-        .min_h(space::s0)
         .px(theme::RING_ROOM)
-        .pt(edge_tab::TOP)
         .scroll(ScrollSpec {
             stick_bottom: false,
         })
@@ -587,10 +603,7 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
     let mut side = col()
         .key("side")
         .w(width)
-        .h_full()
-        .min_h(space::s0)
-        // Level with the first tab, as the page's panels are, and clear of the window's foot.
-        .pt(edge_tab::TOP)
+        // Clear of the window's foot; its first box is level with the first tab, as the page's panels are.
         .pb(space::between)
         .scroll(ScrollSpec {
             stick_bottom: false,
@@ -639,8 +652,8 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
         .key("strip-left")
         .h_full()
         .child(name)
-        .child(edge)
-        .child(side)
+        .child(under_name(edge))
+        .child(under_name(side))
         .child(handle)
 }
 
