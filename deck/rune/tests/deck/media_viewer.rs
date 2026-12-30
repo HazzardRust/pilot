@@ -105,6 +105,7 @@ pub fn press(rt: &mut Runtime<State>, key: &str) {
     // What just arrived has made the thread longer.
     rt.frame(1.0);
     to_the_end(rt);
+    support::into_sight(rt, key);
     let (x, y) = rt.find(key).unwrap_or_else(|| panic!("{key} is drawn"));
     press_at(rt, x, y);
 }

@@ -319,6 +319,9 @@ fn send_and_the_option_presses_carry_the_table() {
         confirm: false,
         locked: false,
         recommended: false,
+        ask: None,
+        offer: None,
+        sent: false,
     };
     let Some(Action::Reply { text, .. }) = local.press(ID, &option) else {
         panic!("the option posts a reply");
@@ -540,6 +543,7 @@ fn no_controls_are_drawn_under_a_grid() {
 
 /// Right-clicks `cell` and picks `id` from the menu it opens, through Rune's own popup path.
 fn pick(rt: &mut rune::Runtime<pilot_deck::app::State>, cell: &str, id: &str) {
+    crate::support::into_sight(rt, cell);
     let e = at(rt, cell);
     let (x, y) = (e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0);
     rt.pointer_move(x, y);
