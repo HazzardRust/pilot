@@ -67,7 +67,7 @@ the user changes them. Rune's live in `deck/rune/theme.json`; `theme.rs` only re
 
 - **Character.** Taken from the user's reference, pi.dev: monospace, hairline rules, no
   colour of its own, and light or dark taken from the system.
-- **Surface and on-surface.** The system background, with text in black (light) or white
+- **Surface and on-surface.** The browser's own page, white or `#121212`, with text in black (light) or white
   (dark).
 - **Quiet text.** Text at 58% in the Rune deck (`quiet`; deck.css `--quiet` is 55%, moved up 3 points in S34 because quiet text on the rule fill, an input's face, was 4.25:1 in light mode): secondary metadata and resolved threads.
 - **Rule.** Text at 18% (`--rule`, `rule`): the only border, always a hairline.
@@ -82,10 +82,10 @@ the user changes them. Rune's live in `deck/rune/theme.json`; `theme.rs` only re
   `primary`, `accent`, `error`, plus the tints `hover` (text at 7%), `selection` (primary at
   30%), `rule` and `quiet`. The `contrast` test in `deck/rune/tests/theme.rs` checks each text
   pair against 4.5:1. One value moved: quiet 55% to 58%. Every deck.css hue already passes, so none other is
-  recorded as shifted. Ratios on the page, light / dark: on-surface 21.00 / 21.00, primary
-  6.70 / 11.65, accent 4.92 / 15.93, error 6.47 / 11.06, quiet 5.33 / 6.92 (on the rule fill 4.66 / 5.64, on the picked fill 4.83 / 6.15), green 5.02 /
-  14.96. Lowest author or state colour: 6.37 (explorer, light) and 7.04 (architect, dark).
-  On-surface over selection 12.86 / 11.43, over hover 17.94 / 18.73. Usage critical on its
+  recorded as shifted. Ratios on the page, light / dark: on-surface 21.00 / 18.73, primary
+  6.70 / 10.39, accent 4.92 / 14.21, error 6.47 / 9.87, quiet 5.33 / 6.74 (on the rule fill 4.66 / 4.90, on the picked fill 4.83 / 5.38), green 5.02 /
+  13.34. Lowest author or state colour: 6.37 (explorer, light) and 6.28 (architect, dark).
+  On-surface over selection 12.86 / 9.35, over hover 17.94 / 15.72. Usage critical on its
   fill 6.47 / 8.20. The hairline rule is not text and is exempt.
 - **Typography.** deck.css's font list in both decks: the system's monospace, Cascadia Mono, SF Mono, Menlo,
   Consolas. Rune adds the JetBrains Mono it bundles, for a computer with none of them. Text is 13 px, titles
