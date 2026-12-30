@@ -46,6 +46,8 @@ struct KindLine {
 #[derive(Debug, Deserialize)]
 struct Step {
     id: String,
+    /// The page's words for the arrow there, on hover and to a screen reader; an older view sends none.
+    name: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -549,7 +551,7 @@ pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut rune::Tx) -> bool {
     };
     if let Some(c) = chord {
         let step = if c == ',' { th.nav.prev } else { th.nav.next };
-        if let Some(Step { id }) = step {
+        if let Some(Step { id, .. }) = step {
             walk(s, id);
         }
         return true;
@@ -567,12 +569,19 @@ fn walk(s: &mut State, id: String) {
     go(s, query);
 }
 
-fn arrow(step: Option<Step>, glyph: &str, ink: Color, quiet: Color, dark: bool) -> El {
+fn named(el: El, name: Option<String>) -> El {
+    match name {
+        Some(name) => el.label(name.as_str()).help(name),
+        None => el,
+    }
+}
+
+fn arrow(step: Option<Step>, glyph: &str, k: &theme::Tokens, dark: bool) -> El {
     match step {
-        None => text(glyph).font(type_::BODY).color(quiet),
-        Some(Step { id }) => theme::control(text(glyph), dark)
+        None => text(glyph).font(type_::BODY).color(k.quiet),
+        Some(Step { id, name }) => named(theme::control(text(glyph), dark), name)
             .font(type_::BODY)
-            .color(ink)
+            .color(tok::theme(dark).text)
             .role("link")
             .on_press(move |s: &mut State| walk(s, id.clone())),
     }
@@ -735,7 +744,7 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         .items_center()
         .role("navigation")
         .gap(space::within)
-        .child(arrow(th.nav.prev, "‹", t.text, k.quiet, dark));
+        .child(arrow(th.nav.prev, "‹", &k, dark));
     // A deck named for its worktree gives way after the ticket line and before the state: cut with
     // "…" to eight letters' width, whole on hover; the arrows stay whole (S11).
     let mut nav = nav.shrink().min_w(fit.nav);
@@ -749,7 +758,7 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
                 .help(code.as_str()),
         );
     }
-    nav = nav.child(arrow(th.nav.next, "›", t.text, k.quiet, dark));
+    nav = nav.child(arrow(th.nav.next, "›", &k, dark));
     // The way back at the header's start (thread.html `a.back`), a row-high square to press; an
     // empty square of its size at the end mirrors it, so the nav stays on the centre.
     let run = th.nav.run.clone();

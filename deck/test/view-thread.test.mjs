@@ -185,7 +185,7 @@ test('an unknown kind reads: a steps thread\'s body, messages and kind line', (t
 
   assert.equal(view.title, 'Do these');
   assert.equal(view.body, `1. **press** it, after [Which port\\?](/thread/${named.id})`, 'markdown kept, the id a link titled');
-  assert.equal(view.kindLine.kind, 'steps');
+  assert.equal(view.kindLine.kind, 'human steps · 0 steps', 'counted, as on the page');
   assert.equal(view.kindLine.state, 'the pilot replied');
   assert.equal(view.messages.length, 1);
   assert.equal(view.messages[0].by, 'pilot');

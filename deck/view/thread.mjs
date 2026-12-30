@@ -14,7 +14,7 @@ import { archivedItem, clearNotice, deckSnapshot } from '../store.mjs';
 import { tabFor } from '../tabs.mjs';
 import { holdsUpWords } from '../waiting.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
-import { GATE_NAMES, STATE_BUCKETS, chainNote, stepsOwedOf } from '../ui/render-cards.mjs';
+import { GATE_NAMES, STATE_BUCKETS, chainNote, stepsKind, stepsOwedOf } from '../ui/render-cards.mjs';
 import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
 import { askedOf, foldsSteps, gateEvidence, lessonSource, skippedOf } from '../ui/render-parts.mjs';
 import { openWalkIn, tabsIn } from './derived.mjs';
@@ -136,7 +136,7 @@ export function ticketLineOf(item, items, lanes) {
 }
 
 const kindOf = (item) =>
-  (item.kind === KIND_USER ? 'user generated' : GATE_NAMES[item.kind] ?? item.kind) + (isBlocking(item) ? ' · blocking' : '');
+  (item.kind === KIND_USER ? 'user generated' : item.kind === KIND_STEPS ? stepsKind(item) : GATE_NAMES[item.kind] ?? item.kind) + (isBlocking(item) ? ' · blocking' : '');
 
 const byOf = (message) =>
   message.from === 'user' ? 'you' : message.from === 'deck' || message.author === 'deck' ? 'deck' : message.author ?? 'pilot';
@@ -154,7 +154,8 @@ export function seenOf(message) {
 /** A message's attachments as S1 stored them (deck-media S6): descriptors only, each url relative to the deck, never bytes. */
 export const filesOf = (message) => (Array.isArray(message.files) && message.files.length > 0 ? { files: message.files } : {});
 
-const step = (item) => (item ? { id: item.id, title: item.title } : undefined);
+/** A thread beside this one, `name` what the page calls the arrow to it. */
+const step = (item, name) => (item ? { id: item.id, title: item.title, name } : undefined);
 
 /**
  * A walkthrough's where and who, and its whole step list (deck-shows-every-ask spec 6, L5): each field
@@ -205,6 +206,7 @@ export function threadView(reads, { id, all = false }, archived = null) {
   const walk = openWalkIn(reads, tab);
   const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item), tab ? walk : walk.filter((each) => each.id === id));
   const state = threadState(item);
+  const which = all ? 'thread' : 'open thread';
   return {
     title: item.title,
     kindLine: {
@@ -218,10 +220,10 @@ export function threadView(reads, { id, all = false }, archived = null) {
     },
     // `run` is the owning deck's address, as the page's way back (`hrefFor(tab)`) carries it: Escape goes there.
     nav: {
-      prev: step(prev),
+      prev: step(prev, `Previous ${which}`),
       code: tab?.name,
       run: tab ? tab.repo : null,
-      next: step(next),
+      next: step(next, `Next ${which}`),
       position: at === -1 ? undefined : `${at + 1}/${list.length}`,
     },
     typeNote: noteFor(item) ?? undefined,
