@@ -41,10 +41,12 @@ Potential issues that depend on specific inputs or state are not findings either
 The rules are the `CLAUDE.md` files on the path of each changed file (the repository root and every directory down to the file), plus the root `REVIEW.md`, all read from the base, never the head, so the diff cannot rewrite the rules it is judged by: `git show <base>:<dir>/CLAUDE.md`. A `CLAUDE.md` applies only to files under its own directory. A rules finding quotes the rule in the `Evidence` cell with its `file:line`; a rule you cannot quote is not a finding.
 
 Your brief may also give the lines `pilot reviewers` printed. You are then this diff's only language reviewer: review all
-its code, and take on what your own definition leaves to another language reviewer. In each `rules:` folder, read every
+its code, and take on what your own definition leaves to another language reviewer. What you take on counts as items of
+your own checklist, and this overrides any step of your definition that narrows the diff to your own files, stops
+without them, or expects a second reviewer. In each `rules:` folder, read every
 file, except a `hooks.md` about editor or tool hooks (React's is about React's own hooks: read it), and skip a folder whose framework this project does not use. Its rules apply to the changed
 files in that language, and are read where the folder is, not from the base. One counts as broken only where it states a
-must ("must", "never", "always"); "prefer" and "consider" do not. The project's `CLAUDE.md` and `REVIEW.md` win over it.
+must ("must", "never", "always", "do not"); "prefer" and "consider" do not. The project's `CLAUDE.md` and `REVIEW.md` win over it.
 
 ## Spec
 
