@@ -217,6 +217,36 @@ fn a_thread_opens_at_its_top_and_stays_put() {
     assert_eq!(offset(&rt), left, "a second visit");
 }
 
+/// E5 on a closed thread, reached from another: the place waits for its own view, not the shorter thread's
+/// still drawn.
+#[test]
+fn a_closed_thread_opened_from_a_shorter_one_is_where_it_was_left() {
+    let (deck, id) = long_thread();
+    tool(
+        &deck,
+        "deck_resolve",
+        json!({ "id": id, "resolution": "A" }),
+    );
+    let short = thread_query(&deck_question(&deck));
+    let long = thread_query(&id);
+    let mut rt = window(&deck, &long);
+    wheel(&mut rt, -1000.0, 1);
+    let left = offset(&rt);
+    assert!(left > 0.0, "scrolled");
+    for query in [short, long] {
+        let view = view_of(&client_for(&deck), &query);
+        rt.update(|s, _| app::go(s, query));
+        settle(&mut rt);
+        rt.update(|s, _| s.view = view);
+        settle(&mut rt);
+    }
+    assert_eq!(offset(&rt), left, "a second visit");
+}
+
+fn deck_question(deck: &Scratch) -> String {
+    crate::support::question(deck, REPO)
+}
+
 #[test]
 fn the_wheel_reaches_the_top_and_the_bottom() {
     let (deck, id) = long_thread();

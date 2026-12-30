@@ -664,8 +664,9 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
         })
         .on_scroll_offset(move |pos| at.set(pos.offset[1]))
         .child(body);
-    // Once the thread has landed: an empty viewport has no such place.
-    if s.resume.is_some() && !thread.is_null() {
+    // Once this thread has landed: an empty viewport has no such place, nor may the thread just left, drawn
+    // until then with its `reply` gone (`visit`).
+    if s.resume.is_some() && !thread.is_null() && !region("reply").is_null() {
         viewport = viewport.on_layout_tx(move |s: &mut State, _, tx: &mut Tx| {
             if let Some(y) = s.resume.take() {
                 tx.scroll_to_y(key.clone(), y);
