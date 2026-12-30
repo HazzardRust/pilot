@@ -30,4 +30,4 @@ The deck starts three kinds of agent: the self-right's, the lander (ADR 0285) an
 
 ## Consequences
 
-An agent's last reply stays on disk for a week. If `claude` renames its fields, refusals count as failures again. How it reports the weekly limit is not known.
+An agent's last reply stays on disk for a week. On Windows the file is only as private as the store folder: under the user's profile, that is the user's account, SYSTEM and administrators. If `claude` renames its fields, refusals count as failures again. How it reports the weekly limit is not known.
