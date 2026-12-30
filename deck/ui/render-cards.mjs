@@ -394,9 +394,12 @@ const GATE_NAMES = { [KIND_GATE1]: 'Gate 1', [KIND_GATE2]: 'Gate 2' };
  * Only a chain hand-off carries `next`, so this sits beside the type note
  * every hand-off draws rather than in its `KIND_RENDERERS` entry.
  */
+export const chainNote = (item) =>
+  (item.kind === KIND_HANDOFF && typeof item.next === 'string' ? "Typing `/clear` in this repository's terminal starts this run." : undefined);
+
 function renderChainNote(item) {
-  if (item.kind !== KIND_HANDOFF || typeof item.next !== 'string') return '';
-  return '<p class="chain-note">Typing <code>/clear</code> in this repository\'s terminal starts this run.</p>';
+  const note = chainNote(item);
+  return note === undefined ? '' : `<p class="chain-note">${note.replace(/`(.+?)`/, '<code>$1</code>')}</p>`;
 }
 
 /** The type note (thread-types-phase spec 2): one line of the deck's own words, on card and page. */

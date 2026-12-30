@@ -2,7 +2,7 @@
  * The thread screen's `reply` region as data (rune-deck-ui S9, spec 3, 5, 6c): what the page's `REPLY` slot
  * offers (`renderReplySlot`, `renderReopenForm`), as the options the user can press, which of them confirm in
  * place, which the page draws disabled (`locked`), whether Close sits beside Send, and whether the thread can be
- * dismissed. `replyView` is pure; the posts are the Rune deck's `Action`s.
+ * dismissed, with the page's own words over the box and in each confirm. `replyView` is pure; the posts are the Rune deck's `Action`s.
  */
 import {
   ASSUME_DEFAULT, CLOSABLE_KINDS, GATED_KINDS, HANDOFF_FAILED, KIND_AUDIT, KIND_CREW_HANDOFF, KIND_HANDOFF, KIND_LESSON,
@@ -10,6 +10,7 @@ import {
   lastSaid, pressLock,
 } from '../items.mjs';
 import { hasDefault } from '../blocked-shape.mjs';
+import { closeAsk, promptOf } from '../ui/render-parts.mjs';
 
 const NONE = { mode: 'none', options: [], dismiss: false };
 
@@ -67,9 +68,11 @@ export function replyView(reads, { id }) {
   // A steps thread's Done closed its ticket too, so `reopenItem` refuses it and the page draws no press (human-steps L4).
   if (!isOpen(item)) return item.kind === KIND_STEPS ? NONE : { mode: 'reopen', id, options: [], dismiss: false };
   if (isRecord(item)) return NONE;
-  const view = { mode: 'reply', id, options: optionsOf(item), dismiss: !isKnownKind(item.kind) || isGate(item.kind) };
+  const { label, placeholder } = promptOf(item);
+  const options = optionsOf(item).map((each) => (each.confirm ? { ...each, ask: confirmWords(item, each.label).ask } : each));
+  const view = { mode: 'reply', id, prompt: { label, placeholder }, options, dismiss: !isKnownKind(item.kind) || isGate(item.kind) };
   // A steps thread's box draws no Close: its Done, which the Rune deck draws from `steps`, is its one close (ADR 0278).
-  return CLOSABLE_KINDS.includes(item.kind) && item.kind !== KIND_STEPS ? { ...view, close: { confirm: true } } : view;
+  return CLOSABLE_KINDS.includes(item.kind) && item.kind !== KIND_STEPS ? { ...view, close: { confirm: true, ask: closeAsk(item) } } : view;
 }
 
 export default ({ reads, query }) => (query.screen === 'thread' ? replyView(reads, query) : null);

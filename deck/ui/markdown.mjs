@@ -62,7 +62,7 @@ const ENTITY = new RegExp(Object.values(ESCAPES).join('|'), 'g');
 const unescapeHtml = (escaped) => escaped.replace(ENTITY, (entity) => UNESCAPES[entity]);
 
 /** An `href` the browser will only ever navigate to, or null. */
-function safeHref(url) {
+export function safeHref(url) {
   try {
     const parsed = new URL(String(url));
     return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
