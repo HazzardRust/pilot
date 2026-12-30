@@ -1218,7 +1218,7 @@ fn enter_breaks_a_line_in_the_thread() {
 #[test]
 fn the_hover_says_so() {
     let rt = box_drawn(Local::default());
-    assert_eq!(at(&rt, "send").help.as_deref(), Some("Reply (Ctrl+Enter)"));
+    assert_eq!(at(&rt, "send").help.as_deref(), Some("Send (Ctrl+Enter)"));
 }
 
 /// A held Ctrl+Enter's repeats send nothing: only the press does, so a refused reply kept in the box

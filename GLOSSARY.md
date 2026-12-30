@@ -361,6 +361,10 @@ _Avoid_: Attachment record, media entry
 A picture, recording, sound or other file attached to a thread; the bytes sit in the store's media folder, and the message carries only a descriptor.
 _Avoid_: Attachment, asset, upload
 
+**Download-only file**:
+Media of kind `file`, one the deck cannot show, such as a PDF, a ZIP or a program: stored as it came and only ever downloaded.
+_Avoid_: Binary, other file
+
 **Kept media**:
 The media shown on the owner's Gate 2 thread, kept 90 days past the owner's close; the rest goes at the close.
 _Avoid_: Archived media, saved media
