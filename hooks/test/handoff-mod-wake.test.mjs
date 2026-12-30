@@ -92,3 +92,17 @@ test("a subagent's turn does not end the let-go", async () => {
   assert.equal(looks('wake').length, 0);
   assert.equal(everies().length, 1, 'still polling');
 });
+
+test('a prompt typed while an idle hand-off clears ends the let-go before it is polled', async () => {
+  const h = host({ turn: { act: 'clear', id: ID }, cleared: { act: 'letgo', id: ID }, wake: { act: 'gone', why: 'typed' } });
+  const hooks = hooksOf();
+  const { run } = h.$.process;
+  h.$.process.run = async (argv) => {
+    if (argv[2] === 'cleared') await hooks['turn.start'](h.$, { text: '', turnId: 't2' }, next);
+    return run(argv);
+  };
+  await hooks['turn.complete'](h.$, turnEnd, next);
+
+  assert.deepEqual(h.looks('wake').map(({ argv }) => argv.at(-1)), ['--typed']);
+  assert.deepEqual(h.everies(), []);
+});

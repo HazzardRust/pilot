@@ -275,7 +275,7 @@ test('a compaction that failed under a turn clears only at its end, and not once
 test('a compaction that handed nothing over clears', async () => {
   const { steps, end } = compacting(async () => COMPACTED, { cleared: [{ act: 'clear', id: ID }, { act: 'submit', id: ID, prompt: PROMPT }] });
   await end();
-  assert.deepEqual(steps(), ['turn', 'session.compact', 'cleared', 'command.run', 'cleared', 'prompt.submit']);
+  assert.deepEqual(steps(), ['turn', 'session.compact', 'cleared', 'uncompacted', 'command.run', 'cleared', 'prompt.submit']);
 });
 
 test('a turn the host starts while the look runs holds the clear, and closing the hand-off drops it', async () => {
@@ -316,4 +316,20 @@ test('a prompt typed during a compaction holds the first prompt, which goes only
     await end();
     assert.deepEqual(steps().slice(3), after, what);
   }
+});
+
+test('a turn that came and went while the look answered has the clear asked again', async () => {
+  const { $, hooks, steps, end } = compacting(null, { turn: [{ act: 'clear', id: ID }, { act: 'none', why: 'no' }], uncompacted: { act: 'none', why: 'closed' } });
+  const { run } = $.process;
+  $.process.run = async (argv) => {
+    $.process.run = run;
+    const answer = await run(argv);
+    await hooks['turn.start']($, turnStart, next);
+    await end();
+    return answer;
+  };
+  await end();
+  await new Promise((resolve) => { setTimeout(resolve, 20); });
+
+  assert.deepEqual(steps(), ['turn', 'turn', 'uncompacted'], 'and no clear: that turn closed the hand-off');
 });

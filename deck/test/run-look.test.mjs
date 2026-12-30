@@ -917,6 +917,10 @@ test('a failed compaction clears an open hand-off and leaves a closed one', asyn
 
   deps.read = async () => [{ ...handoff, resolvedAt: new Date().toISOString() }];
   assert.equal((await after('uncompacted', { why: 'skipped' })).act, 'none');
+
+  deps.read = async () => { throw new Error('no deck'); };
+  assert.equal((await after('uncompacted', { why: 'threw' })).act, 'none');
+  assert.equal(said(claims, /not cleared, the deck did not answer/).length, 1);
 });
 
 test('the switch turns the trial off from the next hand-off', async (t) => {

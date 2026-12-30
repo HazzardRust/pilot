@@ -62,7 +62,7 @@ const MAX_ITEMS = 20;
 const REQUEST_TIMEOUT_MS = 1500;
 
 /**
- * `turn`'s one deck read, which decides the clear: a busy deck answers it in seconds (handoff-mod-reasons spec 9,
+ * The one deck read of `turn` and of `uncompacted`, which decides the clear: a busy deck answers it in seconds (handoff-mod-reasons spec 9,
  * A2), and a read given up on is a hand-off left uncleared. Every other request keeps `REQUEST_TIMEOUT_MS`.
  */
 const TURN_READ_TIMEOUT_MS = 5000;
@@ -393,9 +393,15 @@ async function compacted(pid, id, { session, nth }, { before, after }, settleMs)
  * closed it (E5). The mark goes first, so the clear's `cleared` waits for the lane's `handoff-<id>` as today. The
  * cooldown does not hold it (A11).
  */
-async function uncompacted(repo, id, why, read) {
+async function uncompacted(repo, id, why, read, clock) {
   unmarkCompact(id);
-  const open = pickup(await read(), repo)?.id === id;
+  const { items, what, ms } = await timedRead('uncompacted', read, clock, TURN_READ_TIMEOUT_MS);
+  if (what !== undefined) {
+    log(`mod: ${id} ${UNCOMPACTED[why]}; not cleared, the deck did not answer: ${what} after ${ms} ms`);
+    step({ step: 'held', kind: HANDOFF_KIND, item: id, reason: heldFor(what) });
+    return none(`the deck did not answer: ${what}`);
+  }
+  const open = pickup(items, repo)?.id === id;
   // An overtaken first prompt is asked about too, and that one clears nothing.
   log(`mod: ${id} ${UNCOMPACTED[why]}; ${!open ? 'closed or superseded, so left' : why === 'overtaken' ? 'still open' : 'clears'}`);
   return open ? { act: 'clear', id } : none(`${id} is closed or superseded`);
@@ -497,16 +503,17 @@ export async function look(op, args = {}, deps = {}) {
   const { read = openItems, now = Date.now, clock = () => performance.now(), ppid = process.ppid, settleMs = SETTLE_MS, wakes = recordWakes } = deps;
   const repo = args.repo ?? listeningRepo(process.cwd());
   const pid = ppid;
+  const patient = deps.read ?? (() => openItems({ timeoutMs: TURN_READ_TIMEOUT_MS })); // for a read that decides a clear
   if (op === 'start') return start(repo, pid);
   if (op === 'turn') {
     // The read's own failure is already logged inside `turn`; a throw that gets here is from anywhere else in it.
-    return turn(repo, pid, args.transcript, { read: deps.read ?? (() => openItems({ timeoutMs: TURN_READ_TIMEOUT_MS })), now, clock }).catch((cause) =>
+    return turn(repo, pid, args.transcript, { read: patient, now, clock }).catch((cause) =>
       noClear(pid, `the look threw: ${cause?.name ?? 'Error'}: ${String(cause?.message ?? cause).replace(/\s*\n\s*/g, ' ')}`, { item: postedBy(pid), reason: 'look threw' }));
   }
   if (op === 'failed') return failed(args.op, args.why);
   if (!ITEM_ID.test(args.id ?? '')) return none(`${op} needs an item id`);
   if (op === 'cleared') return cleared(repo, pid, args.id, { before: countOf(args.before), after: countOf(args.after) }, read, settleMs, clock);
-  if (op === 'uncompacted' && UNCOMPACTED_WHY.includes(args.why)) return uncompacted(repo, args.id, args.why, read);
+  if (op === 'uncompacted' && UNCOMPACTED_WHY.includes(args.why)) return uncompacted(repo, args.id, args.why, patient, clock);
   if (op === 'unstarted' && UNSTARTED_WHY.includes(args.why)) return unstarted(repo, args.id, args.why, read);
   if (op === 'wake') return wake(repo, pid, args.id, args.typed === true, { read, wakes });
   return none(`${op} is not a look`);
