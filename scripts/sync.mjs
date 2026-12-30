@@ -5,7 +5,7 @@
  *
  *   fetch --prune origin and the run remote; when the run remote's pilot (`runRef`) already
  *   contains origin/<default>, say so and stop; otherwise, in a temporary detached worktree at
- *   that pilot, merge --no-ff origin/<default>, the lockfile's install when there is a package.json, the
+ *   that pilot, merge --no-ff origin/<default>, the repository's install when it has one, the
  *   repository's test command, and on green push the merge's SHA to the run remote's
  *   refs/heads/<pilot branch> (`pilotBranch`), never forced, or under `pilot.remote none` move the
  *   local one with `git update-ref` from its old tip (pilot-fork spec 4; L1, L3).
