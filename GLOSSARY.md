@@ -291,6 +291,10 @@ The tree at the sha holds a GitHub Actions workflow file or a GitLab CI file.
 **Unread**:
 The host could not answer; never `green`.
 
+**Repository's tools**:
+What one repository uses to install and test: its package manager, its test command and its command for one test file, each read from its own git setting, its lock file or its project file, or not known.
+_Avoid_: Toolchain, stack, toolbox
+
 ### Slice review
 
 **Review contract**:

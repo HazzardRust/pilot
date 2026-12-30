@@ -265,6 +265,16 @@ test('a worktree of any package manager is installed before its tests run', (t) 
   assert.ok(fs.existsSync(path.join(cwd, 'installed')));
 });
 
+test('one test file runs by the repository\'s own command, and nothing else does', (t) => {
+  const { cwd, said } = aFix(t, { 'b.js': 'mended\n' });
+  git('config', 'pilot.test-file', 'python -m pytest');
+  t.after(() => git('config', '--unset', 'pilot.test-file'));
+  const ran = [];
+  assert.equal(selfRight(['work', 'test', 'tests/a.py'], { cwd, out() {}, err() {}, run: (...call) => ran.push(call) && 0 }), 0);
+  assert.deepEqual(ran, [['python -m pytest "tests/a.py"', [], { cwd, shell: true }]]);
+  for (const bad of ['b.js', 'tests/$(x).py']) assert.equal(said('work', 'test', bad).code, 1, bad);
+});
+
 test('a refusal ends the right with its reason', (t) => {
   const { id, said, state } = aFix(t, { 'b.js': 'mended\n' });
   said('work', 'done');

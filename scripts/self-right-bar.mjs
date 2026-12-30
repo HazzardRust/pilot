@@ -5,6 +5,7 @@
 
 import { posix } from 'node:path';
 
+import { isTestFile } from './repo-tools.mjs';
 import { FULL_TRIGGERS } from './select-tests.mjs';
 
 /** The one place the numbers live: changed lines and files outside tests, and changed lines inside them. */
@@ -14,7 +15,7 @@ export const BAR = Object.freeze({ lines: 100, files: 5, testLines: 200 });
 const JUDGES = new Set([
   ...FULL_TRIGGERS,
   'bin/pilot.mjs',
-  ...['adr-allocate', 'adr-index', 'branches', 'checks', 'git-view', 'glossary', 'install-packages', 'integrate', 'limited-run', 'merge-generated', 'own-edits', 'personal', 'pilot-branch', 'plan-home', 'release', 'remotes', 'run-names', 'sync', 'test-cli', 'test-ledger', 'trailers', 'worktrees'].map((name) => `scripts/${name}.mjs`),
+  ...['adr-allocate', 'adr-index', 'branches', 'checks', 'git-view', 'glossary', 'install-packages', 'integrate', 'limited-run', 'merge-generated', 'own-edits', 'personal', 'pilot-branch', 'plan-home', 'release', 'remotes', 'repo-tools', 'run-names', 'sync', 'test-cli', 'test-ledger', 'trailers', 'worktrees'].map((name) => `scripts/${name}.mjs`),
   // What `gate.mjs` imports, and the checks CI runs beside it.
   ...['check-provenance', 'check-references', 'check-syntax', 'ledgers', 'rune-pin', 'rune-target', 'test-cost', 'vocabulary'].map((name) => `scripts/${name}.mjs`),
   ...['gc', 'headless-start', 'host', 'host-github', 'host-gitlab', 'procs', 'runs', 'session', 'store-dir', 'store-landers'].map((name) => `deck/${name}.mjs`),
@@ -39,9 +40,6 @@ export function isProtected(path) {
   const name = path.toLowerCase();
   return JUDGES.has(name) || PROTECTED.some((shape) => shape.test(name));
 }
-
-/** A test file by its directory, or by a code file's name: an `api.spec.yaml` is no test. */
-const TEST_FILE = /(^|\/)(tests?|__tests__)\/|[._-](test|spec)\.([cm]?[jt]sx?|py|go|rb|rs|cc|cpp|java|kt|swift|dart)$|(^|\/)test_[^/]*\.py$/;
 
 /**
  * Every line and file counted: a rename is a removal and an addition, so its old path is seen, and a `.gitmodules` the
@@ -89,7 +87,7 @@ function namesOf(path, links, names = []) {
 export const linesChanged = (git, base, head) =>
   git(...DIFF, '--numstat', base, head).split('\0').filter(Boolean).map((row) => {
     const [, added, removed, path] = /^(\d+|-)\t(\d+|-)\t(.+)$/s.exec(row);
-    return { path, lines: Number(added) + Number(removed), test: TEST_FILE.test(path) };
+    return { path, lines: Number(added) + Number(removed), test: isTestFile(path) };
   });
 
 /** Whether the change from `base` to `head` is inside the bar; `why` says what is past it. `git` is git in its repository, argv only. */
