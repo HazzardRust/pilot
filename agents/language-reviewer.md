@@ -50,7 +50,7 @@ counts and how you report it; the two lists below are your checklist.
 - the wrong operator, unit, rounding, integer division, order of arguments, or variable of a similar name
 - null, missing or empty input that the code can receive and does not handle
 - a file, connection, lock or handle not closed on every path, the failing one included
-- state shared between threads or tasks without a lock, or a check and an act that another can come between
+- state shared between threads or coroutines without a lock, or a check and an act that another can come between
 - a return value or exit status that is wrong, or ignored where it says the call failed
 - input that reaches a query, a command, a path or a page unescaped or unquoted
 
