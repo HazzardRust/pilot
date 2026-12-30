@@ -35,6 +35,12 @@ export const andList = (words) =>
  */
 const kindsWith = (field) => andList(POSTABLE_KINDS.filter((kind) => extraFieldsFor(kind).includes(field)));
 
+/**
+ * Node's flags for every daemon pilot spawns. Loading the deck's code grows V8's young space, which an idle deck never
+ * gives back (about 7 MB); held at 1 MB from the start, since a flag set once the daemon's own code runs is too late.
+ */
+export const DAEMON_FLAGS = Object.freeze(['--max-semi-space-size=1']);
+
 export const DECK_HOST = '127.0.0.1';
 
 /** A4: fixed, so the README, the statusline and the page can all name one URL. */
