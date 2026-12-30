@@ -88,6 +88,8 @@ post('report', 'report', 'Closing report: Harbour search', 25, { ticket: tide.id
 post('ended', 'question', 'Should the clock tick aloud?', 19, { repo: ENDED });
 post('archived', 'question', 'Should the chart name every rock?', 70 * 24, { replies: [said('user', 'No', 69 * 24)], resolvedAt: ago(69 * 24), resolution: 'Only the rocks a boat can hit.' });
 post('ticket-closed', 'ticket', 'Harbour search', 28, { state: 'closed', resolvedAt: now, resolution: 'Landed.' });
+// A second in its queue, so both have an arrow to press.
+post('ticket-red-next', 'ticket', 'Rounder harbour dots', 61, { state: 'red' });
 
 const wav = Buffer.alloc(44 + 8000, 128);
 wav.write('RIFF', 0, 'latin1');
