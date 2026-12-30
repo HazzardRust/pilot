@@ -94,6 +94,10 @@ _Avoid_: Release, ship, land
 A run of this directory whose feature PR is open, draft or ready.
 _Avoid_: Active run, live run
 
+**Turn**:
+The one place a big test run holds on a machine while it runs: a full suite, a landing's tests, or a selection of over 200 test files.
+_Avoid_: Slot, lock, queue place
+
 **Fix round**:
 The pilot's verdict on a principles review, and QA, already the branch's writer, landing the kept findings on it.
 _Avoid_: Rework, follow-up, patch
@@ -173,6 +177,10 @@ _Avoid_: Legacy run, committed run
 **Personal text**:
 A user folder, a temp folder or a real email address, in a file, a commit message or PR text.
 _Avoid_: PII, secret, sensitive data
+
+**Push check**:
+Git's run of the personal text scan just before a push, in a pilot session.
+_Avoid_: Pre-push hook, push guard
 
 **Slice file**:
 One slice's fields in a file of their own in the run's design folder, beside the artefact, which keeps the slice list; a brief passes its path.

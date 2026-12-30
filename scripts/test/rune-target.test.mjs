@@ -103,14 +103,15 @@ test('holdBuild takes over a dead gate\'s hold without waiting (no-main-cut S8)'
 
 test('holdBuild waits a live hold for at most `wait`, then throws naming the holder and its lock file and leaves its hold alone (no-main-cut S8)', (t) => {
   const { dir, lock, holder } = held(t, true);
+  const { since } = JSON.parse(holder);
   let slept = 0;
   const said = [];
   assert.throws(
     () => holdBuild(dir, { cwd: 'C:\\mine', alive: () => true, wait: 3000, say: (line) => said.push(line), sleep: (ms) => (slept += ms) }),
-    (err) => err.message === `still held after 3 s by pid ${process.pid} in C:\\other-worktree; if no gate holds it, delete ${lock}`,
+    (err) => err.message === `still held after 3 s by pid ${process.pid} in C:\\other-worktree since ${since}; if no gate holds it, delete ${lock}`,
   );
   assert.equal(slept, 3000);
-  assert.deepEqual(said, [`gate: rune deck: waiting for the shared build: pid ${process.pid} in C:\\other-worktree`]);
+  assert.deepEqual(said, [`gate: rune deck: waiting for the shared build: pid ${process.pid} in C:\\other-worktree since ${since}`]);
   assert.equal(fs.readFileSync(lock, 'utf8'), holder);
   assert.ok(RUNE_HOLD_WAIT_MS >= 10 * 60_000, 'long enough for a cold cargo test build');
 });
