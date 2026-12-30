@@ -437,6 +437,25 @@ fn a_refusal_waits_for_its_tab() {
     );
 }
 
+/// A question whose own tab has gone hides no refusal, and does not come back after the next press.
+#[test]
+fn a_question_with_no_tab_is_over() {
+    let reason = "not on this deck".to_string();
+    let refused = Ok(Acted::Refused { reason });
+    let mut running = ended_tab();
+    running["start"] = Value::Null;
+    let mut rt = frame(on(ended_tab()));
+    press(&mut rt, "edge-start");
+    rt.update(|s, _| s.view = view_with(running));
+    rt.frame(1.0);
+    press(&mut rt, "edge-toggle");
+    assert_eq!(rt.state.regions.strip.asking, None);
+    rt.update(|s, _| s.regions.strip.asking = Some(strip::Ask::Start));
+    rt.update(|s, _| strip::answered(s, "edge-alerts", &refused));
+    rt.frame(1.0);
+    drawn_at(&rt, "strip-refused");
+}
+
 /// Close taken goes to the overview from the closed deck's page, and nowhere from another opened since.
 #[test]
 fn a_late_close_leaves_the_page_opened_since() {

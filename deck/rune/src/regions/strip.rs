@@ -176,6 +176,7 @@ fn refuse(s: &mut State, tab: &'static str, words: Option<String>) {
 
 /// Open/All: the page's toggle link, the same screen with `all` flipped.
 pub fn toggle(s: &mut State) {
+    shut(s);
     let query = Query {
         all: !s.query.all,
         ..s.query.clone()
@@ -446,6 +447,7 @@ fn ask(s: &mut State, ask: Ask) {
 
 /// A setting's press, taken at once: the live reader brings the new state, `answered` a refusal.
 fn send(s: &mut State, key: &'static str, action: DeckAction) {
+    shut(s);
     act::send(&mut s.pending, key, action);
 }
 
@@ -462,9 +464,10 @@ fn beside(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Option
             .w_full()
             .wrap()
     };
+    let asking = local.asking.filter(|ask| strip.has(session_key(*ask)));
     let (at, asks) = if strip.create.is_some() && local.naming.is_some() {
         (CREATE, create_box(strip, local, pending, dark))
-    } else if let (Some(ask), Some(tab)) = (local.asking, &strip.tab) {
+    } else if let (Some(ask), Some(tab)) = (asking, &strip.tab) {
         (session_key(ask), Some(session_box(strip, tab, ask, dark)))
     } else {
         (local.refused.as_ref()?.tab, None)
