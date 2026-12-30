@@ -222,7 +222,7 @@ test('no turn.start within 60 s is said; one inside it is not', async () => {
 
 // --- compaction-trial S1: compact in place of a clear ------------------------------------------------------
 
-const TRANSCRIPT = '/home/u/.claude/projects/p/3cab93a1-875a-4fce-8a23-a5ac6d2368cc.jsonl';
+const TRANSCRIPT = '/w/projects/p/3cab93a1-875a-4fce-8a23-a5ac6d2368cc.jsonl';
 /** What the host answered a real compaction with (Claude Code 2.1.358), less its messages. */
 const COMPACTED = { messages: [], tokensBefore: 106843, tokensAfter: 7071 };
 
