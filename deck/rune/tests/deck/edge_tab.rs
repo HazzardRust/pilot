@@ -70,6 +70,8 @@ fn a_saved_open_panel_survives_the_overview() {
     let mut rt = window(on(None, &["chat", "status", "~"]));
     assert!(!layout::listed(&rt.state).contains(&"Chat"));
     assert_eq!(height(&rt, "panel-chat"), 0.0, "Chat shows on the Overview");
+    // What media.rs asks before it fetches a chat's files.
+    assert!(!layout::is_shown(&rt.state, "chat"), "its files would load");
 
     // A press there saves the set again, Chat still in it.
     let (x, y) = rt.find("edge-agents").expect("the Agents tab");
@@ -84,6 +86,7 @@ fn a_saved_open_panel_survives_the_overview() {
     rt.frame(1.0);
     assert!(layout::listed(&rt.state).contains(&"Chat"));
     assert!(height(&rt, "panel-chat") > 0.0, "Chat is shut on the deck");
+    assert!(layout::is_shown(&rt.state, "chat"));
 }
 
 #[test]
