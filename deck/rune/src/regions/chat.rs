@@ -15,6 +15,7 @@ use super::notifications::open_from;
 use super::queue::{since, this_minute};
 use super::reply::{SEND_HINT, line_height, send_chord};
 use super::thread::{self, Seen};
+use super::underlined;
 use crate::act::{self, Action};
 use crate::app::State;
 use crate::theme::{self, space};
@@ -85,12 +86,15 @@ fn thread_rows(threads: Vec<Thread>, dark: bool) -> impl Iterator<Item = El> {
     let t = tok::theme(dark);
     threads.into_iter().enumerate().map(move |(i, thread)| {
         let id = thread.id;
-        theme::list_row(row())
+        // Level with the messages and the box under it, as the page's are.
+        row()
+            .w_full()
+            .h(theme::size::row)
+            .items_center()
             .key(format!("chat-thread-{i}"))
             .child(
-                theme::control(text(thread.title), dark)
+                theme::control(underlined(&thread.title, t.text), dark)
                     .font(type_::BODY)
-                    .color(t.text)
                     .role("link")
                     .truncate()
                     .grow(1.0)
@@ -232,7 +236,7 @@ pub fn draw(
     if said == 0 {
         messages = messages.child(theme::content(
             text("Nothing said here yet.")
-                .font(type_::CAPTION)
+                .font(type_::BODY)
                 .color(k.quiet),
             dark,
         ));
@@ -291,7 +295,7 @@ pub fn draw(
         .min_h(3.0 * line_height(type_::BODY) + 2.0 * space::pad)
         .padding(space::pad)
         .radius(theme::radius::button)
-        .fill(k.rule);
+        .border(1.0, k.rule);
     let send_button = theme::control(
         row()
             .key("chat-send")
@@ -299,7 +303,7 @@ pub fn draw(
             .label(label.as_str())
             .padding(space::pad)
             .border(1.0, k.rule)
-            .child(text(label).font(type_::CAPTION).color(t.text)),
+            .child(text(label).font(type_::BODY).color(t.text)),
         dark,
     )
     .help(format!("Send ({SEND_HINT})"))
@@ -327,11 +331,7 @@ pub fn draw(
     let messages = col()
         .w_full()
         .grow(1.0)
-        .min_h(if said == 0 {
-            0.0
-        } else {
-            LINES * theme::size::row
-        })
+        .min_h(if said == 0 { 1.0 } else { LINES } * theme::size::row)
         .child(messages);
     panel = panel.child(messages).child(draft.color(t.text));
     let chips = (!chips.is_empty()).then(|| media::chips_el(chips, note, dark));

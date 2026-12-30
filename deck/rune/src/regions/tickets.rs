@@ -15,6 +15,7 @@ use serde::Deserialize;
 
 use super::notifications::{keep, names, open_from};
 use super::queue::accent;
+use super::underlined;
 use crate::act::{self, Pending};
 use crate::act_deck::DeckAction;
 use crate::app::State;
@@ -477,7 +478,8 @@ fn fold_of(id: &str, part: &str, local: &Local, t: &tok::Theme, dark: bool) -> (
 /// A link line: `words` opening thread `id`.
 fn link(words: impl Into<String>, id: &str, ink: rune::Color, dark: bool) -> El {
     let id = id.to_string();
-    theme::control(said(words, ink), dark)
+    let words = underlined(&words.into(), ink).font(type_::BODY).wrap();
+    theme::control(words, dark)
         .role("link")
         .self_start()
         .on_press(move |s: &mut State| open_from(s, "tickets", &id))
@@ -500,9 +502,8 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
         };
         body = body.child(said("next", ink).key(format!("ticket-{}-next", r.id)));
     }
-    let title = theme::control(text(&r.name), dark)
+    let title = theme::control(underlined(&r.name, t.text), dark)
         .font(type_::HEADER)
-        .color(t.text)
         .wrap()
         .role("link")
         .self_start()
@@ -570,9 +571,11 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
         body = body.child(summary);
         if open {
             for one in &r.threads {
-                let words = format!("{} {}", one.kind, one.title);
                 let key = format!("ticket-{}-thread-{}", r.id, one.id);
-                body = body.child(link(words, &one.id, t.text, dark).key(key));
+                // Its kind is not part of the link.
+                let title = link(&one.title, &one.id, t.text, dark).key(key);
+                let line = row().gap(space::s2).flex_wrap();
+                body = body.child(line.child(said(&one.kind, t.text)).child(title));
             }
         }
     }
@@ -753,10 +756,20 @@ pub fn draw(
         let ink = accent(&theme::tokens(dark), &g.colour);
         // A fold holding the row in hand or the co-pilot's opens itself, and a press does not shut it.
         let held = held(g);
+        let shows = held || open.is_some_and(|set| set.contains(&g.colour));
         let header = theme::control(row(), dark)
             .key(format!("tickets-fold-{}", g.colour))
-            .gap(space::within)
-            .role("button");
+            .ml(space::s3)
+            .gap(space::s2)
+            .center_y()
+            .role("button")
+            .expanded(shows)
+            .child(
+                icon(&glyphs::CHEVRON_DOWN, space::s4)
+                    .key(format!("tickets-fold-{}-arrow", g.colour))
+                    .rotate(if shows { 0.0 } else { -FRAC_PI_2 })
+                    .color(ink),
+            );
         let header = if held {
             header
         } else {
@@ -767,19 +780,19 @@ pub fn draw(
             .child(
                 text(g.label.to_uppercase())
                     .key(format!("tickets-fold-{}-label", g.colour))
-                    .font(type_::CAPTION)
+                    .font(type_::HEADER)
                     .color(ink),
             )
             .child(
                 text(g.rows.len().to_string())
-                    .font(type_::CAPTION)
+                    .font(type_::HEADER)
                     .color(ink),
             );
         let mut fold = col().gap(space::within).child(header);
-        if held || open.is_some_and(|set| set.contains(&g.colour)) {
+        if shows {
             if g.rows.is_empty() {
                 let key = format!("tickets-fold-{}-none", g.colour);
-                fold = fold.child(said("none", t.text_secondary).key(key));
+                fold = fold.child(said("none", t.text_secondary).key(key).ml(space::s3));
             }
             // deck.css `.tickets-list li`: a hairline between items, none after the last.
             let last = g.rows.len().saturating_sub(1);

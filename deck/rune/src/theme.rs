@@ -473,7 +473,7 @@ pub fn empty(sentence: &str, key: &str, dark: bool) -> El {
     content(
         rune::text(sentence)
             .key(key)
-            .font(type_::CAPTION)
+            .font(type_::BODY)
             .color(rune::tok::theme(dark).text_secondary),
         dark,
     )

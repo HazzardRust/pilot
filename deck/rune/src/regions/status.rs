@@ -7,6 +7,7 @@ use rune::tok;
 use rune::{Cx, El, Link, Span, Tx, col, el, rich, row, text};
 use serde::Deserialize;
 
+use super::underlined;
 use super::{Sections, section};
 use crate::app::{State, go};
 use crate::client::Query;
@@ -284,10 +285,9 @@ pub fn draw(v: &serde_json::Value, graphs: Vec<El>, local: &Local, cx: &mut Cx<S
                     .as_deref()
                     .filter(|title| !title.is_empty())
                     .unwrap_or("yours");
-                let mut link = text(words)
+                let mut link = underlined(words, t.text)
                     .key(format!("{row_key}{i}-yours"))
                     .font(type_::BODY)
-                    .color(t.text)
                     .wrap();
                 if let Some(kind) = &slice.kind {
                     link = link.help(kind.as_str());
@@ -420,10 +420,14 @@ pub fn draw(v: &serde_json::Value, graphs: Vec<El>, local: &Local, cx: &mut Cx<S
         // Blank, as the HTML deck (rune-panes A2).
         return col().key("status");
     }
+    // The Overview has its sections alone: an empty selector over them would still take its gap.
+    if !status.groups.is_empty() {
+        return col().key("status").child(groups);
+    }
     // The page's order: the selector, the held sentence, then the table.
     let mut pane = col().key("status").gap(space::between).child(selector);
     if status.held {
         pane = pane.child(theme::empty(NO_TABLE, "status-held", dark));
     }
-    pane.child(table).child(groups)
+    pane.child(table)
 }

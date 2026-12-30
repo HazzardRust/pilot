@@ -25,7 +25,7 @@ pub mod viewer;
 use std::collections::HashSet;
 use std::f32::consts::FRAC_PI_2;
 
-use rune::{El, Tracked, icon, row};
+use rune::{Color, El, Span, Tracked, icon, rich, row};
 use rune_kit::glyphs;
 
 use crate::app::State;
@@ -54,6 +54,11 @@ pub struct Locals {
     pub tabs: tabs::Local,
     pub tickets: Tracked<tickets::Local>,
     pub usage: usage::Local,
+}
+
+/// `words` underlined, as the page draws every link and every press with no box.
+fn underlined(words: &str, ink: Color) -> El {
+    rich(words, vec![Span::new(0, words.len()).underline(ink)]).color(ink)
 }
 
 /// The Overview's sections a panel has open, by their decks' names. Each is shut on arrival, as the page serves it.

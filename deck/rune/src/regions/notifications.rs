@@ -13,6 +13,7 @@ use rune::{Color, Cx, El, GrowthSpec, Span, Tracked, col, rich, row, text};
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::underlined;
 use crate::act::{self, Pending};
 use crate::act_deck::DeckAction;
 use crate::app::{State, go};
@@ -44,7 +45,7 @@ struct Notice {
     resolution: String,
 }
 
-/// `kind · title · resolution` as one line, the title in `ink` and the rest in `quiet`, as the page's
+/// `kind · title · resolution`, or an open thread's `title · deck`, as one line, the title in `ink` and the rest in `quiet`, as the page's
 /// `.notice` sets its `.who` spans off the link. A part the view left empty is left out with its dot.
 fn notice_text(kind: &str, title: &str, resolution: &str, ink: Color, quiet: Color) -> El {
     let before = if kind.is_empty() {
@@ -61,7 +62,7 @@ fn notice_text(kind: &str, title: &str, resolution: &str, ink: Color, quiet: Col
     let (start, end) = (before.len(), before.len() + title.len());
     let spans = vec![
         Span::new(0, start).color(quiet),
-        Span::new(start, end).color(ink),
+        Span::new(start, end).color(ink).underline(ink),
         Span::new(end, line.len()).color(quiet),
     ]
     .into_iter()
@@ -255,10 +256,11 @@ pub fn draw(
         .collect();
     let noticed: Vec<String> = view.notices.iter().map(|one| one.id.clone()).collect();
     panel = panel.child(
-        theme::control(text("Mark all seen"), dark)
+        theme::control(underlined("Mark all seen", t.text_secondary), dark)
             .key("notifications-mark-all")
-            .font(type_::CAPTION)
-            .color(t.text_secondary)
+            .font(type_::BODY)
+            .ml(space::s3)
+            .self_start()
             .role("button")
             .disabled(pending.is_sent(CLEAR_ALL))
             .on_press(move |s: &mut State| {
@@ -322,17 +324,16 @@ fn item(s: &State, list: &str, at: usize, id: &str, dark: bool) -> Option<El> {
     let block = col().w_full().gap(space::within);
     if list == "open" {
         let one = Open::deserialize(v).ok()?;
-        let words = if one.tab.is_empty() {
-            one.title
-        } else {
-            format!("{} · {}", one.title, one.tab)
-        };
+        let k = theme::tokens(dark);
+        let words = notice_text("", &one.title, &one.tab, tok::theme(dark).text, k.quiet);
         let drop = move |s: &mut State| {
             seen_drawn(s, &to, one.writes);
             keep(&s.prefs);
         };
         let key = format!("open-{at}");
-        return Some(block.child(line(key, text(words), id, dark, false, OFF, drop)));
+        let rule = theme::rule(theme::Rule::Item, dark).key(format!("{key}-rule"));
+        let line = line(key, words, id, dark, false, OFF, drop);
+        return Some(block.child(line).child(rule));
     }
     let notice = Notice::deserialize(v).ok()?;
     let k = theme::tokens(dark);
