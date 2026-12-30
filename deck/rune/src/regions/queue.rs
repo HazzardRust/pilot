@@ -75,13 +75,14 @@ pub struct TabRef {
     pub run: String,
 }
 
-/// The ticket a card belongs to: its thread, its title and where it stands (A2).
+/// The ticket a card belongs to: its thread, its title, where it stands and how many wait behind it (A2).
 #[derive(Debug, Clone, Default, Deserialize)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Standing {
     pub id: String,
     pub title: String,
     pub words: String,
+    pub holds_up: Option<String>,
 }
 
 /// A stretch of one line: plain words, `code`, or a title that opens the thread `id`.
@@ -258,19 +259,6 @@ fn minutes(iso: &str, now: SystemTime) -> Option<i64> {
     Some((now - then).max(0) / 60)
 }
 
-/// How long ago an ISO stamp was, as "4m", "2h5m" or "3d4h"; "0m" under a minute or in the
-/// future; empty when there is no stamp or it is not one the deck writes. The exact stamp stays on hover.
-pub fn since(iso: Option<&str>, now: SystemTime) -> String {
-    let Some(mins) = iso.and_then(|iso| minutes(iso, now)) else {
-        return String::new();
-    };
-    match mins {
-        0..=59 => format!("{mins}m"),
-        60..=1_439 => format!("{}h{}m", mins / 60, mins % 60),
-        _ => format!("{}d{}h", mins / 1_440, mins % 1_440 / 60),
-    }
-}
-
 /// The start of the minute it is, which a kept side pane measures its ages from: they move on once a minute,
 /// together, and the pane is built again for each (rune-memory E11).
 pub fn this_minute() -> SystemTime {
@@ -420,7 +408,7 @@ fn line_of(runs: &[Run], dark: bool) -> El {
         }
     }
     for at in chips {
-        spans.extend(chip(&said, at, t.text));
+        spans.push(chip(at, t.text));
     }
     let line = rich(said, spans).font(type_::BODY).color(t.text);
     let line = links.into_iter().fold(line, El::link);
@@ -429,17 +417,8 @@ fn line_of(runs: &[Run], dark: bool) -> El {
 }
 
 /// deck.css's `.ref`: a title the deck places in a line, on a faint tint of the text's own colour.
-/// The tint reaches `space::s2` past the title, over most of the space beside it, so that space is the mono
-/// face's, wider by about as much: the page's padding pushes the words away instead.
-pub(super) fn chip(said: &str, at: Range<usize>, ink: Color) -> Vec<Span> {
-    let mut spans = vec![Span::new(at.start, at.end).bg(tint(ink), space::s2)];
-    if said[..at.start].ends_with(' ') {
-        spans.push(Span::new(at.start - 1, at.start).mono());
-    }
-    if said[at.end..].starts_with(' ') {
-        spans.push(Span::new(at.end, at.end + 1).mono());
-    }
-    spans
+pub(super) fn chip(at: Range<usize>, ink: Color) -> Span {
+    Span::new(at.start, at.end).bg(tint(ink), space::s2)
 }
 
 /// The faint tint of a line's own ink, a quiet line's the fainter, as deck.css mixes `currentColor`.
@@ -527,6 +506,9 @@ fn kind_line(c: &Card, dark: bool) -> El {
                 .child(title)
                 .child(quiet(&ticket.words).key(key("standing"))),
         );
+        if let Some(held) = &ticket.holds_up {
+            parts.push(said(held, t.state.waiting).key(key("holds-up")));
+        }
     }
     parts.extend(c.owed.iter().map(|owed| quiet(owed)));
 
@@ -635,8 +617,7 @@ fn answers(c: &Card, dark: bool) -> Option<El> {
         }
         line = line.child(marked(button, sent));
     }
-    // It answers nothing, so it stays live once the row is spent. A thread opens at its end, which is the
-    // reply box.
+    // It answers nothing, so it stays live once the row is spent. A thread opens at its top.
     if let Some(label) = &c.reply {
         let id = c.id.clone();
         line = line.child(
@@ -672,7 +653,7 @@ pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
         .as_ref()
         .and_then(|name| Some((c.title.rfind(name.as_str())?, name.len())));
     if let Some((from, len)) = set_off {
-        spans.extend(chip(&c.title, from..from + len, ink));
+        spans.push(chip(from..from + len, ink));
     }
     // The way into the thread: the title and the kind line above it, one target under one hover
     // (the walkthrough of 2026-11-21; the page's link is the title alone).

@@ -125,8 +125,8 @@ export function titled(text, items) {
   return out.join('\n');
 }
 
-/** The ticket line of `renderTicketStanding`, as words: the ticket's title and where it stands; a card's too (A2). */
-export function ticketLineOf(item, items, lanes) {
+/** The ticket line of `renderTicketStanding`, as words: the ticket's title and where it stands. */
+function ticketLineOf(item, items, lanes) {
   const ticket = item.kind === KIND_TICKET ? undefined : ticketWornBy(item, items);
   if (!ticket) return undefined;
   const coPilot = typeof ticket.repo === 'string' ? lanes.coPilots[repoKey(ticket.repo)] ?? null : null;

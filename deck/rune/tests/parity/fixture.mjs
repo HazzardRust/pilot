@@ -50,7 +50,7 @@ const tide = post('ticket', 'ticket', 'Tide times on the chart', 40, {
   body: '> show me the tides\n\n1. High and low water show for each harbour. *Look: one harbour, light and dark.*\n2. Times follow the harbour clock. *A test.*',
 });
 const offline = post('ticket-red', 'ticket', 'Offline maps', 50, { state: 'red' });
-post('ticket-small', 'ticket', 'Louder harbour labels', 60, { state: 'small' });
+post('ticket-small', 'ticket', 'Louder harbour labels', 60, { state: 'small', startsAfter: [tide.id] });
 const swaps = post('ticket-green', 'ticket', 'Seed swaps', 30, { state: 'green', repo: SEEDS });
 
 post('question', 'question', 'Which clock should tide times use?', 2, {

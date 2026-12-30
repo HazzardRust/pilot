@@ -12,7 +12,7 @@ import { renderAsked, renderByline, renderCardClose, renderTicketStanding, title
 import { ENDED_NOTE } from '../ui/render-rail.mjs';
 import { tabsIn } from './derived.mjs';
 import { confirmWords, optionsOf } from './reply.mjs';
-import { ticketLineOf, titled } from './thread.mjs';
+import { titled } from './thread.mjs';
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'" };
 const unescape = (text) => text.replace(/&(amp|lt|gt|quot|#39|#x27);/g, (_, name) => ENTITIES[name]);
@@ -73,12 +73,13 @@ const cardOptions = (item, buttons) =>
     };
   });
 
-/** The ticket a card's kind line names, the thread its press opens, and where the ticket stands, as the page words it. */
+/** The ticket a card's kind line names, the thread its press opens, where it stands and how many wait behind it, as the page words them. */
 function standingOn(item, items, lanes) {
-  const words = wordsIn(renderTicketStanding(item, items, lanes), '<span class="standing">', 'span');
+  const html = renderTicketStanding(item, items, lanes);
+  const words = wordsIn(html, '<span class="standing">', 'span');
   if (words === undefined) return undefined;
   const { id, title } = ticketWornBy(item, items);
-  return { id, title: String(title), words };
+  return { id, title: String(title), words, ...drawn({ holdsUp: wordsIn(html, '<span class="holds-up">', 'span') }) };
 }
 
 /** A user thread's Close on its card: its label, what it asks first, and the button that says yes. */
@@ -111,7 +112,7 @@ export function cardOf(item, { items, lanes, tab, back, all }) {
     by: plain(renderByline(item.author)),
     at: lastSaidAt(item) ?? null,
     // Every card that belongs to a ticket names it, as the HTML card does (A2).
-    ...(standing ? { ticket: ticketLineOf(item, items, lanes), standing } : {}),
+    ...(standing ? { standing } : {}),
     // Cut first, then titled as the thread's body is (spec 12), so a cut never splits a written link.
     excerpt: titled(excerpt, items),
     ...(tab ? { tab: { code: tab.name, href: hrefFor(tab, all), run: tab.repo } } : {}),

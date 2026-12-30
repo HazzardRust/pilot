@@ -245,12 +245,19 @@ test('a card names its run, its ticket and where the ticket stands, each with wh
   assert.equal(sent(stored(KIND_QUESTION, { ticket: TICKET.id }), [paused]).standing.words, 'paused on itm_0000000000b9');
 });
 
+test('a card says how many tickets wait behind its own', () => {
+  const behind = (n) => ({ ...TICKET, id: `itm_0000000000d${n}`, startsAfter: [TICKET.id] });
+  const holding = (...others) => sent(stored(KIND_QUESTION, { ticket: TICKET.id }), [TICKET, ...others]).standing.holdsUp;
+  assert.equal(holding(behind(1)), 'holds up 1 ticket');
+  assert.equal(holding(behind(1), behind(2)), 'holds up 2 tickets');
+  assert.equal(holding(), undefined);
+});
+
 test('a card on a ticket merged away names none, as the page', () => {
   const merged = { ...TICKET, mergedInto: 'itm_0000000000a2' };
   const into = { ...TICKET, id: 'itm_0000000000a2', title: 'Maps' };
   const card = sent(stored(KIND_QUESTION, { ticket: TICKET.id }), [merged, into]);
   assert.equal(card.standing, undefined);
-  assert.equal(card.ticket, undefined);
 });
 
 test('a blocking card carries the badge apart from its kind', () => {

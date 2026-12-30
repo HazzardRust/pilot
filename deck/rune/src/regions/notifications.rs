@@ -81,7 +81,7 @@ fn notice_text(
     .collect();
     if let Some((from, name)) = set_off.and_then(|name| Some((title.rfind(name)?, name))) {
         let from = start + from;
-        spans.extend(chip(&line, from..from + name.len(), ink));
+        spans.push(chip(from..from + name.len(), ink));
     }
     rich(line, spans)
 }
