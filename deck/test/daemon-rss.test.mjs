@@ -9,12 +9,13 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
+import { DAEMON_FLAGS } from '../tools.mjs';
 import { deckOnAPort, freePort, tempDeck } from './../testUtils.mjs';
 
 const DAEMON = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'daemon.mjs');
-// Medians of 5 on one Windows machine at 100% CPU, node 26.12.1, 2026-12-23: main 43e59689 96.4 MB,
-// cf8ba780 97.9, 7be80b13 98.3, S3 at eb0322ef 98.8. CI reads 73 to 90, so CI keeps 96 MB.
-// The cause of the rise on that machine is unknown.
+// Idle rss rose as the start graph grew (195 files on 2026-12-23, 238 a week later) and with node 26.15.0: loading
+// that code grows V8's young space, which an idle deck never gives back. `DAEMON_FLAGS` holds it down. On Linux, node
+// 26.15.0, 2026-12-30, at ff3b1554: 92.0 to 92.3 MB without the flag, 84.3 to 85.5 with it.
 const CEILING_MB = process.env.CI ? 96 : 104;
 const CEILING = CEILING_MB * 1024 * 1024;
 
@@ -29,7 +30,7 @@ test('health reports rss', async (t) => {
 test(`a fresh idle daemon stays under ${CEILING_MB} MB`, async (t) => {
   const dir = tempDeck(t);
   const port = await freePort();
-  const child = spawn(process.execPath, [DAEMON, '--leash', String(process.pid)], {
+  const child = spawn(process.execPath, [...DAEMON_FLAGS, DAEMON, '--leash', String(process.pid)], {
     env: { ...process.env, PILOT_DECK_DIR: dir, PILOT_DECK_PORT: String(port) },
     stdio: 'ignore',
   });
