@@ -1,6 +1,7 @@
 //! The window's state and its one view: every region drawn from one `View` (spec 6a).
 
 use std::cell::Cell;
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use rune::tok;
@@ -33,6 +34,9 @@ pub struct State {
     pub history: History,
     /// The centre viewport's offset as last drawn, which Up and Down step from (A5).
     pub centre_y: Rc<Cell<f32>>,
+    /// Each thread's offset as it was left, by its `centre_key`, and the one to go back to once it is drawn (E5).
+    pub places: HashMap<String, f32>,
+    pub resume: Option<f32>,
 }
 
 impl State {
@@ -120,6 +124,11 @@ fn visit(s: &mut State, query: Query) {
     if let Some(live) = &s.live {
         live.held().show(&query, &mut s.view);
     }
+    if s.query.screen == "thread" {
+        s.places.insert(centre_key(&s.query), s.centre_y.get());
+    }
+    s.resume = s.places.get(&centre_key(&query)).copied();
+    s.centre_y.set(s.resume.unwrap_or(0.0));
     s.query = query;
 }
 
@@ -151,7 +160,7 @@ pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
 /// The centre viewport's key prefix (L4); `centre_key` adds the screen and the thread.
 pub const CENTRE: &str = "centre-scroll";
 
-/// One viewport per screen and thread: a thread opened anew starts at its bottom, and a live
+/// One viewport per screen and thread: a thread opened anew starts at its top, and a live
 /// refetch of the same one keeps its offset (L4).
 fn centre_key(q: &Query) -> String {
     format!("{CENTRE}-{}-{}", q.screen, q.id.as_deref().unwrap_or(""))
@@ -498,21 +507,34 @@ pub fn centre_region<'a>(s: &'a State, name: &str) -> &'a serde_json::Value {
     s.view.regions.get(name).unwrap_or(&NULL)
 }
 
-/// The centre column's region slots, top to bottom; the side panels are `layout`'s. The tabs
-/// header stays put and the rest scrolls in one viewport (L4, A5): a thread's from its bottom,
-/// following new messages while there, every other screen's from its top.
+/// deck.css's `.checkout-banner`: the folder a deck serves from, when that is a checkout.
+fn checkout_banner(root: &str, dark: bool) -> El {
+    let amber = theme::tokens(dark).state.waiting;
+    let said = text(format!("This deck serves from a checkout: {root}")).font(type_::BODY);
+    col()
+        .key("checkout-banner")
+        .role("status")
+        .px(space::s4)
+        .py(space::s2)
+        .radius(space::s2)
+        .border(1.0, amber)
+        .child(theme::content(said.color(amber).wrap_anywhere(), dark))
+}
+
+/// The centre column, top to bottom as the page has it: the header (usage over the deck tabs, or a thread's head
+/// over usage) and a rule, the one part that scrolls, and a thread's reply box under it, always in view. A thread
+/// opens at its top, or where it was left.
 pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
     let t = tok::theme(dark);
     let region = |name: &str| centre_region(s, name);
     let r = &s.regions;
-    // The page's top inset (deck.css `--top`, 2.5rem): with the content row's own `pad`, the
-    // header starts 40 px under the title bar's rule, not against it.
-    let mut screen = col().gap(space::between).pt(space::s7);
+    let mut screen = col();
     if s.down {
         screen = screen.child(
             row()
                 .gap(space::between)
+                .pb(space::s4)
                 .child(
                     text("deck not running")
                         .font(type_::BODY)
@@ -535,49 +557,50 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     if s.blind() {
         return screen;
     }
-    // deck.css's `header`: the tabs; the usage readout is the title bar's (`layout::strips`).
-    screen = screen.child(col().key("header").child(regions::tabs::draw(
-        region("tabs"),
-        &r.tabs,
-        &s.pending,
-        cx,
-    )));
+    // Every screen's view names the checkout, so it stands through a move between two screens.
+    let strip = s.view.regions.get("strip");
+    if let Some(root) = strip.and_then(|strip| strip["checkout"].as_str()) {
+        screen = screen.child(col().pb(space::s4).child(checkout_banner(root, dark)));
+    }
+    let on_thread = s.query.screen == "thread";
+    let thread = region("thread");
+    let none = serde_json::Value::Null;
+    let usage = s.view.regions.get("usage").unwrap_or(&none);
+    let usage = regions::usage::draw(usage, &r.usage, cx);
+    let header = col().key("header").gap(space::s5).pb(space::s4);
+    let header = if on_thread {
+        header.child(regions::thread::head(thread, cx)).child(usage)
+    } else {
+        header
+            .child(usage)
+            .child(regions::tabs::draw(region("tabs"), &r.tabs, &s.pending, cx))
+    };
+    screen = screen.child(header).child(theme::separator(dark));
     // The archive lists its own rows, or with a row's `id` draws that row's detail instead (A3).
     let archive_list = s.query.screen == "archive" && s.query.id.is_none();
-    // The archive's bar stays put beside the tabs while its list scrolls (archive-page S19): still one
+    // The archive's bar stays put under the tabs while its list scrolls (archive-page S19): still one
     // viewport (L4), the bar above it.
     if archive_list
         && let Some(band) =
             regions::archive::band(region("archive"), &r.archive, s.prefs.archive_sort, cx)
     {
-        // As far under the tabs as the viewport's first region, which the pill rule insets.
-        screen = screen.child(col().pt(theme::RING_ROOM).child(band));
-    }
-    // A thread's head stays put above the viewport while its messages scroll (spec 7, L5), inset as
-    // the viewport's content is, so its back arrow's ring draws whole and it lines up with the title.
-    // Every view holds a `thread` region, null on a screen that withholds it: no head, and no gap.
-    let thread = centre_region(s, "thread");
-    if !thread.is_null() {
-        screen = screen.child(
-            col()
-                .px(theme::RING_ROOM)
-                .pt(theme::RING_ROOM)
-                .child(regions::thread::head(thread, cx)),
-        );
+        // As far under the rule as the viewport's first region.
+        screen = screen.child(col().pt(space::between + theme::RING_ROOM).child(band));
     }
     // The queue is the home page's and the thread page lists no settled threads
     // (view/queue.mjs, history.mjs): a region a screen withholds is not drawn, rather than saying
     // there is nothing in it.
     // The scroll viewport clips its content, so the content is inset on all four sides by the pill
-    // rule's room (L4): a control at any edge, Table at a thread's end among them, draws its focus
-    // ring whole. The inset is the content's own padding, since a viewport's bottom padding is not
-    // scrolled to. It fills the viewport at least, so a region that scrolls itself (the archive's
-    // detail) still has the viewport's height to grow into.
+    // rule's room (L4): a control at any edge draws its focus ring whole. The inset is the content's own
+    // padding, since a viewport's bottom padding is not scrolled to. It fills the viewport at least, so a
+    // region that scrolls itself (the archive's detail) still has the viewport's height to grow into.
     let mut body = col()
         .key("centre-content")
         .w_full()
         .grow(1.0)
         .padding(theme::RING_ROOM)
+        .pt(space::between + theme::RING_ROOM)
+        .pb(space::between)
         .gap(space::between);
     if s.query.screen == "home" {
         body = body.child(regions::queue::draw(
@@ -587,17 +610,8 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
             cx,
         ));
     }
-    // The archive has no thread or reply: their empty slots would each still take a `between` gap
-    // above it, 48 px between the tabs and the archive's bar (archive-page S18).
-    if s.query.screen != "archive" {
-        body = body
-            .child(regions::thread::draw(
-                region("thread"),
-                r.reply.echo(),
-                &r.media,
-                cx,
-            ))
-            .child(regions::reply::draw(region("reply"), &r.reply, cx));
+    if on_thread {
+        body = body.child(regions::thread::draw(thread, r.reply.echo(), &r.media, cx));
         // The reply box says why a press was refused; a closed thread has no box (rune-memory E3).
         let boxed = region("reply")["mode"] == "reply";
         if let (false, Some(reason)) = (boxed, &r.reply.refused) {
@@ -612,7 +626,7 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     } else if s.query.screen == "archive" {
         let detail = regions::archive_detail::Detail::of(region("archiveDetail"));
         body = body.child(regions::archive_detail::draw(&detail, cx));
-    } else if s.query.screen != "thread" {
+    } else if !on_thread {
         body = body.child(regions::history::draw(
             region("history"),
             &r.history,
@@ -622,16 +636,37 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
         ));
     }
     let at = s.centre_y.clone();
-    screen.child(
-        col()
-            .key(centre_key(&s.query))
-            .w_full()
-            .grow(1.0)
+    let key = centre_key(&s.query);
+    let mut viewport = col()
+        .key(key.clone())
+        // Out by the content's inset, so the content lines up with the header.
+        .mx(-theme::RING_ROOM)
+        .grow(1.0)
+        .min_h(space::s0)
+        .scroll(ScrollSpec {
+            stick_bottom: false,
+        })
+        .on_scroll_offset(move |pos| at.set(pos.offset[1]))
+        .child(body);
+    // Once the thread has landed: an empty viewport has no such place.
+    if s.resume.is_some() && !thread.is_null() {
+        viewport = viewport.on_layout_tx(move |s: &mut State, _, tx: &mut Tx| {
+            if let Some(y) = s.resume.take() {
+                tx.scroll_to_y(key.clone(), y);
+            }
+        });
+    }
+    screen = screen.child(viewport);
+    if on_thread {
+        // At most half the window (E3): past that its fields scroll, its buttons staying in view.
+        let window = cx.layout_with("content", |r| r[3]);
+        let mut reply = regions::reply::draw(region("reply"), &r.reply, cx)
             .min_h(space::s0)
-            .scroll(ScrollSpec {
-                stick_bottom: s.query.screen == "thread",
-            })
-            .on_scroll_offset(move |pos| at.set(pos.offset[1]))
-            .child(body),
-    )
+            .pb(space::s3);
+        if let Some(window) = window {
+            reply = reply.max_h(window / 2.0);
+        }
+        screen = screen.child(reply);
+    }
+    screen
 }

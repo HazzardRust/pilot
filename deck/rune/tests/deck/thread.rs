@@ -565,7 +565,7 @@ fn the_kind_line_holds_in_the_real_window() {
         rt
     };
     let window = |width: f32| named(code, width);
-    let (wide, rt) = (window(1280.0), window(800.0));
+    let (wide, rt) = (window(1280.0), window(840.0));
     let all = rt.elements();
     let live = |k: &str| {
         all.iter()

@@ -244,16 +244,17 @@ fn page(html: &str, main: &'static str) -> Vec<(&'static str, Seen)> {
             let end = rest.find('<').unwrap_or(rest.len());
             let words = unescaped(&rest[..end]);
             rest = &rest[end..];
-            match open.iter_mut().rev().find_map(|o| o.control.as_mut()) {
-                Some((_, inside)) => {
-                    inside.push(' ');
-                    inside.push_str(&words);
-                }
+            let control = open.iter_mut().rev().find_map(|o| o.control.as_mut());
+            // The words of a control with no other name are its name; under any other they are words like the rest.
+            let is_name = matches!(&control, Some((None, _)));
+            if let Some((_, inside)) = control {
+                inside.push(' ');
+                inside.push_str(&words);
+            }
+            if !is_name {
                 // The page's own mark between two facts of one line, which Rune may draw as two texts.
-                None => {
-                    let facts = words.split('·').map(|fact| Seen::Words(tidy(fact)));
-                    seen.extend(facts.map(|fact| (place, fact)));
-                }
+                let facts = words.split('·').map(|fact| Seen::Words(tidy(fact)));
+                seen.extend(facts.map(|fact| (place, fact)));
             }
         }
     }
@@ -349,12 +350,22 @@ impl Drawn {
                 .join(" ")
         };
         let words: Vec<String> = all.iter().map(said).collect();
-        self.texts.insert(plain(&words.join(" ")));
+        // A label or a hint is not in sight, but for a picture's words and an empty field's.
+        let shown = all.iter().filter_map(|e| {
+            let named = matches!(e.role, "image" | "textbox" | "textfield" | "textarea");
+            e.text.as_deref().or(e.label.as_deref().filter(|_| named))
+        });
+        self.texts
+            .insert(plain(&shown.collect::<Vec<_>>().join(" ")));
         let mut keys = BTreeMap::new();
         for (at, e) in all.iter().enumerate() {
             let field = matches!(e.role, "textbox" | "textfield" | "textarea");
             let pressable = matches!(e.role, "button" | "link" | "tab" | "checkbox" | "switch");
-            if !(field || pressable || e.focusable) {
+            if let (Some(key), true) = (&e.key, e.focusable) {
+                keys.insert(key.clone(), field);
+            }
+            // The thread's column takes the focus too, and as a control its name would be every word in it.
+            if !(field || pressable) {
                 continue;
             }
             let under = format!("{}/", e.path);
@@ -366,9 +377,6 @@ impl Drawn {
                 .map(|(_, (_, words))| words.as_str())
                 .collect();
             self.controls.insert(name.join(" "));
-            if let (Some(key), true) = (&e.key, e.focusable) {
-                keys.insert(key.clone(), field);
-            }
         }
         keys
     }
@@ -445,11 +453,12 @@ impl Pressing<'_> {
         for key in here.keys().filter(|key| !known.contains(*key)) {
             let after = self.press(&mut rt, key, &here);
             let left = rt.state.query != *self.query;
+            let came = after.keys().any(|key| !here.contains_key(key));
             if !left && after.keys().any(|key| !all.contains(key)) {
                 self.under(&[path, std::slice::from_ref(key)].concat(), &all);
             }
-            // Only a press that took a control away spoils the window for the next.
-            if left || here.keys().any(|key| !after.contains_key(key)) {
+            // A press that took a control away spoils the window for the next, and so does a box, which takes them all.
+            if left || came || here.keys().any(|key| !after.contains_key(key)) {
                 rt = self.at(path).0;
             }
         }
@@ -718,7 +727,7 @@ fn every_gap_is_listed_and_every_listed_gap_is_there() {
 
 #[test]
 fn a_field_added_to_the_web_page_is_caught() {
-    const ADDED: &str = r#"<p>Depth at low water</p><button>Sound the horn</button><form method="post" action="/horn"></form>"#;
+    const ADDED: &str = r#"<p>Depth at low water</p><button>Sound the horn</button><button title="Raise the anchor">Slip the moorings</button><form method="post" action="/horn"></form>"#;
     for (screen, at) in [
         ("frame", "</nav>"),
         ("home", "</main>"),
@@ -733,12 +742,26 @@ fn a_field_added_to_the_web_page_is_caught() {
             names,
             [
                 "words: Depth at low water",
+                "words: Slip the moorings",
+                "press: Raise the anchor",
                 "press: Sound the horn",
                 "post: /horn"
             ],
             "{screen}"
         );
     }
+
+    // Words of one thread, on that thread alone: Rune draws both there, and no control of its own holds them.
+    let before = gaps("thread");
+    let mut after = gaps_with("thread", |html| {
+        if !html.contains("Red buoys flash") {
+            return html.to_string();
+        }
+        html.replacen("</main>", "<button>Buoys flash</button></main>", 1)
+    });
+    after.retain(|gap| !before.contains(gap));
+    let names: Vec<String> = after.iter().map(|gap| gap.what.to_string()).collect();
+    assert_eq!(names, ["press: Buoys flash"]);
 }
 
 #[test]
@@ -747,11 +770,17 @@ fn a_gap_that_is_gone_must_leave_its_list() {
         let gaps = gaps(screen);
         let mut listed: Vec<String> = gaps.iter().map(|gap| gap.what.to_string()).collect();
         assert_eq!(unsettled(&gaps, &listed), Vec::<String>::new());
-        // On both clients' pages, so never a gap.
-        listed.push("words: Overview".into());
+        // The first text of this screen's pages that Rune draws too.
+        let words = DECK.views.iter().flat_map(|v| page(&v.html, v.screen));
+        let drawn = words
+            .filter(|(place, what)| *place == screen && matches!(what, Seen::Words(_)))
+            .map(|(_, what)| what.to_string())
+            .find(|what| !listed.contains(what))
+            .expect("a text both clients show");
+        listed.push(drawn.clone());
         assert_eq!(
             unsettled(&gaps, &listed),
-            ["take off the list, no longer a gap: words: Overview"]
+            [format!("take off the list, no longer a gap: {drawn}")]
         );
     }
 }

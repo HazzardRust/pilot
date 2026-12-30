@@ -1,7 +1,6 @@
 //! The screen's layout (spec 2, 5, 6d, 6e, 19): the left side as VS Code's side bar (DESIGN.md §4b),
-//! an icon bar with one icon per panel beside one side area, where the open panels stack as panes
-//! of one width; then the centre column, which runs to the window's right edge (the strip is the
-//! ⋯ menu's, rune-polish S7). Which panes are open, the side area's
+//! the page's sideways word tabs, one per panel, beside one side area, where the open panels stack as boxes
+//! of one width; then the centre column and the page's right edge (`regions::strip`). Which panes are open, the side area's
 //! width and whether it is hidden are the window's prefs (A4), saved on a press and on a drag's
 //! release, never once a frame.
 
@@ -9,10 +8,9 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::f32::consts::FRAC_PI_2;
 
-use rune::tok;
 use rune::{
-    Align, Cursor, Cx, Drag, El, Icon, Live, Phase, ScrollSpec, Transition, Tx, col, el, icon,
-    region_with, row, text,
+    Cursor, Cx, Drag, El, Live, Phase, ScrollSpec, Transition, Tx, col, el, icon, region_with, row,
+    text,
 };
 use rune_kit::glyphs;
 use serde_json::Value;
@@ -20,67 +18,20 @@ use serde_json::Value;
 use crate::app::{self, State};
 use crate::client::Query;
 use crate::prefs::Prefs;
+use crate::regions::edge_tab::{self, EDGE, EdgeTab};
 use crate::regions::{self, notifications::keep};
-use crate::theme::{self, Rule, motion, size, space, type_};
+use crate::theme::{self, motion, size, space, type_};
 
-/// An icon drawn in the deck's own line, 24 units square, in the colour `icon` tints it.
-macro_rules! line_icon {
-    ($name:literal, $body:literal) => {
-        Icon {
-            name: $name,
-            view: 24.0,
-            body: concat!(
-                r#"<g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">"#,
-                $body,
-                "</g>"
-            ),
-        }
-    };
-}
-
-static BELL: Icon = line_icon!(
-    "deck-notifications",
-    r#"<path d="M6 17v-6a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21.5h4"/>"#
-);
-static BUBBLE: Icon = line_icon!("deck-chat", r#"<path d="M4 5h16v11H9.5L5 20v-4H4z"/>"#);
-/// Status as a stemmed graph: two commits on a stem and a branch joining it (the user's feedback 5).
-static GRAPH: Icon = line_icon!(
-    "deck-status",
-    r#"<circle cx="7" cy="5.5" r="2"/><circle cx="7" cy="18.5" r="2"/><circle cx="17" cy="8" r="2"/><path d="M7 7.5v9M17 10c0 4-10 2.5-10 6.5"/>"#
-);
-static PERSON: Icon = line_icon!(
-    "deck-agents",
-    r#"<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/>"#
-);
-static TICKET: Icon = line_icon!(
-    "deck-tickets",
-    r#"<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M15 8v2M15 11.5v1M15 14v2"/>"#
-);
-static REPORT: Icon = line_icon!(
-    "deck-reports",
-    r#"<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>"#
-);
-
-static ARCHIVE: Icon = line_icon!(
-    "deck-archive",
-    r#"<path d="M3 4h18v4H3z"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/>"#
-);
-/// Hand-offs as two arrows passing each other: one session handing to the next (handoff-rate S1).
-static HANDOFFS: Icon = line_icon!(
-    "deck-handoffs",
-    r#"<path d="M4 8h15M15 4l4 4-4 4"/><path d="M20 16H5M9 12l-4 4 4 4"/>"#
-);
-
-/// The icon bar, top to bottom, as the page's rail: each panel's name in the prefs, its label and
-/// its icon. The side area stacks the open ones in the same order.
-static PANELS: [(&str, &str, &Icon); 7] = [
-    ("notifications", "Notifications", &BELL),
-    ("chat", "Chat", &BUBBLE),
-    ("status", "Status", &GRAPH),
-    ("agents", "Agents", &PERSON),
-    ("tickets", "Tickets", &TICKET),
-    ("reports", "Closing reports", &REPORT),
-    ("handoffs", "Hand-offs", &HANDOFFS),
+/// The left edge's panels, top to bottom, as the page's rail: each one's name in the prefs and its label.
+/// The side area stacks the open ones in the same order.
+static PANELS: [(&str, &str); 7] = [
+    ("notifications", "Notifications"),
+    ("chat", "Chat"),
+    ("status", "Status"),
+    ("agents", "Agents"),
+    ("tickets", "Tickets"),
+    ("reports", "Closing reports"),
+    ("handoffs", "Hand-offs"),
 ];
 
 /// Open on a first start, before the user has opened or shut anything.
@@ -91,9 +42,6 @@ const OPEN_FIRST: [&str; 2] = ["chat", "status"];
 /// is read as the user left it, Chat and Status shut.
 const SET: &str = "~";
 
-/// A count, in `ch` of the deck's monospace: room for `999+`, so a count gaining a digit moves
-/// nothing.
-const COUNT_CH: f32 = 4.0;
 /// The advance of one monospace glyph as a share of the font size, as the status columns take it.
 pub(crate) const ADVANCE: f32 = 0.6;
 
@@ -142,10 +90,12 @@ struct Border {
     kept: [Option<f32>; 2],
 }
 
-/// The room a pane's border takes: the 1 px rule and the space under it.
-const BORDER: f32 = 1.0 + space::s3;
-/// The least a dragged pane keeps: its border, its heading and one row.
-const PANE_MIN: f32 = BORDER + size::pane_head + size::row;
+/// The strip along a pane's top that drags the border between it and the pane above.
+const BORDER: f32 = space::s3;
+/// What each open pane keeps however little room there is: the page's `.panel` `min-height`, 4 rem.
+const PANE_MIN: f32 = 64.0;
+/// A folded pane: its border strip, its heading and the same room under it.
+const FOLDED: f32 = BORDER + size::pane_head + space::s3;
 
 /// Whether `panel` is open: as the user left it, or Chat and Status on a first start.
 pub fn is_open(prefs: &Prefs, panel: &str) -> bool {
@@ -156,7 +106,7 @@ pub fn is_open(prefs: &Prefs, panel: &str) -> bool {
     }
 }
 
-/// An icon's press: shows `panel`'s pane, or shuts it if it shows, and saves the open set. On a
+/// A tab's press: shows `panel`'s pane, or shuts it if it shows, and saves the open set. On a
 /// hidden side area it brings the area back with the pane in it, never shuts it unseen.
 pub fn toggle(prefs: &mut Prefs, panel: &str) {
     if prefs.open_panels.is_empty() {
@@ -175,9 +125,9 @@ pub fn folded(prefs: &Prefs, panel: &str) -> bool {
     prefs.folded_panels.contains(panel)
 }
 
-/// Whether `panel`'s contents are on screen: open, not folded, and the side area not hidden.
-pub fn is_shown(prefs: &Prefs, panel: &str) -> bool {
-    !prefs.side_hidden && is_open(prefs, panel) && !folded(prefs, panel)
+/// Whether `panel`'s contents are on screen: open on the page in hand, not folded, and the side area not hidden.
+pub fn is_shown(s: &State, panel: &str) -> bool {
+    !s.prefs.side_hidden && open_here(s, panel) && !folded(&s.prefs, panel)
 }
 
 /// A heading's press: folds `panel` to its heading row, or unfolds it, and saves the prefs.
@@ -193,9 +143,19 @@ pub fn side_width(prefs: &Prefs) -> f32 {
     prefs.side_width.unwrap_or(size::side_default)
 }
 
+/// Whether `panel` belongs to the page in hand: Chat, Tickets and Closing reports are one deck's.
+fn here(s: &State, panel: &str) -> bool {
+    on_deck(s) || !matches!(panel, "chat" | "tickets" | "reports")
+}
+
+/// Whether `panel` is open on the page in hand; one left open on a deck's tab waits there (E11).
+fn open_here(s: &State, panel: &str) -> bool {
+    is_open(&s.prefs, panel) && here(s, panel)
+}
+
 /// Whether the side area shows: not dragged into hiding, and some pane open in it.
-fn shown(prefs: &Prefs) -> bool {
-    !prefs.side_hidden && PANELS.iter().any(|p| is_open(prefs, p.0))
+fn shown(s: &State) -> bool {
+    !s.prefs.side_hidden && PANELS.iter().any(|p| open_here(s, p.0))
 }
 
 /// Sets the side area's width to `width`, the pointer's, with no step and no pull toward the
@@ -208,71 +168,54 @@ pub fn resize(prefs: &mut Prefs, width: f32) {
     }
 }
 
-/// A count as a pill: a fixed cell on one line, `999+` past 999 and blank at 0, so a count gaining
-/// a digit moves no label, no pane and no icon (6e). Neutral, never a hue: a count is not a state.
-pub fn count_cell(count: usize, dark: bool) -> El {
-    let shown = match count {
-        0 => String::new(),
-        1..=999 => count.to_string(),
-        _ => "999+".to_string(),
-    };
-    let pill = el()
-        .w(COUNT_CH * type_::CAPTION.size * ADVANCE + 2.0 * space::within)
-        .h(size::badge)
-        .center()
-        .radius(theme::radius::pill(size::badge));
-    let pill = if count == 0 {
-        pill
-    } else {
-        pill.fill(theme::tokens(dark).rule)
-    };
-    pill.child(
-        text(shown)
-            .font(type_::CAPTION.mono())
-            .color(theme::roles(dark).on_surface)
-            .align(Align::Center)
-            .truncate(),
-    )
+/// A region's list named `field`, empty when it has none.
+fn list<'a>(s: &'a State, region: &str, field: &str) -> &'a [Value] {
+    let region = s.view.regions.get(region);
+    region
+        .and_then(|r| r.get(field)?.as_array())
+        .map_or(&[], Vec::as_slice)
+}
+
+fn id(one: &Value) -> &str {
+    one["id"].as_str().unwrap_or_default()
+}
+
+/// The pilot's writes on an open thread.
+fn writes(one: &Value) -> u32 {
+    one["writes"].as_u64().unwrap_or(0) as u32
 }
 
 /// What a panel counts, as the page's rail does: the unseen notices and threads, the tickets, and
 /// the closing reports not hidden.
 fn count(s: &State, panel: &str) -> usize {
-    let list = |region: &str, field: &str| {
-        s.view
-            .regions
-            .get(region)
-            .and_then(|r| r.get(field))
-            .and_then(Value::as_array)
-            .map(Vec::as_slice)
-            .unwrap_or_default()
-    };
-    let id = |one: &Value| {
-        one.get("id")
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_string()
-    };
     match panel {
         "notifications" => {
-            let writes =
-                |one: &Value| one.get("writes").and_then(Value::as_u64).unwrap_or(0) as u32;
-            let unseen = list("notifications", "open")
+            let unseen = list(s, "notifications", "open")
                 .iter()
-                .filter(|one| regions::notifications::shown(&s.prefs, &id(one), writes(one)));
-            list("notifications", "notices").len() + unseen.count()
+                .filter(|one| regions::notifications::shown(&s.prefs, id(one), writes(one)));
+            list(s, "notifications", "notices").len() + unseen.count()
         }
-        "tickets" => list("tickets", "groups")
+        "tickets" => list(s, "tickets", "groups")
             .iter()
-            .filter_map(|g| g.get("rows").and_then(Value::as_array))
+            .filter_map(|g| g["rows"].as_array())
             .map(Vec::len)
             .sum(),
-        "reports" => list("reports", "reports")
+        "reports" => list(s, "reports", "reports")
             .iter()
-            .filter(|one| regions::reports::shown(&s.prefs, &id(one)))
+            .filter(|one| regions::reports::shown(&s.prefs, id(one)))
             .count(),
         _ => 0,
     }
+}
+
+/// Whether a thread the user has seen was written on since.
+fn written_since_seen(s: &State) -> bool {
+    list(s, "notifications", "open").iter().any(|one| {
+        s.prefs
+            .seen
+            .get(id(one))
+            .is_some_and(|&seen| seen < writes(one))
+    })
 }
 
 /// A pane's contents, built again only when what it shows changed (rune-memory L7): its regions' stamps, the
@@ -335,7 +278,7 @@ fn content(s: &State, panel: &str, cx: &mut Cx<State>) -> El {
 fn drag(s: &mut State, d: &Drag, tx: &mut Tx) {
     match d.phase {
         Phase::Down => {
-            let drawn = if shown(&s.prefs) {
+            let drawn = if shown(s) {
                 side_width(&s.prefs)
             } else {
                 space::s0
@@ -392,62 +335,22 @@ fn border_drag(s: &mut State, panes: [&'static str; 2], d: &Drag, tx: &mut Tx) {
     }
 }
 
-/// One icon of the icon bar: its label on hover and to a reader, the 4 px primary bar on its left
-/// while `active` (its pane shows, or its page is up), and its count as a pill on its corner, out of
-/// the flow.
-fn icon_item(
-    s: &State,
-    (name, label, glyph): (&'static str, &str, &'static Icon),
-    active: bool,
-    press: impl Fn(&mut State) + 'static,
-    dark: bool,
-) -> El {
-    let t = tok::theme(dark);
-    let mut item = theme::control(el(), dark)
-        .key(format!("icon-{name}"))
-        // As wide as the bar leaves inside its `RING_ROOM` inset, so the ring clears the window's edge.
-        .size(size::icon_bar - 2.0 * theme::RING_ROOM, size::icon_bar)
-        .center()
-        .role("button")
-        .label(label)
-        .help(label)
-        .expanded(active)
-        .on_press(press)
-        .child(
-            icon(glyph, size::icon)
-                .key(format!("icon-{name}-glyph"))
-                .color(if active { t.text } else { t.text_secondary }),
-        );
-    if active {
-        item = item.child(
-            el().key(format!("icon-{name}-marker"))
-                .w(space::s2)
-                .h_full()
-                // Out over the bar's inset, so it stays flush with the window's edge.
-                .pin(
-                    Some(-theme::RING_ROOM),
-                    Some(space::s0),
-                    None,
-                    Some(space::s0),
-                )
-                .fill(theme::roles(dark).primary),
-        );
-    }
-    let count = count(s, name);
-    if count > 0 {
-        item = item.child(
-            icon_badge(count, dark)
-                .key(format!("icon-{name}-count"))
-                // `s2` in from the bar's corner, as before the bar inset its items.
-                .pin(
-                    None,
-                    Some(space::s2),
-                    Some(space::s2 - theme::RING_ROOM),
-                    None,
-                ),
-        );
-    }
-    item
+/// The left edge's last entry, a page and no panel.
+const ARCHIVE_LABEL: &str = "Archive";
+
+/// Whether the page in hand is a deck's: one is chosen, or the view landed on the only live one.
+fn on_deck(s: &State) -> bool {
+    let tickets = s.view.regions.get("tickets");
+    // The Overview's press asks for an empty `run` (`tabs::select`).
+    let chosen = s.query.run.as_deref().is_some_and(|run| !run.is_empty());
+    chosen || tickets.is_some_and(|t| t["repo"].is_string())
+}
+
+/// The left edge's entries for the page in hand, Rune's own last. Chat, Tickets and Closing reports are
+/// one deck's, so the Overview lists none of them; the open set keeps them for the next deck (E11).
+pub fn listed(s: &State) -> Vec<&'static str> {
+    let panels = PANELS.iter().filter(|p| here(s, p.0)).map(|p| p.1);
+    panels.chain([ARCHIVE_LABEL]).collect()
 }
 
 /// Archive's press: the archive screen, or from it the home screen of the scope it was left from.
@@ -465,31 +368,18 @@ fn archive_page(s: &mut State) {
     app::go(s, query);
 }
 
-/// An icon's count: a solid badge as wide as its digits on the icon's top-right corner, so it
-/// covers no more of the glyph than that corner. Out of the flow, so its width moves nothing (6e).
-fn icon_badge(count: usize, dark: bool) -> El {
-    let r = theme::roles(dark);
-    let shown = if count > 999 {
-        "999+".to_string()
-    } else {
-        count.to_string()
-    };
-    el().h(size::badge)
-        .min_w(size::badge)
-        .px(space::s2)
-        .center()
-        .radius(theme::radius::pill(size::badge))
-        .fill(r.on_surface)
-        .child(
-            text(shown)
-                .font(type_::CAPTION.mono())
-                .color(r.surface)
-                .align(Align::Center),
-        )
+/// The least height `panel` takes in the column: none shut, its heading folded, else `PANE_MIN`.
+fn floor(s: &State, panel: &str) -> f32 {
+    match open_here(s, panel) {
+        false => space::s0,
+        true if folded(&s.prefs, panel) => FOLDED,
+        true => PANE_MIN,
+    }
 }
 
-/// One pane: a 22 px header (chevron, title, count) over its contents. A shut pane
-/// stays mounted at no height, so it springs open and shut; Tab and a reader skip it.
+/// One pane, a box as the page's `.panel`: a heading (chevron, title) over its contents, which scroll in it.
+/// It is as tall as its contents, or as it was dragged, and gives way down to its `floor`. A shut pane stays
+/// mounted at no height, so it springs open and shut; Tab and a reader skip it.
 fn pane(
     s: &State,
     name: &'static str,
@@ -498,10 +388,10 @@ fn pane(
     cx: &mut Cx<State>,
 ) -> El {
     let dark = cx.system_dark();
-    let t = tok::theme(dark);
-    let open = is_open(&s.prefs, name);
+    let t = theme::tokens(dark);
+    let open = open_here(s, name);
     let is_folded = folded(&s.prefs, name);
-    // The heading folds the pane to its own row and unfolds it (QA h); the icon opens and shuts it.
+    // The heading folds the pane to its own row and unfolds it (QA h); the tab opens and shuts it.
     let head = theme::control(row(), dark)
         .key(format!("panel-{name}-head"))
         .w_full()
@@ -517,18 +407,15 @@ fn pane(
             icon(&glyphs::CHEVRON_DOWN, space::s5)
                 .key(format!("panel-{name}-arrow"))
                 .rotate(if is_folded { -FRAC_PI_2 } else { 0.0 })
-                .color(t.text),
+                .color(t.quiet),
         )
         .child(
-            text(label.to_uppercase())
-                .font(type_::HEADER)
-                .color(t.text)
+            theme::capitals(label, type_::BODY)
+                .color(t.quiet)
                 .truncate()
                 .grow(1.0),
-        )
-        .child(count_cell(count(s, name), dark).key(format!("panel-{name}-count")));
-    // As tall as its contents (QA e): the side area scrolls, not each pane. The padding is inside
-    // the body, so a shut pane's body closes to nothing.
+        );
+    // The padding is inside the body, so a shut pane's body closes to nothing.
     let mut body = col()
         .key(format!("panel-{name}-body"))
         .w_full()
@@ -555,25 +442,21 @@ fn pane(
         body = body.h(space::s0);
         pane = pane.h(space::s0);
     } else if is_folded {
-        // Folded: the rule and the heading stay, the body closes and takes no Tab stop.
+        // Folded: the box and the heading stay, the body closes and takes no Tab stop.
         body = body.h(space::s0).inert().a11y_hidden();
-    } else if let Some(&h) = s.prefs.pane_heights.get(name) {
-        // Dragged to a height (QA j): the body takes what the heading leaves and scrolls.
-        // Rounded up to a 64th: a height a rounding error short of the contents leaves the body room
-        // to scroll that shows nothing, and it takes the side area's wheel. A whole point would move
-        // the border off the pointer.
-        pane = pane.h((h * 64.0).ceil() / 64.0);
-        body = body.grow(1.0).min_h(space::s0).scroll(ScrollSpec {
+        pane = pane.h(FOLDED);
+    } else {
+        body = body.shrink().min_h(space::s0).scroll(ScrollSpec {
             stick_bottom: false,
         });
+        pane = pane.shrink().min_h(PANE_MIN);
+        if let Some(&h) = s.prefs.pane_heights.get(name) {
+            // Dragged to a height (QA j): the body takes what the heading leaves.
+            pane = pane.h(h);
+            body = body.grow(1.0);
+        }
     }
-    // A pane's line over every pane, the first's included (the user, 2026-11-20). Between two
-    // panes it and the room under it are the border that resizes the pane and the one above it.
-    let mut border = col()
-        .key(format!("panel-{name}-border"))
-        .w_full()
-        .pb(space::s3)
-        .child(theme::rule(Rule::Pane, dark).key(format!("panel-{name}-rule")));
+    let mut border = el().key(format!("panel-{name}-border")).w_full().h(BORDER);
     // A folded pane is its heading's height, so a border beside one does not drag.
     if let Some(above) = above.filter(|&above| !is_folded && !folded(&s.prefs, above)) {
         border = border
@@ -585,81 +468,109 @@ fn pane(
                 border_drag(s, [above, name], d, tx)
             });
     }
-    pane = pane.child(border);
-    pane = pane.child(head).child(body);
+    pane = pane.child(border).child(head).child(body);
     if open {
-        pane
+        pane.border_sides([1.0; 4], t.rule)
     } else {
         pane.inert().a11y_hidden()
     }
 }
 
-/// The left side: the icon bar, then the side area of one width with the open panes stacked in
-/// it, then the 1 px rule to the body. The handle on the area's inner edge shows only on hover and
-/// stays when the area hides, so the area can be dragged back out.
+/// The panes as one column (`deck/ui/js/layout.mjs` `stack`): each takes its contents' height until only
+/// the floors of the ones below it are left. A pane and the rest of the column under it share each level's
+/// height, the rest never under its floors, so the pane alone gives way.
+fn stack(s: &State, cx: &mut Cx<State>) -> El {
+    // The open pane above the one being drawn, which its border resizes with it.
+    let mut above: Option<&'static str> = None;
+    let mut panes = Vec::new();
+    for (name, label) in PANELS {
+        panes.push((name, pane(s, name, label, above, cx)));
+        if open_here(s, name) {
+            above = Some(name);
+        }
+    }
+    let mut floors = space::s0;
+    let mut below: Option<El> = None;
+    for (name, pane) in panes.into_iter().rev() {
+        let rest = below.map(|rest| rest.grow(1.0).min_h(floors));
+        floors += floor(s, name);
+        let level = col().key(format!("stack-{name}")).w_full();
+        below = Some(level.child(pane).children(rest));
+    }
+    // The whole column fills the side area, which scrolls only when the floors do not fit in it either.
+    col()
+        .w_full()
+        .h_full()
+        .min_h(floors)
+        .children(below.map(|all| all.grow(1.0).min_h(floors)))
+}
+
+/// The room for the page's name, from the title bar down to the edge's first tab.
+const NAME: f32 = edge_tab::TOP + space::pad - theme::RING_ROOM;
+
+/// The left side: the page's name, then the word tabs, then the side area of one width with the open panes stacked in it. The
+/// handle on the area's inner edge shows only on hover and stays when the area hides, so the area can be
+/// dragged back out.
 fn left_side(s: &State, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
-    let shown = shown(&s.prefs);
+    let shown = shown(s);
     let width = if shown {
         side_width(&s.prefs)
     } else {
         space::s0
     };
-    // The first glyph and the first heading start at the centre header's top (`app::center`).
-    let bar = PANELS
-        .iter()
-        .fold(
-            col()
-                .key("icon-bar")
-                .w(size::icon_bar)
-                .h_full()
-                // The pill rule (L4): the window's edge is a clip, so the bar insets its items.
-                .px(theme::RING_ROOM)
-                .pt(space::s7 - (size::icon_bar - size::icon) / 2.0),
-            |bar, &panel| {
-                let (name, ..) = panel;
-                let active = !s.prefs.side_hidden && is_open(&s.prefs, name);
-                bar.child(icon_item(
-                    s,
-                    panel,
-                    active,
-                    move |s: &mut State| toggle(&mut s.prefs, name),
-                    dark,
-                ))
-            },
-        )
-        // The bar's last entry, Archive: a page, not a pane, so its press goes to the archive screen
-        // (and back on a second) and opens no side pane. Marked while that screen is up.
-        .child(icon_item(
-            s,
-            ("archive", "Archive", &ARCHIVE),
-            s.query.screen == "archive",
-            archive_page,
-            dark,
-        ));
-    // The open pane above the one being drawn, which its border resizes with it.
-    let mut above: Option<&'static str> = None;
-    // Panes take their contents' height and the area scrolls past the last; room left over stays
-    // below it (QA e).
+    let mut edge = col()
+        .key("edge-left")
+        .w(EDGE)
+        .h_full()
+        .min_h(space::s0)
+        .px(theme::RING_ROOM)
+        .pt(edge_tab::TOP)
+        .scroll(ScrollSpec {
+            stick_bottom: false,
+        })
+        .scroll_margin(theme::RING_ROOM);
+    for (name, label) in PANELS.into_iter().filter(|p| here(s, p.0)) {
+        let n = count(s, name);
+        let notifications = name == "notifications";
+        let on = !s.prefs.side_hidden && is_open(&s.prefs, name);
+        let tab = EdgeTab {
+            key: &format!("edge-{name}"),
+            label,
+            count: (n > 0 || notifications).then_some(n),
+            news: notifications && !on && written_since_seen(s),
+            on,
+        };
+        let press = move |s: &mut State| toggle(&mut s.prefs, name);
+        edge = edge.child(edge_tab::draw(&tab, press, dark));
+    }
+    // The last entry, Archive: a page, not a panel, so its press goes to the archive screen (and back on
+    // a second). Filled while that screen is up.
+    let archive = EdgeTab {
+        key: "edge-archive",
+        label: ARCHIVE_LABEL,
+        count: None,
+        news: false,
+        on: s.query.screen == "archive",
+    };
+    // Padding is no part of what scrolls, so the last ring's room is an element.
+    edge = edge
+        .child(edge_tab::draw(&archive, archive_page, dark))
+        .child(el().h(theme::RING_ROOM));
     let mut side = col()
         .key("side")
         .w(width)
         .h_full()
         .min_h(space::s0)
-        // The first pane's line and the room under it sit in the top inset, so its heading
-        // still starts level with the centre header.
-        .pt(space::s7 - 1.0 - space::s3)
+        // Level with the first tab, as the page's panels are, and clear of the window's foot.
+        .pt(edge_tab::TOP)
+        .pb(space::between)
         .scroll(ScrollSpec {
             stick_bottom: false,
         })
         .clip_soft(space::s0)
-        .motion(motion::panel);
-    for (name, label, _) in &PANELS {
-        side = side.child(pane(s, name, label, above, cx));
-        if is_open(&s.prefs, name) {
-            above = Some(*name);
-        }
-    }
+        .motion(motion::panel)
+        .child(stack(s, cx));
     if !shown {
         side = side.inert().a11y_hidden();
     }
@@ -670,7 +581,7 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
         .w(size::handle)
         .h_full()
         .pin(
-            Some(size::icon_bar + width - size::handle / 2.0),
+            Some(EDGE + width - size::handle / 2.0),
             Some(space::s0),
             None,
             Some(space::s0),
@@ -680,81 +591,81 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
         .transition(Transition::none())
         .drag_threshold(space::s0)
         .on_drag(|s: &mut State, d: &mut Drag, tx: &mut Tx| drag(s, d, tx));
+    // The page's name over the edge and its panels, the way to the Overview from any page (deck.css `h1`).
+    let name = theme::control(row(), dark)
+        .key("brand")
+        .role("link")
+        .label("Pilot deck")
+        .pin(Some(theme::RING_ROOM), Some(-space::pad), None, None)
+        .h(NAME)
+        .min_w(EDGE + width - 2.0 * theme::RING_ROOM)
+        .px(space::s3)
+        .center_y()
+        .justify_center()
+        .on_press(|s: &mut State| regions::tabs::select(s, None))
+        .child(
+            text("PILOT DECK")
+                .font(type_::TITLE.tracking(0.06 * type_::TITLE.size))
+                .color(theme::tokens(dark).text),
+        );
     row()
         .key("strip-left")
         .h_full()
-        .child(bar)
+        .child(name)
+        .child(edge)
         .child(side)
-        .child(theme::separator_vertical(dark))
         .child(handle)
 }
 
-/// The window: the title bar, then under it the left side and the centre column; the ⋯ menu, or a
-/// file in front (deck-media S17), over them while it is open.
+/// The window: the title bar, then under it the left side, the centre column and the right edge; a file in
+/// front (deck-media S17) over them while it is open.
 pub fn strips(s: &State, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
-    let t = tok::theme(dark);
     let surface = theme::roles(dark);
     // The caption buttons Rune draws over the band's trailing edge take the text colour.
     cx.caption_color(surface.on_surface);
     let left = left_side(s, cx);
-    let none = Value::Null;
-    let strip = s.view.regions.get("strip").unwrap_or(&none);
-    // The title bar (`app::app`): a press anywhere on it but the caption buttons moves the window,
-    // a double press maximises it, and a right press opens the window menu. It carries a small
-    // wordmark and the usage readout (the user, 2026-11-21), neither of which takes a press.
-    let mut titlebar = row()
+    // A thread's page has the toggle alone (`deck/ui/render-pages.mjs`).
+    let alone = serde_json::json!({ "all": s.query.all });
+    let strip = match s.view.regions.get("strip") {
+        Some(_) if s.query.screen == "thread" => &alone,
+        Some(strip) => strip,
+        None => &Value::Null,
+    };
+    let right = regions::strip::draw(strip, &s.regions.strip, &s.pending, cx);
+    // The window's own buttons and the place to drag it by, no more (rune-web-parity A11): a press anywhere on
+    // it but the caption buttons moves the window, a double press maximises it, and a right press opens the
+    // window menu.
+    let titlebar = el()
         .key("titlebar")
         .w_full()
         .h(size::titlebar)
-        .items_center()
-        .gap(space::between)
-        .pl(space::pad)
         .fill(surface.surface)
-        .window_drag()
-        .child(
-            rune::text("PILOT DECK")
-                .key("brand")
-                .font(type_::CAPTION)
-                .color(theme::tokens(dark).quiet),
-        );
-    if !s.blind() {
-        let usage = s.view.regions.get("usage").unwrap_or(&none);
-        titlebar = titlebar.child(regions::usage::draw(usage, &s.regions.usage, cx));
-    }
+        .window_drag();
     let content = row()
         .key("content")
         .w_full()
         .grow(1.0)
         .min_h(space::s0)
-        .padding(space::between)
+        // The word tabs meet the window's two edges.
         .pt(space::pad)
-        // The icon bar meets the window's left edge, so its selected bar is flush with it.
-        .pl(space::s0)
-        .gap(space::panels)
         .child(left)
-        // The centre is held to the window (min_h 0) and its body is the one viewport
-        // (`app::center`), holding thread and reply, so Reply stays reachable under a tall thread
-        // or a reply holding a table (QA at 1280 × 800, reply-markdown). An outer scroll here
-        // would unbound that viewport and lose its stick-to-bottom.
+        // The centre is held to the window (min_h 0): its one viewport (`app::center`) scrolls between the
+        // page's header and a thread's reply box. An outer scroll here would unbound that viewport.
         .child(
             app::center(s, cx)
                 .key("centre")
+                .ml(space::panels)
+                // With no panel beside the edge, the page's name reaches over the centre: it starts under it.
+                .pt(if shown(s) { space::s0 } else { edge_tab::TOP })
                 .grow(1.0)
                 .min_w(space::s0)
                 .min_h(space::s0),
-        );
-    let root = app::mouse_nav(col().w_full().h_full())
-        .fill(t.bg)
+        )
+        .child(right);
+    app::mouse_nav(col().w_full().h_full())
+        .fill(surface.surface)
         .child(titlebar)
-        .child(theme::separator(dark))
-        .child(content);
-    // The ⋯ menu (rune-polish S7) is no column: an overlay at the root, after ⋯, over the centre.
-    root.children(regions::strip::draw(
-        strip,
-        &s.regions.strip,
-        &s.pending,
-        cx,
-    ))
-    .children(regions::viewer::draw(s, cx))
+        .child(content)
+        .children(regions::viewer::draw(s, cx))
 }

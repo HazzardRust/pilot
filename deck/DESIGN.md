@@ -69,7 +69,7 @@ the user changes them. Rune's live in `deck/rune/theme.json`; `theme.rs` only re
   colour of its own, and light or dark taken from the system.
 - **Surface and on-surface.** The browser's own page, white or `#121212`, with text in black (light) or white
   (dark).
-- **Quiet text.** Text at 58% in the Rune deck (`quiet`; deck.css `--quiet` is 55%, moved up 3 points in S34 because quiet text on the rule fill, an input's face, was 4.25:1 in light mode): secondary metadata and resolved threads.
+- **Quiet text.** Text at 58% in the Rune deck, the one colour kept apart from the page (2026-11-20, for contrast; `quiet`; deck.css `--quiet` is 55%, moved up 3 points in S34 because quiet text on the rule fill, an input's face, was 4.25:1 in light mode): secondary metadata and resolved threads.
 - **Rule.** Text at 18% (`--rule`, `rule`): the only border, always a hairline.
 - **Author colours.** Each is the text colour 35% mixed into a hue: pilot `#2563eb`,
   architect `#7c3aed`, implementer `#d97706`, fundamentalist `#e11d48`, qa `#059669`,
@@ -104,15 +104,16 @@ the user changes them. Rune's live in `deck/rune/theme.json`; `theme.rs` only re
 ## 4b. The left side: the web page's word tabs and boxes
 
 Since 2026-12-29 Rune's left side is the web page's (`.rail`, `.tab` and `.panel` in deck.css). This replaces the copy
-of VS Code's side bar asked for on 2026-11-20: its icon bar, its one shared width and its panes with no gap.
+of VS Code's side bar asked for on 2026-11-20: its icon bar and its panes with no gap.
 
-- **Word tabs.** Each panel's name in capitals, turned to read down the window's left edge, with its count. An
-  open one is filled with the text colour at 14%; its size never changes. A dot marks news on a shut
-  Notifications.
+- **Word tabs.** Each panel's name in capitals, turned to read down the window's left edge in a box
+  36 px wide, with its count. An open one is filled with the text colour at 14%; its size never changes. A dot
+  marks news on a shut Notifications.
 - **Panels.** Each open panel is a box beside the tabs with a hairline border, the open ones stacked in one
   column. It is as tall as its content, keeps 4rem for each panel below it, then scrolls inside.
 - **Heading.** The panel's name at the top of its box, in quiet capitals.
-- **Sizes.** Dragged by the panel's border, not by the page's corner grip: the one difference (rune-web-parity A12).
+- **Sizes.** One width shared by every panel. Width and height are dragged by a border, not by the page's corner
+  grip: the one difference (rune-web-parity A12).
 - **Title bar.** The window's own buttons and the place to drag it by, nothing else; the page's name and usage
   stand where the web page has them.
 
@@ -159,6 +160,8 @@ of VS Code's side bar asked for on 2026-11-20: its icon bar, its one shared widt
   - The user looks at every slice.
 - **Font** (2026-12-29, itm_eeeefbae4f21, assumed): the web page's fixed-width face at 16, 13 and 11 px
   (section 4). This reverses the 2026-11-20 choice of Inter with JetBrains Mono (itm_1ca41d7c120d).
+- **Status line** (2026-12-30): 13 px body text under the 16 px title, as on the page. This reverses the user's
+  2026-11-21 request that it be as big as the title.
 - **Style hand-off: a token playground** (the user, on itm_2d4d885b5e13).
   - It is an added slice of this ticket, ahead of the palette and spacing work, about 0.5-1
     day.

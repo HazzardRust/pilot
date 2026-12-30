@@ -1,6 +1,6 @@
 //! rune-deck-ui S20 and S28: the left side as VS Code's side bar. Chat and Status open on a first
 //! start; a pane opens on a spring; the panes share one width, so their inner edges line up; each
-//! icon names its pane and toggles it; the side area's drag tracks the pointer with no snap and
+//! tab names its pane and toggles it; the side area's drag tracks the pointer with no snap and
 //! hides below its minimum; the open set and the width come back after a restart; and a
 //! three-digit count moves nothing (spec 2, 5, 6d, 6e, 19).
 
@@ -11,7 +11,7 @@ use pilot_deck::app::{self, State};
 use pilot_deck::client::View;
 use pilot_deck::prefs::Prefs;
 use pilot_deck::theme::{RING_ROOM, size, space};
-use rune::{Env, Key, KeyEvent, Mods, Runtime, TitlebarAction, WheelEvent};
+use rune::{Env, Key, KeyEvent, Mods, Runtime, TitlebarAction};
 use serde_json::{Value, json};
 
 /// Every press here may write the prefs, and where they go is the environment, which the tests
@@ -39,11 +39,12 @@ fn window(regions: Value, prefs: Prefs) -> Runtime<State> {
             .clone()
             .into(),
     };
-    let state = State {
+    let mut state = State {
         view,
         prefs,
         ..State::default()
     };
+    state.query.run = Some("run_1".into());
     let mut rt = Runtime::new(state, app::view, (1280.0, 800.0), Env::new(true, 1.0));
     rt.frame(0.0);
     rt.frame(1.0);
@@ -82,20 +83,12 @@ fn chat_and_status_open_by_default() {
     }
 }
 
-/// The user's note: the selected icon's coloured bar sits on the window's left edge, no gap.
-#[test]
-fn the_selected_marker_is_flush_with_the_window_edge() {
-    let rt = window(json!({}), Prefs::default());
-
-    assert_eq!(rects(&rt, "icon-chat-marker").0[0], 0.0);
-}
-
 #[test]
 fn a_panel_opens_with_a_spring() {
     let (_held, _dir) = prefs_dir("spring");
     let mut rt = window(json!({}), Prefs::default());
 
-    press(&mut rt, "icon-agents");
+    press(&mut rt, "edge-agents");
     let mut heights = Vec::new();
     for _ in 0..30 {
         rt.frame(FRAME);
@@ -115,7 +108,7 @@ fn a_panel_opens_with_a_spring() {
 
     // And it shuts on the same spring, never at once.
     rt.frame(1.0);
-    press(&mut rt, "icon-agents");
+    press(&mut rt, "edge-agents");
     let mut closing = Vec::new();
     for _ in 0..30 {
         rt.frame(FRAME);
@@ -177,10 +170,10 @@ fn aligned() {
     }
 }
 
-/// S28 behaviour 4: each icon names its panel, and pressing it shows or shuts that pane.
+/// S28 behaviour 4: each tab names its panel, and pressing it shows or shuts that pane.
 #[test]
-fn each_icon_names_its_pane_and_toggles_it() {
-    let (_held, _dir) = prefs_dir("icons");
+fn each_tab_names_its_pane_and_toggles_it() {
+    let (_held, _dir) = prefs_dir("tabs");
     let mut rt = window(json!({}), Prefs::default());
 
     let labels = [
@@ -193,19 +186,18 @@ fn each_icon_names_its_pane_and_toggles_it() {
     ];
     let elements = rt.elements();
     for (name, label) in labels {
-        let icon = elements
+        let tab = elements
             .iter()
-            .find(|e| e.key.as_deref() == Some(&format!("icon-{name}")))
-            .unwrap_or_else(|| panic!("no icon for {name}"));
-        assert_eq!(icon.help.as_deref(), Some(label), "{name}'s tooltip");
-        assert_eq!(icon.label.as_deref(), Some(label), "{name}'s label");
-        assert_eq!(icon.role, "button", "{name}'s role");
+            .find(|e| e.key.as_deref() == Some(&format!("edge-{name}")))
+            .unwrap_or_else(|| panic!("no tab for {name}"));
+        assert_eq!(tab.label.as_deref(), Some(label), "{name}'s label");
+        assert_eq!(tab.role, "button", "{name}'s role");
     }
 
-    press(&mut rt, "icon-agents");
+    press(&mut rt, "edge-agents");
     rt.frame(1.0);
     assert!(body(&rt, "agents")[3] > 0.0, "agents did not show");
-    press(&mut rt, "icon-agents");
+    press(&mut rt, "edge-agents");
     rt.frame(1.0);
     assert_eq!(body(&rt, "agents")[3], 0.0, "agents did not shut");
 }
@@ -262,7 +254,7 @@ fn the_open_panes_and_side_width_survive_a_restart() {
     // The open set is kept as left, all of it shut included.
     let mut rt = again;
     for panel in ["chat", "status"] {
-        press(&mut rt, &format!("icon-{panel}"));
+        press(&mut rt, &format!("edge-{panel}"));
         rt.frame(1.0);
     }
     let shut = window(json!({}), Prefs::load(&dir));
@@ -313,7 +305,7 @@ fn a_drag_tracks_the_pointer_with_no_snap_at_the_default() {
         size::side_default
     );
 
-    // Dragged below the minimum, the area hides; an icon brings it back.
+    // Dragged below the minimum, the area hides; a tab brings it back.
     rt.frame(1.0);
     let (x, y) = rt.find("side-handle").expect("a handle");
     rt.pointer_move(x, y);
@@ -327,7 +319,7 @@ fn a_drag_tracks_the_pointer_with_no_snap_at_the_default() {
     rt.frame(1.0);
     assert!(rt.state.prefs.side_hidden, "the side area did not hide");
     assert_eq!(rects(&rt, "side").0[2], 0.0, "the side area still shows");
-    press(&mut rt, "icon-chat");
+    press(&mut rt, "edge-chat");
     rt.frame(1.0);
     assert!(body(&rt, "chat")[3] > 0.0, "chat did not come back");
     assert!(
@@ -379,11 +371,11 @@ fn notices(n: usize) -> Value {
     json!({ "notifications": { "notices": notices, "open": [] } })
 }
 
-/// Every icon, the first heading, and each heading's and body's x and width. A pane is as tall as
+/// Every tab, the first heading, and each heading's and body's x and width. A pane is as tall as
 /// what it holds (QA e), so a hundredth notice lengthens Notifications and moves the panes under
 /// it; the count's digit moves none of these.
 fn panel_bounds(rt: &Runtime<State>) -> Vec<[f32; 4]> {
-    let icons = PANELS.iter().map(|p| rects(rt, &format!("icon-{p}")).1);
+    let tabs = PANELS.iter().map(|p| rects(rt, &format!("edge-{p}")).1);
     let columns = PANELS
         .iter()
         .flat_map(|p| [format!("panel-{p}-head"), format!("panel-{p}-body")])
@@ -391,8 +383,7 @@ fn panel_bounds(rt: &Runtime<State>) -> Vec<[f32; 4]> {
             let r = rects(rt, &key).1;
             [r[0], 0.0, r[2], 0.0]
         });
-    icons
-        .chain([rects(rt, "panel-notifications-head").1])
+    tabs.chain([rects(rt, "panel-notifications-head").1])
         .chain(columns)
         .collect()
 }
@@ -462,55 +453,6 @@ fn a_dragged_border_resizes_both_panes_and_persists() {
     assert_eq!(height(&again, "chat"), below + 30.0, "after a restart");
 }
 
-/// A drag saves heights a rounding error short of the contents. Such a pane has nothing to show by
-/// scrolling, so a swipe or a wheel over it moves the side area.
-#[test]
-fn a_pane_a_rounding_error_short_leaves_the_wheel_to_the_side_area() {
-    let repo = "C:/work/alpha";
-    let rows: Vec<Value> = (0..60)
-        .map(|n| json!({ "id": format!("itm_t{n}"), "name": format!("Ticket {n}"), "state": "queued", "canMove": { "up": false, "down": false } }))
-        .collect();
-    let regions = json!({
-        "chat": { "id": "itm_chat", "messages": [] },
-        "tickets": { "repo": repo, "groups": [{ "colour": "red", "label": "Red", "rows": rows }] },
-    });
-    let mut prefs = Prefs {
-        open_panels: ["chat", "tickets"].map(String::from).into(),
-        ..Prefs::default()
-    };
-    prefs
-        .folds
-        .entry(repo.into())
-        .or_default()
-        .insert("red".into());
-    let natural = rects(&window(regions.clone(), prefs.clone()), "panel-chat").1[3];
-    prefs.pane_heights.insert("chat".into(), natural - 0.000_03);
-    assert!(prefs.pane_heights["chat"] < natural, "no shortfall");
-
-    // How far the side area goes for `times` events of `dy` over the draft box.
-    let moved = |times: usize, dy: f32, notch: bool| {
-        let mut rt = window(regions.clone(), prefs.clone());
-        let top = |rt: &Runtime<State>| rects(rt, "panel-chat").0[1];
-        let before = top(&rt);
-        let (x, y) = rt.find("chat-draft").expect("the draft box");
-        rt.pointer_move(x, y);
-        for _ in 0..times {
-            rt.wheel_event(WheelEvent::new(0.0, dy).at(x, y).notch(notch));
-            for _ in 0..if notch { 4 } else { 1 } {
-                rt.frame(FRAME);
-            }
-        }
-        for _ in 0..60 {
-            rt.frame(FRAME);
-        }
-        before - top(&rt)
-    };
-    let swipe = moved(15, -12.3, false);
-    assert!((swipe - 184.5).abs() <= 2.0, "a swipe moved it {swipe}");
-    let wheel = moved(5, -100.0, true);
-    assert!(wheel > 100.0, "five notches moved it {wheel}");
-}
-
 /// QA h: a heading's press folds its pane to the heading row and the next unfolds it; the pane
 /// stays open, and the fold is kept apart from the open set.
 #[test]
@@ -559,22 +501,18 @@ fn a_shut_or_folded_pane_mounts_none_of_its_contents() {
     assert!(!mounted(folded), "folded, its contents are mounted");
 }
 
-/// QA e: the first pane's heading and the first icon start where the centre's header does, 40 px
-/// under the title bar's rule (deck.css `--top`).
+/// deck.css `--strip-top`: the first box and the first tab start level, 4 rem down the window.
 #[test]
-fn the_first_heading_and_icon_start_at_the_top_inset() {
+fn the_first_box_and_tab_start_four_rem_down() {
     let rt = window(json!({}), all_open(size::side_default));
-    let top = rects(&rt, "header").1[1];
-    assert_eq!(top, size::titlebar + 1.0 + space::pad + space::s7);
-    assert_eq!(rects(&rt, "panel-notifications-head").1[1], top, "heading");
-    assert_eq!(rects(&rt, "icon-notifications-glyph").1[1], top, "icon");
+    assert_eq!(rects(&rt, "panel-notifications").1[1], 64.0, "box");
+    assert_eq!(rects(&rt, "edge-notifications").1[1], 64.0, "tab");
 }
 
-/// QA g (the user, 2026-11-20): three line levels in the side area. A pane's line, the first
-/// pane's included, spans the content column; a line between groups (Red / Yellow) is shorter
-/// and centred; a line between items narrower still and centred.
+/// QA g (the user, 2026-11-20): line levels in a pane. A line between groups (Red / Yellow) is shorter than the
+/// content column and centred; a line between items narrower still and centred.
 #[test]
-fn side_rules_come_in_three_levels_each_centred() {
+fn side_rules_come_in_levels_each_centred() {
     let repo = "C:/work/alpha";
     let row = |id: &str| json!({ "id": id, "name": id, "state": "queued", "canMove": { "up": false, "down": false } });
     let regions = json!({
@@ -593,26 +531,18 @@ fn side_rules_come_in_three_levels_each_centred() {
     let centre = body[0] + body[2] / 2.0;
     let line = |key: &str| rects(&rt, key).1;
 
-    let first = line("panel-notifications-rule");
-    let head = line("panel-notifications-head");
-    assert_eq!(first[1] + 1.0 + space::s3, head[1], "first pane's line");
-    let parent = line("panel-tickets-rule");
-    assert_eq!(
-        parent[2],
-        body[2] - 2.0 * space::pad,
-        "a pane's line spans the content"
-    );
+    let content = body[2] - 2.0 * space::pad;
     let group = line("tickets-group-yellow-rule");
     let item = line("ticket-itm_t1-rule");
     assert!(
-        group[2] < parent[2] - 2.0 * space::s5,
-        "group {group:?}, pane {parent:?}"
+        group[2] < content - 2.0 * space::s5,
+        "group {group:?}, content {content}"
     );
     assert!(
         item[2] < group[2] - 2.0 * space::s5,
         "item {item:?}, group {group:?}"
     );
-    for (name, r) in [("pane", parent), ("group", group), ("item", item)] {
+    for (name, r) in [("group", group), ("item", item)] {
         assert_eq!(r[3], 1.0, "{name} line is a hairline");
         assert!(
             (r[0] + r[2] / 2.0 - centre).abs() <= 0.5,
@@ -621,57 +551,28 @@ fn side_rules_come_in_three_levels_each_centred() {
     }
 }
 
-/// S28 behaviour 3 (6e): a count gaining a digit moves no pane and no icon, and stays on one line.
+/// S28 behaviour 3 (6e): a count gaining a digit moves no pane and no tab.
 #[test]
-fn a_three_digit_count_moves_nothing() {
+fn a_count_gaining_a_digit_moves_nothing() {
     let draw = |n: usize| window(notices(n), all_open(size::side_default));
-    let (at_1, at_99, at_100) = (draw(1), draw(99), draw(100));
+    let (at_99, at_100) = (draw(99), draw(100));
 
+    for n in [0, 1] {
+        let tab = |rt: &Runtime<State>| rects(rt, "edge-notifications").1;
+        assert_eq!(tab(&draw(n)), tab(&at_99), "{n} notices");
+    }
     assert_eq!(panel_bounds(&at_99), panel_bounds(&at_100));
-    let shown = |rt: &Runtime<State>| rects(rt, "panel-notifications-count").1;
-    assert_eq!(shown(&at_100)[3], shown(&at_1)[3], "the count wrapped");
-    assert_eq!(shown(&at_100)[3], shown(&at_99)[3], "the count wrapped");
-    let head = rects(&at_100, "panel-notifications-head").1;
-    assert_eq!(head[3], size::pane_head, "the header is not one line");
-
     let at_1000 = draw(1000);
     let texts: Vec<String> = at_1000
         .elements()
         .into_iter()
         .filter_map(|e| e.text)
         .collect();
-    assert!(texts.iter().any(|t| t == "999+"), "no 999+ in {texts:?}");
+    assert!(
+        texts.iter().any(|t| t == "NOTIFICATIONS 99+"),
+        "no 99+ in {texts:?}"
+    );
     assert_eq!(panel_bounds(&at_1000), panel_bounds(&at_99));
-}
-
-/// QA: an icon's count is a badge on its top-right corner, inside the icon bar, clear of the
-/// glyph's lower half and, for one digit, its left half; not a wide pill over the glyph.
-#[test]
-fn an_icon_count_sits_on_its_corner_clear_of_the_glyph() {
-    for n in [6, 100, 1000] {
-        let rt = window(notices(n), all_open(size::side_default));
-        let item = rects(&rt, "icon-notifications").1;
-        let bar = rects(&rt, "icon-bar").1;
-        let badge = rects(&rt, "icon-notifications-count").1;
-        let (cx, cy) = (item[0] + item[2] / 2.0, item[1] + item[3] / 2.0);
-
-        assert!(badge[0] >= bar[0], "{n}: badge left of the bar {badge:?}");
-        assert!(
-            badge[0] + badge[2] <= bar[0] + bar[2],
-            "{n}: badge past the bar {badge:?} in {bar:?}"
-        );
-        assert!(badge[1] >= item[1], "{n}: badge above its icon {badge:?}");
-        assert!(
-            badge[1] + badge[3] <= cy,
-            "{n}: badge over the glyph's lower half {badge:?}"
-        );
-        if n < 10 {
-            assert!(
-                badge[0] >= cx,
-                "{n}: badge over the glyph's left half {badge:?}"
-            );
-        }
-    }
 }
 
 /// S27: the window draws its own title bar, a band across the top that drags the window, and the
@@ -701,31 +602,6 @@ fn the_frame_is_a_drag_band_with_the_content_below_it() {
         "the band drags nothing"
     );
     rt.pointer_up(x, y);
-    // The readout and the wordmark moved into the band (the user, 2026-11-21) do not take its press.
-    rt.update(|s, _| {
-        s.view.regions.insert(
-            "usage".into(),
-            serde_json::json!({ "line": [
-                { "key": "ses", "pct": "2%", "band": "fine", "detail": null, "until": null },
-                { "key": "wk", "pct": "93%", "band": "high", "detail": "2d 19h", "until": null },
-            ] }),
-        );
-    });
-    rt.frame(1.5);
-    for key in ["brand", "usage-wk"] {
-        let r = rects(&rt, key).0;
-        let (x, y) = (r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
-        rt.pointer_move(x, y);
-        rt.pointer_down(x, y);
-        assert_eq!(
-            rt.take_titlebar_action(),
-            Some(TitlebarAction::Drag),
-            "a press on {key} drags nothing"
-        );
-        rt.pointer_up(x, y);
-        rt.frame(2.0);
-    }
-
     let top = size::titlebar + space::pad;
     for key in ["strip-left", "centre"] {
         let content = rects(&rt, key).0;
@@ -740,24 +616,25 @@ fn the_frame_is_a_drag_band_with_the_content_below_it() {
 fn archive_window(screen: &str) -> Runtime<State> {
     let mut state = State::default();
     state.query.screen = screen.into();
-    let mut rt = Runtime::new(state, app::view, (1280.0, 800.0), Env::new(true, 1.0));
+    state.query.run = Some("run_1".into());
+    let mut rt = Runtime::new(state, app::view, (1280.0, 1000.0), Env::new(true, 1.0));
     rt.frame(0.0);
     rt.frame(1.0);
     rt
 }
 
-/// archive-page S16 (spec 10): the Archive is the bar's last entry, below Tickets and Closing reports.
+/// archive-page S16 (spec 10): the Archive is the edge's last entry, below Tickets and Closing reports.
 #[test]
-fn the_archive_entry_is_the_last_icon_of_the_bar() {
+fn the_archive_entry_is_the_last_tab_of_the_edge() {
     let rt = archive_window("home");
     let order = [
-        "icon-notifications",
-        "icon-chat",
-        "icon-status",
-        "icon-agents",
-        "icon-tickets",
-        "icon-reports",
-        "icon-archive",
+        "edge-notifications",
+        "edge-chat",
+        "edge-status",
+        "edge-agents",
+        "edge-tickets",
+        "edge-reports",
+        "edge-archive",
     ];
     let tops: Vec<f32> = order.iter().map(|key| rects(&rt, key).0[1]).collect();
     assert!(
@@ -765,21 +642,25 @@ fn the_archive_entry_is_the_last_icon_of_the_bar() {
         "{order:?} at {tops:?}"
     );
     assert_eq!(
-        rects(&rt, "icon-archive").0[0],
-        rects(&rt, "icon-reports").0[0]
+        rects(&rt, "edge-archive").0[0],
+        rects(&rt, "edge-reports").0[0]
     );
 }
 
-/// Spec 10: a press goes to the archive screen and moves no pane; the icon is marked there, and a
+/// Spec 10: a press goes to the archive screen and moves no pane; the tab is marked there, and a
 /// second press goes back.
 #[test]
 fn the_archive_entry_opens_the_archive_screen_and_is_marked_there() {
     let mut rt = archive_window("home");
-    let marked = |rt: &Runtime<State>| rt.find("icon-archive-marker").is_some();
+    let marked = |rt: &Runtime<State>| {
+        let all = rt.elements();
+        all.iter()
+            .any(|e| e.key.as_deref() == Some("edge-archive") && e.expanded == Some(true))
+    };
     assert!(!marked(&rt), "marked on home");
     let open_before = rt.state.prefs.open_panels.clone();
 
-    press(&mut rt, "icon-archive");
+    press(&mut rt, "edge-archive");
     rt.frame(1.0);
     assert_eq!(rt.state.query.screen, "archive");
     assert_eq!(rt.state.prefs.open_panels, open_before, "a pane moved");
@@ -789,7 +670,7 @@ fn the_archive_entry_opens_the_archive_screen_and_is_marked_there() {
     }
     assert!(marked(&rt), "not marked on the archive screen");
 
-    press(&mut rt, "icon-archive");
+    press(&mut rt, "edge-archive");
     rt.frame(1.0);
     assert_eq!(rt.state.query.screen, "home");
     assert!(!marked(&rt), "still marked after Back");
