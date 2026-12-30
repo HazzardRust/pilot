@@ -206,7 +206,7 @@ test('a typed reply posts in place', async () => {
   answer();
   await turn();
   assert.equal(box.value, '', 'the box is cleared');
-  assert.equal(document.activeElement, null, 'Reply lets go of the focus');
+  assert.equal(document.activeElement, null, 'Send lets go of the focus');
   assert.deepEqual(settled, [true], 'and the redraw it held back is taken, drawing the reply above the box');
 });
 
@@ -266,6 +266,26 @@ test("a submit while its form's fetch is in flight is ignored, and the next one 
   await turn();
   document.press(button);
   assert.equal(fetched.length, 2);
+});
+
+test('Send and an option of one form make one reply while the first is in flight, whichever is pressed first', async () => {
+  const item = { id: 'itm_0123456789ab', kind: KIND_QUESTION, title: 'Which?', body: 'Pick.', repo: REPO, replies: [], options: ['A', 'B'] };
+  for (const sendFirst of [true, false]) {
+    const { fetched, fetch, answer } = aHeldFetch();
+    const { document } = aWholePage(formOf(renderThreadPage(item, [item]), '/reply', 'name="text"'), fetch);
+    document.root.querySelector('textarea').value = 'go with 4325';
+    const send = buttonWhere(document, (el) => el.getAttribute('name') === null && el.getAttribute('form') === null);
+    const option = buttonWhere(document, (el) => el.getAttribute('name') === 'choice' && el.getAttribute('value') === 'A');
+    const [first, second] = sendFirst ? [send, option] : [option, send];
+
+    document.press(first);
+    document.press(second);
+    assert.equal(fetched.length, 1, sendFirst ? 'Send, then an option' : 'an option, then Send');
+    answer();
+    await turn();
+    document.press(second);
+    assert.equal(fetched.length, 2, 'the next press goes out once the deck has answered');
+  }
 });
 
 test('only the fields a native post sends are sent', () => {

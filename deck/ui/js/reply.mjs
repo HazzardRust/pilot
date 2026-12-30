@@ -9,7 +9,8 @@
  */
 
 import { forEach } from './dom.mjs';
-import { notTaken, resend, unrefuse } from './inplace.mjs';
+import { flying, notTaken, resend, unrefuse } from './inplace.mjs';
+import { sentFiles, uploading } from './media.mjs';
 
 export function install(env, settle) {
   var document = env.document;
@@ -161,6 +162,9 @@ export function install(env, settle) {
     if (event.defaultPrevented || (action !== REPLY && action !== DISMISS_ITEM)) return;
     if (!pressed || pressed.name !== 'choice') return;
     event.preventDefault();
+    // Dropped, not posted: a second press before the deck answered, or one whose files are still going up (deck-media E6).
+    if (flying.has(form) || uploading(form)) return;
+    flying.add(form);
     unrefuse(form);
     var untake = taken(pressed);
     // Remembered under the item's own id, so the swap this send is about to
@@ -177,6 +181,12 @@ export function install(env, settle) {
     });
     body.append(pressed.name, pressed.value);
 
+    // The press undone, when the page stays for another.
+    var kept = function () {
+      if (named) delete answered[named.value];
+      untake();
+    };
+
     fetch(form.getAttribute('action'), {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -187,11 +197,9 @@ export function install(env, settle) {
       redirect: 'manual',
     })
       .then(function (answer) {
+        flying.delete(form);
         if (answer.type !== 'opaqueredirect' && !answer.ok) {
-          return notTaken(document, answer, form, pressed, form, function () {
-            if (named) delete answered[named.value];
-            untake();
-          });
+          return notTaken(document, answer, form, pressed, form, kept, body.get('files'));
         }
         // The box has been sent, so it is emptied the way a reloaded page's
         // would have been. Unsent text is what `busy` protects, and text that
@@ -199,6 +207,7 @@ export function install(env, settle) {
         forEach(form.querySelectorAll('textarea'), function (box) {
           box.value = '';
         });
+        sentFiles(form, body.get('files')); // the files it carried leave with the words, or the next Send posts them again
         // The pressed button still holds the focus, and a region holding the
         // focus is one `apply` skips. Letting it go and then taking whatever was
         // skipped is what moves the bar without the user having to click first.
@@ -209,9 +218,10 @@ export function install(env, settle) {
         // takes its next trial (ADR 0053). So the remembered press is let go too.
         if (named) delete answered[named.value];
       }, function () {
+        flying.delete(form);
         // Only a fetch that failed is resent: a throw after the deck took the
         // reply would post it twice, so it is left to surface instead.
-        resend(document, form, pressed);
+        resend(document, form, pressed, body.get('files'), kept);
       });
   });
 
