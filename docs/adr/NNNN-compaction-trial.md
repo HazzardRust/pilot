@@ -21,7 +21,8 @@ pilot knew and did not write down. The record still leads, so a poor summary can
   hand-off starts the next ticket; and when `git config pilot.compaction` is `off`.
 - **A failed compaction clears at once, with the record.** A compaction's start takes a claim of its own, so the clear
   after it finds the hand-off's claim free. Giving a shared claim back was rejected: a failure between the two steps
-  would clear a session into nothing.
+  would clear a session into nothing. Until the compaction ends, no other session is handed the hand-off, for at most
+  five minutes, so a session that dies in one does not keep it.
 - **Only a compaction the hand-off asked for hands the record over.** After Claude Code's own, the last saved record can
   be hours old, and letting it win would undo newer work.
 - **An older mod is never told to compact.** The plugin's folder is updated under running sessions, so the look answers

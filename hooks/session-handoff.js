@@ -29,7 +29,8 @@
  * session, and with it the co-pilot it spawned, so a compact carries no lane;
  * and only a `clear` names a surviving co-pilot by its agent id (handoff-no-wait, QA F2).
  * A second one (compaction-trial L5): a `compact` of the session whose hand-off the mod is
- * compacting takes a claim of its own, so the clear after a failed one still finds the record.
+ * compacting takes a claim of its own, so the clear after a failed one still finds the record,
+ * and no other start is handed that item meanwhile.
  *
  * Beside the item goes the run record (run-record S2, L7, ADR 0028): the
  * structured state the pilot last wrote with `deck_status`, fetched from
@@ -79,31 +80,15 @@ async function countAndDue(cwd, id) {
   }
 }
 
-/** idle-listen L4: S3's idle stamp, an ES module like the audit record. A stamp that cannot be read is not idle. */
+/** The hand-off's stamps (idle-listen L4, compaction-trial L5), an ES module like the audit record. Unread, a hand-off is neither idle nor being compacted. */
 const RUN_CLAIM_URL = pathToFileURL(path.join(__dirname, '..', 'deck', 'run-claim.mjs')).href;
-async function idle(id) {
+async function runClaims() {
   try {
-    return (await import(RUN_CLAIM_URL)).isIdleHandoff(id);
+    return await import(RUN_CLAIM_URL);
   } catch (err) {
-    deck.log('lane: idle stamp not read (' + (err && err.message ? err.message : String(err)) + ')');
-    return false;
+    deck.log('lane: stamps not read (' + (err && err.message ? err.message : String(err)) + ')');
+    return { isIdleHandoff: function () { return false; }, compactMark: function () { return null; }, startClaim: claimFor };
   }
-}
-
-/**
- * The claim this start takes on `id`: `compacted-<id>` for the compaction the hand-off asked for in this very session
- * (compaction-trial A8), told by its mark; `handoff-<id>` for every other start, another session's compaction included.
- */
-async function claimOf(id, input) {
-  if (input.source !== 'compact') return { name: claimFor(id), compacted: false };
-  try {
-    const { compactClaim, compactMark } = await import(RUN_CLAIM_URL);
-    const mark = compactMark(id);
-    if (mark && mark.session === input.session_id) return { name: compactClaim(id), compacted: true };
-  } catch (err) {
-    deck.log('lane: compaction mark not read (' + (err && err.message ? err.message : String(err)) + ')');
-  }
-  return { name: claimFor(id), compacted: false };
 }
 
 /** The pilot's own hand-off kind: known to the deck, never in `KINDS` (thread-types-phase L4). */
@@ -179,8 +164,10 @@ function claimFor(id) {
  * Closure is checked even though the read asks for open threads only: a
  * daemon older than that argument ignores it, and this is what makes that
  * degrade to silence instead of to a hand-off the user has already dismissed.
+ *
+ * `only` narrows it to the ids it answers true for: a compaction's own hand-off, whatever is newer.
  */
-function pickup(items, cwd) {
+function pickup(items, cwd, only) {
   for (let i = items.length - 1; i >= 0; i -= 1) {
     const item = items[i];
     if (!item || item.kind !== HANDOFF_KIND) continue;
@@ -188,6 +175,7 @@ function pickup(items, cwd) {
     if (deck.isClosed(item)) continue;
     if (typeof item.id !== 'string' || !/^itm_[0-9a-f]{12}$/.test(item.id)) continue;
     if (typeof item.body !== 'string' || item.body.trim() === '') continue;
+    if (only && !only(item.id)) continue;
     return item;
   }
   return null;
@@ -611,7 +599,9 @@ async function run(input) {
 
   const source = input.source;
   const items = Array.isArray(read && read.items) ? read.items : [];
-  const item = pickup(items, cwd);
+  const claims = await runClaims();
+  const compacting = function (id) { const mark = claims.compactMark(id); return mark !== null && mark.session === input.session_id; };
+  const item = (source === 'compact' && pickup(items, cwd, compacting)) || pickup(items, cwd);
   if (!item) {
     deck.log('lane: no item');
     const { record, yellow, lanes, owed, coPilot, digests, starts, open } = await recordFor(cwd);
@@ -621,13 +611,13 @@ async function run(input) {
   }
 
   // idle-listen L1, L4: an idle hand-off's clear lets the session go empty; no notice, no marker, until the wake.
-  if (await idle(item.id)) {
+  if (claims.isIdleHandoff(item.id)) {
     deck.log('lane: left ' + item.id + ' (idle)');
     return null;
   }
-  const { name, compacted } = await claimOf(item.id, input);
-  if (!deck.claim(name)) {
-    deck.log('lane: skipped ' + item.id + ' (already claimed)');
+  const name = claims.startClaim(item.id, input);
+  if (name === null || !deck.claim(name)) {
+    deck.log('lane: skipped ' + item.id + (name === null ? ' (another session holds it)' : ' (already claimed)'));
     // Another start has the hand-off; what this directory is owed is still said, claiming nothing (resume-handed-needs spec 1).
     // No yellow re-brief: that start, which holds the run, was given it.
     const served = await recordFor(cwd);
@@ -653,7 +643,7 @@ async function run(input) {
   }
 
   const record = stored && Object.assign({}, stored, openThreadKeys(items, cwd, open));
-  const result = { claimed: [name], payload: payloadFor(pickedUp(item), withDue(notice(item, record, compacted ? 'compact' : undefined))) };
+  const result = { claimed: [name], payload: payloadFor(pickedUp(item), withDue(notice(item, record, name === claimFor(item.id) ? undefined : 'compact'))) };
   // Who is picking this up is unknown here (no `agent_type` at SessionStart): say so to post-tool (S5).
   if (typeof input.session_id === 'string' && input.session_id !== '') {
     result.pickup = { session: input.session_id, claim: name, item: item.id };

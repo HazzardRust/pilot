@@ -59,7 +59,8 @@ export function takeClaim(name) {
  * `claimFor` in `hooks/session-handoff.js`, spelled here for this section's
  * reason.
  */
-export const laneMarked = (itemId) => fs.existsSync(path.join(claimDir(), `handoff-${safeName(itemId)}.claim`));
+export const laneClaim = (itemId) => `handoff-${safeName(itemId)}`;
+export const laneMarked = (itemId) => fs.existsSync(path.join(claimDir(), `${laneClaim(itemId)}.claim`));
 
 // --- the session stamps -----------------------------------------------------
 
@@ -147,7 +148,35 @@ export function compactMark(id) {
   }
 }
 
-/** Drop hand-off `id`'s compaction mark. One that stays is read only by its own session's next compaction. */
+/** How long a mark keeps other starts off its hand-off: past any compaction seen, and short enough for a session that died in one. */
+const MARK_FRESH_MS = 5 * 60_000;
+
+/** Count hand-off `id`'s mark, if it has one, from now: the reset it stands for waited for a turn. */
+export function renewCompact(id) {
+  try {
+    fs.utimesSync(compactFile(id), new Date(), new Date());
+  } catch {
+    // no mark: a clear was waiting
+  }
+}
+
+/**
+ * The claim a session start takes on hand-off `id`, or null when it may take none: the compaction's own for the marked
+ * session's `compact` start, unless another start has the hand-off; none for any other start while the mark is fresh;
+ * else the lane's.
+ */
+export function startClaim(id, { source, session_id: session }) {
+  const mark = compactMark(id);
+  if (!mark) return laneClaim(id);
+  if (source === 'compact' && mark.session === session) return laneMarked(id) ? null : compactClaim(id);
+  try {
+    return Date.now() - fs.statSync(compactFile(id)).mtimeMs < MARK_FRESH_MS ? null : laneClaim(id);
+  } catch {
+    return laneClaim(id); // dropped since it was read
+  }
+}
+
+/** Drop hand-off `id`'s compaction mark. One that stays goes stale. */
 export function unmarkCompact(id) {
   try {
     fs.rmSync(compactFile(id), { force: true });

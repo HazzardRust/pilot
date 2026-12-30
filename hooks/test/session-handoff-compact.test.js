@@ -31,12 +31,13 @@ async function handedOff(t) {
     id: 'itm_' + crypto.randomBytes(6).toString('hex'), kind: 'handoff', title: 'Handoff: the run', body: NEXT,
     repo: cwd, postedAt: new Date().toISOString(), replies: [],
   };
+  const items = [item];
   const server = http.createServer(function (request, response) {
     request.resume();
     response.writeHead(200, { 'content-type': 'application/json' });
     if (request.url.startsWith('/api/runs')) return response.end(JSON.stringify({ runs: [] }));
     if (request.method === 'GET') return response.end(JSON.stringify({ record: { slug: 'x', feature: 'the run', next: NEXT }, yellow: null }));
-    return response.end(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ seq: 1, total: 1, items: [item] }) }] }));
+    return response.end(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ seq: 1, total: 1, items: items }) }] }));
   });
   await new Promise(function (resolve) { server.listen(0, '127.0.0.1', resolve); });
   process.env.PILOT_DECK_PORT = String(server.address().port);
@@ -54,7 +55,7 @@ async function handedOff(t) {
     const answer = await lane.run({ session_id: session || SESSION, transcript_path: path.join(home, 't.jsonl'), cwd: cwd, hook_event_name: 'SessionStart', source: source });
     return answer && answer.payload.hookSpecificOutput.additionalContext;
   };
-  return { home: home, item: item, claims: claims, starts: starts };
+  return { home: home, item: item, items: items, claims: claims, starts: starts };
 }
 
 test('a compaction that failed after its start still hands the record to the clear', async function (t) {
@@ -77,6 +78,36 @@ test("another session's compaction is not taken for the hand-off's", async funct
   await run.starts('compact', crypto.randomUUID());
 
   assert.strictEqual(run.claims.compactHanded(run.item.id), false);
+});
+
+test('while a session is compacted, no other start is handed its hand-off', async function (t) {
+  const run = await handedOff(t);
+  run.claims.markCompact(run.item.id, { session: SESSION, nth: 1 });
+
+  for (const source of ['startup', 'clear', 'compact']) assert.strictEqual(await run.starts(source, crypto.randomUUID()), null, source);
+  assert.ok((await run.starts('compact')).includes(NEXT), 'the compacted session is');
+});
+
+test('a mark whose session died goes stale: the next start is handed the run, and that session no more', async function (t) {
+  const run = await handedOff(t);
+  run.claims.markCompact(run.item.id, { session: SESSION, nth: 1 });
+  const old = new Date(Date.now() - 6 * 60_000);
+  fs.utimesSync(path.join(run.claims.claimDir(), 'compact-' + run.item.id + '.stamp'), old, old);
+
+  assert.ok((await run.starts('startup', crypto.randomUUID())).includes(NEXT));
+  assert.strictEqual(await run.starts('compact'), null);
+});
+
+test('a compaction is handed its own hand-off, not a newer one another session posted', async function (t) {
+  const run = await handedOff(t);
+  run.claims.markCompact(run.item.id, { session: SESSION, nth: 1 });
+  const newer = Object.assign({}, run.item, { id: 'itm_' + crypto.randomBytes(6).toString('hex'), body: 'another run' });
+  run.items.push(newer);
+
+  const handed = await run.starts('compact');
+
+  assert.ok(handed.includes('--- begin ' + run.item.id));
+  assert.ok((await run.starts('clear', crypto.randomUUID())).includes('--- begin ' + newer.id), 'the newer one is left for its own');
 });
 
 test('the notice after a compaction says so, and never /clear', async function (t) {

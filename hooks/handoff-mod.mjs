@@ -65,12 +65,12 @@ async function attempt($, op, flags) {
 
 /**
  * The look's one `Outcome` line, or null for a look that failed. Every flag is a literal or a checked id. A failed
- * `turn` or `cleared` is said by one `failed` look (handoff-mod-reasons L1, L2), whose own failure is left: the mod
- * writes no file, and `wake` polls too often to say each one.
+ * look that decides a reset is said by one `failed` look (handoff-mod-reasons L1, L2), whose own failure is left: the
+ * mod writes no file, and `wake` polls too often to say each one.
  */
 async function look($, op, ...flags) {
   const { outcome, why } = await attempt($, op, flags.flat()); // a list too: the host refuses `$` in a call with a spread
-  if (why !== undefined && (op === 'turn' || op === 'cleared')) await attempt($, 'failed', ['--op', op, '--why', why]);
+  if (why !== undefined && ['turn', 'open', 'cleared', 'uncompacted'].includes(op)) await attempt($, 'failed', ['--op', op, '--why', why]);
   return outcome ?? null;
 }
 
@@ -85,14 +85,24 @@ async function transcriptFlag($) {
 }
 
 /**
- * Act on a due outcome: a well-formed `clear` or `compact` hands off, unless a turn has started since `turns`, when
- * the look was asked; then, and for a reset an earlier turn held, it is asked again. Anything else, a failed look among
- * them, does nothing.
+ * Act on a due outcome: a well-formed `clear` or `compact` resets the session, unless a turn has started since `turns`,
+ * when the look was asked. Then it waits for that turn's end (`mod.due`, whose `turns` is none) and goes only while the
+ * hand-off is open and no other start has taken it. Anything else, a failed look among them, does nothing.
  */
 async function decide($, mod, due, turns) {
   if (!ITEM_ID.test(due?.id ?? '') || !['clear', 'compact', 'uncompacted'].includes(due.act)) return;
-  if (due.act === 'uncompacted' || mod.turns !== turns) await uncompacted($, mod, due.id, due.why ?? 'overtaken');
-  else if (due.act === 'compact') await compact($, mod, due.id);
+  if (due.act === 'uncompacted') return uncompacted($, mod, due.id, due.why);
+  if (mod.turns !== turns) {
+    if (mod.busy) {
+      mod.due = due;
+      return;
+    }
+    const now = mod.turns;
+    const open = await look($, 'open', '--id', due.id);
+    if (open?.act === 'open' && open.id === due.id && open.taken === false) await decide($, mod, due, now);
+    return;
+  }
+  if (due.act === 'compact') await compact($, mod, due.id);
   else await handOff($, mod, due.id);
 }
 
@@ -101,6 +111,7 @@ const sizeFlag = (name, size) => (Number.isSafeInteger(size) && size >= 0 ? [nam
 
 /** Compact, confirm the lane handed the record over, submit. The same session goes on; whatever fails clears it. */
 async function compact($, mod, id) {
+  const { turns } = mod;
   let result;
   try {
     result = await $.session.compact({ instructions: KEEP });
@@ -111,7 +122,7 @@ async function compact($, mod, id) {
   const sizes = [...sizeFlag('--before', result?.tokensBefore), ...sizeFlag('--after', result?.tokensAfter)];
   const taken = await look($, 'cleared', '--id', id, sizes);
   if (taken?.act === 'clear' && taken.id === id) return uncompacted($, mod, id, 'unhanded');
-  return submit($, mod, id, taken);
+  return submit($, mod, id, taken, turns);
 }
 
 /**
@@ -149,17 +160,24 @@ async function handOff($, mod, id) {
     mod.poll = $.clock.every(WAKE_POLL_MS, () => poll($, mod));
     return;
   }
-  await submit($, mod, id, taken);
+  await submit($, mod, id, taken, turns);
 }
 
 /**
  * Submit the first prompt `cleared` answered, and watch for its turn's start. Under a turn (a prompt typed during the
  * reset) it is kept, never queued: that turn has the lane's notice, and a queued prompt would close its next hand-off.
+ * After a turn since `turns`, the reset's start, it goes only while the hand-off is open.
  */
-async function submit($, mod, id, taken) {
+async function submit($, mod, id, taken, turns) {
   if (taken?.act !== 'submit' || taken.id !== id || typeof taken.prompt !== 'string' || !PROMPT.test(taken.prompt)) return;
   if (mod.busy) {
     mod.due = taken;
+    return;
+  }
+  if (mod.turns !== turns) {
+    const now = mod.turns;
+    const open = await look($, 'open', '--id', id);
+    if (open?.act === 'open' && open.id === id) await submit($, mod, id, taken, now);
     return;
   }
   endSubmitted(mod);
@@ -176,12 +194,11 @@ async function submit($, mod, id, taken) {
 async function turnEnded($, mod) {
   const { due: held, turns } = mod;
   mod.due = null;
+  if (held && held.act !== 'submit') return decide($, mod, held);
   const flags = await transcriptFlag($);
-  const due = held && held.act !== 'submit' ? held : await look($, 'turn', flags);
-  if (held?.act !== 'submit' || ITEM_ID.test(due?.id ?? '')) return decide($, mod, due, turns);
-  // Asked for the hand-off's openness alone: `clear` is its word for open.
-  const open = await look($, 'uncompacted', '--id', held.id, '--why', 'overtaken');
-  if (open?.act === 'clear' && open.id === held.id) await submit($, mod, held.id, held);
+  const due = await look($, 'turn', flags);
+  if (held && !ITEM_ID.test(due?.id ?? '')) return submit($, mod, held.id, held);
+  return decide($, mod, due, turns);
 }
 
 /** The let-go is over, by a wake, a typed turn or a closed hand-off: its poll is cancelled. */

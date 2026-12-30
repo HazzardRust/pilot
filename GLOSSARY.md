@@ -789,5 +789,5 @@ The tokens of the first main-thread model call after a compaction, read from the
 _Avoid_: Post tokens, size after
 
 **Compaction mark**:
-The stamp saying that a hand-off's session is being compacted rather than cleared, with that session's id and the compaction's number.
+The stamp saying that a hand-off's session is being compacted rather than cleared, with that session's id and the compaction's number. While it is fresh, five minutes, no other session is handed that hand-off.
 _Avoid_: Compact flag

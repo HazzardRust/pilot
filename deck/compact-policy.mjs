@@ -19,7 +19,7 @@ export const MAX_COMPACTIONS = 2;
 export const LEFT_LIMIT = 100_000;
 
 /** The switch (A6), in any git config scope: `on` or `off`; unset is on. */
-export const SWITCH_KEY = 'pilot.compaction';
+const SWITCH_KEY = 'pilot.compaction';
 
 /** Why the switch says no, or null when it is on. Run from the home folder, so no `git` planted in `repo` is found first. */
 function switchedOff(repo) {

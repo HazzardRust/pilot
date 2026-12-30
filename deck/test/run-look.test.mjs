@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import './no-open.mjs';
-import { markIdleHandoff, sessionPid } from '../run-claim.mjs';
+import { laneMarked, markIdleHandoff, sessionPid } from '../run-claim.mjs';
 import { look, main } from '../run-look.mjs';
 import { isAuthorized } from '../server-wait.mjs';
 import { listeningRepo } from '../wait.mjs';
@@ -658,7 +658,7 @@ test('the failed op takes only its literals', async (t) => {
   assert.deepEqual(failedLines(), [], 'a refusal logs nothing');
 
   let count = 0;
-  for (const op of ['turn', 'cleared']) {
+  for (const op of ['turn', 'open', 'cleared', 'uncompacted']) {
     for (const why of ['exited', 'unparsed', 'threw']) {
       const { code, lines } = await cli(['failed', '--op', op, '--why', why]);
       count += 1;
@@ -923,6 +923,48 @@ test('a failed compaction clears an open hand-off and leaves a closed one', asyn
   assert.equal(said(claims, /not cleared, the deck did not answer/).length, 1);
 });
 
+test('a failed compaction does not clear for a hand-off another session has picked up', async (t) => {
+  const { claims, turn, after, lane } = filled(t);
+  await turn();
+  lane('handoff');
+
+  assert.equal((await after('uncompacted', { why: 'threw' })).act, 'none');
+  assert.equal(said(claims, /not cleared, another session has picked it up/).length, 1);
+});
+
+test('a compaction handed over takes the hand-off from every later start', async (t) => {
+  const { handoff, turn, after, lane } = filled(t);
+  await turn();
+  lane('compacted');
+
+  assert.equal((await after('cleared')).act, 'submit');
+  assert.ok(laneMarked(handoff.id));
+});
+
+test('a compaction whose hand-off another session took hands nothing over and does not clear', async (t) => {
+  const { claims, turn, after, lane } = filled(t);
+  await turn();
+  lane('handoff');
+
+  assert.equal((await after('cleared', { before: '230000' })).act, 'none');
+  assert.equal(said(claims, /mod: compacted .*another session has picked it up/).length, 1);
+  assert.equal(traceRows().filter(({ step: name }) => name === 'compacted').length, 0);
+});
+
+test('open says whether the hand-off is open and taken, and keeps a waiting compaction from going stale', async (t) => {
+  const { claims, handoff, turn, after, lane, deps } = filled(t);
+  await turn();
+  const mark = path.join(claims, `compact-${handoff.id}.stamp`);
+  fs.utimesSync(mark, new Date(0), new Date(0));
+
+  assert.deepEqual(await after('open'), { act: 'open', id: handoff.id, taken: false });
+  assert.ok(Date.now() - fs.statSync(mark).mtimeMs < 60_000, 'the mark is fresh again');
+  lane('handoff');
+  assert.equal((await after('open')).taken, true);
+  deps.read = async () => [];
+  assert.equal((await after('open')).act, 'none');
+});
+
 test('the switch turns the trial off from the next hand-off', async (t) => {
   const { claims, handoff, turn } = filled(t);
   fs.writeFileSync(path.join(process.env.HOME, '.gitconfig'), '[pilot]\n\tcompaction = off\n');
@@ -941,6 +983,7 @@ test('the compaction flags take only their shapes', async (t) => {
     ['cleared', '--id', id, '--before', '-1'],
     ['uncompacted', '--id', id],
     ['uncompacted', '--id', id, '--why', 'bored'],
+    ['open'],
   ];
   for (const argv of refused) assert.deepEqual(await cli(argv), { code: 2, lines: [] }, argv.join(' '));
 });

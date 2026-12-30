@@ -16,7 +16,7 @@ const { marksFor } = require('../hooks/context-size-guard.js');
 const { windowFor } = require('../hooks/lib/model-windows.js');
 const { deckDir } = require('../hooks/lib/deck-secret.js');
 
-/** How many compactions make the comparison due (A3). */
+/** How many compactions make the comparison due (A4). */
 export const DUE_AT = 10;
 /** How many clears stand beside them (A14). */
 const CLEARS = 30;
