@@ -759,7 +759,7 @@ button {
 .send .step.sure p, .dismiss .step.sure p, .tickets-list .step.sure p { margin: 0; }
 
 /*
- * The reply form's last line (spec 14, L17): Reply and, on an open question,
+ * The reply form's last line (spec 14, L17): Send and, on an open question,
  * Close beside it, the `.choices` idiom and not a layout trick — two flex
  * items in a row is what keeps them level without either one positioned out
  * of the flow it was laid out in.
@@ -1301,6 +1301,10 @@ form.session p { overflow-wrap: anywhere; }
 form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
 .chips { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .chips:empty { display: none; }
+/* The chips follow the send row in the page, for Tab's order, and are drawn above it (paste-files spec 8); the chat's Send is a bare button. */
+form:has(> .chips) > :is(.send, .refused, button) { order: 1; }
+/* Send while a file uploads: it looks off and keeps its place in Tab's order, which a disabled button loses. */
+button[aria-disabled="true"] { color: var(--quiet); cursor: default; }
 .chip { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; border: 1px solid var(--rule); padding: 0.15rem 0.5rem; }
 .chip-size, .chip[data-state="uploading"] .chip-why { color: var(--quiet); }
 .chip[data-state="refused"] { border-color: var(--state-unacknowledged); }
@@ -1309,6 +1313,9 @@ form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
 .chips-note { margin: 0.3rem 0 0; color: var(--state-waiting); }
 .chips-note:empty { display: none; }
 .files { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-top: 0.5rem; }
+/* A name with its download beside it is no taller than a name alone, so the names in a row line up. */
+.files > span { display: inline-flex; align-items: center; }
+.files > span > .download { margin-block: -0.25rem; }
 .files .image img { display: block; max-width: min(100%, 28rem); max-height: 20rem; border: 1px solid var(--rule); }
 /* Players (deck-media S5): the browser's own controls, the file's name under them, and two quiet boxes for a file that will
    not load. Each player takes a line of its own, and a video holds a 16:9 box before and after it plays, so neither the
@@ -1322,7 +1329,7 @@ form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
 .player-name { min-width: 0; overflow-wrap: anywhere; }
 .bigger, .download { align-self: auto; display: inline-flex; flex: none; border: 0; padding: 0.25rem; color: inherit; }
 .bigger:hover, .bigger:focus-visible, .download:hover, .download:focus-visible { color: CanvasText; }
-.media figcaption svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.bigger svg, .download svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.4; }
 /* A file that will not load says so inside the space it had, so nothing under it moves (deck-media spec 21). A picture has
    no size until it loads, so its box is never smaller than the message. */
 .media-box { position: relative; }

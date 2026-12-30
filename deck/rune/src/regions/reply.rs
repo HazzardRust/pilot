@@ -742,17 +742,26 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         let label = if flying > 0 {
             format!("Uploading {} of {}…", taken + 1, taken + flying)
         } else {
-            "Reply".to_string()
+            // The user, 2026-12-29: "rename that button from reply to send". Its action stays "Reply".
+            "Send".to_string()
         };
         theme::control(button(&label, "send".into(), r.surface, fill), dark)
-            .help(format!("Reply ({SEND_HINT})"))
+            .help(format!("Send ({SEND_HINT})"))
             .disabled(flying > 0)
+            // Still a Tab stop during an upload, as the chat's Send is; `Local::send` refuses the press.
+            .focusable(true)
             .on_press(move |s: &mut State| send_now(s, &at))
     };
     // Ctrl+Enter in a prose part is Reply pressed; any other key is the editor's.
     let chord = |id: String| {
         move |s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx| {
             send_chord(s, ev, tx, |s| send_now(s, &id))
+        }
+    };
+    // A paste into any field of the box attaches what the clipboard holds of files, a long text or a lone picture.
+    let pasted = |id: String| {
+        move |s: &mut State, content: &rune::ClipboardContent, _: &mut Tx| {
+            media::paste(s, &id, content, |r| (&mut r.reply.chips, &mut r.reply.note))
         }
     };
     let mut fixed = row()
@@ -842,6 +851,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                 .placeholder("Reply to the pilot.", k.quiet)
                 .on_edit(|s: &mut State| &mut s.regions.reply.draft)
                 .on_input_key(chord(typed_at.clone()))
+                .on_input_paste(pasted(typed_at.clone()))
                 // Plain Return makes a line, as Shift+Return does; Reply is pressed or Ctrl+Return
                 // typed (the user, 2026-11-24: "just normal enter"; rune's `text_input` doc).
                 .on_submit(|s: &mut State, _: &mut Tx| s.regions.reply.draft.insert("\n"))
@@ -900,6 +910,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                     .key(cell_key(t, r, c))
                     .label(format!("Table cell, row {}, column {}", r + 1, c + 1))
                     .on_edit(move |s: &mut State| s.regions.reply.part(t, Some((r, c))))
+                    .on_input_paste(pasted(typed_at.clone()))
                     .on_input_key(move |s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx| {
                         // Ctrl+Return sends from a cell too; plain Return still steps (S5).
                         if send_chord(s, ev, tx, |s| send_now(s, &cell_at)) {
@@ -985,6 +996,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                 .label("Reply, after the table")
                 .on_edit(move |s: &mut State| s.regions.reply.part(t, None))
                 .on_input_key(chord(typed_at.clone()))
+                .on_input_paste(pasted(typed_at.clone()))
                 .on_submit(move |s: &mut State, _: &mut Tx| {
                     s.regions.reply.part(t, None).insert("\n")
                 })
@@ -992,18 +1004,19 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         );
     }
     // The chips under the box, as the page draws them under its textarea (deck-media §2a).
-    if !local.chips.is_empty() || local.note.is_some() {
-        box_ = box_.child(media::chips_el(&local.chips, local.note.as_deref(), dark));
-    }
+    let chips = (!local.chips.is_empty() || local.note.is_some())
+        .then(|| media::chips_el(&local.chips, local.note.as_deref(), dark));
+    let mut below = col().gap(space::within);
     // The deck's refusal sits right above Reply, where the press was, not under the box, past the
     // window's foot at 800 px (QA, 2026-11-30).
     if let Some(reason) = &local.refused {
-        box_ = box_.child(
+        below = below.child(
             text(reason)
                 .key("refused")
                 .font(type_::BODY)
                 .color(k.accent.red),
         );
     }
-    box_.child(send).child(insert)
+    box_.child(media::chips_over(chips, below.child(send)))
+        .child(insert)
 }

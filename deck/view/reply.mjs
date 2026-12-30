@@ -1,7 +1,7 @@
 /**
  * The thread screen's `reply` region as data (rune-deck-ui S9, spec 3, 5, 6c): what the page's `REPLY` slot
  * offers (`renderReplySlot`, `renderReopenForm`), as the options the user can press, which of them confirm in
- * place, which the page draws disabled (`locked`), whether Close sits beside Reply, and whether the thread can be
+ * place, which the page draws disabled (`locked`), whether Close sits beside Send, and whether the thread can be
  * dismissed. `replyView` is pure; the posts are the Rune deck's `Action`s.
  */
 import {
