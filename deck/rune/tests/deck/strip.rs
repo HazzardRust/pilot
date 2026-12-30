@@ -55,6 +55,8 @@ fn key(rt: &mut Runtime<State>, key: Key) {
 
 /// The centre's width at 1280 with the old right column beside it, measured on rune-polish's base.
 const CENTRE_ON_THE_BASE: f32 = 715.0;
+/// What the left edge gave up when word tabs took the icon bar's place: 8 px, and the 1 px rule beside it.
+const EDGE_GIVES: f32 = 9.0;
 
 /// rune-polish S7 (spec 7): the window has no right column; the centre takes its 144 px and the gap.
 #[test]
@@ -64,7 +66,11 @@ fn the_window_has_no_right_column() {
         ..State::default()
     });
     let centre = drawn_at(&rt, "centre").rect;
-    assert_eq!(centre[2], CENTRE_ON_THE_BASE + 168.0, "the centre at 1280");
+    assert_eq!(
+        centre[2],
+        CENTRE_ON_THE_BASE + 168.0 + EDGE_GIVES,
+        "the centre at 1280"
+    );
     assert!(rt.find("strip").is_none(), "a closed menu draws no strip");
     assert!(rt.find("strip-toggle").is_none());
 }

@@ -466,8 +466,6 @@ fn theme_json_is_read_and_is_the_only_source() {
         ("radius.button", theme::radius::button),
         ("radius.chip", theme::radius::chip),
         ("size.titlebar", theme::size::titlebar),
-        ("size.icon_bar", theme::size::icon_bar),
-        ("size.icon", theme::size::icon),
         ("size.pane_head", theme::size::pane_head),
         ("size.row", theme::size::row),
         ("size.side_min", theme::size::side_min),

@@ -104,15 +104,16 @@ the user changes them. Rune's live in `deck/rune/theme.json`; `theme.rs` only re
 ## 4b. The left side: the web page's word tabs and boxes
 
 Since 2026-12-29 Rune's left side is the web page's (`.rail`, `.tab` and `.panel` in deck.css). This replaces the copy
-of VS Code's side bar asked for on 2026-11-20: its icon bar, its one shared width and its panes with no gap.
+of VS Code's side bar asked for on 2026-11-20: its icon bar and its panes with no gap.
 
-- **Word tabs.** Each panel's name in capitals, turned to read down the window's left edge, with its count. An
-  open one is filled with the text colour at 14%; its size never changes. A dot marks news on a shut
-  Notifications.
+- **Word tabs.** Each panel's name in capitals, turned to read down the window's left edge in a box
+  36 px wide, with its count. An open one is filled with the text colour at 14%; its size never changes. A dot
+  marks news on a shut Notifications.
 - **Panels.** Each open panel is a box beside the tabs with a hairline border, the open ones stacked in one
   column. It is as tall as its content, keeps 4rem for each panel below it, then scrolls inside.
 - **Heading.** The panel's name at the top of its box, in quiet capitals.
-- **Sizes.** Dragged by the panel's border, not by the page's corner grip: the one difference (rune-web-parity A12).
+- **Sizes.** One width shared by every panel. Width and height are dragged by a border, not by the page's corner
+  grip: the one difference (rune-web-parity A12).
 - **Title bar.** The window's own buttons and the place to drag it by, nothing else; the page's name and usage
   stand where the web page has them.
 

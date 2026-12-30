@@ -12,6 +12,7 @@
   { "what": "press: Your reply", "why": "S5" },
   { "what": "press: Your verdict", "why": "S5" },
   { "what": "press: chart.png (5 KB): open full size", "why": "S5" },
+  { "what": "press: http://127.0.0.1:3000/chart", "why": "S5" },
   { "what": "press: https://github.com/example/harbour-maps/pull/12", "why": "S5" },
   { "what": "press: itm_000000000005", "why": "S5" },
   { "what": "press: itm_00000000000c", "why": "S5" },

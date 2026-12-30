@@ -350,12 +350,22 @@ impl Drawn {
                 .join(" ")
         };
         let words: Vec<String> = all.iter().map(said).collect();
-        self.texts.insert(plain(&words.join(" ")));
+        // A label or a hint is not in sight, but for a picture's words and an empty field's.
+        let shown = all.iter().filter_map(|e| {
+            let named = matches!(e.role, "image" | "textbox" | "textfield" | "textarea");
+            e.text.as_deref().or(e.label.as_deref().filter(|_| named))
+        });
+        self.texts
+            .insert(plain(&shown.collect::<Vec<_>>().join(" ")));
         let mut keys = BTreeMap::new();
         for (at, e) in all.iter().enumerate() {
             let field = matches!(e.role, "textbox" | "textfield" | "textarea");
             let pressable = matches!(e.role, "button" | "link" | "tab" | "checkbox" | "switch");
-            if !(field || pressable || e.focusable) {
+            if let (Some(key), true) = (&e.key, e.focusable) {
+                keys.insert(key.clone(), field);
+            }
+            // The thread's column takes the focus too, and as a control its name would be every word in it.
+            if !(field || pressable) {
                 continue;
             }
             let under = format!("{}/", e.path);
@@ -367,9 +377,6 @@ impl Drawn {
                 .map(|(_, (_, words))| words.as_str())
                 .collect();
             self.controls.insert(name.join(" "));
-            if let (Some(key), true) = (&e.key, e.focusable) {
-                keys.insert(key.clone(), field);
-            }
         }
         keys
     }

@@ -4,7 +4,7 @@
   { "what": "press: Dismiss", "why": "S4" },
   { "what": "press: Reply", "why": "S4" },
   { "what": "press: Take this run off the deck until it posts again", "why": "S4" },
-  { "what": "press: Today 1", "why": "S4" },
+  { "what": "press: Today 2", "why": "S4" },
   { "what": "words: (no default) (answered, waiting on the pilot)", "why": "S4" },
   { "what": "words: (no default),", "why": "S4" },
   { "what": "words: /clear", "why": "S4" },
