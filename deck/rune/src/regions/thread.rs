@@ -558,16 +558,16 @@ fn leave_key(run: Option<String>) -> impl Fn(&mut State, &rune::KeyEvent, &mut r
     }
 }
 
-/// The window's route for the same keys: nothing has focus when a thread has just opened, so the
-/// thread's own handler is not asked until a Tab. A focused field or control keeps its keys, but
-/// Ctrl+, and Ctrl+. press the head's ‹ and › from anywhere, the reply box too (A4); at an end,
+/// The window's route for the same keys, from anywhere on the page: the card's title pressed to open the thread
+/// may still have the focus. A focused text field takes both itself, and they never come here; a question open in
+/// the reply box keeps them. Ctrl+, and Ctrl+. press the head's ‹ and › from anywhere, the reply box too (A4); at an end,
 /// where an arrow is drawn quiet, they do nothing.
 pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut rune::Tx) -> bool {
     let chord = match ev.key {
         Key::Command(c @ (',' | '.')) if !ev.mods.alt => Some(c),
         _ => None,
     };
-    if chord.is_none() && tx.focused().is_some() {
+    if chord.is_none() && tx.focused().is_some() && s.regions.reply.confirming.is_some() {
         return false;
     }
     let Some(v) = s.view.regions.get("thread") else {

@@ -397,7 +397,7 @@ fn inside(r: [f32; 4], grown: f32, clip: [f32; 4]) -> bool {
 }
 
 /// Whether the element keyed `key` clips what it holds: the centre viewport, the side area, a
-/// pane and its body, the chat log (every `clip_soft` and `scroll` on the thread screen).
+/// pane and its body, the chat log, the reply box's fields (every `clip_soft` and `scroll` on the thread screen).
 fn clips(key: &str) -> bool {
     let pane = key
         .strip_prefix("panel-")
@@ -405,6 +405,7 @@ fn clips(key: &str) -> bool {
     key.starts_with(app::CENTRE)
         || key == "side"
         || key == "chat-messages"
+        || key == "reply-fields"
         || pane.is_some_and(|name| !name.contains('-'))
 }
 
@@ -421,6 +422,7 @@ fn every_ring_sits_inside_its_clip() {
             "panel-chat-body",
             "panel-status",
             "panel-status-body",
+            "reply-fields",
         ] {
             assert!(
                 clips(key) && live.iter().any(|e| e.key.as_deref() == Some(key)),
@@ -666,6 +668,41 @@ fn nothing_at_an_end_or_on_home() {
         ctrl(&mut rt, c);
         assert_eq!(rt.state.query, Query::default(), "Ctrl+{c} on home stays");
     }
+}
+
+/// F42: the press that opened the thread leaves focus on the card's title, and Escape and Left still go back; a
+/// question open in the reply box keeps Left.
+#[test]
+fn escape_and_left_leave_a_thread_opened_by_a_press() {
+    let (deck, ids) = three_threads();
+    let id = &ids[0];
+    for key in [Key::Escape, Key::Left] {
+        let mut rt = deck_window(&deck, Query::default());
+        let (x, y) = rt.find(&format!("card-{id}-title")).expect("the title");
+        rt.pointer_move(x, y);
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(0.0);
+        assert_eq!(rt.state.query.id.as_ref(), Some(id), "the press opens it");
+        let view = support::client_for(&deck).view(&on_thread(id));
+        rt.update(|s, _| s.view = view.expect("the thread's view"));
+        rt.frame(1.0);
+        key_down(&mut rt, key.clone());
+        assert_eq!(rt.state.query, Query::default(), "{key:?} goes back");
+    }
+
+    let mut rt = deck_window(&deck, on_thread(id));
+    focus(&mut rt, "close");
+    key_down(&mut rt, Key::Enter);
+    assert!(rt.state.regions.reply.confirming.is_some(), "Close asks");
+    key_down(&mut rt, Key::Tab);
+    assert!(rt.has_focus());
+    key_down(&mut rt, Key::Left);
+    assert_eq!(
+        rt.state.query,
+        on_thread(id),
+        "Left leaves an open question"
+    );
 }
 
 // archive-speed S6: no screen draws another screen's regions.
