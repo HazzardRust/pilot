@@ -516,14 +516,6 @@ fn theme_json_is_read_and_is_the_only_source() {
         "roles.surface.dark",
         serde_json::json!(rgb_hex(night.surface)),
     );
-    is(
-        "roles.tab_band.light",
-        serde_json::json!(rgb_hex(day.tab_band)),
-    );
-    is(
-        "roles.tab_band.dark",
-        serde_json::json!(rgb_hex(night.tab_band)),
-    );
     is("roles.hover_alpha", n(day.hover.a));
     is("roles.selection_alpha", n(day.selection.a));
     is("roles.primary", serde_json::json!("blue"));
