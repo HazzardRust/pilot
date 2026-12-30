@@ -8,7 +8,7 @@ paths: [deck/ticket-servers.mjs, deck/process-facts.mjs, deck/procs.mjs, deck/gc
 ---
 # The deck stops a ticket's dev servers when its work stops
 
-Dev servers that agents started outlived their tickets: on 2026-12-29 five `next dev` servers held over 2 GB. The agents are told to close them, and nothing checked. Nothing owned a server either, since Git Bash and background tasks break the chain from a process to its starter. We decided that the deck stops them itself, in plain code on its minute clock, once a ticket is recorded as landed, closed, parked or paused. A released or empty lane is not stopped work, because a lane was seen released while its co-pilot was working.
+Dev servers that agents started outlived their tickets: on 2026-12-29 five `next dev` servers held over 2 GB. The agents are told to close them, and nothing checked. Nothing owned a server either, since Git Bash and background commands break the chain from a process to its starter. We decided that the deck stops them itself, in plain code on its minute clock, once a ticket is recorded as landed, closed, parked or paused. A released or empty lane is not stopped work, because a lane was seen released while its co-pilot was working.
 
 A process is stopped only on four proofs: it listens on a port or is joined to one that does, its working folder lies in that ticket's own worktree, its environment carries Claude Code's mark, and its start time is unchanged at the stop. The system is asked for all four; the command line proves none of them. Each process is ended alone, never as a tree, because Windows reuses process numbers and a tree can hold a stranger. Whatever cannot be proven is left and, where the ticket can be told, named.
 
