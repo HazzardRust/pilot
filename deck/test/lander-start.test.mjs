@@ -111,7 +111,7 @@ test('the argv is spec 8 and L9 word for word, the settings deny what L9 denies'
     'mcp__plugin_pilot_deck__deck_wait',
     'Bash(pilot landing *)', 'Bash(pilot checks *)', 'Bash(pilot lander *)',
     'Edit(//c/work/app-land-*/**)', 'Skill',
-    '--permission-mode', 'dontAsk',
+    '--permission-mode', 'dontAsk', '--output-format', 'json',
   ]);
   const settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
   assert.deepEqual(settings.permissions.deny, [
@@ -203,7 +203,8 @@ test('a start the record cannot hold is killed, and nothing is claimed', (t) => 
   let killed = 0;
   const spawn = (...args) => Object.assign(deps.spawn(...args), { pid: undefined, kill: () => { killed += 1; } });
 
-  assert.equal(ensureLander(repo, { ...deps, spawn }).started, false);
+  ensureLander(repo, { ...deps, spawn });
+  calls[0].child.emit('spawn'); // the pid is due by now, and there is none to record
   assert.equal(killed, 1, 'no unrecorded lander is left running');
   assert.equal(ensureLander(repo, deps).started, true, 'the next call starts one');
   assert.equal(calls.length, 2);

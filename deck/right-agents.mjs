@@ -5,11 +5,13 @@
  *
  * An agent that is gone before its right moved on gets a successor (spec 3), told by its `started` event's pid and time,
  * so a restarted deck adopts a live one (E7). The deck's tick is what starts it, never the exit itself: a paused deck
- * starts none.
+ * starts none. How the last one ended is read before it counts: one the usage limit refused does not, and its successor
+ * waits with the rest of the deck's agents (usage-limit-wait spec 1 to 3).
  */
 
 import { randomUUID } from 'node:crypto';
 
+import { endingOf } from './agent-ending.mjs';
 import { eventsOf, noteRight, rightState } from './rights.mjs';
 import { startHeadless } from './headless-start.mjs';
 import { processOwner } from './lander.mjs';
@@ -91,8 +93,14 @@ const PROGRESS = new Set(['saved', 'done']);
 /** Each right's agent this daemon started and still listens to, by the right's id: its pid is its own without a table read. */
 const listening = new Map();
 
-/** How many starts running, the last ones, moved nothing on. One stopped as hung is such a start, whatever it saved: a save must not buy an agent that hangs another turn for ever. */
-function idleStarts(events, isStart, isHung) {
+/** The rights whose agent was asked for and whose pid has not come yet: each has one, so none gets a second. */
+const starting = new Set();
+
+/**
+ * How many starts running, the last ones, moved nothing on. One stopped as hung is such a start, whatever it saved: a save must not buy an agent that hangs another turn for ever.
+ * One the usage limit refused is none, and leaves the count at what it was before, or lower when a save made it so.
+ */
+function idleStarts(events, isStart, isHung, isLimited) {
   let idle = 0;
   let before = 0;
   for (const event of events) {
@@ -101,6 +109,7 @@ function idleStarts(events, isStart, isHung) {
       idle += 1;
     } else if (PROGRESS.has(event.type)) idle = 0;
     else if (isHung(event)) idle = before + 1;
+    else if (isLimited(event)) idle = Math.min(idle, before);
   }
   return idle;
 }
@@ -125,6 +134,7 @@ const notRead = () => {
  */
 export function liveAgent(right, { now = Date.now, alive = isRunning, table = notRead, kill = (pid) => process.kill(pid) } = {}) {
   const last = eventsOf(right.id).findLast(({ type }) => type === 'started');
+  if (starting.has(right.id)) return { started: false, why: 'live' };
   if (last === undefined) return null;
   const { role, round, pid, at } = last;
   const owner = processOwner({ pid, startedAt: at }, { alive, table, now: now(), heard: new Set([listening.get(right.id)]) });
@@ -137,10 +147,47 @@ export function liveAgent(right, { now = Date.now, alive = isRunning, table = no
   return { started: false, why: 'live' };
 }
 
+/** `right`'s events, the last agent's refusal by the usage limit noted once if that is how it ended. */
+function judged(right) {
+  const events = eventsOf(right.id);
+  const at = events.findLastIndex(({ type }) => type === 'started');
+  if (at === -1 || events.slice(at).some(({ type }) => type === 'limited')) return events;
+  const { role, round, ending } = events[at];
+  if (!endingOf(ending).limited) return events;
+  noteRight(right.id, { type: 'limited', role, round });
+  return eventsOf(right.id);
+}
+
+/** Store `id`'s start and listen for its end. Throws, the child ended, when it cannot be stored: the next tick would start a second beside it. */
+function noteStart(id, child, note) {
+  try {
+    note();
+  } catch (err) {
+    child.kill();
+    throw err;
+  }
+  if (child.pid === undefined) return;
+  listening.set(id, child.pid);
+  child.once('exit', () => {
+    if (listening.get(id) === child.pid) listening.delete(id);
+  });
+}
+
+/** `noteStart` once a start is answered, inside the child's own event, where a throw would end the daemon. */
+function recordStart(id, child, note) {
+  starting.delete(id);
+  try {
+    noteStart(id, child, note);
+  } catch (err) {
+    console.error(`[deck] self-right ${id}'s agent could not be recorded, so it was stopped:`, err.message);
+  }
+}
+
 /**
  * Start `right`'s agent for `role` unless `liveAgent` finds one: `{ started }`, and `why` when it was not. 'capped' ends
  * the right: `START_CAP` starts in this round moved nothing on. A reader starts only in a tree made fresh at the head it
- * judges, which `self-right-land.mjs` makes once the fixer is gone. `deps` carries `now` (ms), `alive`, `table`, `kill` and `startHeadless`'s seams.
+ * judges, which `self-right-land.mjs` makes once the fixer is gone. `limited` is true while the usage limit's wait
+ * holds the start back. `deps` carries `now` (ms), `alive`, `table`, `kill` and `startHeadless`'s seams.
  */
 export function ensureRightAgent(right, role, deps = {}) {
   const live = liveAgent(right, deps);
@@ -149,37 +196,38 @@ export function ensureRightAgent(right, role, deps = {}) {
   const its = (type) => (event) => event.type === type && event.role === role && event.round === right.round;
   const isStart = its('started');
   // Read after the agent is known gone: its last word may have come since the caller read the right.
-  const events = eventsOf(right.id);
+  const events = judged(right);
   if (rightState(events) !== right.state) return { started: false, why: 'the right has moved on' };
-  if (idleStarts(events, isStart, its('hung')) >= START_CAP) {
+  if (idleStarts(events, isStart, its('hung'), its('limited')) >= START_CAP) {
     // `case` hands it to the opportunity analyst: the tick's report adds the cause and the commit.
     const why = `its ${role === 'read' ? 'reader' : 'agent'} ended ${START_CAP} times running with ${role === 'read' ? 'no verdict' : 'nothing saved or hung'}`;
-    noteRight(right.id, { type: 'stopped', why, case: why });
+    noteRight(right.id, { type: 'stopped', why, case: why, said: endingOf(events.findLast(isStart).ending).words });
     return { started: false, why: 'capped' };
   }
   const start = startHeadless({
     ...ROLES[role],
     restricted: true,
+    outlives: true,
     settings: { env: BASH_LIMITS, enabledPlugins: { [PLUGIN_ID]: true }, permissions: { deny: [...DENY] } },
     settingsFile: 'self-right.json',
     cwd: right.worktree,
     brief: briefOf(right, role) + (role === 'fix' ? redRound(right, events) : '') + handedOver(events, isStart),
     extraEnv: { PILOT_SELF_RIGHT_AGENT: '1' },
   }, deps);
-  if (!start.started) return { started: false, why: start.why };
-  const { child } = start;
+  if (!start.started) return { started: false, why: start.why, limited: start.limited === true };
+  const { child, ending } = start;
+  const note = () => noteRight(right.id, { type: 'started', role, round: right.round, pid: child.pid, ending });
   // Before anything that can throw: an unheard `error` would end the daemon.
-  child.on('error', (err) => console.error(`[deck] self-right ${right.id}'s agent failed:`, err.message));
-  try {
-    noteRight(right.id, { type: 'started', role, round: right.round, pid: child.pid });
-  } catch (err) {
-    // Unrecorded, the next tick would start a second beside it: it goes.
-    child.kill();
-    throw err;
-  }
-  listening.set(right.id, child.pid);
-  child.once('exit', () => {
-    if (listening.get(right.id) === child.pid) listening.delete(right.id);
+  child.on('error', (err) => {
+    console.error(`[deck] self-right ${right.id}'s agent failed:`, err.message);
+    // One that never ran is a start that moved nothing on, so a program that is missing is not asked for for ever.
+    if (starting.has(right.id)) recordStart(right.id, child, note);
   });
+  if (child.pid === undefined) {
+    starting.add(right.id);
+    child.once('spawn', () => recordStart(right.id, child, note));
+    return { started: true };
+  }
+  noteStart(right.id, child, note);
   return { started: true };
 }

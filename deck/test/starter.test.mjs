@@ -60,12 +60,20 @@ test('a program is heard from its pid to its close', async () => {
 
 test('a program that is missing says so, and its files are closed', async (t) => {
   const fd = fs.openSync(path.join(tempDir(t), 'out'), 'w');
+  const { ino } = fs.fstatSync(fd, { bigint: true });
   const program = startProgram(path.join(os.tmpdir(), 'no-such-program'), [], { stdio: ['ignore', fd, fd] });
   const [error] = await once(program, 'error');
   assert.equal(error.code, 'ENOENT');
   assert.match(error.message, /no-such-program/);
   assert.equal(program.pid, undefined);
-  assert.throws(() => fs.fstatSync(fd), { code: 'EBADF' });
+  // Closed, the number may already be another file's, so the file is what is asked for.
+  let held;
+  try {
+    held = fs.fstatSync(fd, { bigint: true }).ino;
+  } catch (err) {
+    assert.equal(err.code, 'EBADF');
+  }
+  assert.notEqual(held, ino);
 });
 
 test('a program asked to stop before its pid is known is stopped', async () => {

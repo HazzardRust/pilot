@@ -17,7 +17,7 @@ parentPort.on('message', ({ id, cmd, args, options, input }) => {
   };
   let child;
   try {
-    child = spawn(cmd, args, options);
+    child = spawn(cmd, args, { ...options, windowsHide: true });
   } catch (err) {
     failed(err);
     return;

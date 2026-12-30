@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { endingOf, openEnding } from '../agent-ending.mjs';
 import { holdUsersDeckIdle, startDaemon } from '../daemon.mjs';
 import { IDLE_MS, holdIdle, isIdle } from '../idle.mjs';
 import { KIND_GATE2 } from '../items.mjs';
@@ -112,6 +113,30 @@ test('a running land counts', async (t) => {
   child.emit('close', null);
   await writeTurn();
   assert.equal(landingsRunning(), 0, 'error then close');
+});
+
+test('the wait for the usage limit keeps the deck, and no longer than that', async (t) => {
+  tempDeck(t);
+  const refusedAt = (at) => {
+    const { id, fd } = openEnding();
+    fs.writeSync(fd, fs.readFileSync(new URL('./fixtures/endings/five-hour.json', import.meta.url)));
+    fs.futimesSync(fd, new Date(at), new Date(at));
+    fs.closeSync(fd);
+    assert.equal(endingOf(id).limited, true);
+  };
+  const isClosed = async () => {
+    let closed = false;
+    let clock = 0;
+    const stop = holdUsersDeckIdle(new EventEmitter(), () => { closed = true; }, { now: () => clock, table: () => [NODE], intervalMs: 5 });
+    clock = IDLE_MS + 1;
+    await until(() => closed, 100);
+    stop();
+    return closed;
+  };
+  refusedAt(Date.now() - 18 * 60_000);
+  assert.equal(await isClosed(), true, 'the wait is over');
+  refusedAt(Date.now() - 14 * 60_000);
+  assert.equal(await isClosed(), false, 'the next try is a minute away');
 });
 
 test('a real daemon closes on the fake idle', async (t) => {
