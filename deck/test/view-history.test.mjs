@@ -32,8 +32,8 @@ test('the days are the page\'s', (t) => {
   const view = historyView(reads, { run: null, all: true, screen: 'home' }, NOW);
   const want = daySections(reads.items, NOW);
 
-  assert.deepEqual(view.days.map(({ key, heading, open }) => ({ key, heading, open })),
-    want.map(({ key, label, open }) => ({ key, heading: label, open })));
+  assert.deepEqual(view.days.map(({ key, open }) => ({ key, open })), want.map(({ key, open }) => ({ key, open })));
+  assert.deepEqual(view.days.map(({ heading }) => heading), ['Today', 'Yesterday', want[2].label], "as the page's own clock names them");
   assert.deepEqual(view.days.map((day) => day.cards.map((card) => card.id)),
     want.map((day) => day.items.map((item) => item.id)));
   assert.equal(view.days[0].open, true, 'today is served open');

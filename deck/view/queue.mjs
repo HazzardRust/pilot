@@ -7,7 +7,7 @@ import {
   BLOCKING_BADGE, STATE_BUCKETS, cutBody, hrefFor, renderCardAnswers, renderCardDone, renderChainNote, renderKind,
   renderReportOwed, renderStepsOwed, renderTypeNote, stepsOwedOf, trimmedBody,
 } from '../ui/render-cards.mjs';
-import { foldSummary } from '../ui/render-pages.mjs';
+import { NO_TICKET, foldSummary } from '../ui/render-pages.mjs';
 import { renderAsked, renderByline, renderCardClose, renderTicketStanding, titleOf } from '../ui/render-parts.mjs';
 import { ENDED_NOTE } from '../ui/render-rail.mjs';
 import { tabsIn } from './derived.mjs';
@@ -165,7 +165,7 @@ export function queueView(reads, query = {}, now = Date.now()) {
   const folded = foldedOf(scoped, items).map(toCard);
   const line = (each, name) => {
     const { state, ticket, since } = pilotStateOf(each, items, reads.held, now);
-    return { state, ...(name ? { name } : {}), ...(ticket ? { ticket } : {}), ...(since ? { since } : {}) };
+    return { state, ...(name ? { name } : {}), ticket: ticket ?? NO_TICKET, ...(since ? { since } : {}) };
   };
   const stateLines = tab
     ? [line(tab)]

@@ -219,7 +219,7 @@ test('the lane lines are in phase order', (t) => {
   const lines = queueView(readDeck(), {}).stateLines;
 
   assert.deepEqual(lines.map((line) => line.name), ['alpha', 'beta', 'gamma']);
-  assert.deepEqual(lines.map((line) => line.ticket), ['red ticket', undefined, 'green ticket']);
+  assert.deepEqual(lines.map((line) => line.ticket), ['red ticket', 'no live ticket', 'green ticket']);
   assert.ok(lines.every((line) => typeof line.state === 'string' && line.state.length > 0));
 });
 

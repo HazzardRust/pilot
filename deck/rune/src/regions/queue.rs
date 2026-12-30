@@ -699,7 +699,8 @@ pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
     let mut body = col()
         .grow(1.0)
         .min_w(space::s0)
-        .py(space::s6)
+        // The page's gaps (A7): 28 px over and under the card, its answers a step further from the body.
+        .py(space::s6 + space::s2)
         .pl(space::s5)
         .gap(space::s4)
         .child(open);
@@ -725,15 +726,19 @@ pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
         body = body.child(line_of(line, dark).key(key(&format!("asked-{i}"))));
     }
     if let Some(answers) = answers(c, dark) {
-        body = body.child(answers);
+        body = body.child(answers.mt(space::s2));
     }
     if let Some(close) = card_close(c, dark) {
-        body = body.child(close);
+        body = body.child(close.mt(space::s2));
     }
     if let Some(label) = &c.done_label {
         let id = c.id.clone();
         let done = button(key("done"), label, t.text, dark);
-        body = body.child(row().child(done.on_press(move |s: &mut State| close(s, &id))));
+        body = body.child(
+            row()
+                .mt(space::s2)
+                .child(done.on_press(move |s: &mut State| close(s, &id))),
+        );
     }
     if let Some(reason) = &c.refused {
         body = body.child(theme::content(
@@ -805,7 +810,8 @@ fn state_line(i: usize, l: &Line, t: &Tokens, ink: Color, dark: bool) -> El {
         .child(theme::content(
             {
                 // The age, the whole stamp on hover, as every other time in the window.
-                let time = text(since(l.since.as_deref(), SystemTime::now()))
+                let age = |at: &String| ago(at, SystemTime::now());
+                let time = text(l.since.as_ref().map(age).unwrap_or_default())
                     .key(key("time"))
                     .font(type_::CAPTION.mono())
                     .color(t.quiet)
@@ -817,6 +823,51 @@ fn state_line(i: usize, l: &Line, t: &Tokens, ink: Color, dark: bool) -> El {
             },
             dark,
         ))
+}
+
+/// A fold's heading as the page draws one: `words` in capitals and `count` after them, quiet while it is shut.
+pub(super) fn fold_head(
+    key: &str,
+    words: &str,
+    count: Option<usize>,
+    open: bool,
+    dark: bool,
+) -> El {
+    let t = theme::tokens(dark);
+    let ink = if open { t.text } else { t.quiet };
+    let caps = type_::spaced(type_::BODY);
+    // The pane header's chevron (layout.rs), turned to point right while the fold is shut: the font has no
+    // `▸`, which drew as a missing-glyph box in the walkthrough look.
+    let turn = if open { 0.0 } else { -FRAC_PI_2 };
+    let head = theme::control(row(), dark)
+        .key(key)
+        .role("button")
+        .label(count.map_or_else(|| words.to_string(), |n| format!("{words} {n}")))
+        .gap(space::s3)
+        .py(space::s4)
+        .self_start()
+        .center_y()
+        .child(
+            icon(&glyphs::CHEVRON_DOWN, space::s4)
+                .key(format!("{key}-arrow"))
+                .rotate(turn)
+                .color(ink),
+        )
+        .child(
+            text(words)
+                .key(format!("{key}-summary"))
+                .font(caps)
+                .text_case(TextCase::Uppercase)
+                .color(ink),
+        );
+    match count {
+        Some(n) => head.child(text("·").font(caps).color(t.quiet)).child(
+            text(n.to_string())
+                .font(type_::spaced(type_::HEADER))
+                .color(t.quiet),
+        ),
+        None => head,
+    }
 }
 
 pub fn draw(v: &serde_json::Value, local: &Local, drafts: &Drafts, cx: &mut Cx<State>) -> El {
@@ -844,35 +895,13 @@ pub fn draw(v: &serde_json::Value, local: &Local, drafts: &Drafts, cx: &mut Cx<S
     // The fold under the cards (spec 15; render-pages.mjs `renderQueue`'s `<details class="fold">`): shut
     // and counted in the view's words, its cards drawn once its summary is pressed.
     if let Some(summary) = &queue.fold_summary {
-        // The pane header's chevron (layout.rs), turned to point right while the fold is shut: the
-        // caption face has no `▸`, which drew as a missing-glyph box in the walkthrough look.
-        let turn = if local.fold_open { 0.0 } else { -FRAC_PI_2 };
-        let ink = ui.text_secondary;
         cards = cards.child(
-            theme::control(row(), dark)
-                .key("queue-fold")
-                .role("button")
-                .label(summary.as_str())
-                .gap(space::within)
-                .mt(space::pad)
-                .self_start()
-                .center_y()
-                .child(
-                    icon(&glyphs::CHEVRON_DOWN, space::s4)
-                        .key("queue-fold-arrow")
-                        .rotate(turn)
-                        .color(ink),
-                )
-                .child(
-                    text(summary)
-                        .key("queue-fold-summary")
-                        .font(type_::CAPTION)
-                        .color(ink),
-                )
-                .on_press(|s: &mut State| {
+            fold_head("queue-fold", summary, None, local.fold_open, dark).on_press(
+                |s: &mut State| {
                     let q = &mut s.regions.queue;
                     q.fold_open = !q.fold_open;
-                }),
+                },
+            ),
         );
         if local.fold_open {
             for c in &queue.folded {

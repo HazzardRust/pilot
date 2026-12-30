@@ -5,7 +5,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::SystemTime;
 
 use crate::theme::type_;
-use rune::tok;
 use rune::{Cx, El, Span, TextCase, col, rich, row, text};
 use serde::Deserialize;
 
@@ -153,29 +152,17 @@ fn run_row(r: &RunRow, words: &Words, local: &Local, dark: bool) -> El {
 
 fn day(d: &Day, local: &Local, q: &queue::Local, drafts: &Drafts, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
-    let (t, ui) = (theme::tokens(dark), tok::theme(dark));
     let open = local.folded.get(&d.key).copied().unwrap_or(d.open);
-    let key = d.key.clone();
-    let heading = row()
-        .w_full()
-        .gap(space::pad)
-        .child(
-            theme::control(text(&d.heading), dark)
-                .key(format!("day-{}", d.key))
-                .role("button")
-                .font(type_::CAPTION)
-                .color(ui.text)
-                .on_press(move |s: &mut State| {
-                    s.regions.history.folded.insert(key.clone(), !open);
-                }),
-        )
-        .child(theme::content(
-            text(d.cards.len().to_string())
-                .font(type_::CAPTION)
-                .color(t.quiet),
-            dark,
-        ));
-    let mut section = col().w_full().gap(space::pad).child(heading);
+    let mut section = col().w_full();
+    // The items screen's one section has no heading, so it never folds.
+    if !d.heading.is_empty() {
+        let key = d.key.clone();
+        let count = Some(d.cards.len());
+        let head = queue::fold_head(&format!("day-{key}"), &d.heading, count, open, dark);
+        section = section.child(head.on_press(move |s: &mut State| {
+            s.regions.history.folded.insert(key.clone(), !open);
+        }));
+    }
     if open {
         // No gap: each stripe runs from hairline to hairline, as in the queue.
         let cards = d.cards.iter().fold(col().w_full(), |cards, c| {

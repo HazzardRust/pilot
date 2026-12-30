@@ -603,7 +603,7 @@ fn a_state_line_time_hovers_its_stamp() {
     assert!(
         time.text
             .as_deref()
-            .is_some_and(|t| t.starts_with(|c: char| c.is_ascii_digit())),
+            .is_some_and(|t| t == "now" || t.ends_with(" ago")),
         "the line reads its age: {:?}",
         time.text
     );
