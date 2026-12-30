@@ -348,7 +348,7 @@ fn tabs(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Vec<El> 
         })
     };
     all.push(
-        tab(ALERTS, label, label, weekly, flip)
+        tab(ALERTS, label, "Weekly alerts off", weekly, flip)
             .role("switch")
             .checked(weekly)
             .help("Warn agents at 95% of the weekly limit"),
