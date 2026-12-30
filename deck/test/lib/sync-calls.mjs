@@ -1,7 +1,7 @@
 /**
  * The deck's child-process calls (deck-never-blocks S6, spec 2; L14, A3): a synchronous one on the daemon's main thread
  * holds every page until its child exits, and any other until the system has started it, seconds for a program Windows
- * has yet to scan (usage-limit-wait spec 15). `syncCallsIn` reads the synchronous ones off a module graph; the recorder
+ * has yet to scan (usage-limit-wait spec 15). `syncCallsIn` reads both kinds off a module graph; the recorder
  * at the foot, loaded into a daemon with `--import`, writes down each call of either kind, on which thread, and
  * `recordedOnMain` reads that back.
  */
@@ -57,6 +57,7 @@ export const IMPORTED_ONLY = [
   { file: 'hooks/push-check.js', fn: 'refusal' },
   { file: 'hooks/shell-write-guard.js', fn: 'isTracked' },
   { file: 'scripts/limited-run.mjs', fn: 'limitedRun' },
+  { file: 'scripts/limited-run.mjs', fn: 'runner' }, // its own process, which `limitedRun` starts
   { file: 'scripts/merge-generated.mjs', fn: 'mergeResolved' },
   { file: 'scripts/repo-tools.mjs', fn: 'toolsIn' },
   { file: 'scripts/select-tests.mjs', fn: 'gitIn' },
@@ -101,23 +102,41 @@ function enclosing(lines, at) {
 
 /** An import that only names the calls; one that renames a call stays, and reads as a site, since its new name is not searched for. */
 const PLAIN_IMPORT = /^(?:import\s[^;'"]*from\s*|(?:const|let|var)\s[^;'"]*require\(\s*)['"](?:node:)?child_process['"]\)?;?/gm;
-const RENAMES = new RegExp(`\\b(?:${SYNC.join('|')})\\s*(?:as\\b|:)`);
+const RENAMES = new RegExp(`\\b(?:${[...SYNC, ...STARTS].join('|')})\\s*(?:as\\b|:)`);
 const blankImports = (text) => text.replace(PLAIN_IMPORT, (found) => (RENAMES.test(found) ? found : found.replace(/[^\n]/g, ' ')));
+
+/** What a file takes from `child_process`: the clause between its keyword and the module's name. */
+const TAKEN = /^\s*(?:import|export|const|let|var)\s([^;'"]*?)(?:\bfrom|=\s*(?:await\s+import|require)\s*\()\s*['"](?:node:)?child_process['"]/gm;
+
+/**
+ * What finds a call in `code`, a file's text with its imports. A start's name is a common word (`/x/.exec(line)`, a
+ * `spawn` handed in), so one counts only where the file takes it from `child_process`, by name or on the module object.
+ */
+function callsOf(code) {
+  const clauses = [...code.matchAll(TAKEN)].map(([, clause]) => clause);
+  const objects = clauses.flatMap((clause) => /^(?:\*\s*as\s+)?([\w$]+)/.exec(clause.trim())?.[1] ?? []);
+  const starts = STARTS.filter((name) => objects.length > 0 || clauses.some((clause) => new RegExp(`\\b${name}\\b`).test(clause)));
+  const on = ["child_process['\"]\\s*\\)+", ...objects.map((name) => `(?<![\\w$.])${name.replaceAll('$', '\\$')}`)].join('|');
+  const bare = starts.length > 0 ? `|(?<![\\w$.'"])(?:${starts.join('|')})\\b` : '';
+  return new RegExp(`\\b(?:${SYNC.join('|')})\\b|(?<=(?:${on})\\s*\\??\\.\\s*)(?:${STARTS.join('|')})\\b${bare}`, 'g');
+}
 
 /** A relative module a static import, a re-export, a literal `import()` or a `require()` names. */
 const RELATIVE = /(?:\b(?:from|import|require)|\))\s*\(?\s*(['"])(\.{1,2}\/[^'"\n]+)\1/g;
 
-/** Every place a module reachable from `entry` calls a synchronous child process, or hands the function on as a value. */
+/** Every place a module reachable from `entry` starts a child process, waited for or not, or hands the function on as a value. */
 export function syncCallsIn(entry) {
   const todo = [path.resolve(entry)];
   const seen = new Set(todo);
   const sites = [];
   for (const file of todo) {
     if (file.endsWith('.json')) continue;
-    const text = blankImports(codeLines(file).join('\n'));
+    const code = codeLines(file).join('\n');
+    const calls = callsOf(code);
+    const text = blankImports(code);
     const lines = text.split('\n');
     lines.forEach((line, at) => {
-      for (const [call] of line.matchAll(new RegExp(`\\b(?:${SYNC.join('|')})\\b`, 'g'))) sites.push({ file: named(file), fn: enclosing(lines, at), call });
+      for (const [call] of line.matchAll(calls)) sites.push({ file: named(file), fn: enclosing(lines, at), call });
     });
     for (const [, , specifier] of text.matchAll(RELATIVE)) {
       const next = path.resolve(path.dirname(file), specifier);
