@@ -184,6 +184,7 @@ function markFresh(id) {
  * `compact` start, whose hand-off is old news (A8); else the lane's.
  */
 export function startClaim(id, { source, session_id: session }, pid) {
+  if (claimed(typedClaim(id))) return null; // the typed clear has it, and `handoff-<id>` may still be free
   const mark = compactMark(id);
   if (!mark) return laneClaim(id);
   const fresh = markFresh(id);

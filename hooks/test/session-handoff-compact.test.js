@@ -123,6 +123,8 @@ test("a /clear typed while the session is compacted is handed the run, in that s
   assert.strictEqual(await run.starts('compact', crypto.randomUUID()), null, 'a compaction of another session');
   assert.ok((await run.starts('clear', crypto.randomUUID())).includes(NEXT), 'the cleared session');
   assert.strictEqual(await run.starts('compact'), null, 'the compaction it overtook is handed nothing');
+  run.claims.unmarkCompact(run.item.id); // what the look's `open` does for a hand-off already taken
+  assert.strictEqual(await run.starts('startup', crypto.randomUUID()), null, 'nor is any start once the mark is gone');
 });
 
 test('a stale mark hands nothing over to a later compaction of its own session, and a clear still gets the run', async function (t) {
