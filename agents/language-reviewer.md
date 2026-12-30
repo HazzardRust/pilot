@@ -39,8 +39,9 @@ counts and how you report it; the two lists below are your checklist.
 2. Read the rules folders your brief names, as the contract says. With none, judge by what the language itself defines.
 3. Say to yourself what each changed function is meant to do, from its name, its comments, its callers and the slice's
    behaviours. Then follow the values through it, the first, the last and the empty case included, and compare.
-4. Run the language's own check (a compiler's check mode, `bash -n`, `perl -c`, `php -l`) only if it is already
-   installed and writes nothing in the worktree. Without it, say nothing: you read the code instead.
+4. Run the language's own check only if it is already installed, writes nothing in the worktree, and only parses, such as
+   `bash -n` or `php -l`. One that runs any of the code, as `perl -c` does, is not for you. Without a check, say nothing:
+   you read the code instead.
 
 ## Ordinary mistakes
 
