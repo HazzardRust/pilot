@@ -7,12 +7,15 @@
  * - `GET /media/<owner>/<med_id>.<ext>`: the file, found from the URL alone through `parseMediaUrl`, never by a
  *   store read. The path is taken still percent-encoded, so `..%2F` is text the patterns refuse, not a separator. A
  *   `Range` gets 206 and only that span, streamed (S5), one it cannot serve 416; HEAD answers the same headers, no body.
+ *   A download-only file (kind `file`) is `application/octet-stream` and an attachment, whatever its bytes say. The header
+ *   names no file: the page's link does, and user text never enters a header (ADR 0318).
  */
 
 import fs from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 
 import { isOpen } from './items.mjs';
+import { KINDS } from './media-limits.mjs';
 import { MediaRefusal, descriptorsFor, ingest, openMedia, parseMediaUrl } from './media-store.mjs';
 import { archivedItem, deckSnapshot } from './store.mjs';
 
@@ -67,14 +70,17 @@ function spanOf(header, size) {
   return start < size && start <= end ? { start, end } : null;
 }
 
-async function serve(request, response, owner, file) {
-  const found = openMedia(owner, file);
+/** Answers a media GET or HEAD; `at` is `parseMediaUrl`'s answer, null for a path outside the layout. */
+async function serve(request, response, at) {
+  const found = at && openMedia(at.owner, `${at.id}.${at.ext}`);
   if (!found) {
     response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
     return response.end('no such file on the deck\n');
   }
   const headers = {
-    'content-type': found.type,
+    ...(KINDS[at.ext].kind === 'file'
+      ? { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment' }
+      : { 'content-type': found.type }),
     'accept-ranges': 'bytes',
     'x-content-type-options': 'nosniff',
     'cache-control': 'private, max-age=31536000, immutable',
@@ -98,8 +104,7 @@ async function serve(request, response, owner, file) {
 export function mediaRoute(request, response, pathname, query) {
   if (request.method === 'POST' && pathname === '/api/media') return upload(request, response, query).then(() => true);
   if ((request.method === 'GET' || request.method === 'HEAD') && pathname.startsWith('/media/')) {
-    const at = parseMediaUrl(pathname);
-    return serve(request, response, at?.owner ?? '', at ? `${at.id}.${at.ext}` : '').then(() => true);
+    return serve(request, response, parseMediaUrl(pathname)).then(() => true);
   }
   return false;
 }
