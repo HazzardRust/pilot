@@ -99,6 +99,7 @@ fn every_box_takes_a_paste_as_its_own_chip() {
             .into_iter()
             .collect(),
     };
+    state.query.run = Some("C:/work/alpha".into());
     state.regions.reply.insert_table();
     let mut rt = Runtime::new(state, app::view, (1280.0, 1600.0), Env::new(true, 1.0));
     rt.frame(0.0);

@@ -981,9 +981,10 @@ pub fn seen(s: &mut State, seen: bool) {
 /// that failed, is let go once neither the thread, the chat nor the viewer shows it: opened again, it is asked for again.
 pub fn poll(s: &mut State) -> bool {
     let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
+    // A chat folded, shut away or not on this page shows no one its files.
+    let chat = layout::is_shown(s, "chat");
     let cache = &mut s.regions.media;
-    // A chat folded or shut away shows no one its files.
-    let shown = if layout::is_shown(&s.prefs, "chat") {
+    let shown = if chat {
         files(&s.view)
     } else {
         s.view
