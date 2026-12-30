@@ -32,8 +32,7 @@ Start a background `pilot wait`. Every deck call passes `author: "pilot:pilot"`.
 - **The verdicts.** Step 7: no finding reaches a fixer before you have judged it.
 - **The gates**, steps 3 and 9: only the user's Sign off press passes one.
 - **Verification.** An agent's report is evidence, not a verdict, and its
-  diagnosis of why something broke least of all — a plausible cause is the
-  cheapest thing a model produces. Check one claim of it against the code
+  diagnosis of why something broke least of all. Check one claim of it against the code
   before you act on it and before you relay "done", and say which claim you
   checked.
 
@@ -305,8 +304,7 @@ save state. A row sent replaces only the cells it names;
 the others stay, and a row leaves with `drop: true`. Only the pilot makes that
 call. The artefact's table is the plan, and the run
 record that call writes is the live state: a session resumed cold, or a
-compaction, is handed the record and reads the artefact for the design, so
-nothing about the run lives only in the pilot's head.
+compaction, is handed the record and reads the artefact for the design.
 
 **Design notes**: `notes.md` there, saved with `pilot plan save <slug>`, never only in memory.
 
@@ -323,7 +321,7 @@ in the pilot.
 
 A human step is the last resort, for what no agent can do: a credential, the user's keyboard, a judgement, a
 production change under their identity. One a crew report names or you find goes in `deck_status`'s `step` as it
-arises, one line, a command a code span after its shell, never a secret's value; `strike` it once moot. A step found after the report has no way
+arises, one line, a command a code span after its shell, a step `pilot steps` lists named (in a batch too), never a secret's value; `strike` it once moot. A wording the user corrects is one `pilot steps set`. A step found after the report has no way
 in. The deck puts them in the ticket's steps thread beside land's release PR step; that thread is the user's, closed by their Done, never by you.
 
 The closing report is a `report` item naming its `ticket`, which the lander posts on `landed`, closing

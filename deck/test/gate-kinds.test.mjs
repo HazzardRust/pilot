@@ -32,10 +32,11 @@ const TICKET_STATE = { [KIND_GATE1]: 'red', [KIND_GATE2]: 'yellow' };
 const ARCHITECT = 'pilot:pilot-architect';
 const merged = (ticket) =>
   resolveItem(postItem({ kind: 'question', title: 'Merge?', body: 'Nothing shares its surface.', repo: REPO, ticket, author: ARCHITECT }).id, 'merged nothing', ARCHITECT);
+const BODY = 'The evidence.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices';
 const post = (kind, fields, over = {}) => {
   const evidence = TICKET_STATE[kind] ? withTicket(fields, REPO, TICKET_STATE[kind]) : fields;
   if (kind === KIND_GATE1) merged(evidence.ticket);
-  return postItem({ kind, title: `A ${kind}`, body: 'The evidence.\nBase: pilot\nExpected size: 100 changed lines in 1 layer and 2 slices', repo: REPO, ...evidence, ...over });
+  return postItem({ kind, title: `A ${kind}`, body: BODY, repo: REPO, ...evidence, ...over });
 };
 const without = (fields, name) => Object.fromEntries(Object.entries(fields).filter(([key]) => key !== name));
 const refusedNaming = (name) => (error) => error instanceof DeckRefusal && new RegExp(`\\b${name}\\b`).test(error.message);
@@ -111,12 +112,15 @@ test('a signoff with gate "1" is refused naming gate1; with gate "2" naming gate
   assert.equal(post('signoff', {}).gate, undefined, "a wizard's sign-off still posts");
 });
 
-test('a gate1 posts over a plain question in its repo, and its Sign off is refused naming it', (t) => {
+test('a gate1 posts over a plain question, and its Sign off is refused naming the one on its own ticket only (standard-steps A3)', (t) => {
   tempDeck(t);
-  const question = postItem({ kind: 'question', title: 'Which?', body: 'b', repo: REPO });
-  const gate1 = post(KIND_GATE1, GATE1);
+  const loose = postItem({ kind: 'question', title: 'Which?', body: 'b', repo: REPO });
+  const evidence = withTicket(GATE1, REPO);
+  merged(evidence.ticket);
+  const own = postItem({ kind: 'question', title: 'Which one?', body: 'b', repo: REPO, ticket: evidence.ticket });
+  const gate1 = postItem({ kind: KIND_GATE1, title: 'A gate1', body: BODY, repo: REPO, ...evidence });
   assert.equal(gate1.kind, KIND_GATE1);
-  assert.throws(() => addReply(gate1.id, SIGN_OFF), (error) => error instanceof DeckRefusal && error.message.includes(question.id));
+  assert.throws(() => addReply(gate1.id, SIGN_OFF), (error) => error instanceof DeckRefusal && error.message.includes(own.id) && !error.message.includes(loose.id));
   // A gate2 waits only for its own ticket's blocking questions (ticket-states L22 revised, S18; deck/test/blocking.test.mjs).
 });
 

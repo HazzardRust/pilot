@@ -204,7 +204,7 @@ function renderWalkthroughDetail(item) {
   const rows = [
     item.dir === undefined ? '' : renderRow('working directory:', code(item.dir)),
     item.url === undefined ? '' : renderRow('URL', renderUrl(item.url)),
-    item.login === undefined ? '' : renderRow('Login', escapeHtml(item.login)),
+    item.login === undefined ? '' : renderRow('Login', renderMarkdownLine(item.login)),
     item.screens === undefined ? '' : renderRow('Steps', renderStepsFold(item)),
   ].join('');
   return rows ? `<dl class="detail">${rows}</dl>` : '';

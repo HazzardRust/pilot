@@ -401,6 +401,10 @@ _Avoid_: Bar tag, cost label
 A post whose `author` the deck-author hook set; hooks over HTTP, the deck itself and tests are unstamped.
 _Avoid_: Agent post, signed post
 
+**Standard step**:
+A step the user is often given, kept once per machine as a name, one line of wording and the parts that may change; an agent names it and the deck writes it out.
+_Avoid_: Step template, canned step
+
 **Blocked step**:
 A `Blocked:` question on a ticket; it recommends `Skip it` only when every segment of its command is check-only, else it is a debt step.
 _Avoid_: Denied command, stuck step

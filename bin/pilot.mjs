@@ -29,6 +29,7 @@ import { main as uninstall } from '../scripts/uninstall.mjs';
 import { main as update } from '../scripts/update.mjs';
 import { main as reach } from '../scripts/apply-reach.mjs';
 import { budget } from '../deck/budget.mjs';
+import { steps } from '../deck/steps-command.mjs';
 import { ready } from '../deck/schedule.mjs';
 import { state } from '../deck/state-command.mjs';
 import { trace } from '../deck/trace.mjs';
@@ -279,6 +280,12 @@ const usage = () => `pilot — the deck for piloted runs
                  in the main deck's directory: set how many agents the main session and
                  the yellow lane hold, each itself included (default main 5, yellow 8),
                  or print it; warns above 13
+  pilot steps [--recent]
+                 print this machine's standard steps: each name, wording, parts and fixed part;
+                 --recent: then the newest 200 steps given in this repository
+  pilot steps set
+                 add or change one step from a JSON object on stdin, {"name", "do", "see", "fixed"}:
+                 a field left out keeps its value; {"name", "drop": true} brings back the shipped wording
   pilot ready --ticket <id> --slots <n>
                  print the slices the ticket's record lets start now, one per line as
                  S<n> from <feat|branch>, at most n, or none; reads the deck, writes nothing
@@ -770,6 +777,11 @@ export async function run(argv, deps) {
 
   if (command === 'tickets') {
     process.exitCode = await listTickets(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'steps') {
+    process.exitCode = await steps(argv.slice(1));
     return undefined;
   }
 

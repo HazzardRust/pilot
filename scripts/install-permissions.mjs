@@ -194,6 +194,9 @@ export const PILOT_MERGE_ALLOW = [
   'Bash(pilot wait *)',
   'Bash(pilot budget)',
   'Bash(pilot tickets)',
+  // standard-steps (A5): the list, and one wording corrected with no prompt; the deck checks what it is given.
+  'Bash(pilot steps)',
+  'Bash(pilot steps *)',
   // two-devices (A6): `ls-remote` and the host's open-PR list only, the slug kebab-checked before either.
   'Bash(pilot doctor slug *)',
   'Bash(node bin/pilot.mjs deck --scratch *)',
