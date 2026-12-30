@@ -163,12 +163,6 @@ export async function runEvidence({ dir, base, out, budgets = {}, signal }) {
   }
 }
 
-/** A manager's install with its scripts off, as each spells that; a `pilot.install` as it is written. */
-function scriptless({ command, from }) {
-  if (from === 'pilot.install') return command;
-  return `${command} ${command.endsWith('--immutable') ? '--mode=skip-build' : '--ignore-scripts'}`;
-}
-
 /**
  * Select, install, run each selected file under its own coverage dir, then attribute the changed lines:
  * `{ coverage, commands, env }`, where `commands` maps each selected file to the command that runs it and `env` is the
@@ -214,7 +208,7 @@ async function measure({ tree, tmp, home, base, deadline, signal }) {
   const { install } = tools;
   if (install?.missing) return { coverage: { notRun: install.missing } };
   if (install) {
-    const { code, timedOut, output } = await run(scriptless(install), { cwd: tree, env, ms: deadline - Date.now(), signal });
+    const { code, timedOut, output } = await run(install.scriptless ?? install.command, { cwd: tree, env, ms: deadline - Date.now(), signal });
     const why = lastLine(output);
     if (code !== 0) return { coverage: { notRun: `install failed (${shownCommand(install)} exit ${code}${timedOut ? ', timed out' : ''}): ${findCredential(why) ? 'its output was withheld' : why}` } };
   }

@@ -61,7 +61,7 @@ test("a lock file picks its manager's install, tests, selection and one-file run
   ]) {
     const [lock] = Object.keys(files);
     const tools = toolsIn(folder(t, { 'package.json': TESTED, ...files }));
-    assert.deepEqual(tools.install, { command: install, from: lock });
+    assert.deepEqual(tools.install, { command: install, scriptless: `${install} ${install.endsWith('--immutable') ? '--mode=skip-build' : '--ignore-scripts'}`, from: lock });
     assert.deepEqual(tools.test(), { command: whole, from: 'package.json', full: whole, selected: false }, lock);
     assert.deepEqual(tools.test({ since: SHA }), { command: `${since}--since=${SHA}`, from: 'package.json', full: whole, selected: true }, lock);
     assert.deepEqual(tools.testFile('a.test.js'), { command: `${one}"a.test.js"`, from: 'package.json' }, lock);

@@ -14,11 +14,14 @@ import path from 'node:path';
 import { FULL_SHA } from '../deck/host-github.mjs';
 import { isWindows } from '../hooks/lib/platform.js';
 
-const NPM = { install: 'npm ci', test: 'npm test', run: 'npm run', words: ' -- ' };
-const PNPM = { install: 'pnpm install --frozen-lockfile', test: 'pnpm test', run: 'pnpm run', words: ' ' };
-const YARN = { install: 'yarn install --frozen-lockfile', test: 'yarn test', run: 'yarn run', words: ' ' };
+/** Each manager's commands: `scriptless` is `install` with the packages' own scripts off. */
+const NPM = { install: 'npm ci', scriptless: 'npm ci --ignore-scripts', test: 'npm test', run: 'npm run', words: ' -- ' };
+const PNPM = { install: 'pnpm install --frozen-lockfile', scriptless: 'pnpm install --frozen-lockfile --ignore-scripts', test: 'pnpm test', run: 'pnpm run', words: ' ' };
+const YARN = { install: 'yarn install --frozen-lockfile', scriptless: 'yarn install --frozen-lockfile --ignore-scripts', test: 'yarn test', run: 'yarn run', words: ' ' };
+/** Yarn 2 and later, told by its lock file's `__metadata:`. */
+const NEW_YARN = { ...YARN, install: 'yarn install --immutable', scriptless: 'yarn install --immutable --mode=skip-build' };
 /** `bun test` is Bun's own runner, never the `test` script. */
-const BUN = { install: 'bun install --frozen-lockfile', test: 'bun run test', run: 'bun run', words: ' ' };
+const BUN = { install: 'bun install --frozen-lockfile', scriptless: 'bun install --frozen-lockfile --ignore-scripts', test: 'bun run test', run: 'bun run', words: ' ' };
 
 /** Each lock file's manager, the first one present winning when `packageManager` names none of those present (A7). */
 const MANAGERS = new Map([
@@ -108,15 +111,15 @@ function toolsFrom({ has, text, settings, spell = spelled }) {
     const manifest = manifestOf();
     if (manifest === null) return null;
     const { manager, lock } = managerOf(manifest);
-    if (lock === 'yarn.lock' && text(lock)?.includes('__metadata:')) return { command: 'yarn install --immutable', from: lock };
-    if (lock) return { command: manager.install, from: lock };
+    const { install, scriptless } = lock === 'yarn.lock' && text(lock)?.includes('__metadata:') ? NEW_YARN : manager;
+    if (lock) return { command: install, scriptless, from: lock };
     if (manifest === undefined) return refusal('install', 'pilot.install', UNREADABLE);
     const needs = ['dependencies', 'devDependencies', 'optionalDependencies'].some((key) => Object.keys(manifest[key] ?? {}).length > 0);
     return needs ? refusal('install', 'pilot.install', ': package.json has dependencies and no lock file, so commit one') : null;
   };
 
   return {
-    /** The install, null when there is nothing to install. */
+    /** The install, null when there is nothing to install; a manager's has `scriptless` too, a `pilot.install` runs only as it is written. */
     get install() {
       return installOf();
     },
