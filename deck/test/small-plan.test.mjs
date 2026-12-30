@@ -31,7 +31,7 @@ test("a one-slice plan's gate2 with the table passes", () => {
 test('the lane asks for a co-pilot', () => {
   for (const count of COUNTS) {
     const read = lanesFrom([planned(count)], REPO, { switching: {}, coPilot: null });
-    assert.equal(read.refusal, 'yellow lane empty; itm_s1 is planned — deck_ticket co-pilot it first', `${count} slices`);
+    assert.equal(read.refusal, 'yellow lane empty; itm_s1 is planned — deck_ticket co-pilot it first, or name the tickets it starts after with deck_ticket after', `${count} slices`);
     assert.equal(read.coPilot, 'co-pilot: empty → next itm_s1', `${count} slices`);
   }
 });

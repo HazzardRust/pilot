@@ -913,6 +913,10 @@ form.session p { overflow-wrap: anywhere; }
  * the edge stand still.
  */
 .tab > summary[data-count]::after { color: inherit; content: " " attr(data-count); font-weight: 700; }
+/* On a short window Tickets' words are cut after its two numbers ("20, 13 …"), or Closing reports leaves the screen. */
+@media (max-height: 60rem) {
+  #tickets > summary { max-inline-size: calc(17 * (1ch + 0.08em)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 
 /*
  * Notifications holds a notice not yet in view (deck-press-feedback spec 12): a dot, so it reads
@@ -1159,6 +1163,10 @@ form.session p { overflow-wrap: anywhere; }
 /* A report's ×, drawn where a notice's is (below), and its row declares no `display` either. */
 .reports-list li { padding-right: 1rem; position: relative; }
 .tickets-list .next, .tickets-list .live, .reports-list .open { color: var(--state-waiting); margin-left: 0.6ch; }
+/* A ticket that waits on the user (waiting-on-you spec 2): the mark links to the step; the tickets it starts after go under it. */
+.tickets-list .waiting-on-you, .holds-up { color: var(--state-waiting); }
+.tickets-list .waiting-on-you { margin-left: 0.6ch; }
+.tickets-list .starts-after { color: var(--quiet); margin: 0.2rem 0 0; overflow-wrap: anywhere; }
 /* The co-pilot lane's next (ticket-state-accents spec 16, L22): the yellow head, in the lane's blue, never highlighted. */
 .tickets-list .next[data-lane="co-pilot"] { color: var(--lane-co-pilot); }
 /* The ticket in hand's whole row stands out, live or next (ticket-states spec 3; overview-one-ticket spec 10). */

@@ -53,7 +53,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `explorer-summons.mjs` | the summons: a page reply on a steps thread starts one headless `pilot-explorer` in its repo, the reply on stdin as its ask; it may run any command, common slips denied (ADR 0278, ADR 0300) |
 | `exported.mjs` | reads `exported.json`, never writes it: the deck start's one notice per export (remembered in `exported-noticed.json`) and `pilot doctor`'s `exported` row (portable-store spec 10) |
 | `gc.mjs` | `pilot gc`: stops each orphan `procs.mjs` names and nothing else, a test root as a tree; one line per stop, and `pilot land` runs it once landed (process-gc L11, L14) |
-| `gate-holds.mjs` | `gateHolds`: which open questions hold a gated kind's post and which its Sign-off press and signed close, read by both (gate1-over-plain-questions L4) |
+| `gate-holds.mjs` | `gateHolds`: which open questions hold a gated kind's post and which its Sign-off press and signed close, read by both (gate1-over-plain-questions L4); the deck's message about a stop, which holds neither |
 | `gate-reads.mjs` | the git a gate or a closing report waits on, and the list a `Land again` reads: run off main before the post, or in place for a caller that gives `callTool` none; a post whose ticket moved meanwhile is refused (deck-never-blocks L10, L11) |
 | `gate2-answer.mjs` | the gate2 plain answer: a planned gate2 opens with `ANSWER_PARTS` at line start, in order, before any table or `Security:` line, and the answer holds no jargon token (plain-words spec 1, 2) |
 | `gate2-base.mjs` | the gate2 base check: refuses a gate2 whose sha does not merge clean onto pilot, local git only |
@@ -145,6 +145,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `steps-route.mjs` | `/api/steps`: GET the list and a repository's recent steps, POST one change, refused with an `Origin` |
 | `step-route.mjs` | `POST /step`: the user's tick on one human step, behind the trusted-origin check; a 303 back to `back` or the thread (fewest-user-steps L5) |
 | `step-shell.mjs` | where a wizard's or a report's command steps run: a command step without a `dir` is refused, and a missing `shell` is the daemon's platform default (walkthrough-surface spec 9) |
+| `stop-message.mjs` | the one message when every queued ticket waits on the user: posted 20 minutes into the stop, closed once a co-pilot is granted |
 | `stopper-kinds.mjs` | the stopper kinds C1-C9 and `ledgerRows`: each kind's events, filtered on one event time in the window, with summed minutes, per-ticket union minutes and the last-24h count |
 | `stopper-logs.mjs` | the log stopper kinds C4-C8 and `readLogs`, which `stoppers.mjs` calls once to read each log in the store dir with its rotation (`classifier.log`, `tests/ledger.jsonl`, `handoff-trace.jsonl(.old)`, `wrapper.log(.old)`), names a missing file, and counts the lines it could not read; times, verdicts, minutes and ids only |
 | `stoppers.mjs` | `pilot stoppers --from <iso> --to <iso> [--blocking]`: the stopper ledger recounted read-only over `storeItems` (deck.json and the month archives), numbers and fixed labels only |
@@ -207,6 +208,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `view-worker.mjs` | the view pool's worker entry: a view request in, the view as JSON text out |
 | `wait-for.mjs` | `pilot wait-for`: a wait on a file for a matching line that ends by itself at a required deadline |
 | `wait.mjs` | `pilot wait`: what wakes an idle agent |
+| `waiting.mjs` | which tickets wait on the user and on which thread, what a ticket starts after, and when a stop is due its message |
 | `walkthrough-shape.mjs` | checks a QA walkthrough is a look, not a script |
 | `work.mjs` | the gates the pilot has signed in a directory since its last hand-off, for the guard's advice; served on `/api/record` |
 | `write-line.mjs` | `writeTurn`, `startTurns`, `tellPagesOf`: every request with a body, `deck_read` and `deck_wait` included, each write and each step of a landing takes a pass of the loop of its own, in the order asked, and the start's own writes come behind the requests in line; pages go on, and are told once of what a line of writes changed, within 250 ms (deck-never-blocks S15, S17, S18) |

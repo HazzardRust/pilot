@@ -66,7 +66,7 @@ import {
   readDeck,
   refuseCredentials,
   refuseOverOpenQuestions,
-  refuseUnmerged,
+  refuseUnmerged, releaseIn,
   requireText,
   seqOf,
   touchRuns,
@@ -606,8 +606,8 @@ export function resolveItem(id, resolution, author, unwritten) {
     // A reopened thread's earlier notice does not outlive this close.
     if (!SILENT_KINDS.includes(item.kind) && !signed) item.notice = true;
     else delete item.notice;
-    // A ticket closed outright is no longer live (L9).
-    if (item.kind === KIND_TICKET) delete item.live;
+    // A ticket closed outright is no longer live (L9), and its co-pilot is released (waiting-on-you spec 6).
+    if (item.kind === KIND_TICKET) { delete item.live; if (typeof item.repo === 'string') releaseIn(deck, item.repo, id); }
     const ticket = item.ticket === undefined ? undefined : deck.items.find((candidate) => candidate.id === item.ticket);
     // Signing a gate1 turns its ticket yellow and writes its plan by reference, in this same write (ticket-states spec 1, 7; L3, L5, L7); a re-cut's mark goes with the plan it re-cut (never-stuck spec 6).
     if (item.kind === KIND_GATE1 && signed && ticket?.kind === KIND_TICKET && stateOf(ticket) === 'red') {

@@ -564,6 +564,14 @@ _Avoid_: Phase, colour (in prose)
 What holds one ticket of a stage: `planning` and `concluding` are the main deck's, one live ticket each, and `co-pilot` is the co-pilot's (ADR 0151).
 _Avoid_: Slot, main lane
 
+**Waiting on you**:
+A ticket with an open thread whose next move is the user's, its own or that of a ticket it starts after; worked out each time it is shown, never stored. A landed ticket with only human steps left is not one.
+_Avoid_: Blocked, pending
+
+**Starts after**:
+The tickets that must land before this one is built, stored on it as `startsAfter` and set by `deck_ticket after`.
+_Avoid_: Depends on, position
+
 **Held lane**:
 A lane with a live ticket, or for `co-pilot` a live co-pilot's ticket. The Status tab's selector lists these.
 _Avoid_: Busy lane, open lane

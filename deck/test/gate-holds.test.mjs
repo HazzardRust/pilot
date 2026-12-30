@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_SIGNOFF, KIND_TICKET, KIND_WALKTHROUGH, SIGN_OFF } from '../items.mjs';
-import { gateHolds } from '../gate-holds.mjs';
+import { STOP_TITLE, gateHolds } from '../gate-holds.mjs';
 import { DeckRefusal, addReply, listItems, postItem, resolveItem } from '../store.mjs';
 import { postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
@@ -37,6 +37,19 @@ test('a gate1 and a signoff post over a plain question, which holds only their p
   }
   assert.equal(aGate1(ticket).kind, KIND_GATE1);
   assert.equal(aSignoff().kind, KIND_SIGNOFF);
+});
+
+test("the deck's message about a stop holds no plan and no signoff, and any other question with no ticket holds the signoff", (t) => {
+  tempDeck(t);
+  const gates = [aGate1(redTicket()), aSignoff()];
+  postItem({ kind: KIND_QUESTION, title: STOP_TITLE, body: 'All wait.', repo: REPO, options: ['Seen'] });
+  const plain = postItem({ kind: KIND_QUESTION, title: 'Which port?', body: 'which?', repo: REPO, options: ['A', 'B'], recommended: 'A' });
+  assert.throws(() => addReply(gates[1].id, SIGN_OFF), refusedNaming('waits for 1 open question(s)', plain.id));
+  resolveItem(plain.id, 'A');
+  for (const gate of gates) {
+    addReply(gate.id, SIGN_OFF);
+    assert.equal(reread(gate.id).replies.at(-1).text, SIGN_OFF, gate.kind);
+  }
 });
 
 test('a blocking question still refuses the gate1 and the signoff post, by name', (t) => {

@@ -5,6 +5,7 @@
 
 import { CREW_WAIT_MS } from './crew-wait.mjs';
 import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_TICKET, chosenOf, isOpen, messagesOf, sameRepo, stateOf, unansweredBlockers } from './items.mjs';
+import { heldBy } from './waiting.mjs';
 
 /**
  * The user pressed Handoff failed and the pilot has not written since (handoff-self-close spec 6, A1): the press is
@@ -41,10 +42,11 @@ export function settledCrewHandoffsOf(items) {
 
 /**
  * The one successor rule (paused-no-successor L1, L2): `ticketId` names an open yellow ticket of `repo` that no
- * blocking item the user has not answered holds, so a successor co-pilot on it has something it may do.
+ * blocking item the user has not answered holds and no ticket it starts after does (waiting-on-you spec 7), so a
+ * successor co-pilot on it has something it may do.
  */
 export function successorDue(items, ticketId, repo) {
-  return items.some((ticket) => ticket?.id === ticketId && ticket.kind === KIND_TICKET && isOpen(ticket) && stateOf(ticket) === 'yellow' && sameRepo(ticket.repo, repo)) &&
+  return items.some((ticket) => ticket?.id === ticketId && ticket.kind === KIND_TICKET && isOpen(ticket) && stateOf(ticket) === 'yellow' && sameRepo(ticket.repo, repo) && heldBy(ticket, items).length === 0) &&
     unansweredBlockers(items, ticketId).length === 0;
 }
 
