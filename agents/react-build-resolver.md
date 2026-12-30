@@ -9,7 +9,7 @@ model: sonnet
 upstream: ECC 2.2.0 - agents/react-build-resolver.md
 copyright: Copyright (c) 2026 Affaan Mustafa
 licence: MIT - see THIRD-PARTY-NOTICES.md
-adapted: the reference to a build resolver this package does not ship dropped (A7); sibling agent addressed `pilot:`; the skills and slash commands under `## Related` dropped; the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4)
+adapted: the reference to a build resolver this package does not ship dropped (A7); sibling agent addressed `pilot:`; the skills and slash commands under `## Related` dropped; the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); the npm commands marked as examples (repo-tools S2)
 ledger: vendor/toolbox.md
 -->
 
@@ -61,6 +61,8 @@ test -f webpack.config.js -o -f webpack.config.ts                   # webpack
 ```
 
 ## Diagnostic Commands
+
+The npm and npx commands in this file are examples from an npm project: run the project's own scripts with its own package manager.
 
 ```bash
 # Run the project's build script first — respect what's configured
