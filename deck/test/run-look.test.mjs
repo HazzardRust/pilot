@@ -961,8 +961,26 @@ test('open says whether the hand-off is open and taken, and keeps a waiting comp
   assert.ok(Date.now() - fs.statSync(mark).mtimeMs < 60_000, 'the mark is fresh again');
   lane('handoff');
   assert.equal((await after('open')).taken, true);
+  assert.equal(fs.existsSync(mark), false, 'a reset given up drops its mark');
   deps.read = async () => [];
   assert.equal((await after('open')).act, 'none');
+});
+
+test('a waiting compaction given up drops its mark, and one Claude Code made meanwhile is not made again', async (t) => {
+  await t.test('the deck did not answer', async (inner) => {
+    const { claims, handoff, turn, after, deps } = filled(inner);
+    await turn();
+    deps.read = async () => { throw new Error('no deck'); };
+    assert.equal((await after('open')).act, 'none');
+    assert.equal(fs.existsSync(path.join(claims, `compact-${handoff.id}.stamp`)), false);
+  });
+  await t.test('the lane has handed the record to a compaction already', async (inner) => {
+    const { handoff, turn, after, lane } = filled(inner);
+    await turn();
+    lane('compacted');
+    assert.equal((await after('open')).taken, true);
+    assert.ok(laneMarked(handoff.id), 'and no later start is handed it');
+  });
 });
 
 test('the switch turns the trial off from the next hand-off', async (t) => {

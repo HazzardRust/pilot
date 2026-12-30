@@ -406,15 +406,17 @@ async function notOpen(op, repo, id, read, clock) {
 
 /**
  * Whether a hand-off a turn overtook is still open, and whether a start has taken it: the mod then does the reset it
- * held, or sends the first prompt it held. A compaction that waited has its mark counted from now.
+ * held, or sends the first prompt it held. A compaction that still waits has its mark counted from now; one given up
+ * loses it. One that Claude Code made during that turn was handed the record, so the hand-off is taken.
  */
 async function open(repo, id, read, clock) {
   const why = await notOpen('open', repo, id, read, clock);
+  if (compactHanded(id)) takeClaim(laneClaim(id));
   const taken = laneMarked(id);
+  if (why !== null || taken) unmarkCompact(id);
+  else renewCompact(id);
   log(`mod: ${id} waited for a turn; ${why ?? (taken ? 'still open, picked up' : 'still open')}`);
-  if (why !== null) return none(why);
-  renewCompact(id);
-  return { act: 'open', id, taken };
+  return why === null ? { act: 'open', id, taken } : none(why);
 }
 
 /**
