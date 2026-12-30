@@ -1,10 +1,7 @@
 /**
  * The merge commands take no shell text on their command line (install-allow-land spec 6;
- * L9, L11): the test they run is the repository's, `npm test` where there is a
- * package.json, else `git config pilot.test`, else a named refusal. A repository with a
- * `test:changed` script gets its selection since a full sha, and nothing but that sha is
- * composed into the command (suite-at-landing spec 5, S5; L9, L10, A5). Scratch
- * repositories on a local bare origin; nothing is pushed.
+ * L9, L11): the test they run is the repository's own (`repo-tools.test.mjs`), else a named
+ * refusal. Scratch repositories on a local bare origin; nothing is pushed.
  */
 
 // The fixture seam imports fake-home.mjs first and gives every git below its identity.
@@ -19,10 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { runTests, testCommand } from '../integrate.mjs';
-
-const SHA = 'a'.repeat(40);
-const BOTH = JSON.stringify({ scripts: { test: 'node scripts/gate.mjs', 'test:changed': 'node scripts/gate.mjs' } });
+import { runTests } from '../integrate.mjs';
 
 function tmp(t, name) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `pilot-test-command-${name}-`));
@@ -66,15 +60,6 @@ test('--test is a usage error', (t) => {
   });
 });
 
-test('a test:changed script selects', (t) => {
-  const work = scratch(t);
-  fs.writeFileSync(path.join(work, 'package.json'), BOTH);
-  assert.deepEqual(testCommand(work, { since: SHA }), { command: `npm run test:changed -- --since=${SHA}`, selected: true });
-  const sha256 = 'b'.repeat(64);
-  assert.deepEqual(testCommand(work, { since: sha256 }), { command: `npm run test:changed -- --since=${sha256}`, selected: true }, 'a sha-256 repository too');
-  assert.deepEqual(testCommand(work), { command: 'npm test', selected: false }, 'no since, no selection');
-});
-
 test('a selecting run takes no slot and passes none', (t) => {
   const dir = path.join(tmp(t, 'locks'), 'slots');
   fs.mkdirSync(dir);
@@ -96,28 +81,6 @@ test('a selecting run takes no slot and passes none', (t) => {
   assert.deepEqual(fs.readdirSync(dir), []);
 });
 
-test('npm test alone stays full', (t) => {
-  const work = scratch(t);
-  fs.writeFileSync(path.join(work, 'package.json'), JSON.stringify({ scripts: { test: 'node --test' } }));
-  assert.deepEqual(testCommand(work, { since: SHA }), { command: 'npm test', selected: false });
-  assert.deepEqual(testCommand(work), { command: 'npm test', selected: false });
-});
-
-test('git config pilot.test stays full', (t) => {
-  const work = scratch(t);
-  git(work, 'config', 'pilot.test', 'exit 0');
-  assert.deepEqual(testCommand(work, { since: SHA }), { command: 'exit 0', selected: false });
-  assert.deepEqual(testCommand(work), { command: 'exit 0', selected: false });
-});
-
-test('a ref that is not a sha is refused', (t) => {
-  const work = scratch(t);
-  fs.writeFileSync(path.join(work, 'package.json'), BOTH);
-  for (const since of ['main; rm -rf x', 'main', SHA.slice(0, 7), `${SHA}\n`, SHA.toUpperCase(), `${SHA}; x`, '']) {
-    assert.throws(() => testCommand(work, { since }), /not a full sha/, JSON.stringify(since));
-  }
-});
-
 test('the scope reaches the caller', (t) => {
   const inherited = process.env.PILOT_GATE_SLOT;
   delete process.env.PILOT_GATE_SLOT;
@@ -129,42 +92,13 @@ test('the scope reaches the caller', (t) => {
   assert.equal(none.scope, null, 'a run that prints no scope line answers null');
 });
 
-test('package.json wins', (t) => {
-  const work = scratch(t);
-  git(work, 'config', 'pilot.test', 'exit 1');
-  fs.writeFileSync(path.join(work, 'package.json'), '{}\n');
-  assert.deepEqual(testCommand(work), { command: 'npm test', selected: false });
-});
-
-test('git config pilot.test is the test command', (t) => {
-  const work = scratch(t);
-  git(work, 'config', 'pilot.test', 'exit 0');
-  assert.deepEqual(testCommand(work), { command: 'exit 0', selected: false });
-});
-
-test('neither is a named refusal', (t) => {
+test('a repository whose tests are not known is a named refusal', (t) => {
   const work = scratch(t);
   const before = git(work, 'rev-parse', 'HEAD');
-  assert.equal(testCommand(work), undefined);
-  assert.equal(testCommand(work, { since: SHA }), undefined, 'a sha changes nothing');
   assert.deepEqual(pilot(work, 'integrate', 'slice/a', '--no-push'), {
     code: 2,
-    out: 'NOT integrated slice/a: no package.json here; set git config pilot.test "<command>"\n',
+    out: 'NOT integrated slice/a: pilot does not know how to test here; set git config pilot.test "<command>"\n',
     err: '',
   });
   assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'nothing merged');
-});
-
-test('only the repository config sets pilot.test, never an include or the environment', (t) => {
-  const work = scratch(t);
-  fs.writeFileSync(path.join(work, 'tree.cfg'), '[pilot]\n\ttest = from-the-working-tree\n');
-  git(work, 'config', 'include.path', '../tree.cfg');
-  const env = { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'pilot.test', GIT_CONFIG_VALUE_0: 'from-the-env' };
-  const saved = { ...process.env };
-  t.after(() => {
-    for (const key of Object.keys(env)) delete process.env[key];
-    Object.assign(process.env, saved);
-  });
-  Object.assign(process.env, env);
-  assert.equal(testCommand(work), undefined);
 });

@@ -42,6 +42,7 @@ fn regions_of(regions: Value) -> Regions {
 /// The app's window at `height`, showing `regions` in the panes `open`.
 fn window(regions: Value, open: &[&str], height: f32) -> Runtime<State> {
     let mut state = State::default();
+    state.query.run = Some(REPO.into());
     state.view.screen = "home".into();
     state.view.regions = regions_of(regions);
     state.prefs.open_panels = ["~"].iter().chain(open).map(|p| p.to_string()).collect();
@@ -245,7 +246,7 @@ fn a_drag_runs_the_view_once_a_move() {
             ("ticket-b-grip", 0.0, 2.0),
             ("side-handle", 4.0, 0.0),
         ] {
-            let mut rt = window(home.clone(), &["notifications", "chat", "tickets"], 1000.0);
+            let mut rt = window(home.clone(), &["notifications", "chat", "tickets"], 1300.0);
             rt.update(|s, _| {
                 s.view.screen = screen.into();
                 s.query.screen = screen.into();

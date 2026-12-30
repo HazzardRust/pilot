@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::process::Command;
+use std::process::{ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 
@@ -244,16 +244,17 @@ fn page(html: &str, main: &'static str) -> Vec<(&'static str, Seen)> {
             let end = rest.find('<').unwrap_or(rest.len());
             let words = unescaped(&rest[..end]);
             rest = &rest[end..];
-            match open.iter_mut().rev().find_map(|o| o.control.as_mut()) {
-                Some((_, inside)) => {
-                    inside.push(' ');
-                    inside.push_str(&words);
-                }
+            let control = open.iter_mut().rev().find_map(|o| o.control.as_mut());
+            // The words of a control with no other name are its name; under any other they are words like the rest.
+            let is_name = matches!(&control, Some((None, _)));
+            if let Some((_, inside)) = control {
+                inside.push(' ');
+                inside.push_str(&words);
+            }
+            if !is_name {
                 // The page's own mark between two facts of one line, which Rune may draw as two texts.
-                None => {
-                    let facts = words.split('·').map(|fact| Seen::Words(tidy(fact)));
-                    seen.extend(facts.map(|fact| (place, fact)));
-                }
+                let facts = words.split('·').map(|fact| Seen::Words(tidy(fact)));
+                seen.extend(facts.map(|fact| (place, fact)));
             }
         }
     }
@@ -349,12 +350,22 @@ impl Drawn {
                 .join(" ")
         };
         let words: Vec<String> = all.iter().map(said).collect();
-        self.texts.insert(plain(&words.join(" ")));
+        // A label or a hint is not in sight, but for a picture's words and an empty field's.
+        let shown = all.iter().filter_map(|e| {
+            let named = matches!(e.role, "image" | "textbox" | "textfield" | "textarea");
+            e.text.as_deref().or(e.label.as_deref().filter(|_| named))
+        });
+        self.texts
+            .insert(plain(&shown.collect::<Vec<_>>().join(" ")));
         let mut keys = BTreeMap::new();
         for (at, e) in all.iter().enumerate() {
             let field = matches!(e.role, "textbox" | "textfield" | "textarea");
             let pressable = matches!(e.role, "button" | "link" | "tab" | "checkbox" | "switch");
-            if !(field || pressable || e.focusable) {
+            if let (Some(key), true) = (&e.key, e.focusable) {
+                keys.insert(key.clone(), field);
+            }
+            // The thread's column takes the focus too, and as a control its name would be every word in it.
+            if !(field || pressable) {
                 continue;
             }
             let under = format!("{}/", e.path);
@@ -366,9 +377,6 @@ impl Drawn {
                 .map(|(_, (_, words))| words.as_str())
                 .collect();
             self.controls.insert(name.join(" "));
-            if let (Some(key), true) = (&e.key, e.focusable) {
-                keys.insert(key.clone(), field);
-            }
         }
         keys
     }
@@ -448,7 +456,8 @@ impl Pressing<'_> {
             if !left && after.keys().any(|key| !all.contains(key)) {
                 self.under(&[path, std::slice::from_ref(key)].concat(), &all);
             }
-            if left || after != here {
+            // Only a press that took a control away spoils the window for the next.
+            if left || here.keys().any(|key| !after.contains_key(key)) {
                 rt = self.at(path).0;
             }
         }
@@ -556,23 +565,60 @@ struct Both {
     rune: Drawn,
 }
 
+/// `fixture.mjs`, once it has seeded the deck: a view's name in, the web deck's page of it out.
+struct Pages {
+    ask: ChildStdin,
+    said: BufReader<ChildStdout>,
+}
+
+impl Pages {
+    fn line(&mut self) -> Value {
+        let mut line = String::new();
+        self.said.read_line(&mut line).expect("fixture.mjs's line");
+        serde_json::from_str(&line).expect("fixture.mjs prints json, its error is above")
+    }
+
+    fn page(&mut self, view: &str) -> String {
+        writeln!(self.ask, "{view}").expect("fixture.mjs listens");
+        words(&self.line())
+    }
+
+    /// Both clients' reading of one view, the page the same before and after Rune's, so the deck held still between.
+    fn both(&mut self, name: &str, client: &Client, query: &Query) -> (String, View) {
+        let mut before = self.page(name);
+        for _ in 0..20 {
+            let rune = client.view(query).expect("the deck's view");
+            let after = self.page(name);
+            if after == before {
+                return (after, rune);
+            }
+            before = after;
+        }
+        panic!("the page of {name} never stood still");
+    }
+}
+
+fn words(v: &Value) -> String {
+    v.as_str().expect("a string").to_string()
+}
+
 static DECK: LazyLock<Seeded> = LazyLock::new(seeded);
 
 fn seeded() -> Seeded {
     let deck = support::Scratch::start();
-    let out = Command::new("node")
+    let mut node = Command::new("node")
         .arg(support::manifest_dir().join("tests/parity/fixture.mjs"))
         .arg(&deck.dir)
         .arg(&deck.url)
-        .output()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
         .expect("node is on PATH");
-    assert!(
-        out.status.success(),
-        "fixture.mjs: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let said: Value = serde_json::from_slice(&out.stdout).expect("fixture.mjs prints json");
-    let words = |v: &Value| v.as_str().expect("a string").to_string();
+    let mut pages = Pages {
+        ask: node.stdin.take().expect("its stdin"),
+        said: BufReader::new(node.stdout.take().expect("its stdout")),
+    };
+    let said = pages.line();
     let list = |name: &str| said[name].as_array().expect("a list").clone();
     let client = support::client_for(&deck);
     let views: Vec<_> = list("views")
@@ -587,18 +633,16 @@ fn seeded() -> Seeded {
                 all: ask["all"] == true,
                 ..Query::default()
             };
-            let rune = client.view(&query).expect("the deck's view");
+            let name = words(&view["name"]);
+            let (html, rune) = pages.both(&name, &client, &query);
             // Made here: a scratch deck stays on the thread that started it.
             let posts = Recorder::start(&deck);
-            (
-                words(&view["name"]),
-                words(&view["html"]),
-                query,
-                rune,
-                posts,
-            )
+            (name, html, query, rune, posts)
         })
         .collect();
+    // Its stdin closed, it ends.
+    drop(pages);
+    node.wait().expect("fixture.mjs ends");
     let next = Mutex::new(views.into_iter());
     let done = Mutex::new(Vec::new());
     std::thread::scope(|threads| {
@@ -682,7 +726,7 @@ fn every_gap_is_listed_and_every_listed_gap_is_there() {
 
 #[test]
 fn a_field_added_to_the_web_page_is_caught() {
-    const ADDED: &str = r#"<p>Depth at low water</p><button>Sound the horn</button><form method="post" action="/horn"></form>"#;
+    const ADDED: &str = r#"<p>Depth at low water</p><button>Sound the horn</button><button title="Raise the anchor">Slip the moorings</button><form method="post" action="/horn"></form>"#;
     for (screen, at) in [
         ("frame", "</nav>"),
         ("home", "</main>"),
@@ -697,12 +741,26 @@ fn a_field_added_to_the_web_page_is_caught() {
             names,
             [
                 "words: Depth at low water",
+                "words: Slip the moorings",
+                "press: Raise the anchor",
                 "press: Sound the horn",
                 "post: /horn"
             ],
             "{screen}"
         );
     }
+
+    // Words of one thread, on that thread alone: Rune draws both there, and no control of its own holds them.
+    let before = gaps("thread");
+    let mut after = gaps_with("thread", |html| {
+        if !html.contains("Red buoys flash") {
+            return html.to_string();
+        }
+        html.replacen("</main>", "<button>Buoys flash</button></main>", 1)
+    });
+    after.retain(|gap| !before.contains(gap));
+    let names: Vec<String> = after.iter().map(|gap| gap.what.to_string()).collect();
+    assert_eq!(names, ["press: Buoys flash"]);
 }
 
 #[test]
@@ -711,11 +769,17 @@ fn a_gap_that_is_gone_must_leave_its_list() {
         let gaps = gaps(screen);
         let mut listed: Vec<String> = gaps.iter().map(|gap| gap.what.to_string()).collect();
         assert_eq!(unsettled(&gaps, &listed), Vec::<String>::new());
-        // On both clients' pages, so never a gap.
-        listed.push("words: Overview".into());
+        // The first text of this screen's pages that Rune draws too.
+        let words = DECK.views.iter().flat_map(|v| page(&v.html, v.screen));
+        let drawn = words
+            .filter(|(place, what)| *place == screen && matches!(what, Seen::Words(_)))
+            .map(|(_, what)| what.to_string())
+            .find(|what| !listed.contains(what))
+            .expect("a text both clients show");
+        listed.push(drawn.clone());
         assert_eq!(
             unsettled(&gaps, &listed),
-            ["take off the list, no longer a gap: words: Overview"]
+            [format!("take off the list, no longer a gap: {drawn}")]
         );
     }
 }

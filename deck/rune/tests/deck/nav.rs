@@ -393,6 +393,7 @@ fn thread_screen(messages: usize, width: f32) -> Runtime<State> {
         query: Query {
             screen: "thread".into(),
             id: Some(THREAD.into()),
+            run: Some("C:/work/alpha".into()),
             ..Query::default()
         },
         ..State::default()
@@ -480,8 +481,10 @@ fn every_ring_sits_inside_its_clip() {
         let drawn: Vec<_> = live
             .iter()
             .filter(|e| e.focusable && !e.inert && e.visible[2] > 0.0 && e.visible[3] > 0.0)
+            // A word tab part way under the edge's fold is scrolled whole before it takes the focus.
+            .filter(|e| !(e.path.contains("/edge-left/") && e.visible[3] < e.rect[3]))
             .collect();
-        for side in ["icon-chat", "panel-chat-head", "panel-status-head"] {
+        for side in ["edge-chat", "panel-chat-head", "panel-status-head"] {
             assert!(
                 drawn.iter().any(|e| e.key.as_deref() == Some(side)),
                 "{side} is not drawn at {width}"
@@ -763,7 +766,7 @@ fn pressing_archive_in_a_thread_never_draws_the_thread_head() {
         rt.state.view.screen == "thread" && rt.find("thread-head").is_some()
     });
 
-    let (x, y) = rt.find("icon-archive").expect("the Archive icon");
+    let (x, y) = rt.find("edge-archive").expect("the Archive tab");
     rt.pointer_move(x, y);
     rt.pointer_down(x, y);
     rt.pointer_up(x, y);

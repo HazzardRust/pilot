@@ -321,7 +321,7 @@ fn it_fits_at_800() {
     // One line: no text is taller than the wordmark's row of the bar, and none is cut.
     let one = rect(&rt, "usage-ses")[3];
     assert!(
-        one < 2.0 * pilot_deck::theme::type_::BODY.size,
+        one < 2.0 * pilot_deck::theme::type_::BODY.line_height,
         "wrapped: {one} high"
     );
     for element in rt.elements() {

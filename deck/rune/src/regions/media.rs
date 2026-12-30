@@ -37,13 +37,17 @@ pub const TOO_MANY: &str = "A reply takes at most 4 files.";
 pub const LONG_TEXT: usize = 4096;
 /// The largest file of any kind the deck takes: one over it is refused from its size, unread (paste-files spec 7).
 pub const MAX_BYTES: u64 = 52_428_800;
-/// A file's caption, and a clip's controls under it: fixed, so words in their place move nothing (spec 21).
+/// A file's caption, and a sound's controls over it: fixed, so words in their place move nothing (spec 21).
 const CAPTION_H: f32 = space::s6;
 const CONTROLS_H: f32 = space::s7;
 /// The widest a picture draws in a thread, in points; a smaller one draws at its own width.
 const PICTURE_W: f32 = 480.0;
 /// A video's box, before, while and after it plays: a film of another shape has black at its sides (spec 21).
 const VIDEO: [f32; 2] = [16.0, 9.0];
+/// How dark a picture's foot is where its controls start and at its edge, so white words read on a white picture, and
+/// how light the part of a track not yet reached is on it.
+const SHADE: [f32; 2] = [0.6, 0.85];
+const TRACK_REST: f32 = 0.35;
 
 /// A symbol 16 units square, `fill` and all in the colour `icon` tints it.
 macro_rules! symbol_icon {
@@ -72,6 +76,11 @@ static BIGGER: Icon = symbol_icon!(
     "deck-bigger",
     "none",
     "M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"
+);
+static FULL: Icon = symbol_icon!(
+    "deck-full",
+    "none",
+    "M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"
 );
 static PLAY: Icon = symbol_icon!("deck-play", "currentColor", "M5 3.5v9l7.5-4.5z");
 static PAUSE: Icon = symbol_icon!(
@@ -263,6 +272,13 @@ type Uploaded = (u64, Result<Descriptor, Refusal>);
 type Saved = (String, client::Result<(PathBuf, bool)>);
 type Downloaded = (String, Download);
 
+/// Where a clip that fills the screen came from.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Behind {
+    Thread,
+    Viewer,
+}
+
 /// The window's pictures and players by media id, and the answers its fetches and uploads leave for `poll`.
 /// A player is kept here across view refetches, so an update elsewhere never restarts it.
 pub struct MediaCache {
@@ -284,6 +300,8 @@ pub struct MediaCache {
     /// The file in front of the window (S17), none when closed; `viewer::open` and `close` set it. Rune draws one
     /// player in one place, so the thread holds its room empty.
     pub front: Option<Descriptor>,
+    /// Set while `front` fills the screen: what leaving that goes back to.
+    pub full: Option<Behind>,
     /// The key of the control that opened `front`: the thread and the chat can each draw one for the same file.
     pub opener: String,
 }
@@ -304,6 +322,7 @@ impl Default for MediaCache {
             unseen: false,
             played: false,
             front: None,
+            full: None,
             opener: String::new(),
         }
     }
@@ -962,9 +981,10 @@ pub fn seen(s: &mut State, seen: bool) {
 /// that failed, is let go once neither the thread, the chat nor the viewer shows it: opened again, it is asked for again.
 pub fn poll(s: &mut State) -> bool {
     let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
+    // A chat folded, shut away or not on this page shows no one its files.
+    let chat = layout::is_shown(s, "chat");
     let cache = &mut s.regions.media;
-    // A chat folded or shut away shows no one its files.
-    let shown = if layout::is_shown(&s.prefs, "chat") {
+    let shown = if chat {
         files(&s.view)
     } else {
         s.view
@@ -1210,8 +1230,14 @@ fn symbol_button(key: String, label: &str, sign: &'static Icon, dark: bool) -> E
 }
 
 /// A track someone drags or steps (seek, volume): filled to `frac` of its width.
-fn track(key: String, label: &str, frac: f32, width: Option<f32>, dark: bool) -> El {
-    let k = theme::tokens(dark);
+fn track(
+    key: String,
+    label: &str,
+    frac: f32,
+    width: Option<f32>,
+    [done, rest]: [Color; 2],
+    dark: bool,
+) -> El {
     let frac = if frac.is_finite() {
         frac.clamp(0.0, 1.0)
     } else {
@@ -1222,8 +1248,8 @@ fn track(key: String, label: &str, frac: f32, width: Option<f32>, dark: bool) ->
         .h(space::row / 5.0)
         .grow(1.0)
         .radius(2.0)
-        .child(el().grow(frac).fill(k.accent.blue))
-        .child(el().grow(1.0 - frac).fill(k.rule));
+        .child(el().grow(frac).fill(done))
+        .child(el().grow(1.0 - frac).fill(rest));
     let track = row()
         .key(key)
         .label(label)
@@ -1255,13 +1281,15 @@ pub(super) fn player_button(key: String, label: &str, dark: bool) -> El {
 }
 
 /// Where a player is drawn.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 enum Place {
     Thread,
     /// While the viewer shows it, or in the chat while the thread does: the picture's room, empty.
     Held,
     /// In the viewer, in at most this room.
     Front([f32; 2]),
+    /// Over the whole window, which fills the screen.
+    Full,
 }
 
 /// `size` scaled by its aspect into `room`, never past `most` times its own size.
@@ -1270,10 +1298,11 @@ fn fitted([w, h]: [f32; 2], room: [f32; 2], most: f32) -> [f32; 2] {
     [w * scale, h * scale]
 }
 
-/// A clip's player (spec 3, E11): a video's box, one size from the start, then Play or Pause, the time, the seek
-/// track (drag; arrows ±5 s, PageUp and PageDown ±60 s), Mute and the volume track; no speed, which the user dropped
-/// at Gate 2. A clip that would not load says so in the same room, a video's in its box (spec 21). `narrow`, in the
-/// chat, halves the volume track, so the seek track has room. It reads `cache` only.
+/// A clip's player (spec 3, E11): Play or Pause, the time, the seek track (drag; arrows ±5 s, PageUp and PageDown
+/// ±60 s), Mute and the volume track; no speed, which the user dropped at Gate 2. A video's lie on the foot of its
+/// picture, as on the web page, with Full screen after them: shown while it stands still, and under the pointer or
+/// the keyboard while it plays. A clip that would not load says so in the same room, a video's in its box (spec 21).
+/// `narrow`, in the chat, halves the volume track. It reads `cache` only.
 fn player_el(
     file: &Descriptor,
     cache: &MediaCache,
@@ -1282,44 +1311,12 @@ fn player_el(
     narrow: bool,
     dark: bool,
 ) -> El {
-    let k = theme::tokens(dark);
     let loading = matches!(cache.clips.get(&file.id), Some(Clip::Fetching));
     let player = cache.player(&file.id);
-    let gone = cache.gone(file);
-    let mut whole = col().key(key.clone()).gap(space::within);
     let video = file.kind.starts_with("video/");
-    let front = matches!(place, Place::Front(_));
-    let mut wide = PICTURE_W;
-    if video {
-        let screen = match gone {
-            Some(gone) => said_box(file, gone, &key, dark),
-            None => {
-                let pressed = file.clone();
-                // A press on the picture plays and pauses, as in a browser; the button under it is the one Tab finds.
-                let screen = el()
-                    .key(format!("{key}-video"))
-                    .fill(Color::BLACK)
-                    .on_background_press(move |s: &mut State| play(s, &pressed));
-                match player.filter(|_| !matches!(place, Place::Held)) {
-                    Some(player) => screen.video(player, SurfaceFit::Fit),
-                    None => screen,
-                }
-            }
-        };
-        whole = whole.child(match place {
-            // A low window leaves more black at the sides: the controls under it need their width.
-            Place::Front(room) => {
-                let [w, h] = fitted(VIDEO, room, f32::INFINITY);
-                wide = w.max(PICTURE_W.min(room[0]));
-                screen.w(wide).h(h)
-            }
-            // Capped by a row of its own: on the box itself, the height was kept for the pane's whole width.
-            _ => row()
-                .w_full()
-                .max_w(PICTURE_W)
-                .child(screen.w_full().aspect_ratio(VIDEO[0] / VIDEO[1])),
-        });
-    }
+    let front = matches!(place, Place::Front(_) | Place::Full);
+    let gone = cache.gone(file);
+    let whole = col().key(key.clone()).gap(space::within);
     let bigger = (video && !front && gone.is_none()).then(|| {
         let (file, opener) = (file.clone(), format!("{key}-bigger"));
         symbol_button(opener.clone(), "Bigger view", &BIGGER, dark)
@@ -1330,23 +1327,35 @@ fn player_el(
         let line = caption_row().child(name).children(bigger);
         downloads(line, file, cache, &key, dark)
     });
-    // As wide as the video over them (A3), and the file's name under them, as on the web page.
-    let mut controls = row()
+    // As wide as a video would be (A3), and the file's name under them, as on the web page.
+    let controls = row()
         .w_full()
-        .max_w(wide)
+        .max_w(PICTURE_W)
         .h(CONTROLS_H)
         .gap(space::pad)
         .items_center();
     if let Some(gone) = gone {
-        // A video's box says it, and the row under it keeps its room.
-        if !video {
-            controls = controls.child(said_line(file, gone, &key, dark));
-            if gone == Gone::Broken {
-                controls = controls.child(browser_button(file, &key, dark));
+        if video {
+            let mut said = said_box(file, gone, &key, dark);
+            if place == Place::Full {
+                said = said.child(full_button(file, &key, place, dark));
             }
+            return whole_video(whole, said, place).children(by_name);
+        }
+        let mut controls = controls.child(said_line(file, gone, &key, dark));
+        if gone == Gone::Broken {
+            controls = controls.child(browser_button(file, &key, dark));
         }
         return whole.child(controls).children(by_name);
     }
+    // On a picture the controls are light over its darkened foot, in both modes.
+    let dark = dark || video;
+    let k = theme::tokens(dark);
+    let inks = if video {
+        [Color::WHITE, Color::WHITE.alpha(TRACK_REST)]
+    } else {
+        [k.accent.blue, k.rule]
+    };
     let (label, sign) = match player {
         _ if loading => ("Loading…", &PLAY),
         Some(player) if player.is_playing() => ("Pause", &PAUSE),
@@ -1364,6 +1373,7 @@ fn player_el(
         "Seek",
         (time / length.max(1e-9)) as f32,
         None,
+        inks,
         dark,
     )
     .range_value(time, 0.0, length)
@@ -1402,6 +1412,7 @@ fn player_el(
         "Volume",
         heard,
         Some(if narrow { 40.0 } else { 80.0 }),
+        inks,
         dark,
     )
     .range_value(f64::from(heard), 0.0, 1.0)
@@ -1421,10 +1432,96 @@ fn player_el(
     } else {
         format!("{} / {}", clock(time), clock(length))
     };
-    let time = text(time).font(type_::CAPTION).color(k.quiet);
-    whole
-        .child(controls.children([play, time, seek, mute, volume]))
-        .children(by_name)
+    let time = text(time).font(type_::CAPTION);
+    if !video {
+        let time = time.color(k.quiet);
+        return whole
+            .child(controls.children([play, time, seek, mute, volume]))
+            .children(by_name);
+    }
+    // The volume track shows beside Mute under the pointer or the keyboard, as a browser's does.
+    let sound = row()
+        .hover_group()
+        .items_center()
+        .gap(space::pad)
+        .child(volume.group_opacity(0.0, 1.0))
+        .child(mute);
+    let line = row()
+        .w_full()
+        .items_center()
+        .gap(space::pad)
+        .child(play)
+        .child(time.color(k.text).truncate())
+        .child(el().grow(1.0))
+        .child(sound)
+        .child(full_button(file, &key, place, dark));
+    let still = !player.is_some_and(Player::is_playing);
+    let [start, edge] = SHADE.map(|shade| Color::BLACK.alpha(shade));
+    let bar = col()
+        .key(format!("{key}-bar"))
+        .pin(Some(space::s0), None, Some(space::s0), Some(space::s0))
+        .group_opacity(if still { 1.0 } else { 0.0 }, 1.0)
+        .child(
+            el().w_full()
+                .h(space::s6)
+                .gradient(Color::BLACK.alpha(0.0), start),
+        )
+        .child(
+            col()
+                .w_full()
+                .px(space::pad)
+                .pb(space::s2)
+                .gradient(start, edge)
+                .child(line)
+                .child(row().w_full().child(seek)),
+        );
+    let pressed = file.clone();
+    // A press on the picture plays and pauses, as in a browser; the button on it is the one Tab finds.
+    let screen = el()
+        .key(format!("{key}-video"))
+        .hover_group()
+        .fill(Color::BLACK)
+        .on_background_press(move |s: &mut State| self::play(s, &pressed));
+    let screen = match player.filter(|_| place != Place::Held) {
+        Some(player) => screen.video(player, SurfaceFit::Fit),
+        None => screen,
+    };
+    whole_video(whole, screen.child(bar), place).children(by_name)
+}
+
+/// `whole` with a video's `screen` in it, as large as `place` has it.
+fn whole_video(whole: El, screen: El, place: Place) -> El {
+    match place {
+        Place::Full => whole.w_full().h_full().child(screen.w_full().grow(1.0)),
+        // A low window leaves more black at the sides: the controls on it need their width.
+        Place::Front(room) => {
+            let [w, h] = fitted(VIDEO, room, f32::INFINITY);
+            whole.child(screen.w(w.max(PICTURE_W.min(room[0]))).h(h))
+        }
+        // Capped by a row of its own: on the box itself, the height was kept for the pane's whole width.
+        _ => whole.child(
+            row()
+                .w_full()
+                .max_w(PICTURE_W)
+                .child(screen.w_full().aspect_ratio(VIDEO[0] / VIDEO[1])),
+        ),
+    }
+}
+
+/// Fills the screen with `file`, or leaves that.
+fn full_button(file: &Descriptor, key: &str, place: Place, dark: bool) -> El {
+    let (id, opener) = (file.id.clone(), format!("{key}-full"));
+    let label = if place == Place::Full {
+        "Leave full screen"
+    } else {
+        "Full screen"
+    };
+    symbol_button(opener.clone(), label, &FULL, dark).on_press_tx(move |s: &mut State, tx| {
+        if s.regions.media.front.is_none() {
+            s.regions.media.opener = opener.clone();
+        }
+        viewer::full_screen(s, tx, &id);
+    })
 }
 
 /// A file's name and size, on one quiet line.
@@ -1517,11 +1614,16 @@ fn gone_line(file: &Descriptor, cache: &MediaCache, gone: Gone, key: &str, dark:
     downloads(line, file, cache, key, dark)
 }
 
-/// `file` as the viewer shows it, in at most `room`: the thread's own player or picture, drawn bigger.
+/// `file` as the viewer shows it, in at most `room`, or over the whole window: the thread's own player or picture,
+/// drawn bigger.
 pub(super) fn front_el(file: &Descriptor, cache: &MediaCache, room: [f32; 2], dark: bool) -> El {
     let key = format!("viewer-{}", file.id);
     if is_clip(file) {
-        return player_el(file, cache, key, Place::Front(room), false, dark);
+        let place = match cache.full {
+            Some(_) => Place::Full,
+            None => Place::Front(room),
+        };
+        return player_el(file, cache, key, place, false, dark);
     }
     match cache.images.get(&file.id) {
         Some(Shown::Picture { image, .. }) if let Some([w, h]) = image.size() => {

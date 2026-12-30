@@ -5,6 +5,7 @@ pub mod agents;
 pub mod archive;
 pub mod archive_detail;
 pub mod chat;
+pub mod edge_tab;
 pub mod graph;
 pub mod handoff_rate;
 pub mod history;

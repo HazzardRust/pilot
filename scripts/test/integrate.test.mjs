@@ -23,7 +23,6 @@ import path from 'node:path';
 
 const { integrate, main } = await import('../integrate.mjs');
 const { signedGaps } = await import('../signed-parts.mjs');
-const { installCommand } = await import('../install-packages.mjs');
 const { githubHost } = await import('../../deck/host-github.mjs');
 const { KIND_QUESTION, KIND_TICKET } = await import('../../deck/items.mjs');
 const { addReply, closeItem, reopenItem, resolveItem } = await import('../../deck/store.mjs');
@@ -151,18 +150,6 @@ test('a failed install aborts the merge and answers in one line, rather than thr
   assert.equal(git(work, 'status', '--porcelain'), '', 'the merge was undone');
 });
 
-test('the install is pilot.install where set, else pnpm for a pnpm-lock.yaml, else npm', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-install-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-
-  git(dir, 'init', '-q');
-  assert.equal(installCommand(dir), 'npm ci');
-  fs.writeFileSync(path.join(dir, 'pnpm-lock.yaml'), '');
-  assert.equal(installCommand(dir), 'pnpm install --frozen-lockfile');
-  git(dir, 'config', 'pilot.install', 'yarn install --immutable');
-  assert.equal(installCommand(dir), 'yarn install --immutable');
-});
-
 test('a slice that moves pnpm-lock.yaml installs again, though node_modules is there', (t) => {
   const { work } = scratchRepos(t, { 'pnpm-lock.yaml': 'a\n', 'package.json': '{}\n' });
   fs.mkdirSync(path.join(work, 'node_modules'));
@@ -228,7 +215,7 @@ test('--no-push merges and tests but leaves origin alone', (t) => {
   assert.equal(git(origin, 'rev-parse', 'feat/x'), before);
 });
 
-test('npm ci runs when the lockfile changed or node_modules is missing, and not otherwise', (t) => {
+test('the install runs when the lockfile changed or node_modules is missing, and not otherwise', (t) => {
   const installs = [];
   const install = (cwd) => installs.push(cwd);
 
@@ -239,9 +226,9 @@ test('npm ci runs when the lockfile changed or node_modules is missing, and not 
   assert.equal(installs.length, 1, 'the slice changed the lockfile');
 
   const plain = scratchRepos(t);
-  fs.writeFileSync(path.join(plain.work, 'package.json'), '{}\n');
+  fs.writeFileSync(path.join(plain.work, 'package.json'), '{"dependencies":{"a":"1"}}\n');
   integrate('slice/a', { cwd: plain.work, test: passing, install, host, push: false });
-  assert.equal(installs.length, 2, 'a package.json and no node_modules');
+  assert.equal(installs.length, 2, 'a dependency and no node_modules');
 
   const none = scratchRepos(t);
   integrate('slice/a', { cwd: none.work, test: passing, install, host, push: false });
@@ -294,7 +281,7 @@ test('a repository without package.json and without git config pilot.test is ref
 
   assert.equal(result.ok, false);
   assert.equal(result.code, 2);
-  assert.equal(result.line, 'NOT integrated slice/a: no package.json here; set git config pilot.test "<command>"');
+  assert.equal(result.line, 'NOT integrated slice/a: pilot does not know how to test here; set git config pilot.test "<command>"');
   assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'nothing merged');
   assert.equal(git(work, 'status', '--porcelain'), '');
   assert.equal(fs.existsSync(path.join(work, 'a.txt')), false, 'the slice is not in the tree');
@@ -325,7 +312,7 @@ test('an npm repository runs npm test', (t) => {
   assert.match(result.line, /: 7 pass, 0 fail; not pushed/);
 });
 
-test('npm ci never runs without package.json, even when the slice moves a lockfile', (t) => {
+test('no manager installs without package.json, even when the slice moves a lockfile', (t) => {
   const installs = [];
   const { work } = scratchRepos(t, { 'package-lock.json': '{}\n' });
 

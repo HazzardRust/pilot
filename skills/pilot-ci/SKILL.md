@@ -14,6 +14,8 @@ whose checks are not `green` (or `none` with no CI configured). A wait after an 
 
 ## When CI runs
 
+The workflow names here are pilot's own repository's. In another, `pilot checks` reads whatever checks it has.
+
 | Push or PR | Gate (`gate.yml`) | Rune deck (`ci.yml`, `deck/**`, `bin/**` paths) |
 | --- | --- | --- |
 | Slice branch pushed, no PR | no | no |

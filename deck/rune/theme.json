@@ -35,7 +35,7 @@
     "quiet": 0.58
   },
   "roles": {
-    "surface": { "light": "#ffffff", "dark": "#000000" },
+    "surface": { "light": "#ffffff", "dark": "#121212" },
     "tab_band": { "light": "#e3e4e7", "dark": "#202124" },
     "primary": "blue",
     "accent": "yellow",
@@ -53,8 +53,6 @@
   },
   "size": {
     "titlebar": 32.0,
-    "icon_bar": 48.0,
-    "icon": 24.0,
     "pane_head": 22.0,
     "row": 22.0,
     "side_min": 170.0,

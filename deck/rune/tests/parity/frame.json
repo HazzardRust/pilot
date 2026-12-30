@@ -1,1 +1,12 @@
-[]
+[
+  { "what": "press: Also list what this page has settled", "why": "S3" },
+  { "what": "press: List only what is waiting on you", "why": "S3" },
+  { "what": "press: Pilot deck", "why": "S3" },
+  { "what": "press: Stop pushing the pilot to take work, in every repository", "why": "S3" },
+  { "what": "press: harbour-maps unacknowledged 14", "why": "S3" },
+  { "what": "press: seed-library unacknowledged 2", "why": "S3" },
+  { "what": "press: the status table", "why": "S3" },
+  { "what": "words: Absolute path of a directory", "why": "S3" },
+  { "what": "words: Name the thread", "why": "S3" },
+  { "what": "words: ctx", "why": "S5" }
+]

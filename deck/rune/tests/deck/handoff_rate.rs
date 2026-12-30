@@ -77,7 +77,7 @@ fn the_handoff_rate_icon_opens_a_pane_of_day_rows() {
         "shut before the press"
     );
 
-    press(&mut rt, "icon-handoffs");
+    press(&mut rt, "edge-handoffs");
 
     assert!(height(&rt, "panel-handoffs-body") > 0.0, "the pane opened");
     assert!(
@@ -142,7 +142,7 @@ fn the_panel_lists_each_handoff_with_its_figure_and_marks_the_early_one() {
     ]);
     let mut rt = frame(json!({ "handoffRate": region }));
 
-    press(&mut rt, "icon-handoffs");
+    press(&mut rt, "edge-handoffs");
 
     for key in [
         "handoffs-row-itm_h0000000001",
@@ -179,7 +179,7 @@ fn a_bad_handoff_rate_region_draws_no_handoffs() {
     let _scratch = ScratchPrefs::new("handoff-rate-bad");
     let mut rt = frame(json!({ "handoffRate": { "days": "not a list" } }));
 
-    press(&mut rt, "icon-handoffs");
+    press(&mut rt, "edge-handoffs");
 
     assert!(
         texts(&rt).iter().any(|t| t == "no hand-offs"),

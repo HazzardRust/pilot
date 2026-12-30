@@ -74,6 +74,7 @@ fn shown_in(rt: &Runtime<State>, panel: &str) -> Vec<String> {
 fn an_empty_deck_reads_as_the_html_deck() {
     let deck = Scratch::start();
     let mut rt = live_window(&deck);
+    rt.update(|s, _| s.query.run = Some("C:/work/alpha".into()));
     open_every_panel(&mut rt);
 
     let shown = shown(&rt);

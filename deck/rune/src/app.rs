@@ -471,6 +471,7 @@ pub fn poll(s: &mut State, clock: f64, tx: &mut Tx) -> bool {
     };
     // Pictures fetched and decoded, and uploads answered, since the last poll (deck-media S6).
     let media = regions::media::poll(s);
+    regions::viewer::settle(s, tx);
     fed | settled | read | media
 }
 
