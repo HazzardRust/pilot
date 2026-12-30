@@ -91,7 +91,6 @@ fn run_row(r: &RunRow, words: &Words, local: &Local, dark: bool) -> El {
     let key = |part: &str| format!("run-{}-{part}", r.id);
     let sent = local.dismissed.contains(&r.id);
     let mut out = col().w_full().gap(space::s2);
-    let mut line = row().key(key("row")).gap(space::s4).flex_wrap().center_y();
     // The page's order: the question stands where its row was, then the run it is about.
     if local.confirming.as_deref() == Some(r.id.as_str()) {
         let id = r.id.clone();
@@ -113,7 +112,7 @@ fn run_row(r: &RunRow, words: &Words, local: &Local, dark: bool) -> El {
         queue::ago(&r.started_at, SystemTime::now())
     );
     let spans = vec![Span::new(0, r.name.len()).bold()];
-    line = line.child(theme::content(
+    out = out.child(theme::content(
         rich(said, spans)
             .key(key("name"))
             .font(type_::BODY)
@@ -133,9 +132,9 @@ fn run_row(r: &RunRow, words: &Words, local: &Local, dark: bool) -> El {
                 s.regions.history.confirming = Some(id.clone());
             });
         }
-        line = line.child(button);
+        // Under the name, as the page's form stands under its line.
+        out = out.child(row().child(button));
     }
-    out = out.child(line);
     match local.refused.get(&r.id) {
         Some(reason) => out.child(theme::content(
             text(reason)
@@ -198,14 +197,19 @@ pub fn draw(
             .font(type_::spaced(type_::BODY))
             .text_case(TextCase::Uppercase)
             .color(theme::tokens(dark).quiet);
-        let head = col()
+        let rows = history.runs.iter().fold(col().w_full(), |rows, r| {
+            rows.child(run_row(r, &history.words, local, dark))
+        });
+        let runs = col()
             .w_full()
             .gap(space::s3)
-            .child(theme::content(count, dark));
-        let runs = history.runs.iter().fold(head, |runs, r| {
-            runs.child(run_row(r, &history.words, local, dark))
-        });
-        region = region.child(runs);
+            .child(theme::content(count, dark))
+            .child(rows);
+        // The page's rule closes the runs, and the first card's stripe starts at it.
+        region = region
+            .gap(space::s0)
+            .child(runs.pb(space::s5 + space::s2))
+            .child(theme::separator(dark));
     }
     for d in &history.days {
         region = region.child(day(d, local, q, drafts, cx));

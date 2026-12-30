@@ -877,14 +877,13 @@ pub fn draw(v: &serde_json::Value, local: &Local, drafts: &Drafts, cx: &mut Cx<S
     let dark = cx.system_dark();
     let (t, ui) = (theme::tokens(dark), tok::theme(dark));
     let mut region = col().key("queue").w_full().gap(space::between);
-    if let Some(ended) = &queue.ended {
-        region = region.child(theme::content(
-            text(ended).font(type_::BODY).color(t.quiet).wrap(),
-            dark,
-        ));
-    }
-    // No gap: each stripe runs from hairline to hairline, as deck.css's `article` draws it.
+    // No gap: each stripe runs from hairline to hairline, as deck.css's `article` draws it, the first
+    // from the rule under the tabs or from the note that its session has ended.
     let mut cards = col().w_full();
+    if let Some(ended) = &queue.ended {
+        let note = text(ended).font(type_::BODY).color(t.quiet).wrap();
+        cards = cards.child(theme::content(note, dark).mt(space::s6 + space::s2));
+    }
     let drawn = |cards: El, c: &Card, cx: &mut Cx<State>| {
         cards
             .child(card(&c.in_window(local, drafts), cx))
@@ -919,11 +918,8 @@ pub fn draw(v: &serde_json::Value, local: &Local, drafts: &Drafts, cx: &mut Cx<S
         });
     // Nothing waits only when cards and fold are both empty (spec 15), as the HTML home says it.
     if queue.cards.is_empty() && queue.folded.is_empty() && queue.ended.is_none() {
-        region = region.child(theme::empty(
-            "Nothing is waiting on you.",
-            "queue-none",
-            dark,
-        ));
+        let none = theme::empty("Nothing is waiting on you.", "queue-none", dark);
+        region = region.child(none.mt(space::s8));
     }
     region.child(cards).child(lines)
 }

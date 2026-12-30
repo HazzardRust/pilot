@@ -413,7 +413,10 @@ fn a_sent_answer_holds_the_row_until_the_view_carries_it() {
     assert!(!live(&rt, 0) && !live(&rt, 1), "the whole row is spent");
     let sent = format!("reply-card-{id}");
     until(&mut rt, "the answer", |rt| !rt.state.pending.is_sent(&sent));
-    assert_eq!(item(&deck, &id)["replies"].as_array().map(Vec::len), Some(1));
+    assert_eq!(
+        item(&deck, &id)["replies"].as_array().map(Vec::len),
+        Some(1)
+    );
     assert!(!live(&rt, 1), "taken, and the old view still up");
 
     card["at"] = json!("2026-11-19T22:49:00.000Z");

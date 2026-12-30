@@ -594,12 +594,19 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     // rule's room (L4): a control at any edge draws its focus ring whole. The inset is the content's own
     // padding, since a viewport's bottom padding is not scrolled to. It fills the viewport at least, so a
     // region that scrolls itself (the archive's detail) still has the viewport's height to grow into.
+    // Home's first card meets the rule under the tabs, as the page's does, its own top padding the room;
+    // the items screen's runs stand 1.25rem under it.
+    let top = match s.query.screen.as_str() {
+        "home" => space::s0,
+        "items" => space::s5 + space::s2,
+        _ => space::between + theme::RING_ROOM,
+    };
     let mut body = col()
         .key("centre-content")
         .w_full()
         .grow(1.0)
         .padding(theme::RING_ROOM)
-        .pt(space::between + theme::RING_ROOM)
+        .pt(top)
         .pb(space::between)
         .gap(space::between);
     if s.query.screen == "home" {

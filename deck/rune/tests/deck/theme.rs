@@ -310,7 +310,8 @@ fn the_type_is_deck_css() {
 #[test]
 fn a_long_confirm_question_wraps_in_its_place() {
     const PLACE: f32 = 320.0;
-    const ASK: &str = "Dismiss this run? Its status rows and tree leave the deck; its items stay on this page.";
+    const ASK: &str =
+        "Dismiss this run? Its status rows and tree leave the deck; its items stay on this page.";
     fn view(_: &(), _: &mut rune::Cx<()>) -> rune::El {
         let button = |key: &str| rune::el().key(key).w(80.0).h(30.0);
         let row = theme::confirm_row("sure", ASK, button("yes"), button("no"), false);
@@ -319,7 +320,12 @@ fn a_long_confirm_question_wraps_in_its_place() {
     let mut rt = rune::Runtime::new((), view, (1280.0, 800.0), rune::Env::new(true, 1.0));
     rt.frame(0.0);
     let all = rt.elements();
-    let rect = |key: &str| all.iter().find(|e| e.key.as_deref() == Some(key)).expect(key).rect;
+    let rect = |key: &str| {
+        all.iter()
+            .find(|e| e.key.as_deref() == Some(key))
+            .expect(key)
+            .rect
+    };
     let edge = rect("sure")[0] + PLACE + 0.5;
     for key in ["sure-ask", "yes", "no"] {
         let at = rect(key);
