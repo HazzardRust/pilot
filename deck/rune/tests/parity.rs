@@ -727,7 +727,7 @@ fn every_gap_is_listed_and_every_listed_gap_is_there() {
 
 #[test]
 fn a_field_added_to_the_web_page_is_caught() {
-    const ADDED: &str = r#"<p>Depth at low water</p><button>Sound the horn</button><button title="Raise the anchor">Slip the moorings</button><form method="post" action="/horn"></form>"#;
+    const ADDED: &str = r#"<p>Depth at low water</p><button>Sound the horn</button><button title="Raise the anchor">Slip the moorings</button><form method="post" action="/horn"></form><input name="fathoms" />"#;
     for (screen, at) in [
         ("frame", "</nav>"),
         ("home", "</main>"),
@@ -745,6 +745,7 @@ fn a_field_added_to_the_web_page_is_caught() {
                 "words: Slip the moorings",
                 "press: Raise the anchor",
                 "press: Sound the horn",
+                "press: fathoms",
                 "post: /horn"
             ],
             "{screen}"

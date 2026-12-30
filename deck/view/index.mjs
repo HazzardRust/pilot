@@ -5,6 +5,7 @@
  * status line's usage state, in `usage.mjs`, and the hand-off trace, in `handoff-rate.mjs`, which is
  * read again only when its files change (handoff-rate L6).
  */
+import { itemNamed } from '../item-index.mjs';
 import { landingFor, tabFor } from '../tabs.mjs';
 import agents from './agents.mjs';
 import archive from './archive.mjs';
@@ -29,6 +30,16 @@ import usage from './usage.mjs';
 /** Every region by name, one module each (L5), so a region slice owns its own file. */
 export const REGIONS = { agents, archive, archiveDetail, chat, graph, handoffRate, history, notifications, queue, reply, reports, status, strip, tabs, thread, tickets, usage };
 
+/** The regions the page draws in its panels. On a thread they are the thread's own deck's, whatever deck it was opened from. */
+const PANELS = new Set(['agents', 'chat', 'graph', 'reports', 'status', 'tickets']);
+
+/** `query` with the open thread's deck for its `run`, as the page's thread screen picks its panels' tab; as asked on any other screen, or a thread of no deck. */
+function onOwnDeck(reads, tabs, query) {
+  const open = query.screen === 'thread' ? itemNamed(reads.items, query.id) : null;
+  const own = open && tabFor(tabs, open.repo);
+  return own ? { ...query, run: own.repo } : query;
+}
+
 export const SCREENS = new Set(['home', 'thread', 'items', 'archive', 'threads']);
 
 /** `query` is `{ screen, run, all, ticket, id, archive }`, each as the URL gave it (`archive` every param); null for the overview.
@@ -39,6 +50,7 @@ export function viewOf(reads, query) {
   const theTabs = tabsIn(reads);
   const tab = run === null ? landingFor(theTabs) : tabFor(theTabs, run);
   const scope = { reads, query, tabs: theTabs, tab, all };
-  const regions = Object.fromEntries(Object.entries(REGIONS).map(([name, region]) => [name, region(scope)]));
+  const own = { ...scope, query: onOwnDeck(reads, theTabs, query) };
+  const regions = Object.fromEntries(Object.entries(REGIONS).map(([name, region]) => [name, region(PANELS.has(name) ? own : scope)]));
   return { screen, seq: reads.seq, regions };
 }
