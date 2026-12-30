@@ -1,12 +1,13 @@
 //! The viewer (deck-media S17, spec 16, 17): one picture or video in front of the window, everything behind it
 //! dimmed. It draws the thread's own `Player` or `Image` from `MediaCache`, so opening and closing it fetches
-//! and restarts nothing; Escape, a press on the dimmed window and Close each shut it.
+//! and restarts nothing; Escape, a press on the dimmed window and Close each shut it. A video can fill the screen
+//! from here or from the thread; Escape leaves that first.
 
-use rune::{Color, Cx, El, Transition, col, el, row};
+use rune::{Color, Cx, El, Transition, Tx, col, el, row};
 
 use crate::app::State;
 use crate::client::Descriptor;
-use crate::regions::media;
+use crate::regions::media::{self, Behind};
 use crate::theme::{self, size, space};
 
 /// How dark the window behind goes, as the web page's viewer dims it.
@@ -23,18 +24,70 @@ pub fn close(s: &mut State) {
     s.regions.media.front = None;
 }
 
+/// Fills the screen with clip `id`, or goes back to where it was: the thread, or the viewer. The player is the same
+/// one throughout, so it keeps its place.
+pub fn full_screen(s: &mut State, tx: &mut Tx, id: &str) {
+    let media = &mut s.regions.media;
+    match media.full.take() {
+        Some(Behind::Thread) => media.front = None,
+        Some(Behind::Viewer) => {}
+        None if media.front.as_ref().is_some_and(|file| file.id == id) => {
+            media.full = Some(Behind::Viewer);
+        }
+        None => {
+            let Some(file) = media::files(&s.view).into_iter().find(|file| file.id == id) else {
+                return;
+            };
+            media.front = Some(file);
+            media.full = Some(Behind::Thread);
+        }
+    }
+    tx.toggle_full_screen();
+}
+
+/// Escape, and a press beside the card: full screen goes first, then the viewer.
+fn dismiss(s: &mut State, tx: &mut Tx) {
+    let media = &s.regions.media;
+    match (&media.full, &media.front) {
+        (Some(_), Some(file)) => {
+            let id = file.id.clone();
+            full_screen(s, tx, &id);
+        }
+        _ => close(s),
+    }
+}
+
 /// The dimmed window and the file on a card over it, or none while closed.
 pub fn draw(s: &State, cx: &mut Cx<State>) -> Option<El> {
     let file = s.regions.media.front.as_ref()?;
     let dark = cx.system_dark();
     // The window is the title bar and the content under it (`layout::strips`).
     let [w, h] = cx.layout_size("content").unwrap_or_default();
-    // Clear around the card, and inside it the head and the controls, `s8` each with its gap.
+    // Clear around the card, and inside it the head, `s8` with its gap.
     let around = 2.0 * (space::s7 + space::pad);
     let room = [
         (w - around).max(space::s8),
-        (h + size::titlebar - around - 2.0 * space::s8).max(space::s8),
+        (h + size::titlebar - around - space::s8).max(space::s8),
     ];
+    let front = media::front_el(file, &s.regions.media, room, dark);
+    let over = el()
+        .key("viewer")
+        .absolute(space::s0, space::s0)
+        .w_full()
+        .h_full()
+        // At once: a fade out would draw the player here and in the thread together.
+        .transition(Transition::none());
+    if s.regions.media.full.is_some() {
+        let card = col()
+            .key("viewer-card")
+            .label(file.name.as_str())
+            .w_full()
+            .h_full()
+            .child(front)
+            .modal_tx(false, dismiss)
+            .focus_return(s.regions.media.opener.as_str());
+        return Some(over.fill(Color::BLACK).child(card));
+    }
     let head = row()
         .w_full()
         .gap(space::pad)
@@ -54,18 +107,8 @@ pub fn draw(s: &State, cx: &mut Cx<State>) -> Option<El> {
         .fill(rune::tok::theme(dark).bg)
         .radius(theme::radius::button)
         .child(head)
-        .child(media::front_el(file, &s.regions.media, room, dark))
-        .modal(true, close)
+        .child(front)
+        .modal_tx(true, dismiss)
         .focus_return(s.regions.media.opener.as_str());
-    Some(
-        el().key("viewer")
-            .absolute(space::s0, space::s0)
-            .w_full()
-            .h_full()
-            .center()
-            .fill(Color::BLACK.alpha(DIM))
-            // At once: a fade out would draw the player here and in the thread together.
-            .transition(Transition::none())
-            .child(card),
-    )
+    Some(over.center().fill(Color::BLACK.alpha(DIM)).child(card))
 }

@@ -9,7 +9,7 @@ use crate::support;
 use pilot_deck::act::Action;
 use pilot_deck::app::{self, State};
 use pilot_deck::client::{Descriptor, Query, View};
-use pilot_deck::regions::media;
+use pilot_deck::regions::media::{self, Behind};
 use rune::{Env, Key, KeyEvent, Mods, Runtime};
 
 /// An MP4 the deck takes: `ftyp`, a `moov` whose `mvhd` says 5 s, and an `mdat` with no pictures in it.
@@ -167,6 +167,58 @@ fn only_a_video_has_the_bigger_view_button() {
         rt.find(&format!("{key}-bigger")).is_none(),
         "already bigger"
     );
+}
+
+/// The viewer as `(what fills the screen came from, a file is in front, the screen)`.
+fn stands(rt: &Runtime<State>) -> (Option<Behind>, bool, &str) {
+    let media = &rt.state.regions.media;
+    (media.full, media.front.is_some(), &rt.state.query.screen)
+}
+
+#[test]
+fn escape_leaves_full_screen_then_the_viewer_then_the_thread() {
+    let (_deck, mut rt, files) = window_with(&[("clip.mp4", mp4())]);
+    let id = &files[0].id;
+    press(&mut rt, &format!("media-{id}-bigger"));
+    press(&mut rt, &format!("viewer-{id}-full"));
+    assert_eq!(stands(&rt), (Some(Behind::Viewer), true, "thread"));
+    key(&mut rt, Key::Escape);
+    assert_eq!(stands(&rt), (None, true, "thread"), "the viewer is back");
+    key(&mut rt, Key::Escape);
+    assert_eq!(stands(&rt), (None, false, "thread"), "the thread is back");
+    key(&mut rt, Key::Escape);
+    assert_ne!(rt.state.query.screen, "thread", "and only then it is left");
+}
+
+#[test]
+fn full_screen_from_the_thread_goes_back_to_it_by_its_button_and_by_escape() {
+    let (_deck, mut rt, files) = window_with(&[("clip.mp4", mp4())]);
+    let id = &files[0].id;
+    let opener = format!("media-{id}-full");
+    for leave in ["its button", "Escape"] {
+        press(&mut rt, &opener);
+        assert_eq!(stands(&rt), (Some(Behind::Thread), true, "thread"));
+        // The mouse's Back would leave the thread with the window still filling the screen.
+        rt.button_down(50.0, 400.0, rune::PointerButton::Back);
+        rt.button_up(50.0, 400.0, rune::PointerButton::Back);
+        rt.frame(1.0);
+        assert_eq!(
+            stands(&rt),
+            (Some(Behind::Thread), true, "thread"),
+            "Back waits"
+        );
+        match leave {
+            "Escape" => key(&mut rt, Key::Escape),
+            _ => press(&mut rt, &format!("viewer-{id}-full")),
+        }
+        assert_eq!(stands(&rt), (None, false, "thread"), "{leave}");
+        let focused = rt.elements().into_iter().find(|el| el.focused);
+        assert_eq!(
+            focused.and_then(|el| el.key),
+            Some(opener.clone()),
+            "{leave}"
+        );
+    }
 }
 
 #[test]
