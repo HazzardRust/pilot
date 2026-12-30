@@ -1,7 +1,7 @@
 /**
  * What the deck takes and how much (deck-media S2, A2, A13): the kind a file is, read from its first bytes and never from
  * its name or `Content-Type` (spec 11), the limits per kind, owner and folder, and the plain sentence each refusal says.
- * Any bytes are taken: what the deck cannot show is the `file` kind, stored as it came and only ever downloaded (ADR NNNN).
+ * Any bytes are taken: what the deck cannot show is the `file` kind, stored as it came and only ever downloaded (ADR 0318).
  * MP4 length comes from the `mvhd` box, read in place, so no ffmpeg or ffprobe runs (the slice's prohibition).
  */
 

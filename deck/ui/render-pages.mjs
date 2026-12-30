@@ -401,25 +401,31 @@ function renderThreadNav(item, items, tab, all = false, tabs = []) {
 /** The deck a thread's arrows stay in: true of each thread on `tab` (the thread's own tab); a thread of no deck walks alone. */
 export const sameDeckAs = (tabs, tab, item) => (each) => (tab ? tabFor(tabs, each.repo) === tab : each.id === item.id);
 
+/** Every deck's open threads in walk order: the cards, then the fold, as home draws them, so X/N counts both (nothing-hidden A6). */
+export function openWalk(items) {
+  const queue = queueOf(items);
+  return [...shownOf(queue, items), ...foldedOf(queue, items)];
+}
+
 /**
  * The walk the nav above draws, as data, so the Rune deck's thread view walks the same list (rune-deck-ui S8).
  * `sameDeck`, required, keeps it inside the open thread's own deck (rune-polish spec 6): no caller walks every deck.
+ * `open` is that deck's open walk where the caller has it ready (rune-memory L6). The closed threads' day sections
+ * are sorted only under `all`, the one list that draws them.
  */
-export function threadWalk(item, items, all, sameDeck) {
-  // Cards, then the fold: the order home draws them in, so X/N counts both (nothing-hidden A6).
-  const walked = (threads) => [...shownOf(queueOf(threads), threads), ...foldedOf(queueOf(threads), threads)].filter(sameDeck);
-  const open = walked(items);
-  const full = [...open, ...daySections(items.filter((each) => !isOpen(each))).flatMap((day) => day.items).filter(sameDeck)];
-  const list = all ? full : open;
+export function threadWalk(item, items, all, sameDeck, open = openWalk(items).filter(sameDeck)) {
+  const list = all ? [...open, ...daySections(items.filter((each) => !isOpen(each))).flatMap((day) => day.items).filter(sameDeck)] : open;
   const same = (each) => each.id === item.id;
   const at = list.findIndex(same);
   if (at !== -1) return { prev: list[at - 1], next: list[at + 1], at, list };
+  // An open thread that never queues, a ticket say, has no place to step from.
+  if (isOpen(item)) return { prev: undefined, next: list[0], at, list };
   // A closed thread steps from the place it had while open, its close and the close's own message left out;
   // past either end, round to the other.
   const was = { ...item, resolvedAt: undefined, replies: messagesOf(item).filter((message) => message.repliedAt !== item.resolvedAt) };
-  const place = walked(items.map((each) => (same(each) ? was : each)));
+  const place = openWalk(items.map((each) => (same(each) ? was : each))).filter(sameDeck);
   const from = place.findIndex(same);
-  const prev = place[from - 1] ?? (full.some(same) ? list.at(-1) : undefined);
+  const prev = place[from - 1] ?? (!isOpen(item) && sameDeck(item) && items.some(same) ? list.at(-1) : undefined);
   const next = place[from + 1] ?? list[0];
   return { prev, next, at, list };
 }

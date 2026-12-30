@@ -11,10 +11,12 @@ import {
   standingOf, threadState, ticketWornBy, waitingOn,
 } from '../items.mjs';
 import { clearNotice, deckSnapshot } from '../store.mjs';
-import { tabFor, tabsOf } from '../tabs.mjs';
+import { tabFor } from '../tabs.mjs';
+import { holdsUpWords } from '../waiting.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
 import { GATE_NAMES, STATE_BUCKETS, stepsOwedOf } from '../ui/render-cards.mjs';
 import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
+import { openWalkIn, tabsIn } from './derived.mjs';
 
 // An id, alone or as a thread's path; or a whole web address, taken first and kept as typed: a title put in place
 // of its path leaves an address that goes nowhere (links-open spec 6).
@@ -128,7 +130,8 @@ export function ticketLineOf(item, items, lanes) {
   if (!ticket) return undefined;
   const coPilot = typeof ticket.repo === 'string' ? lanes.coPilots[repoKey(ticket.repo)] ?? null : null;
   const standing = standingOf(ticket, items, coPilot);
-  return `${ticket.title} ${standing === 'paused' ? `paused on ${waitingOn(ticket, items)}` : standing}`;
+  const held = holdsUpWords(item, items);
+  return `${ticket.title} ${standing === 'paused' ? `paused on ${waitingOn(ticket, items)}` : standing}${held && ` · ${held}`}`;
 }
 
 const kindOf = (item) =>
@@ -183,9 +186,10 @@ export function threadView(reads, { id, all = false }) {
   const { items, lanes } = reads;
   const item = itemNamed(items, id);
   if (!item) return null;
-  const tabs = tabsOf(reads.runs, items, reads.agents, reads.added, lanes);
+  const tabs = tabsIn(reads);
   const tab = tabFor(tabs, item.repo);
-  const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item));
+  const walk = openWalkIn(reads, tab);
+  const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item), tab ? walk : walk.filter((each) => each.id === id));
   const state = threadState(item);
   return {
     title: item.title,

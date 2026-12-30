@@ -107,6 +107,11 @@ pub fn manifest_dir() -> PathBuf {
 }
 
 fn pilot(args: &[&str]) -> String {
+    try_pilot(args).unwrap_or_else(|refusal| panic!("{refusal}"))
+}
+
+/// `pilot`, its refusal answered rather than raised.
+fn try_pilot(args: &[&str]) -> Result<String, String> {
     let cli = manifest_dir().join("../../bin/pilot.mjs");
     let out = Command::new("node")
         .arg(cli)
@@ -114,13 +119,12 @@ fn pilot(args: &[&str]) -> String {
         // The deck's own test guard (`deck/session.mjs`): a scratch daemon refuses Start before any spawn.
         .env("PILOT_DECK_NO_START", "1")
         .output()
-        .expect("node is on PATH");
-    assert!(
-        out.status.success(),
-        "pilot {args:?}: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    String::from_utf8(out.stdout).expect("utf-8 output")
+        .map_err(|err| format!("pilot {args:?}: node did not start: {err}"))?;
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        return Err(format!("pilot {args:?}: {stderr}"));
+    }
+    String::from_utf8(out.stdout).map_err(|err| format!("pilot {args:?}: {err}"))
 }
 
 impl Scratch {
@@ -158,6 +162,17 @@ impl Scratch {
         }
     }
 
+    /// A deck whose stop is always refused: no process has this pid.
+    pub fn refusing() -> Scratch {
+        Scratch {
+            url: String::new(),
+            port: 0,
+            pid: u32::MAX,
+            dir: PathBuf::new(),
+            _slot: Slot::take(),
+        }
+    }
+
     /// Posts a question on `repo` through `deck_post`, as a session's tool call does.
     pub fn post(&self, title: &str, repo: &str) {
         let secret = std::fs::read_to_string(self.dir.join("deck.secret"))
@@ -185,8 +200,16 @@ impl Scratch {
 }
 
 impl Drop for Scratch {
+    /// A refused stop fails the test, but one already failing only prints it: a panic while another
+    /// unwinds would end the whole test program (test-turns spec 3).
     fn drop(&mut self) {
-        pilot(&["deck", "--stop", &self.pid.to_string()]);
+        if let Err(refusal) = try_pilot(&["deck", "--stop", &self.pid.to_string()]) {
+            if std::thread::panicking() {
+                eprintln!("{refusal}");
+            } else {
+                panic!("{refusal}");
+            }
+        }
     }
 }
 

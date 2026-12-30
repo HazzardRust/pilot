@@ -18,8 +18,10 @@ import {
 } from '../items.mjs';
 import { laneOf, runnableYellowOf } from '../lanes.mjs';
 import { partsWords } from '../../scripts/plan-size.mjs';
-import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
+import { landingFor, tabFor } from '../tabs.mjs';
+import { markWords, waitOf } from '../waiting.mjs';
 import { ticketLabelOf } from '../ui/render-rail.mjs';
+import { tabsIn } from './derived.mjs';
 import { ticketMarks } from './ticket-marks.mjs';
 
 /** The page's three queues, in its order and under its headings (ticket-states spec 3), and the small jobs while there are any. */
@@ -30,9 +32,12 @@ const QUEUES = [
   ['small', 'Small jobs'],
 ];
 
+/** A row's state in words: its label and the mark. Rune draws them on one line that does not wrap, so no title joins them. */
+const stateWords = (label, wait) => [label, markWords(wait)].filter(Boolean).join(' · ');
+
 export function ticketsView(reads, query = {}) {
   const { run = null } = query;
-  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsIn(reads);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   if (!tab) return { repo: null, groups: [], running: [] };
   const { items } = reads;
@@ -59,11 +64,13 @@ export function ticketsView(reads, query = {}) {
     const head = lanes[colour] ? nextTicketOf(items, repo, colour) : yellowHead;
     const rows = tickets.map((ticket, index) => {
       const asked = openQuestionsOf(items, ticket.id);
+      const wait = waitOf(ticket, items);
       return {
         id: ticket.id,
         name: ticket.title,
         href: `/thread/${encodeURIComponent(ticket.id)}`,
-        state: ticketLabelOf(ticket, stateOf(ticket), items),
+        state: stateWords(ticketLabelOf(ticket, stateOf(ticket), items), wait),
+        waiting: wait.step || wait.after.length ? wait : null,
         canMove: { up: !locked && index > 0, down: !locked && index < tickets.length - 1 },
         switch: swapOf(ticket),
         next: ticket.id === head?.id ? (colour === 'yellow' ? 'co-pilot' : 'main') : null,

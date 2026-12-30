@@ -5,11 +5,15 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::io::{BufRead, BufReader};
+use std::ops::{Deref, DerefMut};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use serde::Deserialize;
+use serde_json::{Map, Value};
 
+use crate::held::Part;
 use crate::prefs::{ArchiveSort, Column};
 
 /// The deck's own port when `PILOT_DECK_PORT` names none (`deck/tools.mjs` `DECK_PORT`).
@@ -54,7 +58,81 @@ pub type Result<T> = std::result::Result<T, Error>;
 pub struct View {
     pub screen: String,
     pub seq: u64,
-    pub regions: serde_json::Map<String, serde_json::Value>,
+    pub regions: Regions,
+}
+
+/// A view's regions by name, each with the stamp of its data: a number no other data ever has, so a kept
+/// side pane compares it rather than what it shows (rune-memory L7). Reads are the map's own.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(from = "Map<String, Value>")]
+pub struct Regions {
+    all: Map<String, Value>,
+    stamps: BTreeMap<String, u64>,
+}
+
+static NEXT_STAMP: AtomicU64 = AtomicU64::new(1);
+
+impl Regions {
+    /// Puts `value` under `name`, on a new stamp unless it is what was there.
+    pub fn insert(&mut self, name: String, value: Value) {
+        if self.all.get(&name) != Some(&value) {
+            let stamp = NEXT_STAMP.fetch_add(1, Ordering::Relaxed);
+            self.stamps.insert(name.clone(), stamp);
+            self.all.insert(name, value);
+        }
+    }
+
+    pub fn remove(&mut self, name: &str) -> Option<Value> {
+        self.stamps.remove(name);
+        self.all.remove(name)
+    }
+
+    /// The stamp of `name`'s data; 0 for a region that is not there.
+    pub fn stamp(&self, name: &str) -> u64 {
+        self.stamps.get(name).copied().unwrap_or(0)
+    }
+
+    /// A whole view, region by region: one that says what it said keeps its stamp.
+    pub fn land(&mut self, next: Regions) {
+        self.all.retain(|name, _| next.all.contains_key(name));
+        self.stamps.retain(|name, _| next.all.contains_key(name));
+        for (name, value) in next.all {
+            self.insert(name, value);
+        }
+    }
+}
+
+impl Deref for Regions {
+    type Target = Map<String, Value>;
+    fn deref(&self) -> &Map<String, Value> {
+        &self.all
+    }
+}
+
+/// Which region a borrow of the whole map changes is not known, so every one takes a new stamp.
+impl DerefMut for Regions {
+    fn deref_mut(&mut self) -> &mut Map<String, Value> {
+        for stamp in self.stamps.values_mut() {
+            *stamp = NEXT_STAMP.fetch_add(1, Ordering::Relaxed);
+        }
+        &mut self.all
+    }
+}
+
+impl FromIterator<(String, Value)> for Regions {
+    fn from_iter<I: IntoIterator<Item = (String, Value)>>(all: I) -> Regions {
+        let mut regions = Regions::default();
+        for (name, value) in all {
+            regions.insert(name, value);
+        }
+        regions
+    }
+}
+
+impl From<Map<String, Value>> for Regions {
+    fn from(all: Map<String, Value>) -> Regions {
+        all.into_iter().collect()
+    }
 }
 
 /// Which view to ask for: `/api/view`'s query, each field as the HTML deck's URL carries it.
@@ -267,6 +345,29 @@ impl Client {
         response
             .body_mut()
             .read_json::<View>()
+            .map_err(|err| Error::Http(err.to_string()))
+    }
+
+    /// One part of the open threads changed since the mark `since` (rune-memory L2); a deck older than
+    /// this answers 404.
+    pub fn threads(&self, since: &str, from: u32) -> Result<Part> {
+        let mut response = self
+            .agent
+            .get(format!("{}/api/view", self.base))
+            .query("screen", "threads")
+            .query("since", since)
+            .query("from", from.to_string())
+            .header("Authorization", format!("Bearer {}", self.read_secret()?))
+            .call()
+            .map_err(|err| Error::Http(err.to_string()))?;
+        if response.status() != 200 {
+            return Err(Error::Status(response.status().as_u16()));
+        }
+        response
+            .body_mut()
+            .with_config()
+            .limit(MEDIA_LIMIT)
+            .read_json::<Part>()
             .map_err(|err| Error::Http(err.to_string()))
     }
 

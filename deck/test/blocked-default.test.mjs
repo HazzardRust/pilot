@@ -24,17 +24,10 @@ const MINUTE = 60_000;
 const POSTED = '2026-12-04T10:00:00.000Z';
 const AT = (minutes) => Date.parse(POSTED) + minutes * MINUTE;
 
-/** A blocked step in `hooks/lib/blocked.js`'s own shape (`itemFor`), on a ticket. */
+/** A blocked step as the hook builds it (`itemFor`), on a ticket. */
 const blockedStep = (extra = {}) => ({
   id: 'itm_step',
-  kind: KIND_QUESTION,
-  title: 'Blocked: npm publish',
-  body: 'Auto mode denied a command; it is not retried and not routed around.\n\nCommand: npm publish',
-  options: ['I ran it', 'Skip it'],
-  recommended: SKIP_IT,
-  repo: REPO,
-  ticket: 'itm_held',
-  blocking: true,
+  ...itemFor({ command: 'npm publish', shell: 'bash', source: 'denied', reason: 'denied', agent: 'x', repo: REPO }, { id: 'itm_held' }),
   postedAt: POSTED,
   replies: [],
   ...extra,

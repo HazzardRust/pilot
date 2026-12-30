@@ -321,6 +321,11 @@ test('the settings file holds what --settings carried', (t) => {
   const args = startArgs(NOTHING, { home: HOME, settingsFile: own });
   assert.equal(args.at(-1), own, 'a settings file the caller names');
   assert.deepEqual(JSON.parse(fs.readFileSync(own, 'utf8')), runSettings('nothing').settings);
+
+  // Git runs the push check in the session, beside a setting the user gives git the same way (push-check S1).
+  startArgs(NOTHING, { home: HOME, settingsFile: own, env: { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'a.b', GIT_CONFIG_VALUE_0: 'c' } });
+  const { env } = JSON.parse(fs.readFileSync(own, 'utf8'));
+  assert.deepEqual([env.GIT_CONFIG_COUNT, env.GIT_CONFIG_KEY_0, env.GIT_CONFIG_KEY_1, env.GIT_CONFIG_VALUE_1], ['4', 'a.b', 'hook.pilot-personal.event', 'pre-push']);
 });
 
 test('a claude path or rules root with a quote is refused before any spawn', (t) => {

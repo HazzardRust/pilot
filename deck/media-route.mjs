@@ -8,7 +8,7 @@
  *   store read. The path is taken still percent-encoded, so `..%2F` is text the patterns refuse, not a separator. A
  *   `Range` gets 206 and only that span, streamed (S5), one it cannot serve 416; HEAD answers the same headers, no body.
  *   A download-only file (kind `file`) is `application/octet-stream` and an attachment, whatever its bytes say. The header
- *   names no file: the page's link does, and user text never enters a header (ADR NNNN).
+ *   names no file: the page's link does, and user text never enters a header (ADR 0318).
  */
 
 import fs from 'node:fs';

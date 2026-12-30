@@ -94,6 +94,10 @@ _Avoid_: Release, ship, land
 A run of this directory whose feature PR is open, draft or ready.
 _Avoid_: Active run, live run
 
+**Turn**:
+The one place a big test run holds on a machine while it runs: a full suite, a landing's tests, or a selection of over 200 test files.
+_Avoid_: Slot, lock, queue place
+
 **Fix round**:
 The pilot's verdict on a principles review, and QA, already the branch's writer, landing the kept findings on it.
 _Avoid_: Rework, follow-up, patch
@@ -173,6 +177,10 @@ _Avoid_: Legacy run, committed run
 **Personal text**:
 A user folder, a temp folder or a real email address, in a file, a commit message or PR text.
 _Avoid_: PII, secret, sensitive data
+
+**Push check**:
+Git's run of the personal text scan just before a push, in a pilot session.
+_Avoid_: Pre-push hook, push guard
 
 **Slice file**:
 One slice's fields in a file of their own in the run's design folder, beside the artefact, which keeps the slice list; a brief passes its path.
@@ -397,6 +405,10 @@ _Avoid_: Bar tag, cost label
 A post whose `author` the deck-author hook set; hooks over HTTP, the deck itself and tests are unstamped.
 _Avoid_: Agent post, signed post
 
+**Standard step**:
+A step the user is often given, kept once per machine as a name, one line of wording and the parts that may change; an agent names it and the deck writes it out.
+_Avoid_: Step template, canned step
+
 **Blocked step**:
 A `Blocked:` question on a ticket; it recommends `Skip it` only when every segment of its command is check-only, else it is a debt step.
 _Avoid_: Denied command, stuck step
@@ -464,6 +476,26 @@ _Avoid_: Why, message, cause text
 **Held row**:
 A `held` trace step: a turn end that declined to clear this session's posted hand-off, with its reason code. It does not advance the hand-off.
 _Avoid_: Decline step, skip row
+
+**Held**:
+Of a thread or a deck's home: in the Rune window's memory, ready to draw on a press without the daemon. Not a Held row, a turn end's trace step, nor a Held lane, a lane with a live ticket.
+_Avoid_: Cached, preloaded
+
+**Load**:
+One pass of a Rune window over every open thread, in parts, that brings it only what changed since its Mark; it makes a thread Held.
+_Avoid_: Sync, refresh, prefetch
+
+**Mark**:
+The view worker's own count, given to a window with each Load, that says which threads the window already has. Not a read mark, nor a Stamp, which is Rune's.
+_Avoid_: Cursor, version
+
+**Kept pane**:
+A side pane Rune draws again without building it again, until something it reads changes. Kept is of what is drawn, Held of the data behind a press.
+_Avoid_: Cached pane, held pane
+
+**Stamp**:
+A region's number in Rune, raised only when its data differs, that tells a Kept pane when to be built again. Not a Mark, which is the worker's.
+_Avoid_: Version, hash
 
 **One-shot read**:
 The look's `turn` or `cleared` deck read, as against the 30 s wake poll.
@@ -535,6 +567,14 @@ _Avoid_: Phase, colour (in prose)
 **Lane**:
 What holds one ticket of a stage: `planning` and `concluding` are the main deck's, one live ticket each, and `co-pilot` is the co-pilot's (ADR 0151).
 _Avoid_: Slot, main lane
+
+**Waiting on you**:
+A ticket with an open thread whose next move is the user's, its own or that of a ticket it starts after; worked out each time it is shown, never stored. A landed ticket with only human steps left is not one.
+_Avoid_: Blocked, pending
+
+**Starts after**:
+The tickets that must land before this one is built, stored on it as `startsAfter` and set by `deck_ticket after`.
+_Avoid_: Depends on, position
 
 **Held lane**:
 A lane with a live ticket, or for `co-pilot` a live co-pilot's ticket. The Status tab's selector lists these.

@@ -4,7 +4,7 @@
  * running no script, and for a new tab when asked for. Audio and video get the browser's own player, `preload="none"` so
  * nothing loads until it is played, with its speed entry turned off: the user dropped speed at Gate 2, so spec 3 is play,
  * seek and volume. A text file is a link that opens its source in a tab, with a download beside it. A download-only file
- * (kind `file`) is one link that saves it under its own name, with no `target`: the deck never opens it (ADR NNNN).
+ * (kind `file`) is one link that saves it under its own name, with no `target`: the deck never opens it (ADR 0318).
  *
  * Each picture and player sits in a `<figure data-media="<id>">`. Its `media-box` also holds two quiet boxes, hidden:
  * removed (E9) and could not be shown (E10). `js/media.mjs`'s `watchPlayers` shows one, over the space the file had

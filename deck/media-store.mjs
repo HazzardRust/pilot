@@ -104,7 +104,7 @@ const AGENT_ENDINGS = { jpg: ['jpg', 'jpeg'], txt: ['txt', 'log', 'md', 'json', 
 
 /**
  * An agent's file name, with `.<ext>` added when its ending does not fit its bytes, so `fix.bat` is never saved under a
- * name that runs (ADR NNNN). Trailing dots and spaces go first: Windows drops them on saving, which would bare the ending.
+ * name that runs (ADR 0318). Trailing dots and spaces go first: Windows drops them on saving, which would bare the ending.
  */
 function agentName(name, ext) {
   const bare = name.replace(/[\s.]+$/, '');
@@ -140,7 +140,7 @@ export async function ingest(owner, source, by) {
     const judge = (head) => {
       found = sniff(head);
       refuse(limitRefusal(name, length, found, claimedKind(name)));
-      // Only the user can attach a download-only file, so an agent never hands them a program it fetched (ADR NNNN).
+      // Only the user can attach a download-only file, so an agent never hands them a program it fetched (ADR 0318).
       if (agent && found.kind === 'file') throw new MediaRefusal(415, `${name} can't be attached by an agent. Allowed: PNG, JPEG, GIF, WebP, MP4, text.`);
       // An agent's audio or video is a recording: its kind and size are judged here, its length and count at commit.
       if (agent && found.kind !== 'image' && found.kind !== 'text') refuse(recordingRefusal(name, length, found, 0, 0));
