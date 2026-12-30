@@ -362,6 +362,7 @@ test('only the child is told it is a self-right agent', (t) => {
   process.env.PILOT_USAGE_FILE = 'usage.json';
   t.after(() => { delete process.env.PILOT_SELF_RIGHT_AGENT; delete process.env.PILOT_USAGE_FILE; });
   const { worktree: cwd, repo } = right.now();
+  fs.writeFileSync(path.join(cwd, 'package.json'), '{"scripts":{"test":"node --test"}}');
   let seen = 'no test ran';
   const run = () => { seen = [process.env.PILOT_SELF_RIGHT_AGENT, process.env.PILOT_USAGE_FILE]; return 0; };
   assert.equal(selfRight(['work', 'test', 'a.test.mjs'], { cwd, run, homeOf: () => repo }), 0);

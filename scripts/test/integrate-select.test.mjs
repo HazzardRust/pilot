@@ -2,7 +2,7 @@
  * S6 of suite-at-landing: `pilot integrate` (a slice, the base) and `pilot sync` run
  * the repository's selected command since the tip before their merge, and a merge into pilot
  * given no `since` (land's feature merge) runs the full command (spec 3; L4, L6, L8). Every case
- * runs against a scratch bare origin whose package.json has a `test` and a `test:changed` that
+ * runs against a scratch bare origin whose package.json has a `test` and a `pilot:test-since` that
  * echo their argv to the file `S6_ARGV` names; nothing reaches GitHub or a deck.
  */
 
@@ -35,7 +35,7 @@ const ECHO = [
   '',
 ].join('\n');
 
-const PACKAGE = `${JSON.stringify({ name: 's6', private: true, scripts: { test: 'node echo.mjs full', 'test:changed': 'node echo.mjs changed' } }, null, 2)}\n`;
+const PACKAGE = `${JSON.stringify({ name: 's6', private: true, scripts: { test: 'node echo.mjs full', 'pilot:test-since': 'node echo.mjs changed' } }, null, 2)}\n`;
 const LOCK = `${JSON.stringify({ name: 's6', lockfileVersion: 3, requires: true, packages: { '': { name: 's6' } } }, null, 2)}\n`;
 
 /**
