@@ -85,6 +85,13 @@ test('a setting beats every file, blanks are no setting, and it always runs in f
   assert.deepEqual([blank.install.command, blank.test().command, blank.testFile('a.js').command], ['npm ci', 'npm test', 'npm test -- "a.js"']);
 });
 
+test('a key with no value is no setting', (t) => {
+  const dir = folder(t, { 'package.json': TESTED, 'package-lock.json': '' }, { 'user.name': 'x' });
+  fs.appendFileSync(path.join(dir, '.git', 'config'), '[pilot]\n\tinstall\n\ttest\n\ttest-file\n');
+  const tools = toolsIn(dir);
+  assert.deepEqual([tools.install.command, tools.test().command, tools.testFile('a.js').command], ['npm ci', 'npm test', 'npm test -- "a.js"']);
+});
+
 test('with no test script a project file answers, else the refusal names the setting', (t) => {
   const starter = { scripts: { test: 'echo "Error: no test specified" && exit 1' } };
   for (const [files, command, from] of [

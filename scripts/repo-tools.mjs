@@ -65,8 +65,11 @@ const isText = (value) => typeof value === 'string' && value.trim() !== '';
 function toolsFrom({ has, text, settings }) {
   let set;
   const settingOf = (key) => {
-    // Each entry is `key\nvalue`; of a key set twice the last wins, as git has it.
-    set ??= new Map((settings() ?? '').split('\0').map((entry) => [entry.split('\n', 1)[0], entry.slice(entry.indexOf('\n') + 1)]));
+    // Each entry is `key\nvalue`, or the key alone where the file gives it no value; of a key set twice the last wins, as git has it.
+    set ??= new Map((settings() ?? '').split('\0').map((entry) => {
+      const [name, ...value] = entry.split('\n');
+      return [name, value.join('\n')];
+    }));
     const value = set.get(key)?.trim();
     return value ? { command: spelled(value), from: key } : null;
   };
