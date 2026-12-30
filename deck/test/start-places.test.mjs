@@ -13,6 +13,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { PassThrough } from 'node:stream';
 
 import { holdAwake } from '../awake.mjs';
 import { startBackups } from '../backups.mjs';
@@ -94,6 +95,18 @@ test('a landing that cannot start says why on its thread', async (t) => {
 
   await until('the landing is refused', () => itemOf(gate).landing.state === 'refused');
   assert.equal(itemOf(gate).landing.line, `NOT landed: pilot land could not start (${why})`);
+});
+
+test('a landing whose exit code was lost with the helper thread is judged by its own line', (t) => {
+  tempDeck(t);
+  for (const [said, state] of [['landed feat/x on pilot at abcdef1\n', 'landed'], ['tests run\n', 'refused']]) {
+    const gate = aSignedGate2(t);
+    const child = Object.assign(new EventEmitter(), { stdout: new PassThrough(), stderr: new PassThrough() });
+    startLanding(gate, { env: landing, spawn: () => child });
+    child.stdout.emit('data', said);
+    child.emit('close', null, null);
+    assert.equal(itemOf(gate).landing.state, state, said);
+  }
 });
 
 test('a pull request update and a run clean-up that cannot start say why on the ticket', async (t) => {

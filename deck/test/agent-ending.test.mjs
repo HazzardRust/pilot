@@ -81,6 +81,15 @@ test('a refusal hours old holds nothing', (t) => {
   assert.equal(limitWaiting(), false);
 });
 
+test('a refusal dated ahead of the clock holds nothing and gives way to the next', (t) => {
+  const dir = tempDeck(t);
+  const now = Date.now();
+  endingOf(anEnding(dir, recorded('five-hour'), now + 3 * 60 * MINUTE));
+  assert.equal(limitHold(now), null);
+  endingOf(anEnding(dir, recorded('weekly'), now));
+  assert.ok(Math.abs(limitHold(now).retryAt - (now + 15 * MINUTE)) < 1000);
+});
+
 test('the deck is held up through the wait and two minutes past it', (t) => {
   const dir = tempDeck(t);
   const at = Date.now();
@@ -98,6 +107,7 @@ test('the last words are short, on one line, and withheld when they hold a crede
   assert.equal(wordsOf(saying(`${'a'.repeat(500)}THE END`)).length, 300);
   assert.ok(wordsOf(saying(`${'a'.repeat(500)}THE END`)).endsWith('THE END'));
   assert.match(wordsOf(saying(`it said ghp_${'a1B2'.repeat(9)}`)), /withheld/);
+  assert.match(wordsOf(saying(`it said\nghp_${'a1B2'.repeat(9)}`).slice(0, -20)), /withheld/, 'a line cut short, its escapes still in it');
   assert.equal(wordsOf(' \n'), null);
 });
 

@@ -442,7 +442,9 @@ function spawnLand(gate, cwd, write, deps, held) {
       else if (timedOut) write({ ok: false, line: `NOT landed: stopped after ${LANDING_TIMEOUT_MS / 60_000} min with no test running` });
       else {
         const line = landingLine(code, stdout, stderr);
-        write({ ok: code === 0, sha: shaOf(line), line, code });
+        const sha = shaOf(line);
+        // No code: its end was only seen by its pid, the helper thread that heard it gone, so its line says, as an adopted land's does.
+        write({ ok: code === 0 || (code === null && sha !== undefined), sha, line, code });
       }
       logged(() => announce('landing-settled'));
     },
