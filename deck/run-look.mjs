@@ -4,7 +4,7 @@
  * `SETTLE_MS`; the mod does the clearing
  * and the submitting, and this file decides whether to.
  *
- *   node <root>/deck/run-look.mjs <op> [--id itm_<hex>] [--why <text>] [--typed]
+ *   node <root>/deck/run-look.mjs <op> [--id itm_<hex>] [--why <text>] [--typed] [--transcript <path>] [--before <n>] [--after <n>]
  *
  * prints one JSON `Outcome` line and exits 0; a refused argument exits 2 with no line, before anything is read.
  *
@@ -17,6 +17,10 @@
  * clear starts the directory's 5-minute cooldown (L6). A hand-off that did not start is said aloud once per id.
  * `wake` (idle-listen L5, L7) answers a let-go session `clear` once, by the `wx` claim `wake-<id>`, when
  * `/api/record`'s `idle.wakes` names a reply; `--typed` resolves the idle hand-off instead.
+ *
+ * With `--transcript`, `turn` may answer `compact` instead of `clear` (compaction-trial L2): `deck/compact-policy.mjs`
+ * decides which, and the compaction mark tells the lane and `cleared`. A mod that passes none is always told `clear`
+ * (E10). `uncompacted` answers the clear that follows a compaction that was skipped or threw.
  */
 
 import crypto from 'node:crypto';
@@ -25,8 +29,11 @@ import path from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import { pathToFileURL } from 'node:url';
 
+import { resetFor } from './compact-policy.mjs';
 import { isOpen, repoKey, sameRepo } from './items.mjs';
-import { claimDir, claimNameFor, isIdleHandoff, laneMarked, postedFile, reportedFile, takeClaim, unmarkIdleHandoff } from './run-claim.mjs';
+import {
+  claimDir, claimNameFor, compactHanded, compactMark, isIdleHandoff, laneMarked, markCompact, postedFile, reportedFile, takeClaim, unmarkCompact, unmarkIdleHandoff,
+} from './run-claim.mjs';
 import { deckUrl } from './tools.mjs';
 import { listeningRepo } from './wait.mjs';
 import { privateDir } from '../hooks/lib/atomic-write.js';
@@ -34,10 +41,16 @@ import { bearer } from '../hooks/lib/deck-secret.js';
 import { whileRefused } from '../hooks/lib/deck-wait.js';
 import { log, step } from '../hooks/lib/wrapper-log.js';
 
-const OPS = ['start', 'turn', 'cleared', 'unstarted', 'wake', 'failed'];
+const OPS = ['start', 'turn', 'cleared', 'uncompacted', 'unstarted', 'wake', 'failed'];
 
 /** An item id as the deck mints it; nothing else reaches a file name or the mod's argv (A4). */
 const ITEM_ID = /^itm_[0-9a-f]{1,40}$/;
+
+/** A main session's transcript, absolute and named by the session's uuid (compaction-trial A10); no other path is read. */
+const TRANSCRIPT = /^(?:[A-Za-z]:[\\/]|\/)(?:.*[\\/])?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.jsonl$/;
+
+/** A token count as the mod passes it. */
+const COUNT = /^\d{1,9}$/;
 
 /** The pilot's own hand-off kind: known to the deck, never in `KINDS` (thread-types-phase L4). */
 const HANDOFF_KIND = 'handoff';
@@ -49,7 +62,7 @@ const MAX_ITEMS = 20;
 const REQUEST_TIMEOUT_MS = 1500;
 
 /**
- * `turn`'s one deck read, which decides the clear: a busy deck answers it in seconds (handoff-mod-reasons spec 9,
+ * The one deck read of `turn` and of `uncompacted`, which decides the clear: a busy deck answers it in seconds (handoff-mod-reasons spec 9,
  * A2), and a read given up on is a hand-off left uncleared. Every other request keeps `REQUEST_TIMEOUT_MS`.
  */
 const TURN_READ_TIMEOUT_MS = 5000;
@@ -74,6 +87,10 @@ const CAUSES = {
   'no turn': 'no turn started within 60 s of the first prompt',
 };
 const UNSTARTED_WHY = ['refused', 'no turn'];
+
+/** What `uncompacted` may be told, each as its log line says it: a hook refused the compaction, the call threw, no lane handed the record over, or a turn overtook the reset. */
+const UNCOMPACTED = { skipped: 'not compacted (skipped)', threw: 'not compacted (threw)', unhanded: 'compacted, nothing handed over', overtaken: 'waited for a turn' };
+const UNCOMPACTED_WHY = Object.keys(UNCOMPACTED);
 
 /** What `failed` may be told (handoff-mod-reasons L1, L2): the one-shot look the mod got back as null, and how. */
 const FAILED_OPS = ['turn', 'cleared'];
@@ -262,7 +279,7 @@ function foreignPost(pid, at) {
   return newest;
 }
 
-async function turn(repo, pid, { read, now, clock }) {
+async function turn(repo, pid, transcript, { read, now, clock }) {
   const posted = postedBy(pid); // asked first: a session that posted nothing reads nothing
   const at = now();
   if (!posted) {
@@ -280,7 +297,24 @@ async function turn(repo, pid, { read, now, clock }) {
   if (laneMarked(handoff.id)) return noClear(pid, `${handoff.id} is already picked up`, held('picked up'));
   if (!takeClaim(claimNameFor(handoff.id))) return noClear(pid, `${handoff.id} is already cleared`, held('claimed'));
   stampCleared(repo, at);
-  return { act: 'clear', id: handoff.id };
+  return { act: resetOf(handoff, transcript, repo), id: handoff.id };
+}
+
+/** `compact` or `clear` for a claimed hand-off, a clear's reason said in one line. The mark comes first: without it the lane cannot tell. */
+function resetOf(handoff, transcript, repo) {
+  const session = TRANSCRIPT.exec(transcript ?? '')?.[1];
+  let reset = { act: 'clear', why: 'no transcript passed' };
+  if (session) {
+    try {
+      reset = resetFor({ transcript, handoff, repo });
+    } catch (err) {
+      reset = { act: 'clear', why: `the policy threw: ${err?.message ?? err}` }; // the claim is taken: it must still clear
+    }
+  }
+  if (reset.act === 'compact' && !markCompact(handoff.id, { session, nth: reset.nth })) reset = { act: 'clear', why: 'the compaction mark was not written' };
+  if (reset.act === 'clear') log(`mod: clears ${handoff.id} (${reset.why})`);
+  else log(`mod: compacts ${handoff.id} (number ${reset.nth}${reset.left === null ? '' : `, the last left ${reset.left}`})`);
+  return reset.act;
 }
 
 /**
@@ -302,16 +336,16 @@ async function unstarted(repo, id, why, read, { both = false } = {}) {
 const SETTLE_MS = 3000;
 const MARKER_POLL_MS = 50;
 
-/** Whether the lane has marked `id`, polled until `settleMs` has passed. */
-async function markedWithin(id, settleMs) {
-  for (const end = Date.now() + settleMs; !laneMarked(id); ) {
+/** Whether the lane has marked `id`, as `marked` tells, polled until `settleMs` has passed. */
+async function markedWithin(id, settleMs, marked = laneMarked) {
+  for (const end = Date.now() + settleMs; !marked(id); ) {
     if (Date.now() >= end) return false;
     await new Promise((resolve) => setTimeout(resolve, MARKER_POLL_MS));
   }
   return true;
 }
 
-async function cleared(repo, pid, id, read, settleMs, clock) {
+async function cleared(repo, pid, id, sizes, read, settleMs, clock) {
   // An idle hand-off lets the session go (idle-listen L1, L4): the lane leaves it unmarked, and the posted
   // stamp stays so the wake knows this session posted it.
   if (isIdleHandoff(id)) {
@@ -319,6 +353,8 @@ async function cleared(repo, pid, id, read, settleMs, clock) {
     step({ step: 'letgo', kind: HANDOFF_KIND, item: id, reason: 'idle' }); // by design, never a failure (handoff-trace A4)
     return { act: 'letgo', id };
   }
+  const mark = compactMark(id);
+  if (mark) return compacted(pid, id, mark, sizes, settleMs);
   if (postedBy(pid) === id) fs.rmSync(postedFile(pid), { force: true });
   // A clear no lane answered is said in the chat too (S17, A8 option B): the thread may be the body nobody got.
   if (!(await markedWithin(id, settleMs))) return unstarted(repo, id, 'no marker', read, { both: true });
@@ -327,9 +363,48 @@ async function cleared(repo, pid, id, read, settleMs, clock) {
   // For a queued lander; a deck that does not answer names none, and is said.
   const { items = [], what, ms } = await timedRead('cleared', read, clock);
   if (what !== undefined) log(`mod: deck read cleared: the deck did not answer: ${what} after ${ms} ms`);
+  return submit(id);
+}
+
+/** The first prompt, the same after a clear and after a compaction. */
+function submit(id) {
   log(`mod: submitted ${id}`);
   step({ step: 'submitted', kind: HANDOFF_KIND, item: id });
   return { act: 'submit', id, prompt: FIRST_PROMPT };
+}
+
+/**
+ * `cleared` after a compaction: its one log line and trace row, then the first prompt. One whose lane handed nothing
+ * over is answered with a clear (E6), which gives the lane its second try. The mark ends here either way. The size
+ * after is Claude Code's own figure, which leaves out the fixed part (A13); the left size is logged at the next fill.
+ */
+async function compacted(pid, id, { session, nth }, { before, after }, settleMs) {
+  const handed = await markedWithin(id, settleMs, compactHanded);
+  unmarkCompact(id);
+  log(`mod: compacted ${id} (number ${nth}, before ${before ?? 'unread'}, after ${after ?? 'unread'} by Claude Code's count${handed ? '' : ', nothing handed over: clears'})`);
+  if (!handed) return { act: 'clear', id };
+  step({ step: 'compacted', kind: HANDOFF_KIND, item: id, session, tokens: before });
+  if (postedBy(pid) === id) fs.rmSync(postedFile(pid), { force: true });
+  return submit(id);
+}
+
+/**
+ * A compaction that did not happen, or threw (spec 5): a clear on the same hand-off, unless a turn that ran meanwhile
+ * closed it (E5). The mark goes first, so the clear's `cleared` waits for the lane's `handoff-<id>` as today. The
+ * cooldown does not hold it (A11).
+ */
+async function uncompacted(repo, id, why, read, clock) {
+  unmarkCompact(id);
+  const { items, what, ms } = await timedRead('uncompacted', read, clock, TURN_READ_TIMEOUT_MS);
+  if (what !== undefined) {
+    log(`mod: ${id} ${UNCOMPACTED[why]}; not cleared, the deck did not answer: ${what} after ${ms} ms`);
+    step({ step: 'held', kind: HANDOFF_KIND, item: id, reason: heldFor(what) });
+    return none(`the deck did not answer: ${what}`);
+  }
+  const open = pickup(items, repo)?.id === id;
+  // An overtaken first prompt is asked about too, and that one clears nothing.
+  log(`mod: ${id} ${UNCOMPACTED[why]}; ${!open ? 'closed or superseded, so left' : why === 'overtaken' ? 'still open' : 'clears'}`);
+  return open ? { act: 'clear', id } : none(`${id} is closed or superseded`);
 }
 
 /**
@@ -428,19 +503,24 @@ export async function look(op, args = {}, deps = {}) {
   const { read = openItems, now = Date.now, clock = () => performance.now(), ppid = process.ppid, settleMs = SETTLE_MS, wakes = recordWakes } = deps;
   const repo = args.repo ?? listeningRepo(process.cwd());
   const pid = ppid;
+  const patient = deps.read ?? (() => openItems({ timeoutMs: TURN_READ_TIMEOUT_MS })); // for a read that decides a clear
   if (op === 'start') return start(repo, pid);
   if (op === 'turn') {
     // The read's own failure is already logged inside `turn`; a throw that gets here is from anywhere else in it.
-    return turn(repo, pid, { read: deps.read ?? (() => openItems({ timeoutMs: TURN_READ_TIMEOUT_MS })), now, clock }).catch((cause) =>
+    return turn(repo, pid, args.transcript, { read: patient, now, clock }).catch((cause) =>
       noClear(pid, `the look threw: ${cause?.name ?? 'Error'}: ${String(cause?.message ?? cause).replace(/\s*\n\s*/g, ' ')}`, { item: postedBy(pid), reason: 'look threw' }));
   }
   if (op === 'failed') return failed(args.op, args.why);
   if (!ITEM_ID.test(args.id ?? '')) return none(`${op} needs an item id`);
-  if (op === 'cleared') return cleared(repo, pid, args.id, read, settleMs, clock);
+  if (op === 'cleared') return cleared(repo, pid, args.id, { before: countOf(args.before), after: countOf(args.after) }, read, settleMs, clock);
+  if (op === 'uncompacted' && UNCOMPACTED_WHY.includes(args.why)) return uncompacted(repo, args.id, args.why, patient, clock);
   if (op === 'unstarted' && UNSTARTED_WHY.includes(args.why)) return unstarted(repo, args.id, args.why, read);
   if (op === 'wake') return wake(repo, pid, args.id, args.typed === true, { read, wakes });
   return none(`${op} is not a look`);
 }
+
+/** A size as the CLI or a test passes it, or undefined for one that is no count. */
+const countOf = (value) => (COUNT.test(value ?? '') ? Number(value) : undefined);
 
 /** A look the mod got back as null, said in one line (L1); both words are literals from a fixed set (A4). */
 function failed(op, why) {
@@ -449,10 +529,13 @@ function failed(op, why) {
   return none(why);
 }
 
-const FLAGS = { '--id': 'id', '--why': 'why', '--op': 'op' };
+const FLAGS = { '--id': 'id', '--why': 'why', '--op': 'op', '--transcript': 'transcript', '--before': 'before', '--after': 'after' };
+
+/** The flags one op alone takes, each with the shape its value must have. */
+const SHAPED = { transcript: ['turn', TRANSCRIPT], before: ['cleared', COUNT], after: ['cleared', COUNT] };
 
 /** The `--why` each op takes, and only those ops take one. */
-const WHYS = { unstarted: UNSTARTED_WHY, failed: FAILED_WHY };
+const WHYS = { uncompacted: UNCOMPACTED_WHY, unstarted: UNSTARTED_WHY, failed: FAILED_WHY };
 
 /** The op and its arguments, or null for anything refused. */
 function parse(argv) {
@@ -471,7 +554,8 @@ function parse(argv) {
     args[name] = value;
   }
   if (args.id !== undefined && !ITEM_ID.test(args.id)) return null;
-  if ((op === 'cleared' || op === 'unstarted' || op === 'wake') && args.id === undefined) return null;
+  if (['cleared', 'uncompacted', 'unstarted', 'wake'].includes(op) && args.id === undefined) return null;
+  for (const [name, [only, shape]] of Object.entries(SHAPED)) if (args[name] !== undefined && (op !== only || !shape.test(args[name]))) return null;
   if (args.why !== undefined ? !Object.hasOwn(WHYS, op) || !WHYS[op].includes(args.why) : Object.hasOwn(WHYS, op)) return null;
   if (args.op !== undefined ? op !== 'failed' || !FAILED_OPS.includes(args.op) : op === 'failed') return null;
   if (op === 'failed' && args.id !== undefined) return null;
@@ -482,7 +566,7 @@ function parse(argv) {
 export async function main(argv, { out = (line) => process.stdout.write(`${line}\n`) } = {}) {
   const parsed = parse(argv);
   if (!parsed) {
-    process.stderr.write('usage: run-look.mjs <start|turn|cleared|unstarted|wake|failed> [--id itm_<hex>] [--op turn|cleared] [--why <text>] [--typed]\n');
+    process.stderr.write('usage: run-look.mjs <start|turn|cleared|uncompacted|unstarted|wake|failed> [--id itm_<hex>] [--op turn|cleared] [--why <text>] [--typed] [--transcript <path>] [--before <n>] [--after <n>]\n');
     return 2;
   }
   let outcome;

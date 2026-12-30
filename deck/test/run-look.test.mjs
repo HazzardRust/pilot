@@ -22,6 +22,7 @@ import { listeningRepo } from '../wait.mjs';
 import { bearer, ensureSecret, readSecret } from '../../hooks/lib/deck-secret.js';
 import { step, traceFile } from '../../hooks/lib/wrapper-log.js';
 import { failedReason, timeline, traceRows } from '../trace.mjs';
+import { boundary, call, SESSION, writeSession } from './lib/session-rows.mjs';
 
 const OURS = path.join(os.tmpdir(), 'pilot-look-repo');
 const PID = 4242;
@@ -823,4 +824,123 @@ test('the session pid is CLAUDE_PID, else the parent', () => {
   assert.equal(sessionPid({ CLAUDE_PID: '4242' }, 7), 4242);
   assert.equal(sessionPid({}, 7), 7);
   for (const CLAUDE_PID of ['', '0', '-3', '1.5', 'abc']) assert.equal(sessionPid({ CLAUDE_PID }, 7), 7);
+});
+
+// --- compaction-trial S1: compact in place of a clear ------------------------------------------------------
+
+/** A posted hand-off whose session's transcript holds `rows`, and the look on it. */
+function filled(t, rows = [call(230_000)], over = {}) {
+  const claims = scratchHome(t);
+  const repo = path.join(claims, 'repo'); // a real folder: the switch is read there
+  fs.mkdirSync(repo, { recursive: true });
+  const handoff = { ...handoffItem(), repo, ...over };
+  stampPosted(claims, handoff.id);
+  const transcript = writeSession(path.join(claims, 'transcripts'), rows);
+  const deps = { ...session, settleMs: 50, read: async () => [handoff] };
+  return {
+    claims, handoff, transcript, deps, repo,
+    turn: (args = { transcript }) => look('turn', { repo, ...args }, deps),
+    after: (op, args = {}) => look(op, { repo, id: handoff.id, ...args }, deps),
+    lane: (name) => fs.writeFileSync(path.join(claims, `${name}-${handoff.id}.claim`), ''),
+  };
+}
+
+const said = (claims, pattern) => logLines(claims).filter((line) => pattern.test(line));
+
+test('a full pilot session compacts, and its one line holds both sizes and its number', async (t) => {
+  const { claims, handoff, turn, after, lane } = filled(t);
+
+  assert.deepEqual(await turn(), { act: 'compact', id: handoff.id });
+  lane('compacted');
+  const outcome = await after('cleared', { before: '230000', after: '7071' });
+
+  assert.equal(outcome.act, 'submit');
+  assert.deepEqual(said(claims, /mod: compacted /).map((line) => /number .*7071/.exec(line)?.[0]), ['number 1, before 230000, after 7071']);
+  const [row] = traceRows().filter(({ step: name }) => name === 'compacted');
+  assert.deepEqual([row.item, row.session, row.tokens], [handoff.id, SESSION, 230_000]);
+  assert.equal(fs.existsSync(path.join(claims, `posted-${PID}.stamp`)), false, 'the hand-off is over');
+});
+
+test('a compaction whose sizes were not read says so and carries on', async (t) => {
+  const { claims, turn, after, lane } = filled(t);
+  await turn();
+  lane('compacted');
+
+  assert.equal((await after('cleared')).act, 'submit');
+  assert.equal(said(claims, /mod: compacted .*before unread, after unread/).length, 1);
+});
+
+test('everyone else keeps the clear', async (t) => {
+  const cases = {
+    'a hand-off that starts the next ticket': [undefined, { next: 'itm_aaaaaaaaaaaa' }],
+    'a size under the advisory mark': [[call(200_000)], {}],
+    'a third fill': [[call(230_000), boundary(), call(60_000), boundary('auto'), call(60_000), call(230_000)], {}],
+  };
+  for (const [name, [rows, over]] of Object.entries(cases)) {
+    await t.test(name, async (inner) => {
+      const { handoff, turn } = filled(inner, rows, over);
+      assert.deepEqual(await turn(), { act: 'clear', id: handoff.id });
+    });
+  }
+  await t.test('a mod that passes no transcript', async (inner) => {
+    const { handoff, turn } = filled(inner);
+    assert.deepEqual(await turn({}), { act: 'clear', id: handoff.id });
+  });
+  await t.test('an idle hand-off, which is then let go', async (inner) => {
+    const { handoff, turn, after } = filled(inner);
+    markIdleHandoff(handoff.id);
+    assert.equal((await turn()).act, 'clear');
+    assert.deepEqual(await after('cleared'), { act: 'letgo', id: handoff.id });
+  });
+  await t.test('a session that posted no hand-off, as a lander or a self-right agent', async (inner) => {
+    const { transcript, deps, repo } = filled(inner);
+    assert.equal((await look('turn', { repo, transcript }, { ...deps, ppid: PID + 1 })).act, 'none');
+  });
+});
+
+test('a hand-over that never came clears, and the clear is then waited for as today', async (t) => {
+  const { claims, handoff, turn, after, lane } = filled(t);
+  await turn();
+
+  assert.deepEqual(await after('cleared'), { act: 'clear', id: handoff.id });
+  assert.equal(said(claims, /nothing handed over/).length, 1);
+  lane('handoff');
+  assert.equal((await after('cleared')).act, 'submit');
+  assert.equal(said(claims, /mod: compacted /).length, 1, 'the clear is not logged as a compaction');
+});
+
+test('a failed compaction clears an open hand-off and leaves a closed one', async (t) => {
+  const { claims, handoff, turn, after, deps } = filled(t);
+  await turn();
+  assert.deepEqual(await after('uncompacted', { why: 'threw' }), { act: 'clear', id: handoff.id });
+  assert.equal(said(claims, /threw/).length, 1);
+
+  deps.read = async () => [{ ...handoff, resolvedAt: new Date().toISOString() }];
+  assert.equal((await after('uncompacted', { why: 'skipped' })).act, 'none');
+
+  deps.read = async () => { throw new Error('no deck'); };
+  assert.equal((await after('uncompacted', { why: 'threw' })).act, 'none');
+  assert.equal(said(claims, /not cleared, the deck did not answer/).length, 1);
+});
+
+test('the switch turns the trial off from the next hand-off', async (t) => {
+  const { claims, handoff, turn } = filled(t);
+  fs.writeFileSync(path.join(process.env.HOME, '.gitconfig'), '[pilot]\n\tcompaction = off\n');
+
+  assert.deepEqual(await turn(), { act: 'clear', id: handoff.id });
+  assert.equal(said(claims, /mod: clears .*pilot\.compaction is off/).length, 1);
+});
+
+test('the compaction flags take only their shapes', async (t) => {
+  scratchHome(t);
+  const id = 'itm_0123456789ab';
+  const refused = [
+    ['turn', '--transcript', `${SESSION}.jsonl`],
+    ['turn', '--transcript', path.join(os.tmpdir(), 'other.jsonl')],
+    ['cleared', '--id', id, '--transcript', path.join(os.tmpdir(), `${SESSION}.jsonl`)],
+    ['cleared', '--id', id, '--before', '-1'],
+    ['uncompacted', '--id', id],
+    ['uncompacted', '--id', id, '--why', 'bored'],
+  ];
+  for (const argv of refused) assert.deepEqual(await cli(argv), { code: 2, lines: [] }, argv.join(' '));
 });

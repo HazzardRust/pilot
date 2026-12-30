@@ -252,7 +252,7 @@ export async function handoff({ cwd = process.cwd(), env = process.env, trailers
     // either way; only who clears differs (spec 8: no refusal to hand off).
     const mod = modState(env, version);
     const then = mod.in
-      ? 'the hand-off mod clears this session and submits the first prompt; stop here'
+      ? 'the hand-off mod clears or compacts this session and submits the first prompt; stop here'
       : `the hand-off mod has not reported in (${mod.why}): tell the user to type /clear, and stop`;
     return { ok: true, line: `handed off: ${landed}; posted ${id}; ${then}` };
   } catch (err) {

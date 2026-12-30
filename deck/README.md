@@ -36,6 +36,8 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `classifier-log.mjs` | the classifier log: one line per auto-mode denial, credentials withheld, newest 10,000 kept; a record, never a permission |
 | `client.mjs` | the stdio MCP server each session spawns; owns no state |
 | `closing-report.mjs` | writes the closing report when a landing lands: resolves the gate2, finishes its record, closes the ticket; its parts are headed `Built in 1 layer, 2 slices:` when the plan has layers (build-in-layers E6) |
+| `compact-policy.mjs` | whether a pilot hand-off compacts or clears, and why: the two limits and `pilot.compaction` |
+| `compactions.mjs` | `pilot compactions`: the pilot's compactions beside its clears, counted from the transcripts, and whether that comparison is due |
 | `crew-handoff.mjs` | which crew-handoffs a grant or the settle closes: a ticket's open ones, those whose ticket left yellow, never over an unanswered press |
 | `crew-wait.mjs` | `CREW_WAIT_MS` and `crewWaitingOf`: an open crew-handoff 10 minutes old reads `waiting <age>`, derived off the clock, never stored |
 | `crew-settle.mjs` | the deck's crew-handoff closes: a `co-pilot` grant's, and the settle after every change, each traced |
