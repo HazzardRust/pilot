@@ -24,14 +24,14 @@ const PACKAGE = { name: 'fx', version: '1.0.0', private: true, scripts: { test: 
 const LOCK = { name: 'fx', version: '1.0.0', lockfileVersion: 3, requires: true, packages: { '': { name: 'fx', version: '1.0.0' } } };
 
 /** A temp repo whose HEAD adds `two` to lib.mjs and two test files reaching it, one of them red. */
-function fixture(t, { lock = true } = {}) {
+function fixture(t, { lock = true, pack = {}, red = 'test/red.test.mjs' } = {}) {
   const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-evidence-test-')));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   const dir = path.join(tmp, 'repo');
   fs.mkdirSync(path.join(dir, 'test'), { recursive: true });
   const write = (rel, text) => fs.writeFileSync(path.join(dir, rel), text);
   git(dir, 'init', '-q', '-b', 'main');
-  write('package.json', `${JSON.stringify(PACKAGE, null, 2)}\n`);
+  write('package.json', `${JSON.stringify({ ...PACKAGE, ...pack }, null, 2)}\n`);
   if (lock) write('package-lock.json', `${JSON.stringify(LOCK, null, 2)}\n`);
   write('lib.mjs', 'export const one = () => 1;\n');
   git(dir, 'add', '.');
@@ -39,7 +39,7 @@ function fixture(t, { lock = true } = {}) {
   git(dir, 'tag', 'base');
   write('lib.mjs', 'export const one = () => 1;\nexport const two = () => 2;\nexport function three() {\n  return 3;\n}\n');
   write('test/ok.test.mjs', "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { two } from '../lib.mjs';\ntest('two', () => assert.equal(two(), 2));\n");
-  write('test/red.test.mjs', "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { two } from '../lib.mjs';\ntest('red', () => assert.equal(two(), 3));\n");
+  write(red, "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { two } from '../lib.mjs';\ntest('red', () => assert.equal(two(), 3));\n");
   git(dir, 'add', '.');
   git(dir, 'commit', '-q', '-m', 'head');
   return { dir, out: path.join(tmp, 'evidence.txt') };
@@ -62,15 +62,34 @@ test('a red test file still yields a figure', async (t) => {
 
 test('the run leaves no worktree behind', async (t) => {
   for (const lock of [true, false]) {
-    const { dir, out } = fixture(t, { lock });
+    const { dir, out } = fixture(t, { lock, pack: lock ? {} : { dependencies: { a: '1' } } });
     const before = worktrees(dir);
     const evidence = await runEvidence({ dir, base: 'base', out });
     assert.equal(worktrees(dir), before, `lock: ${lock}`);
-    if (!lock) assert.match(evidence.coverage.notRun, /install/, 'a failed install is named, not a figure');
+    if (!lock) assert.match(evidence.coverage.notRun, /how to install here.*pilot\.install/, 'a missing lock file is named, not a figure');
     const text = fs.readFileSync(out, 'utf8');
     assert.match(text, /^Diff coverage: /m);
     assert.ok(text.endsWith('\nevidence: done\n'), text);
   }
+});
+
+test('what is missing is named, not a figure', async (t) => {
+  const why = async (options, change = () => {}) => {
+    const { dir, out } = fixture(t, options);
+    change(dir);
+    const { coverage } = await runEvidence({ dir, base: 'base', out });
+    assert.ok(fs.readFileSync(out, 'utf8').startsWith(`Diff coverage: not run (${coverage.notRun})\n`));
+    return coverage.notRun;
+  };
+  assert.match(await why({ pack: { scripts: {} } }), /how to run one test file here.*pilot\.test-file/);
+  assert.match(await why({ red: 'test/$id.test.mjs' }), /will not put the file name "test\/\$id\.test\.mjs"/);
+  assert.match(await why({}, (dir) => git(dir, 'config', 'pilot.install', 'node -e "process.exit(4)"')), /^install failed \(node -e "process\.exit\(4\)" exit 4\)/);
+  assert.match(await why({}, (dir) => {
+    git(dir, 'tag', '-f', 'base', 'HEAD');
+    fs.writeFileSync(path.join(dir, 'app.py'), '');
+    git(dir, 'add', 'app.py');
+    git(dir, 'commit', '-q', '-m', 'python');
+  }), /no Node test file reaches the change/);
 });
 
 test('a bad base is refused before any process starts', async (t) => {

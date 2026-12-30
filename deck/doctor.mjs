@@ -32,8 +32,9 @@ import { LEGACY_PILOT, NO_NAME, firstLine, namePilotBranch, pilotBranch } from '
 import { PLUGIN_ID, readReach as defaultReadReach, rulesPlan } from '../scripts/reach.mjs';
 import { autoModeRow } from './doctor-automode.mjs';
 import { bypassRow } from './doctor-bypass.mjs';
+import { commandRows, hostRow } from './doctor-host.mjs';
 import { exportedRows } from './exported.mjs';
-import { HOST_NAMES, hostFor as hostForDefault, hostOf } from './host.mjs';
+import { hostFor as hostForDefault } from './host.mjs';
 import { powerRow, readPower } from './power.mjs';
 import { probeDeck } from './probe.mjs';
 import { findRune as defaultFindRune } from './rune-bin.mjs';
@@ -148,36 +149,6 @@ export function projectsRoot(cwd = process.cwd()) {
 /** The plugin's own root, where its package.json and node_modules sit. */
 const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DECK_DEP = '@modelcontextprotocol/sdk';
-
-/**
- * The host row: `pilot.host`'s forge and, at github or gitlab, its CLI on PATH and signed in. At `none` no
- * host CLI is touched. `signedIn` reads an exit status, so no token reaches a row.
- */
-function hostRow({ git, hostFor, onPath, cwd }) {
-  const name = 'host';
-  let host;
-  try {
-    host = hostFor(cwd, { git });
-  } catch (error) {
-    return { name, verdict: 'fail', detail: error.message, steps: [`git config pilot.host ${HOST_NAMES.join('|')}`] };
-  }
-  if (host === null) return { name, verdict: 'pass', detail: 'none: no host CLI is used' };
-  // The forge as the setting names it; **Host** carries only its `cli` (itm_6eca66849bdb).
-  const which = hostOf(git);
-  const { cli } = host;
-  const found = onPath(cli);
-  if (found === false) return { name, verdict: 'fail', detail: `${which}: ${cli} is not on PATH`, steps: [`install ${cli} and put it on PATH`] };
-  if (found !== true) return { name, verdict: 'cannot tell', detail: `${which}: \`${cli} --version\` gave no answer doctor can read` };
-  let signedIn;
-  try {
-    signedIn = host.signedIn();
-  } catch (error) {
-    return { name, verdict: 'fail', detail: `${which}: ${error.message}` };
-  }
-  return signedIn
-    ? { name, verdict: 'pass', detail: `${which}: ${cli} signed in` }
-    : { name, verdict: 'fail', detail: `${which}: ${cli} is not signed in`, steps: [`run \`${cli} auth login\``] };
-}
 
 /** The Host `hostFor` builds, or null when none is set or it cannot be built (the host row says why). */
 function hostOrNull(hostFor, cwd, git) {
@@ -718,6 +689,7 @@ export async function checkAll({
     ...exportedRows(storeDir),
     reachRow({ reach: readReach(), enabled: readEnabled() }),
     hostRow({ git, hostFor, onPath, cwd }),
+    ...commandRows(cwd),
     pilotBranchRow({ git, host: hostOrNull(hostFor, cwd, git) }),
     slugsRow({ view, git, hostFor, cwd }),
     cliRow('git', onPath),

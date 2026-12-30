@@ -4,11 +4,11 @@
  *   pilot evidence --dir <abs worktree> --base <ref> --out <abs file>
  *
  * checks out `--dir`'s HEAD detached into a throwaway worktree under the temp directory, installs it there
- * (`npm ci --ignore-scripts`, a scratch HOME), runs each test file the gate's selection since `--base` names
- * through the project's own `npm test -- <file>`, one process per file with its own NODE_V8_COVERAGE dir and
- * up to four at a time, and writes `Diff coverage: …` and a last line `evidence: done` to `--out`. A red test
+ * (the repository's own install, `repo-tools.mjs`, with a manager's scripts off and a scratch HOME), runs each test
+ * file the gate's selection since `--base` names by the repository's own one-file command, one process per file
+ * with its own NODE_V8_COVERAGE dir and up to four at a time, and writes `Diff coverage: …` and a last line `evidence: done` to `--out`. A red test
  * file still gives its coverage and is named baseline-red. Nothing runs in `--dir`: git only adds and removes
- * the throwaway worktree through it. Nothing is fetched beyond what `npm ci` installs from the lockfile.
+ * the throwaway worktree through it. Nothing is fetched beyond what that install fetches.
  *
  * Then (S2; spec 1, 7, 8, L4, A4) one mutant per covered changed line (`lineMutant`), at most MAX_MUTANTS, each
  * written into the throwaway worktree, checked with `node --check` and run against the green files that covered
@@ -26,7 +26,9 @@ import path from 'node:path';
 import platform from '../hooks/lib/platform.js';
 import { BASE, diffCoverage, formatDiffCoverage } from './diff-coverage.mjs';
 import { lineMutant } from './mutants.mjs';
+import { toolsIn } from './repo-tools.mjs';
 import { selectTests } from './select-tests.mjs';
+import { shownCommand } from './tools-cli.mjs';
 
 const MINUTE = 60_000;
 const BUDGETS = { coverageMs: 20 * MINUTE, mutationMs: 10 * MINUTE, mutantMs: MINUTE };
@@ -44,17 +46,6 @@ function usage(message) {
   return Object.assign(new Error(message), { usage: true });
 }
 
-/** npm's own entry, run by this node so no shell resolves `npm.cmd` on Windows; null when not found. */
-function npmCli() {
-  const bin = path.dirname(process.execPath);
-  const candidates = [
-    process.env.npm_execpath,
-    path.join(bin, 'node_modules', 'npm', 'bin', 'npm-cli.js'),
-    path.join(bin, '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
-  ];
-  return candidates.find((p) => p && /npm-cli\.js$/.test(p) && fs.existsSync(p)) ?? null;
-}
-
 /** `env` without git's repository overrides (`GIT_DIR`, `GIT_WORK_TREE`, …), which a hook or alias caller would pass down. */
 const gitless = (env) => Object.fromEntries(Object.entries(env).filter(([name]) => !/^GIT_/i.test(name)));
 
@@ -62,6 +53,11 @@ const gitless = (env) => Object.fromEntries(Object.entries(env).filter(([name]) 
 const npmCache = () => (platform.isWindows()
   ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'), 'npm-cache')
   : path.join(os.homedir(), '.npm'));
+
+/** Corepack's default home under the real one, where it keeps the managers it has fetched (A12). */
+const corepackHome = () => path.join(platform.isWindows()
+  ? process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local')
+  : process.env.XDG_CACHE_HOME ?? path.join(os.homedir(), '.cache'), 'node', 'corepack');
 
 /** Stops a process this run started and every process under it (off Windows, the group it leads). */
 function stop(child) {
@@ -74,13 +70,16 @@ function stop(child) {
 }
 
 /**
- * Runs `node <args>` to its exit, or kills it at `ms` or when `signal` aborts: `{ code, timedOut, output }`.
+ * Runs `start`, a command for the shell or an argument list for this node, to its exit, or kills it at `ms` or when
+ * `signal` aborts: `{ code, timedOut, output }`.
  * Once `signal` has aborted nothing more starts.
  */
-function run(args, { cwd, env, ms, signal }) {
+function run(start, { cwd, env, ms, signal }) {
   if (signal?.aborted) return Promise.resolve({ code: null, timedOut: false, output: 'interrupted' });
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: !platform.isWindows() });
+    const shell = typeof start === 'string';
+    const [program, args] = shell ? [start, []] : [process.execPath, start];
+    const child = spawn(program, args, { cwd, env, shell, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: !platform.isWindows() });
     let output = '';
     const keep = (chunk) => { output = (output + chunk).slice(-4000); };
     child.stdout.on('data', keep);
@@ -133,12 +132,12 @@ export async function runEvidence({ dir, base, out, budgets = {}, signal }) {
     fs.mkdirSync(path.join(tmp, 'no-hooks'));
     git(dir, ['-c', `core.hooksPath=${path.join(tmp, 'no-hooks')}`, 'worktree', 'add', '--detach', '--quiet', tree, 'HEAD']);
     added = true;
-    const { coverage, tests, npm, env } = await measure({ tree, tmp, home, base, deadline: started + coverageMs, signal });
+    const { coverage, commands, env } = await measure({ tree, tmp, home, base, deadline: started + coverageMs, signal });
     // An interrupted run's counts are partial: `--out` says so, after the cleanup below, rather than print them.
     if (signal?.aborted) return { interrupted: true };
     const mutation = coverage.notRun
       ? { notRun: 'no coverage to choose mutants from' }
-      : await mutate({ tree, coverage, tests, npm, env, deadline: Date.now() + mutationMs, mutantMs, signal });
+      : await mutate({ tree, coverage, commands, env, deadline: Date.now() + mutationMs, mutantMs, signal });
     if (signal?.aborted) return { interrupted: true };
     const evidence = { coverage, mutation };
     fs.writeFileSync(out, `${formatEvidence(evidence)}\n${DONE}\n`);
@@ -163,16 +162,21 @@ export async function runEvidence({ dir, base, out, budgets = {}, signal }) {
   }
 }
 
+/** A manager's install with its scripts off, as each spells that; a `pilot.install` as it is written. */
+function scriptless({ command, from }) {
+  if (from === 'pilot.install') return command;
+  return `${command} ${command.endsWith('--immutable') ? '--mode=skip-build' : '--ignore-scripts'}`;
+}
+
 /**
- * Install, select, run each selected file under its own coverage dir, then attribute the changed lines:
- * `{ coverage, tests, npm, env }`, where `tests` are the selected files and `env` the one every test run gets.
+ * Select, install, run each selected file under its own coverage dir, then attribute the changed lines:
+ * `{ coverage, commands, env }`, where `commands` maps each selected file to the command that runs it and `env` is the
+ * one every test run gets.
  */
 async function measure({ tree, tmp, home, base, deadline, signal }) {
-  const npm = npmCli();
-  if (npm === null) return { coverage: { notRun: 'npm-cli.js not found beside this node' } };
-  // A scratch HOME, deck dir and deck port, so neither npm nor a (mutated) test writes the user's store or reaches
-  // the live deck; npm's cache stays real, and so do rustup's and cargo's homes, without which a gate that builds
-  // Rust finds no default toolchain.
+  // A scratch HOME, deck dir and deck port, so neither the install nor a (mutated) test writes the user's store or reaches
+  // the live deck; npm's cache and corepack's home stay real, and so do rustup's and cargo's homes, without which a
+  // gate that builds Rust finds no default toolchain.
   const env = {
     ...gitless(process.env),
     HOME: home,
@@ -180,6 +184,7 @@ async function measure({ tree, tmp, home, base, deadline, signal }) {
     APPDATA: path.join(home, 'AppData', 'Roaming'),
     LOCALAPPDATA: path.join(home, 'AppData', 'Local'),
     npm_config_cache: process.env.npm_config_cache ?? npmCache(),
+    COREPACK_HOME: process.env.COREPACK_HOME ?? corepackHome(),
     RUSTUP_HOME: process.env.RUSTUP_HOME ?? path.join(os.homedir(), '.rustup'),
     CARGO_HOME: process.env.CARGO_HOME ?? path.join(os.homedir(), '.cargo'),
     PILOT_DECK_DIR: path.join(home, 'deck'),
@@ -189,13 +194,28 @@ async function measure({ tree, tmp, home, base, deadline, signal }) {
   // A `node --test` parent's context would turn the project's own runner into its silent child, green whatever ran.
   delete env.NODE_V8_COVERAGE;
   delete env.NODE_TEST_CONTEXT;
-  if (fs.existsSync(path.join(tree, 'package.json'))) {
-    const install = await run([npm, 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: tree, env, ms: deadline - Date.now(), signal });
-    if (install.code !== 0) return { coverage: { notRun: `install failed (npm ci exit ${install.code}${install.timedOut ? ', timed out' : ''}): ${lastLine(install.output)}` } };
-  }
   const selection = selectTests({ cwd: tree, since: base, scope: 'slice' });
   if (!selection.files) return { coverage: { notRun: `no selection: ${selection.reason}` } };
   const files = selection.files.map((file) => path.relative(tree, file).split(path.sep).join('/'));
+  if (files.length === 0) return { coverage: { notRun: "no Node test file reaches the change; read the project's own coverage" } };
+  const tools = toolsIn(tree, env);
+  const commands = new Map();
+  for (const file of files) {
+    let one;
+    try {
+      one = tools.testFile(file);
+    } catch (err) {
+      return { coverage: { notRun: err.message } };
+    }
+    if (one.missing) return { coverage: { notRun: one.missing } };
+    commands.set(file, one.command);
+  }
+  const { install } = tools;
+  if (install?.missing) return { coverage: { notRun: install.missing } };
+  if (install) {
+    const { code, timedOut, output } = await run(scriptless(install), { cwd: tree, env, ms: deadline - Date.now(), signal });
+    if (code !== 0) return { coverage: { notRun: `install failed (${shownCommand(install)} exit ${code}${timedOut ? ', timed out' : ''}): ${lastLine(output)}` } };
+  }
   const v8Dirs = new Map();
   const baselineRed = [];
   let left = 0;
@@ -208,7 +228,7 @@ async function measure({ tree, tmp, home, base, deadline, signal }) {
       }
       const v8Dir = path.join(tmp, 'v8', String(files.indexOf(file)));
       fs.mkdirSync(v8Dir, { recursive: true });
-      const result = await run([npm, 'test', '--', file], { cwd: tree, env: { ...env, NODE_V8_COVERAGE: v8Dir }, ms: deadline - Date.now(), signal });
+      const result = await run(commands.get(file), { cwd: tree, env: { ...env, NODE_V8_COVERAGE: v8Dir }, ms: deadline - Date.now(), signal });
       if (result.timedOut) left++;
       else {
         v8Dirs.set(file, v8Dir);
@@ -222,7 +242,7 @@ async function measure({ tree, tmp, home, base, deadline, signal }) {
   const ordered = new Map(files.filter((f) => v8Dirs.has(f)).map((f) => [f, v8Dirs.get(f)]));
   const { covered, total, files: lines, notMeasured } = diffCoverage({ cwd: tree, v8Dirs: ordered, base });
   const coverage = { covered, total, files: lines, notMeasured, baselineRed: files.filter((f) => baselineRed.includes(f)), selected: files.length, left };
-  return { coverage, tests: files, npm, env };
+  return { coverage, commands, env };
 }
 
 /** True for a file whose mutant could reach the user's own state: a deck store or secret module. */
@@ -236,12 +256,12 @@ const applied = (text, { col, from, to }) => text.slice(0, col) + to + text.slic
  * the throwaway worktree, checked with `node --check`, run against the green selected files that covered its line,
  * and restored. A baseline-red file kills nothing, so a line covered only by red files is not a candidate.
  */
-async function mutate({ tree, coverage, tests, npm, env, deadline, mutantMs, signal }) {
+async function mutate({ tree, coverage, commands, env, deadline, mutantMs, signal }) {
   const red = new Set(coverage.baselineRed);
   const skipped = [];
   const byFile = [];
   for (const { file, lines } of coverage.files) {
-    if (tests.includes(file)) continue;
+    if (commands.has(file)) continue;
     const abs = path.join(tree, file);
     // Only a regular file inside the throwaway worktree is ever written.
     if (fs.lstatSync(abs).isSymbolicLink() || !fs.realpathSync.native(abs).startsWith(tree + path.sep)) {
@@ -293,7 +313,7 @@ async function mutate({ tree, coverage, tests, npm, env, deadline, mutantMs, sig
       const runs = [];
       const worker = async () => {
         for (let test = queue.shift(); test !== undefined; test = queue.shift()) {
-          runs.push(await run([npm, 'test', '--', test], { cwd: tree, env, ms: until - Date.now(), signal }));
+          runs.push(await run(commands.get(test), { cwd: tree, env, ms: until - Date.now(), signal }));
         }
       };
       await Promise.all(Array.from({ length: Math.min(WIDTH, covering.length) }, worker));
