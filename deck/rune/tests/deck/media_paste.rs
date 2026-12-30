@@ -310,7 +310,14 @@ fn tab_enter_sends(
     assert_eq!(button.and_then(|e| e.label).as_deref(), Some("Send"));
     let y = |key: &str| rt.find(key).unwrap_or_else(|| panic!("{key} is drawn")).1;
     assert!(y(field) < y(&remove) && y(&remove) < y(send), "{field}");
-    key(rt, Key::Tab);
+    // Past the thread's options, which the page puts before Send; never onto a chip's Remove.
+    let tab = |rt: &mut Runtime<State>| {
+        key(rt, Key::Tab);
+        while focused(rt).starts_with("option-") {
+            key(rt, Key::Tab);
+        }
+    };
+    tab(rt);
     assert_eq!(focused(rt), send, "the first Tab from {field}");
     let later = (0..8).any(|_| {
         key(rt, Key::Tab);
@@ -319,7 +326,7 @@ fn tab_enter_sends(
     assert!(later, "Tab goes on to Remove from {field}");
 
     paste_into(rt);
-    key(rt, Key::Tab);
+    tab(rt);
     assert_eq!(focused(rt), send, "Tab from {field} during an upload");
     key(rt, Key::Enter);
     let held = states(rt);
@@ -333,7 +340,7 @@ fn tab_enter_sends(
 
     // The send is out until the poll below: Tab, Enter still finds the button, and removes nothing.
     press(rt, field);
-    key(rt, Key::Tab);
+    tab(rt);
     assert_eq!(focused(rt), send, "Tab from {field} while it sends");
     key(rt, Key::Enter);
     let r = &rt.state.regions;

@@ -5,7 +5,7 @@
 use pilot_deck::app::State;
 use rune::{Env, Runtime};
 
-use crate::support::{texts_of, thread_only};
+use crate::support::{plain, texts_of, thread_only};
 
 /// Every text the thread draws, in the order drawn, after one frame.
 fn drawn(walkthrough: Option<serde_json::Value>) -> Vec<String> {
@@ -24,7 +24,7 @@ fn drawn(walkthrough: Option<serde_json::Value>) -> Vec<String> {
     if let Some(w) = walkthrough {
         thread["walkthrough"] = w;
     }
-    texts_of(thread)
+    texts_of(thread).iter().map(|t| plain(t)).collect()
 }
 
 fn at(texts: &[String], wanted: &str) -> usize {
@@ -59,10 +59,12 @@ fn a_walkthrough_draws_its_one_list_under_the_overview() {
         body < url && url < login && login < all && all < first_message,
         "URL, login and the list under the body, before the messages: {texts:?}"
     );
+    // The address is there once more, as the link's own element.
+    let after = &texts[at(&texts, "Batch two.") + 1..];
     assert_eq!(
-        at(&texts, "Batch two."),
-        texts.len() - 1,
-        "nothing is drawn after the messages: {texts:?}"
+        after,
+        ["http://127.0.0.1:5173/quotes"],
+        "nothing else is drawn after the messages: {texts:?}"
     );
     assert!(
         texts.iter().any(|t| t.contains("D:\\work\\pilot")),
@@ -135,8 +137,16 @@ fn a_thread_with_no_walkthrough_draws_no_step_list() {
 fn rect_of(rt: &mut Runtime<State>, words: &str) -> [f32; 4] {
     rt.elements()
         .into_iter()
-        .find(|e| e.text.as_deref() == Some(words))
-        .unwrap_or_else(|| panic!("{words:?} is drawn"))
+        .find(|e| e.text.as_deref().is_some_and(|t| plain(t) == words))
+        .unwrap_or_else(|| {
+            panic!(
+                "{words:?} is drawn: {:?}",
+                rt.elements()
+                    .into_iter()
+                    .filter_map(|e| e.text)
+                    .collect::<Vec<_>>()
+            )
+        })
         .rect
 }
 

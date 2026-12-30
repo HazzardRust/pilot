@@ -76,7 +76,7 @@ fn a_thread_reads_whole_and_escape_or_left_goes_back_to_its_deck() {
             .into_iter()
             .filter_map(|element| element.text)
             .collect();
-        for said in ["Which port?", "A or B", "question", "posted"] {
+        for said in ["Which port?", "A or B", "QUESTION", "POSTED"] {
             assert!(
                 texts.iter().any(|text| text.contains(said)),
                 "no {said:?} among {texts:?}"
@@ -409,7 +409,7 @@ fn the_back_arrow_leaves_the_thread_as_the_html_deck_does() {
 #[test]
 fn the_kind_line_is_body_text_and_holds_one_line_with_the_nav_centred() {
     let rt = drawn("not picked up yet", "pilot", 1280.0);
-    let state = rect_of(&rt, "not picked up yet");
+    let state = rect_of(&rt, "NOT PICKED UP YET");
     let line = pilot_deck::theme::type_::BODY.line_height;
     assert!(
         (state[3] - line).abs() < 0.5,
@@ -433,7 +433,7 @@ fn the_kind_line_is_body_text_and_holds_one_line_with_the_nav_centred() {
     let cut = rt
         .elements()
         .into_iter()
-        .find(|e| e.text.as_deref() == Some(long))
+        .find(|e| e.text.as_deref() == Some(long.to_uppercase().as_str()))
         .expect("the long status");
     assert_eq!(cut.help.as_deref(), Some(long), "the whole status on hover");
     assert!(
@@ -592,7 +592,7 @@ fn the_kind_line_holds_in_the_real_window() {
             .find(|e| found(e))
             .unwrap_or_else(|| panic!("no {name} in the header"))
     };
-    let state = part(&|e| e.text.as_deref() == Some("waiting on you"), "state");
+    let state = part(&|e| e.text.as_deref() == Some("WAITING ON YOU"), "state");
     assert_eq!(
         state.help.as_deref(),
         Some("waiting on you"),
@@ -602,7 +602,7 @@ fn the_kind_line_holds_in_the_real_window() {
         ("state", state),
         (
             "kind",
-            part(&|e| e.text.as_deref() == Some("question"), "kind"),
+            part(&|e| e.text.as_deref() == Some("QUESTION"), "kind"),
         ),
         (
             "time",
@@ -610,7 +610,7 @@ fn the_kind_line_holds_in_the_real_window() {
         ),
         (
             "owner",
-            part(&|e| e.text.as_deref() == Some("pilot"), "owner"),
+            part(&|e| e.text.as_deref() == Some("PILOT"), "owner"),
         ),
     ] {
         let r = e.rect;
@@ -633,7 +633,7 @@ fn the_kind_line_holds_in_the_real_window() {
     };
     let shown = code_at(&rt);
     assert!(
-        state.rect[2] < rect_of(&wide, "waiting on you")[2],
+        state.rect[2] < rect_of(&wide, "WAITING ON YOU")[2],
         "the state is not cut: {:?}",
         state.rect
     );
@@ -800,14 +800,14 @@ fn a_steps_thread_lists_its_steps_and_done_closes_it_and_its_ticket() {
 fn an_agent_name_is_drawn_in_its_own_colour() {
     let by = pilot_deck::theme::tokens(true).by;
     let rt = drawn("waiting on you", "qa", 1280.0);
-    // A name alone (the owner) or a byline, `<name> · <time>`, the time in the name's ink.
+    // A name alone in capitals (the owner) or a byline, `<name> · <time>`, the time in the name's ink.
     let ink = |name: &str| {
         rt.elements()
             .into_iter()
             .filter(|e| {
-                e.text
-                    .as_deref()
-                    .is_some_and(|t| t == name || t.starts_with(&format!("{name} · ")))
+                e.text.as_deref().is_some_and(|t| {
+                    t == name.to_uppercase() || t.starts_with(&format!("{name} · "))
+                })
             })
             .map(|e| e.text_color.expect("an ink"))
             .collect::<Vec<_>>()
@@ -1097,7 +1097,7 @@ fn a_drawn_message_reads_an_age() {
     let has = |want: &str| texts.iter().any(|t| t == want);
     assert!(has("you · 4m"), "{texts:?}");
     assert!(has("Seen by pilot · 2m"), "{texts:?}");
-    assert!(has("1h0m"), "{texts:?}");
+    assert!(has("1H0M"), "{texts:?}");
     let clock = |t: &str| {
         let b = t.as_bytes();
         b.len() == 5 && b[2] == b':' && [0, 1, 3, 4].iter().all(|&i| b[i].is_ascii_digit())
@@ -1118,7 +1118,9 @@ fn a_gate_draws_its_evidence_and_what_it_waits_on() {
         "messages": [{ "by": "you", "at": "2026-11-21T11:23:00Z", "text": "Handoff failed" }],
     });
     let bare = support::texts_of(thread.clone());
-    assert!(bare.iter().any(|t| t == "Straight answer."), "{bare:?}");
+    for words in ["Straight answer.", "BLOCKING"] {
+        assert!(bare.iter().any(|t| t == words), "{bare:?}");
+    }
 
     let added = serde_json::json!({
         "author": "qa",
@@ -1138,10 +1140,9 @@ fn a_gate_draws_its_evidence_and_what_it_waits_on() {
         thread[key] = value.clone();
     }
     thread["messages"][0]["pickedUpAt"] = "2026-11-21T11:22:00Z".into();
-    let all = support::texts_of(thread).join("\n");
+    let all = support::plain(&support::texts_of(thread).join("\n"));
     for words in [
         "ARCHIVED",
-        "BLOCKING",
         "qa",
         "Typing /clear starts this run.",
         "Teaches itm_0000000000cc",

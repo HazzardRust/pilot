@@ -22,8 +22,8 @@ const RULE: f32 = 2.0;
 /// The least a cut deck name keeps, the width of eight mono letters, so a shorter one is never cut: as
 /// the tab strip keeps (`tabs.rs` `KEPT_CH`).
 const CODE_MIN: f32 = 64.0;
-/// The least a cut state keeps, a letter or two and "…", so the line still says there is one.
-const STATE_MIN: f32 = 16.0;
+/// The least a cut state, time or kind keeps, a letter or two and "…", so the line still says there is one.
+const CUT_MIN: f32 = 16.0;
 
 /// How many messages the thread's view lists: a Reply sent now lands as a `you` message past them.
 pub fn listed(v: Option<&serde_json::Value>) -> usize {
@@ -174,12 +174,6 @@ struct Walkthrough {
 fn numbered(w: &Walkthrough, quiet: Color, dark: bool) -> El {
     let list = col().key("walkthrough-list").gap(space::within);
     (1..).zip(&w.steps).fold(list, |list, (n, words)| {
-        let list = match &w.runs_in {
-            Some(line) if w.commands.get(n - 1) == Some(&true) => {
-                list.child(note(line, quiet, dark))
-            }
-            _ => list,
-        };
         let half = |words: &str| {
             theme::markdown(words.trim(), dark)
                 .grow(1.0)
@@ -197,12 +191,22 @@ fn numbered(w: &Walkthrough, quiet: Color, dark: bool) -> El {
             .filter_map(|arrow| words.split_once(arrow))
             .min_by_key(|(action, _)| action.len());
         let (action, result) = arrow.unwrap_or((words, ""));
-        let step = step.child(half(action));
-        list.child(if result.trim().is_empty() {
-            step
+        let halves = row().items_start().gap(space::within).child(half(action));
+        let halves = if result.trim().is_empty() {
+            halves
         } else {
-            step.child(half(result))
-        })
+            halves.child(half(result))
+        };
+        let runs_in = w
+            .runs_in
+            .as_ref()
+            .filter(|_| w.commands.get(n - 1) == Some(&true));
+        let said = col()
+            .grow(1.0)
+            .min_w(space::s0)
+            .children(runs_in.map(|line| note(line, quiet, dark)))
+            .child(halves);
+        list.child(step.child(said))
     })
 }
 
@@ -391,27 +395,37 @@ fn steps_list(steps: &Steps, ink: Color, k: &theme::Tokens, dark: bool) -> El {
 
 /// The least widths the header's parts keep (S11), so a narrow window takes its room in order: the
 /// ticket line, then the nav's centring (X/N's mirror square), then the deck code down to
-/// `CODE_MIN`, and only then the state, down to `STATE_MIN`. Flexbox shares a shortfall by size,
-/// not by turn, so the turns are these floors. The state's own floor is what the header's width at the
-/// last layout leaves it: the view reads that floor, not the width, so a drag past it runs once a frame.
+/// `CODE_MIN`, and only then the state, the time and the kind, each down to `CUT_MIN`. Flexbox shares a
+/// shortfall by size, not by turn, so the turns are these floors. Those of the last three are what the header's
+/// width at the last layout leaves them: the view reads the floors, not the width, so a drag past them runs once a frame.
 struct Fit {
-    /// The kind line's whole parts, which the state's floor is added to.
+    /// The kind line's whole parts, which the floors are added to.
     beside: f32,
-    /// The state's whole width, and what the rest of the header takes at its least.
-    state: f32,
+    /// The whole widths of the state, the time and the kind, and what the rest of the header takes at its least.
+    cut: [f32; 3],
     rest: f32,
     code: f32,
     nav: f32,
     right: f32,
 }
 
-/// One part of the kind line after its state, as drawn: its words and ink, its hover, and whether it
-/// gives way (the ticket line, cut with "…" to nothing) or stays whole.
+/// How a part of the kind line meets a header too narrow for it.
+#[derive(Clone, Copy, PartialEq)]
+enum Gives {
+    /// It stays whole.
+    Never,
+    /// It is cut with "…" to nothing, before all else.
+    First,
+    /// It is cut to its floor, the one at this place in `Fit::cut`.
+    Last(usize),
+}
+
+/// One part of the kind line after its state, as drawn: its words and ink, its hover, and how it gives way.
 struct Part {
     words: String,
     ink: Color,
     help: Option<String>,
-    gives: bool,
+    gives: Gives,
     /// In a box of its own colour, as the page marks a blocking thread.
     boxed: bool,
 }
@@ -433,16 +447,19 @@ impl Fit {
     fn of(th: &Thread, parts: &[Part]) -> Fit {
         let wide = |words: &str| rune::text::measure(words, &[], type_::BODY, None).0;
         let k = &th.kind_line;
-        // The kind line with what gives way gone and its state left out: the accent bar, the whole
-        // parts as drawn, and a gap between each two of the row's children (bar, state, parts).
+        // The kind line with what gives way left out: the accent dot, the whole parts as drawn, and a
+        // gap between each two of the row's children (dot, state, parts).
         let fixed = space::s3
             + parts
                 .iter()
-                .filter(|p| !p.gives)
+                .filter(|p| p.gives == Gives::Never)
                 .map(Part::width)
                 .sum::<f32>()
             + (parts.len() + 1) as f32 * space::within;
-        let state = kind_width(&k.state);
+        let cut = [0, 1, 2].map(|at| {
+            let part = parts.iter().find(|p| p.gives == Gives::Last(at));
+            part.map_or_else(|| kind_width(&k.state), Part::width)
+        });
         let back = theme::size::row + space::within;
         let n = &th.nav;
         // A code shorter than the least a cut one keeps is never widened to it.
@@ -458,13 +475,24 @@ impl Fit {
             .map_or(0.0, |p| wide(p) + space::within);
         Fit {
             beside: back + fixed,
-            state,
+            cut,
             // A point spare for rounding.
             rest: 2.0 * space::between + back + fixed + nav + right + 1.0,
             code,
             nav,
             right,
         }
+    }
+
+    /// What a header `width` wide leaves the state, the time and the kind, each cut only once the one before
+    /// it is at its least.
+    fn floors(rest: f32, cut: [f32; 3], width: f32) -> [f32; 3] {
+        let mut short = rest + cut.iter().sum::<f32>() - width;
+        cut.map(|whole| {
+            let gives = short.clamp(0.0, (whole - CUT_MIN).max(0.0));
+            short -= gives;
+            whole - gives
+        })
     }
 }
 
@@ -603,13 +631,13 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
     let (owner, owner_ink) = k.by.of(&th.kind_line.owner);
     // The page's kind line: its parts a middle dot apart (the walkthrough of 2026-11-21), the owner
     // in its crew colour as the HTML deck's byline is. One line in every window (S11): short of
-    // room the ticket line goes first, its "·" with it, and the state last, cut with "…" and
-    // whole on hover; the kind, time and owner stay whole.
+    // room the ticket line goes first, its "·" with it, and the state, time and kind last, cut with
+    // "…" and whole on hover; the owner stays whole.
     let whole = |words: &str, ink: Color, help: Option<&str>| Part {
         words: words.to_string(),
         ink,
         help: help.map(str::to_string),
-        gives: false,
+        gives: Gives::Never,
         boxed: false,
     };
     let dot = || whole("·", k.quiet, None);
@@ -624,7 +652,11 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         Some(kind) => (kind, true),
         None => (kl.kind.as_str(), false),
     };
-    parts.extend([dot(), whole(kind, k.quiet, None)]);
+    let last = |at: usize, part: Part| Part {
+        gives: Gives::Last(at),
+        ..part
+    };
+    parts.extend([dot(), last(2, whole(kind, k.quiet, Some(kind)))]);
     if blocking {
         parts.push(Part {
             boxed: true,
@@ -633,26 +665,30 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
     }
     parts.extend([
         dot(),
-        whole(
-            &since(Some(&kl.at), SystemTime::now()),
-            k.quiet,
-            Some(&kl.at),
+        last(
+            1,
+            whole(
+                &since(Some(&kl.at), SystemTime::now()),
+                k.quiet,
+                Some(&kl.at),
+            ),
         ),
     ]);
     // The ticket line, as long as the ticket's title: one line cut with "…" before the nav, whole
     // on hover (spec 5); its "·" is in its text, so both give way together.
     if let Some(s) = kl.standing.as_deref() {
         parts.push(Part {
-            gives: true,
+            gives: Gives::First,
             ..whole(&format!("· {s}"), k.quiet, Some(s))
         });
     }
     parts.extend([dot(), whole(owner, owner_ink, None)]);
     // How the header gives way in a narrow window (S11).
     let fit = Fit::of(&th, &parts);
-    let (rest, whole) = (fit.rest, fit.state);
-    let floor = move |r: [f32; 4]| (r[2] - rest).clamp(STATE_MIN.min(whole), whole);
-    let state_floor = cx.layout_with("thread-head", floor).unwrap_or(whole);
+    let (rest, cut) = (fit.rest, fit.cut);
+    let floors = cx
+        .layout_with("thread-head", move |r| Fit::floors(rest, cut, r[2]))
+        .unwrap_or(cut);
     let state = &kl.state;
     let kind = row()
         .key("kind")
@@ -668,7 +704,7 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         .child(
             caps(state, tone)
                 .truncate()
-                .min_w(state_floor)
+                .min_w(floors[0])
                 .help(state.as_str()),
         );
     let kind = parts.into_iter().fold(kind, |kind, p| {
@@ -681,9 +717,11 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         if p.boxed {
             part = part.px(space::s2).radius(space::s2).border(1.0, p.ink);
         }
-        if p.gives {
-            part = part.truncate().min_w(space::s0);
-        }
+        part = match p.gives {
+            Gives::Never => part,
+            Gives::First => part.truncate().min_w(space::s0),
+            Gives::Last(at) => part.truncate().min_w(floors[at]),
+        };
         kind.child(match p.help {
             Some(help) => part.help(help),
             None => part,
@@ -744,7 +782,7 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         .child(text("←").font(type_::HEADER).color(t.text));
     let left = row()
         .grow(1.0)
-        .min_w(fit.beside + state_floor)
+        .min_w(fit.beside + floors.iter().sum::<f32>())
         .items_center()
         .gap(space::within)
         .child(arrow)
@@ -793,8 +831,8 @@ fn steps_shown(w: &Walkthrough, open: bool, k: &theme::Tokens, dark: bool) -> El
 }
 
 /// The rest of the thread under its `head`, in the centre's viewport: title, type note, the
-/// author over the body, a gate's evidence, a walkthrough's where, who and steps, a steps thread's ticks,
-/// messages, the sent Reply's echo and the resolution.
+/// author over the body, a gate's evidence, a walkthrough's where, who and steps, the
+/// messages, the sent Reply's echo, the resolution and a steps thread's ticks.
 pub fn draw(
     v: &serde_json::Value,
     reply: &reply::Local,
@@ -807,6 +845,12 @@ pub fn draw(
     let dark = cx.system_dark();
     let (t, k) = (tok::theme(dark), theme::tokens(dark));
     let line = |words: &str| note(words, k.quiet, dark);
+    let plain = |said: &str| {
+        theme::content(
+            text(said).font(type_::BODY).color(t.text).wrap_anywhere(),
+            dark,
+        )
+    };
 
     let mut page = col()
         .key("thread")
@@ -847,7 +891,16 @@ pub fn draw(
                 Some(to) => linked(&each.text, to),
                 None => each.text.clone(),
             };
-            (each.label.clone(), theme::markdown(said, dark))
+            // A value that is code whole, a SHA or a branch, is not boxed on the page.
+            let code = said
+                .strip_prefix('`')
+                .and_then(|rest| rest.strip_suffix('`'))
+                .filter(|code| !code.contains('`'));
+            let value = match code {
+                Some(code) => plain(code),
+                None => theme::markdown(said, dark),
+            };
+            (each.label.clone(), value)
         });
         page = page.child(detail("evidence", rows.collect(), &k));
     }
@@ -856,12 +909,6 @@ pub fn draw(
     }
     // A walkthrough's where, who and steps, under its overview as on the HTML page.
     if let Some(w) = &th.walkthrough {
-        let plain = |said: &str| {
-            theme::content(
-                text(said).font(type_::BODY).color(t.text).wrap_anywhere(),
-                dark,
-            )
-        };
         let mut rows = Vec::new();
         if let Some(dir) = &w.dir {
             rows.push(("Working directory".to_string(), plain(dir)));
@@ -886,24 +933,6 @@ pub fn draw(
         }
         if !rows.is_empty() {
             page = page.child(detail("walkthrough", rows, &k));
-        }
-    }
-    if let Some(steps) = th.steps {
-        page = page.child(steps_list(&steps, t.text, &k, dark));
-        if steps.open {
-            page = page.child(
-                row().child(
-                    theme::control(row(), dark)
-                        .key("steps-done")
-                        .role("button")
-                        .label("Done")
-                        .padding(space::pad)
-                        .border(1.0, k.rule)
-                        .fill(t.card)
-                        .child(text("Done").font(type_::CAPTION).color(t.text))
-                        .on_press(done),
-                ),
-            );
         }
     }
     // The sent Reply, until a `you` message past those listed when it was sent is the deck's copy:
@@ -1027,6 +1056,25 @@ pub fn draw(
                 .child(closed)
                 .child(theme::markdown_as_typed(&resolution, dark)),
         );
+    }
+    // Straight above the box, where the page has them.
+    if let Some(steps) = th.steps {
+        page = page.child(steps_list(&steps, t.text, &k, dark));
+        if steps.open {
+            page = page.child(
+                row().child(
+                    theme::control(row(), dark)
+                        .key("steps-done")
+                        .role("button")
+                        .label("Done")
+                        .padding(space::pad)
+                        .border(1.0, k.rule)
+                        .fill(t.card)
+                        .child(text("Done").font(type_::CAPTION).color(t.text))
+                        .on_press(done),
+                ),
+            );
+        }
     }
     page
 }

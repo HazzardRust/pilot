@@ -226,13 +226,13 @@ fn the_kind_line_is_one_centred_row_with_the_pager_on_the_centre() {
         let first = texts[0].rect[1] + texts[0].rect[3] / 2.0;
         assert!((centre - first).abs() <= 1.0, "{:?} is off centre", e.text);
     }
-    let bar = all
+    let dot = all
         .iter()
         .enumerate()
-        .find(|(i, e)| e.text.is_none() && e.rect[2] <= 4.0 && inside(&all, Some(*i), &kind.path))
+        .find(|(i, e)| e.text.is_none() && e.rect[2] <= 8.0 && inside(&all, Some(*i), &kind.path))
         .map(|(_, e)| e.clone())
-        .expect("the accent bar");
-    assert!(bar.rect[3] <= line, "the bar is no taller than the text");
+        .expect("the accent dot");
+    assert!(dot.rect[3] <= line, "the dot is no taller than the text");
     let clock = texts
         .iter()
         .find(|e| {

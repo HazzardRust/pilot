@@ -43,6 +43,11 @@ pub fn texts_of(thread: Value) -> Vec<String> {
     rt.elements().into_iter().filter_map(|e| e.text).collect()
 }
 
+/// `text` without what rune-kit puts round code and an address: its padding, breaks and left-to-right marks.
+pub fn plain(text: &str) -> String {
+    text.replace(['\u{200b}', '\u{202f}', '\u{2066}', '\u{2069}'], "")
+}
+
 pub struct Scratch {
     pub url: String,
     pub port: u16,
