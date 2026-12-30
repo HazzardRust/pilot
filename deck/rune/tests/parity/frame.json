@@ -1,4 +1,4 @@
 [
   { "what": "press: repo", "why": "The page's list of decks in Create on the Overview has no name of its own; Rune draws each deck as a button there, and each is compared by its words." },
-  { "what": "press: the status table", "why": "A link on the page a wrong address gets, back to the Overview; Rune has no addresses to get wrong." }
+  { "what": "press: the status table", "why": "A second link to the Overview, on the page of every item alone; in Rune the title, Pilot deck, is that link on every page." }
 ]
