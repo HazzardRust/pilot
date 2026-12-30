@@ -13,6 +13,7 @@ import { tailOf } from './credential.mjs';
 import { oneLine } from './one-line.mjs';
 import { readDeck, writeDeck } from './store-core.mjs';
 import { storeDir } from './store-dir.mjs';
+import { deckSnapshot } from './store-snapshot.mjs';
 
 /** How long the deck starts no agent after a refusal. */
 const WAIT_MS = 15 * 60_000;
@@ -94,7 +95,9 @@ export function endingOf(id) {
   const limited = isRefusal(said);
   if (limited) {
     const deck = readDeck();
-    if (end.writtenAt > (refusalOf(deck)?.at ?? -Infinity)) {
+    const stored = refusalOf(deck)?.at ?? -Infinity;
+    // One dated far ahead, by a clock set back since, holds nothing, so it must not keep this one out.
+    if (end.writtenAt > stored || stored > Date.now() + WAIT_MS) {
       deck.usageLimit = { at: new Date(end.writtenAt).toISOString(), words: words ?? '' };
       writeDeck(deck);
     }
@@ -104,7 +107,7 @@ export function endingOf(id) {
 
 /** The stored refusal while `now` is less than `most` past it. One dated ahead, by a clock set back since, holds no longer. */
 function within(now, most) {
-  const refusal = refusalOf(readDeck());
+  const refusal = refusalOf(deckSnapshot());
   return refusal !== null && Math.abs(now - refusal.at) < most ? refusal : null;
 }
 
