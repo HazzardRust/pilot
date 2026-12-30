@@ -189,7 +189,16 @@ test('a refused lander waits, uncounted, and starts with no press', async (t) =>
     assert.equal(calls.length, refusals + 1, 'one when it is over');
   }
   assert.deepEqual(attention(), []);
-  assert.equal(readLander(repo).moveless, 0);
+  const { moveless, pid, startedAt } = readLander(repo);
+  assert.equal(moveless, 0);
+
+  // The last one's pid goes to another agent started in the same minute, which even the process list takes for the lander.
+  calls.at(-1).ends(REFUSED, deps.now());
+  clock.shift += 61 * MINUTE;
+  const rows = [{ pid, ppid: 1, name: 'claude.exe', command: 'claude', ageS: (deps.now() - Date.parse(startedAt)) / 1000 }];
+  const killed = [];
+  await reconcileLanders({ ...deps, alive: () => true, read: async () => rows, kill: (other) => killed.push(other) });
+  assert.deepEqual([killed, calls.length], [[], 7], 'that agent is left alone, and the next lander starts');
 });
 
 test("a refusal read past the lander's idle end is no idle end", async (t) => {

@@ -210,7 +210,7 @@ export function ensureLander(repo, deps = {}) {
     if (due.length === 0) return { started: false, why: 'no signed gate2 is due' };
     const record = readLander(repo);
     // A recorded pid another process now holds is no lander; one the table cannot place is taken for live, never doubled.
-    // An idle-ended record's lander is gone by design, and a counted one's exit was seen, so neither pid is ever asked about.
+    // An idle-ended record's lander is gone by design, and a counted one's exit was judged, so neither pid is ever asked about.
     if (record && record.idleAt === undefined && !record.counted && landerOwner(record, { alive, table, now: now().getTime() }) !== 'gone') return { started: false, why: `lander ${record.pid} is live` };
     const capped = record !== null && record.moveless >= CRASH_CAP;
     if (capped && !pressedSince(items, due, record.startedAt)) return { started: false, why: `the lander exited ${CRASH_CAP} times with no move` };
@@ -277,7 +277,7 @@ export function ensureLanderSoon(repo, announce, ensure = ensureLander) {
  * Its exit (L7, A9): a move resets the count and the record goes; a moveless exit counts, and the third says so once.
  * An exit at its idle clock is no crash: the record keeps `idleAt`, its idle end, and the next starts only on news since
  * then (QA-F2). The backstop's kill lands past the idle end, so it takes this branch too (L12). One the usage limit
- * refused, read however late, is neither: its record stays as it was, for the next to start on when the wait is over.
+ * refused, read however late, is neither: its record keeps its count, for the next to start on when the wait is over.
  */
 function landerExited(repo, pid, deps) {
   try {
@@ -288,8 +288,7 @@ function landerExited(repo, pid, deps) {
     const now = (deps.now ?? (() => new Date()))().getTime();
     const folded = withLandingMoves(record, items, repo);
     if (endingOf(record.ending).limited) {
-      if (landerDue(items, repo).length === 0) writeLander(repo, null);
-      else if (moved && record.moveless !== 0) writeLander(repo, { ...record, moveless: 0 });
+      writeLander(repo, landerDue(items, repo).length === 0 ? null : { ...record, moveless: moved ? 0 : record.moveless, counted: true });
     } else if (landerWaitEnd(folded, now) === 0) {
       // Stamped at the idle end its wait reported, not the exit, so a press or reply between the two is news.
       const idleAt = new Date(Date.parse(folded.lastMoveAt) + landerIdleMs()).toISOString();
@@ -530,7 +529,7 @@ function reconcilePass(deps, at, only) {
     try {
       if (starting.has(repoKey(repo))) continue; // the record is still the last lander's
       const record = readLander(repo);
-      // An idle-ended lander's pid is dead by design: `ensureLander` starts the next only on news (QA-F2). So is one whose exit is counted.
+      // An idle-ended lander's pid is dead by design: `ensureLander` starts the next only on news (QA-F2). So is one whose exit was judged (`counted`).
       if (record === null || record.idleAt !== undefined || record.counted) {
         ensureLander(repo, startDeps);
         continue;
