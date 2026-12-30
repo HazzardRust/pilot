@@ -3,6 +3,7 @@
  * the steps its clock file tells the thread, and the read-only probe of whether a recorded pid is still that child. Beside `deck/store-items.mjs`, at its size bar.
  */
 
+import fs from 'node:fs';
 import path from 'node:path';
 
 import { EVENT } from '../hooks/lib/deck-events.js';
@@ -18,14 +19,22 @@ export const landDir = (gate2Id) => path.join(storeDir(), 'landings', gate2Id);
 /** The clock of `gate2Id`'s landing, which land's test runs and slot waits touch (landing-fixes A13), and write its steps to (A15). */
 export const clockOf = (gate2Id) => path.join(landDir(gate2Id), 'clock');
 
+/** The whole lines in `gate2Id`'s clock, one still being written left out, read off main; none when it cannot be read. */
+export async function readClock(gate2Id) {
+  try {
+    return (await fs.promises.readFile(clockOf(gate2Id), 'utf8')).split('\n').slice(0, -1);
+  } catch {
+    return [];
+  }
+}
+
 /**
- * Each step land wrote to its clock file since the last look, as a quiet line on the thread of a running landing; any
+ * Each step among `lines`, the clock file's own, that no earlier look posted, as a quiet line on the thread of a running landing; any
  * other text there is dropped (landing-fixes L10, A15). How far the file was read is stored in the lines' own write, so
  * a restarted deck repeats none. Answers whether a line was posted. Never throws: the next look tries again.
  */
-export function postSteps(gate2Id) {
+export function postSteps(gate2Id, lines = clockLines(clockOf(gate2Id))) {
   try {
-    const lines = clockLines(clockOf(gate2Id));
     if (lines.length === 0) return false;
     const deck = readDeck();
     const item = deck.items.find(({ id }) => id === gate2Id);

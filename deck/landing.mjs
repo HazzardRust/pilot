@@ -20,7 +20,7 @@ import { isWindows } from '../hooks/lib/platform.js';
 import { closeLanded } from './closing-report.mjs';
 import { KIND_GATE2, KIND_TICKET, isOpen, stateOf } from './items.mjs';
 import { ensureLander } from './lander.mjs';
-import { clockOf, holdLanding, landChildOf, landDir, pidAlive, postSteps } from './land-child.mjs';
+import { clockOf, holdLanding, landChildOf, landDir, pidAlive, postSteps, readClock } from './land-child.mjs';
 import { offMain } from './off-main.mjs';
 import { processTable } from './procs.mjs';
 import { held } from './hold-log.mjs';
@@ -175,7 +175,33 @@ export function landingSpawnOptions(cwd, env, platform) {
 const LOOK_MS = 2_000;
 
 /** Posts the steps of `gate2Id`'s landing, the pages repainted when there was one. */
-const tellSteps = (gate2Id, announce) => logged(() => held('landing:steps', () => postSteps(gate2Id)) && announce?.('landing-step'));
+function tellSteps(gate2Id, announce, lines) {
+  let posted = false;
+  logged(() => {
+    posted = held('landing:steps', () => postSteps(gate2Id, lines));
+    if (posted) announce?.('landing-step');
+  });
+  return posted;
+}
+
+/**
+ * The looks at one landing's clock, `told` of its lines already on the thread. `look` reads it off main, where that read
+ * can stall for seconds under load, and the store only when a line was added; lines that were not posted are tried again.
+ * `end` posts the rest in place, so they stand above the end line, and a look still out then posts nothing.
+ */
+function looksAt(gate2Id, announce, told = 0) {
+  let ended = false;
+  return {
+    look: async () => {
+      const lines = await readClock(gate2Id);
+      if (!ended && lines.length > told && tellSteps(gate2Id, announce, lines)) told = lines.length;
+    },
+    end: () => {
+      ended = true;
+      tellSteps(gate2Id); // the end's own notice repaints
+    },
+  };
+}
 
 /** What is left of `limitMs` since `beat`, a clock's last touch: 0 when it has passed, or with no clock. */
 const leftOf = (beat, limitMs, now) => (beat === undefined ? 0 : Math.max(0, beat + limitMs - now));
@@ -399,8 +425,9 @@ function spawnLand(gate, cwd, write, deps, held) {
   }
   // Its pid on the landing, so a restarted deck finds it; a write that fails leaves the landing to read interrupted then.
   logged(() => holdLanding(gate.id, child.pid, held));
-  const look = clock.setInterval?.(() => tellSteps(gate.id, announce), LOOK_MS); // a test's clock may have none
-  look?.unref?.();
+  const steps = looksAt(gate.id, announce);
+  const looking = clock.setInterval?.(steps.look, LOOK_MS); // a test's clock may have none
+  looking?.unref?.();
   watch(child, {
     clock,
     kill,
@@ -408,8 +435,8 @@ function spawnLand(gate, cwd, write, deps, held) {
     timeoutMs: LANDING_TIMEOUT_MS,
     lastBeat: () => lastTouch(clockOf(gate.id)),
     done: ({ code, stdout, stderr, error, timedOut }) => {
-      clock.clearInterval?.(look);
-      tellSteps(gate.id); // the last ones stand above the end; its own notice repaints
+      clock.clearInterval?.(looking);
+      steps.end();
       if (error) write(couldNotStart(error));
       else if (timedOut) write({ ok: false, line: `NOT landed: stopped after ${LANDING_TIMEOUT_MS / 60_000} min with no test running` });
       else {
@@ -429,8 +456,9 @@ export const ADOPTED_LIMIT_MS = 40 * 60_000;
  * in its land dir; past ADOPTED_LIMIT_MS from its start or its clock's last touch, timed out, its tree stopped only while its pid is still the deck's land.
  */
 function follow(gate, deps, { table, clock, pollMs, now, stop }) {
-  const { pid, startedAt } = gate.landing;
+  const { pid, startedAt, steps: told } = gate.landing;
   const dir = landDir(gate.id);
+  const steps = looksAt(gate.id, deps.announce, told);
   running += 1;
   return new Promise((resolve) => {
     let poll;
@@ -442,7 +470,7 @@ function follow(gate, deps, { table, clock, pollMs, now, stop }) {
       running -= 1;
       clock.clearInterval(poll);
       clock.clearTimeout(limit);
-      tellSteps(gate.id);
+      steps.end();
       try {
         const current = deckSnapshot().items.find((item) => item.id === gate.id)?.landing;
         if (current?.state === 'running' && current.pid === pid) held('landing:settle', () => writerFor(gate, deps)(outcome));
@@ -459,7 +487,7 @@ function follow(gate, deps, { table, clock, pollMs, now, stop }) {
       const sha = shaOf(line);
       finish({ ok: sha !== undefined, sha, line });
     };
-    poll = clock.setInterval(() => (pidAlive(pid) ? tellSteps(gate.id, deps.announce) : exited()), pollMs);
+    poll = clock.setInterval(() => (pidAlive(pid) ? steps.look() : exited()), pollMs);
     const left = () => leftOf(lastTouch(clockOf(gate.id)), ADOPTED_LIMIT_MS, now());
     const late = async () => {
       if (left() > 0) return void (limit = clock.setTimeout(late, left()));
