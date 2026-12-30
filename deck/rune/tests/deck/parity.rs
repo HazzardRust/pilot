@@ -1,15 +1,12 @@
 //! rune-web-parity S2: what the web deck's pages show and Rune does not (spec 8, 12; A10).
 //!
-//! `parity/fixture.mjs` seeds one scratch deck with a thread of every kind and state and hands back each page as
+//! `tests/parity/fixture.mjs` seeds one scratch deck with a thread of every kind and state and hands back each page as
 //! the deck served it. Rune draws the same view, every control pressed, and what the page has and no Rune drawing
 //! of that view holds is a `Gap`. A gap is on its screen's list in `tests/parity/` with the part that clears it, or
 //! the reason it stays; an unlisted gap fails, and so does a listed one that is gone.
 //!
 //! It misses a difference in place, order or space, a word Rune draws elsewhere in the same view, and what a page's
 //! own scripts add after it is served, all but its times.
-
-#[path = "deck/support/mod.rs"]
-mod support;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -24,6 +21,8 @@ use pilot_deck::client::{Client, Query, View};
 use rune::accesskit::{Action, ActionData};
 use rune::{ElementInfo, Env, Runtime};
 use serde_json::Value;
+
+use crate::support;
 
 const SCREENS: [&str; 4] = ["frame", "home", "thread", "panes"];
 
@@ -646,6 +645,12 @@ fn seeded() -> Seeded {
     node.wait().expect("fixture.mjs ends");
     let next = Mutex::new(views.into_iter());
     let done = Mutex::new(Vec::new());
+    // A press may save the window's prefs where the environment says, and every test shares that.
+    let held = support::ENV
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    // SAFETY: every test that touches the environment holds `support::ENV`.
+    unsafe { std::env::set_var("PILOT_DECK_DIR", &deck.dir) };
     std::thread::scope(|threads| {
         for _ in 0..std::thread::available_parallelism().map_or(4, |n| n.get().min(8)) {
             threads.spawn(|| {
@@ -669,6 +674,8 @@ fn seeded() -> Seeded {
             });
         }
     });
+    support::reset_deck_env();
+    drop(held);
     Seeded {
         missing: list("missing").iter().map(words).collect(),
         views: done.into_inner().expect("the drawings"),
