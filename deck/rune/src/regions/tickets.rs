@@ -667,10 +667,16 @@ fn ticket_row(r: &Row, colour: &str, around: &Around) -> El {
     let arrow = |up: bool, can: bool, glyph: &str| {
         can.then(|| {
             let id = r.id.clone();
-            let part = if up { "up" } else { "down" };
+            let (part, name) = if up {
+                ("up", "Move up")
+            } else {
+                ("down", "Move down")
+            };
             let sent = pending.is_sent(&format!("ticket-{id}-move"));
             pressing(
-                button(format!("ticket-{}-{part}", r.id), glyph, t, dark),
+                button(format!("ticket-{}-{part}", r.id), glyph, t, dark)
+                    .label(name)
+                    .help(name),
                 sent,
                 move |s: &mut State| move_ticket(s, &id, up),
             )
