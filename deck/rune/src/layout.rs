@@ -20,6 +20,7 @@ use serde_json::Value;
 use crate::app::{self, State};
 use crate::client::Query;
 use crate::prefs::Prefs;
+use crate::regions::edge_tab::{self, EDGE, EdgeTab};
 use crate::regions::{self, notifications::keep};
 use crate::theme::{self, Rule, motion, size, space, type_};
 
@@ -450,6 +451,26 @@ fn icon_item(
     item
 }
 
+/// The left edge's last entry, a page and no panel.
+const ARCHIVE_LABEL: &str = "Archive";
+/// Where the edge starts under the content row's top, so that it is 4 rem down the window.
+const EDGE_TOP: f32 = 64.0 - size::titlebar - 1.0 - space::pad;
+
+/// Whether the page in hand is a deck's: one is chosen, or the view landed on the only live one.
+fn on_deck(s: &State) -> bool {
+    let tickets = s.view.regions.get("tickets");
+    s.query.run.is_some() || tickets.is_some_and(|t| t["repo"].is_string())
+}
+
+/// The left edge's entries for the page in hand, Rune's own last. Chat, Tickets and Closing reports are
+/// one deck's, so the Overview lists none of them; the open set keeps them for the next deck (E11).
+pub fn listed(s: &State) -> Vec<&'static str> {
+    let deck = on_deck(s);
+    let here = |p: &&(&str, &str, _)| deck || !matches!(p.0, "chat" | "tickets" | "reports");
+    let panels = PANELS.iter().filter(here).map(|p| p.1);
+    panels.chain([ARCHIVE_LABEL]).collect()
+}
+
 /// Archive's press: the archive screen, or from it the home screen of the scope it was left from.
 fn archive_page(s: &mut State) {
     let screen = if s.query.screen == "archive" {
@@ -605,38 +626,42 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
     } else {
         space::s0
     };
-    // The first glyph and the first heading start at the centre header's top (`app::center`).
-    let bar = PANELS
-        .iter()
-        .fold(
-            col()
-                .key("icon-bar")
-                .w(size::icon_bar)
-                .h_full()
-                // The pill rule (L4): the window's edge is a clip, so the bar insets its items.
-                .px(theme::RING_ROOM)
-                .pt(space::s7 - (size::icon_bar - size::icon) / 2.0),
-            |bar, &panel| {
-                let (name, ..) = panel;
-                let active = !s.prefs.side_hidden && is_open(&s.prefs, name);
-                bar.child(icon_item(
-                    s,
-                    panel,
-                    active,
-                    move |s: &mut State| toggle(&mut s.prefs, name),
-                    dark,
-                ))
-            },
-        )
-        // The bar's last entry, Archive: a page, not a pane, so its press goes to the archive screen
-        // (and back on a second) and opens no side pane. Marked while that screen is up.
-        .child(icon_item(
-            s,
-            ("archive", "Archive", &ARCHIVE),
-            s.query.screen == "archive",
-            archive_page,
-            dark,
-        ));
+    // The page's rail starts 4 rem down the window (deck.css `--strip-top`), a multiple of 4 that keeps
+    // the turned words on whole pixels (`edge_tab`).
+    let mut bar = col()
+        .key("edge-left")
+        .w(EDGE + theme::RING_ROOM)
+        .h_full()
+        .min_h(space::s0)
+        .px(theme::RING_ROOM)
+        .pt(EDGE_TOP)
+        .pb(theme::RING_ROOM)
+        .scroll(ScrollSpec {
+            stick_bottom: false,
+        });
+    let entries = listed(s);
+    for &(name, label, _) in PANELS.iter().filter(|p| entries.contains(&p.1)) {
+        let n = count(s, name);
+        let tab = EdgeTab {
+            key: &format!("edge-{name}"),
+            label,
+            count: (n > 0 || name == "notifications").then_some(n),
+            news: false,
+            on: !s.prefs.side_hidden && is_open(&s.prefs, name),
+        };
+        let press = move |s: &mut State| toggle(&mut s.prefs, name);
+        bar = bar.child(edge_tab::draw(&tab, press, dark));
+    }
+    // The last entry, Archive: a page, not a panel, so its press goes to the archive screen (and back on
+    // a second). Filled while that screen is up.
+    let archive = EdgeTab {
+        key: "edge-archive",
+        label: ARCHIVE_LABEL,
+        count: None,
+        news: false,
+        on: s.query.screen == "archive",
+    };
+    bar = bar.child(edge_tab::draw(&archive, archive_page, dark));
     // The open pane above the one being drawn, which its border resizes with it.
     let mut above: Option<&'static str> = None;
     // Panes take their contents' height and the area scrolls past the last; room left over stays
@@ -670,7 +695,7 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
         .w(size::handle)
         .h_full()
         .pin(
-            Some(size::icon_bar + width - size::handle / 2.0),
+            Some(EDGE + theme::RING_ROOM + width - size::handle / 2.0),
             Some(space::s0),
             None,
             Some(space::s0),
