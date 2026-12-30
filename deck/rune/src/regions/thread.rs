@@ -738,6 +738,7 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
     // Wrapped, its first line stays level with the arrows.
     let kind = if wraps {
         kind.flex_wrap()
+            .gaps(space::s0, space::within)
             .pt((theme::size::row - type_::BODY.line_height) / 2.0)
     } else {
         kind
@@ -834,20 +835,17 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         left.items_center()
     };
 
+    let head = row().key("thread-head").w_full().gap(space::between);
+    let head = if wraps {
+        head.items_start()
+    } else {
+        head.items_center()
+    };
     // Escape or ← on a focused head control leaves, as on the thread below it.
     col()
         .on_key(leave_key(th.nav.run))
         .gap(space::between)
-        .child(
-            row()
-                .key("thread-head")
-                .w_full()
-                .items_center()
-                .gap(space::between)
-                .child(left)
-                .child(nav)
-                .child(right),
-        )
+        .child(head.child(left).child(nav).child(right))
 }
 
 /// A walkthrough's list, under a press that opens and shuts it where the page folds it.
