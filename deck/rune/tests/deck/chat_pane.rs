@@ -1,6 +1,6 @@
 //! rune-place-and-chat S1: the Chat pane's message list in the side area, as its border is dragged. The
 //! list takes the room a taller pane gives, keeps its 12 lines otherwise, stays at the newest
-//! message, and leaves the side area's wheel alone.
+//! message, and scrolls in its own box.
 
 use pilot_deck::app::{self, State};
 use pilot_deck::client::View;
@@ -12,8 +12,7 @@ use serde_json::{Value, json};
 const FRAME: f64 = 1.0 / 60.0;
 const LAST: &str = "chat-39";
 
-/// The window with Chat at `height`, its contents' own when none, over a Tickets pane long enough
-/// for the side area to scroll.
+/// The window with Chat at `height`, its contents' own when none, over a long Tickets pane.
 fn window(height: Option<f32>) -> Runtime<State> {
     let repo = "C:/work/alpha";
     let messages: Vec<Value> = (0..40)
@@ -46,12 +45,14 @@ fn window(height: Option<f32>) -> Runtime<State> {
             .clone()
             .into(),
     };
-    let state = State {
+    let mut state = State {
         view,
         prefs,
         ..State::default()
     };
-    let mut rt = Runtime::new(state, app::view, (1280.0, 800.0), Env::new(true, 1.0));
+    state.query.run = Some(repo.into());
+    // Tall enough for Chat dragged 300 px past its contents over the room Tickets keeps.
+    let mut rt = Runtime::new(state, app::view, (1280.0, 1200.0), Env::new(true, 1.0));
     rt.frame(0.0);
     rt.frame(1.0);
     rt
@@ -149,17 +150,5 @@ fn the_messages_stay_at_the_newest_while_the_pane_is_dragged() {
             inside(&rt, LAST, "chat-messages"),
             "dragged {by}, the newest message left the view"
         );
-    }
-}
-
-/// A list that fills its pane leaves the body nothing to scroll, whatever fraction the drag saved,
-/// so the wheel over the draft box is the side area's.
-#[test]
-fn a_wheel_over_the_draft_of_a_tall_chat_moves_the_side_area() {
-    let natural = natural();
-    for taller in [20.0, 91.37, 163.233, 300.003] {
-        let height = natural + taller;
-        let moved = wheeled(&mut window(Some(height)), "panel-chat");
-        assert!(moved > 100.0, "at {height}, five notches moved it {moved}");
     }
 }

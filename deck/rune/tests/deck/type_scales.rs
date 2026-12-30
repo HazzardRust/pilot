@@ -25,7 +25,8 @@ fn stray_texts(rt: &Runtime<State>) -> Vec<String> {
         .into_iter()
         .filter(|e| !e.exiting)
         .filter(|e| e.text.as_deref().is_some_and(|t| !t.trim().is_empty()))
-        .filter(|e| !on_a_scale(e.rect[3]))
+        // An edge's word is turned a quarter, so its line's height runs across.
+        .filter(|e| !on_a_scale(e.rect[if e.path.contains("/edge-") { 2 } else { 3 }]))
         .map(|e| format!("{:?} is {} tall", e.text.unwrap_or_default(), e.rect[3]))
         .collect()
 }

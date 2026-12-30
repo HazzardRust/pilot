@@ -1,13 +1,12 @@
 //! One word tab of a window edge, as the page's rail draws it (`deck.css` `.tab > summary`): the words in
 //! capitals, turned a quarter to read downward, in a box sized to them. The box itself is upright, so the
 //! press, the hover tint and the focus ring are the box's and only the words are turned.
-//! The keyboard's half of the box stands `RING_ROOM` in from the window's edge, where its ring draws whole;
-//! the pointer's half, the ground, reaches the edge.
+//! It stands `RING_ROOM` in from the window's edge, where its ring draws whole; a strip fills that room.
 
 use std::f32::consts::FRAC_PI_2;
 use std::rc::Rc;
 
-use rune::{Align, Color, El, Span, TextStyle, col, el, rich};
+use rune::{Align, Cursor, El, Span, TextStyle, col, el, rich};
 
 use crate::app::State;
 use crate::theme::{self, RING_ROOM, space, type_};
@@ -80,10 +79,7 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
     let edge = Some(space::s0);
     let press = Rc::new(on_press);
     let pressed = press.clone();
-    let ground = theme::control(el(), dark)
-        .focusable(false)
-        .radius(0.0)
-        .on_press(move |s: &mut State| pressed(s))
+    let ground = el()
         .key(format!("{key}-ground"))
         .pin(Some(-RING_ROOM), edge, edge, edge)
         .border_sides([1.0, 1.0, 1.0, 0.0], t.rule);
@@ -92,6 +88,22 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
     } else {
         ground
     };
+    // The room between the box and the window's edge, pressed and tinted with the box.
+    let outer = el()
+        .key(format!("{key}-outer"))
+        .w(RING_ROOM)
+        .pin(Some(-RING_ROOM), edge, None, edge)
+        .cursor(Cursor::Pointer)
+        .focusable(false)
+        .role("none")
+        .a11y_hidden()
+        .child(
+            el().w_full()
+                .h_full()
+                .fill(theme::roles(dark).hover)
+                .group_opacity(0.0, 1.0),
+        )
+        .on_press(move |s: &mut State| pressed(s));
     // Upright, the line starts at the corner it turns about, which is its top right once turned. It is as
     // long as the tab, so `99+` runs into the ends and moves nothing.
     let turned = col()
@@ -116,7 +128,7 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
             .pin(Some(left), Some(space::s2), None, None)
     });
     theme::control(el(), dark)
-        .hover(Color::TRANSPARENT)
+        .hover_group()
         .key(key)
         .size(WIDTH - RING_ROOM, long)
         .radius(0.0)
@@ -125,4 +137,5 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
         .expanded(tab.on)
         .on_press(move |s: &mut State| press(s))
         .child(ground.child(turned).children(dot))
+        .child(outer)
 }

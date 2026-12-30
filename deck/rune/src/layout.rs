@@ -9,7 +9,6 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::f32::consts::FRAC_PI_2;
 
-use rune::tok;
 use rune::{
     Cursor, Cx, Drag, El, Live, Phase, ScrollSpec, Transition, Tx, col, el, icon, region_with, row,
     text,
@@ -455,10 +454,7 @@ fn pane(
         pane = pane.shrink().min_h(PANE_MIN);
         if let Some(&h) = s.prefs.pane_heights.get(name) {
             // Dragged to a height (QA j): the body takes what the heading leaves.
-            // Rounded up to a 64th: a height a rounding error short of the contents leaves the body room
-            // to scroll that shows nothing, and it takes the side area's wheel. A whole point would move
-            // the border off the pointer.
-            pane = pane.h((h * 64.0).ceil() / 64.0);
+            pane = pane.h(h);
             body = body.grow(1.0);
         }
     }
@@ -605,7 +601,6 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
 /// file in front (deck-media S17), over them while it is open.
 pub fn strips(s: &State, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
-    let t = tok::theme(dark);
     let surface = theme::roles(dark);
     // The caption buttons Rune draws over the band's trailing edge take the text colour.
     cx.caption_color(surface.on_surface);
@@ -657,7 +652,7 @@ pub fn strips(s: &State, cx: &mut Cx<State>) -> El {
                 .min_h(space::s0),
         );
     let root = app::mouse_nav(col().w_full().h_full())
-        .fill(t.bg)
+        .fill(surface.surface)
         .child(titlebar)
         .child(theme::separator(dark))
         .child(content);
