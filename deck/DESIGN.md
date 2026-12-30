@@ -159,6 +159,8 @@ of VS Code's side bar asked for on 2026-11-20: its icon bar, its one shared widt
   - The user looks at every slice.
 - **Font** (2026-12-29, itm_eeeefbae4f21, assumed): the web page's fixed-width face at 16, 13 and 11 px
   (section 4). This reverses the 2026-11-20 choice of Inter with JetBrains Mono (itm_1ca41d7c120d).
+- **Status line** (2026-12-30): 13 px body text under the 16 px title, as on the page. This reverses the user's
+  2026-11-21 request that it be as big as the title.
 - **Style hand-off: a token playground** (the user, on itm_2d4d885b5e13).
   - It is an added slice of this ticket, ahead of the palette and spacing work, about 0.5-1
     day.
