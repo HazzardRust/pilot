@@ -527,7 +527,6 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
         .min_h(space::s0)
         .px(theme::RING_ROOM)
         .pt(EDGE_TOP)
-        .pb(theme::RING_ROOM)
         .scroll(ScrollSpec {
             stick_bottom: false,
         })
@@ -555,7 +554,10 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
         news: false,
         on: s.query.screen == "archive",
     };
-    edge = edge.child(edge_tab::draw(&archive, archive_page, dark));
+    // Padding is no part of what scrolls, so the last ring's room is an element.
+    edge = edge
+        .child(edge_tab::draw(&archive, archive_page, dark))
+        .child(el().h(theme::RING_ROOM));
     let mut side = col()
         .key("side")
         .w(width)

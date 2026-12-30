@@ -6,7 +6,7 @@
 use std::f32::consts::FRAC_PI_2;
 use std::rc::Rc;
 
-use rune::{Align, Cursor, El, Span, TextStyle, col, el, rich};
+use rune::{Align, Color, Cursor, El, Span, TextStyle, col, el, rich};
 
 use crate::app::State;
 use crate::theme::{self, RING_ROOM, space, type_};
@@ -88,22 +88,21 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
     } else {
         ground
     };
-    // The room between the box and the window's edge, pressed and tinted with the box.
+    // The room between the box and the window's edge, pressed and hovered as one with the box.
     let outer = el()
         .key(format!("{key}-outer"))
+        .hover_group_shared(key)
         .w(RING_ROOM)
         .pin(Some(-RING_ROOM), edge, None, edge)
         .cursor(Cursor::Pointer)
         .focusable(false)
         .role("none")
         .a11y_hidden()
-        .child(
-            el().w_full()
-                .h_full()
-                .fill(theme::roles(dark).hover)
-                .group_opacity(0.0, 1.0),
-        )
         .on_press(move |s: &mut State| pressed(s));
+    let tint = el()
+        .pin(edge, edge, edge, edge)
+        .fill(theme::roles(dark).hover)
+        .group_opacity(0.0, 1.0);
     // Upright, the line starts at the corner it turns about, which is its top right once turned. It is as
     // long as the tab, so `99+` runs into the ends and moves nothing.
     let turned = col()
@@ -128,7 +127,8 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
             .pin(Some(left), Some(space::s2), None, None)
     });
     theme::control(el(), dark)
-        .hover_group()
+        .hover(Color::TRANSPARENT)
+        .hover_group_shared(key)
         .key(key)
         .size(WIDTH - RING_ROOM, long)
         .radius(0.0)
@@ -136,6 +136,6 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
         .label(label)
         .expanded(tab.on)
         .on_press(move |s: &mut State| press(s))
-        .child(ground.child(turned).children(dot))
+        .child(ground.child(tint).child(turned).children(dot))
         .child(outer)
 }
