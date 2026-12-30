@@ -326,7 +326,7 @@ fn card_with(c: &Card, drafts: &Drafts, cx: &mut Cx<State>) -> El {
         .my(-space::s2)
         .mx(-space::s3)
         .child(line)
-        .child(text(&c.title).font(type_::HEADER).color(ui.text))
+        .child(text(&c.title).font(type_::TITLE).color(ui.text))
         .on_press(move |s: &mut State| open_thread(s, &to));
     let mut body = col().grow(1.0).gap(space::within).child(open);
     if !c.excerpt.is_empty() {
@@ -460,6 +460,7 @@ fn state_line(i: usize, l: &Line, t: &Tokens, ink: Color, dark: bool) -> El {
         .w_full()
         .h(space::row)
         .gap(space::cols.gap)
+        .items_center()
         .child(theme::content(
             text(&l.state)
                 .key(key("state"))

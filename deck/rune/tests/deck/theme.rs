@@ -199,17 +199,111 @@ fn every_colour_is_deck_css() {
     }
 }
 
+/// Each `font-size` and `font-weight` deck.css sets, as `<selector>: <property> <value>`, with the value in px
+/// or as a weight. An `em` is read on the page's 13 px, which every rule that sets one stands on.
+fn css_type(css: &str) -> Vec<(String, &'static str, f32)> {
+    let mut bare = String::new();
+    for (n, part) in css.split("/*").enumerate() {
+        bare += match n {
+            0 => part,
+            _ => part.split_once("*/").expect("a closed comment").1,
+        };
+    }
+    let mut found = Vec::new();
+    for block in bare.split('}') {
+        // The innermost rule: what stands before it is an `@media` it sits in.
+        let Some((before, body)) = block.rsplit_once('{') else {
+            continue;
+        };
+        let selector = before.rsplit('{').next().unwrap_or(before);
+        let selector = selector.split_whitespace().collect::<Vec<_>>().join(" ");
+        for line in body.split(';') {
+            let Some((name, value)) = line.split_once(':') else {
+                continue;
+            };
+            let value = value.trim();
+            let number =
+                |unit: &str, by: f32| Some(value.strip_suffix(unit)?.parse::<f32>().ok()? * by);
+            let (name, read) = match name.trim() {
+                "font-size" => (
+                    "size",
+                    number("rem", 16.0)
+                        .or_else(|| number("em", 13.0))
+                        .or_else(|| number("px", 1.0)),
+                ),
+                "font-weight" => ("weight", number("", 1.0)),
+                _ => continue,
+            };
+            let read = read.unwrap_or_else(|| panic!("{selector}: {name} {value} is not read"));
+            found.push((format!("{selector}: {name} {value}"), name, read));
+        }
+    }
+    found
+}
+
+/// rune-web-parity spec 10: the page's typeface, sizes and weights are Rune's, or on `parity/type.json` with a
+/// reason; one listed that no longer differs fails too.
 #[test]
-fn the_font_is_inter_and_jetbrains_mono_on_three_scales() {
-    use pilot_deck::theme::type_;
-    assert_eq!((type_::UI, type_::MONO), ("Inter", "JetBrains Mono"));
-    let scales = [type_::HEADER, type_::BODY, type_::CAPTION];
-    assert_eq!(
-        scales.map(|s| (s.size, s.weight)),
-        [(13.0, 700.0), (13.0, 400.0), (11.0, 500.0)]
+fn the_type_is_deck_css() {
+    use pilot_deck::theme::type_::{BODY, CAPTION, HEADER, MONO, TITLE, UI};
+    let css = deck_css();
+    let font = css_expr(&css, "  font: 13px", "font:");
+    let (size, faces) = font.split_once(' ').expect("a size and its faces");
+    let (size, line) = size.split_once("px/").expect("a size and its line");
+    let (size, line): (f32, f32) = (size.parse().expect("px"), line.parse().expect("a line"));
+    for (name, face) in [("ui", UI), ("mono", MONO)] {
+        // The bundled face stands last, for a computer with none of the page's.
+        assert_eq!(face, format!("{faces}, \"JetBrains Mono\""), "type.{name}");
+    }
+    assert_eq!((BODY.size, BODY.weight), (size, 400.0), "type.body");
+    let rules = css_type(&css);
+    let rule = |what: &str| {
+        let found = rules.iter().find(|(rule, _, _)| rule.starts_with(what));
+        found.unwrap_or_else(|| panic!("deck.css has no {what}")).2
+    };
+    let near = |got: f32, want: f32| (got - want).abs() <= 0.1;
+    for (name, got, want) in [
+        ("title.size", TITLE.size, rule("h2: size")),
+        ("title.weight", TITLE.weight, rule("h2: weight")),
+        ("header.size", HEADER.size, size),
+        ("header.weight", HEADER.weight, rule(".run: weight")),
+        ("caption.size", CAPTION.size, rule(".type-note: size")),
+        ("caption.weight", CAPTION.weight, 400.0),
+    ] {
+        assert!(
+            near(got, want),
+            "theme.json type.{name} is {got}, the page's is {want}"
+        );
+    }
+    for style in [TITLE, HEADER, BODY, CAPTION] {
+        assert!(near(style.line_height, style.size * line), "{style:?}");
+    }
+
+    let scales = [TITLE, HEADER, BODY, CAPTION];
+    let differs: std::collections::BTreeSet<String> = rules
+        .iter()
+        .filter(|(_, name, want)| {
+            !scales
+                .iter()
+                .any(|s| near(if *name == "size" { s.size } else { s.weight }, *want))
+        })
+        .map(|(rule, _, _)| rule.clone())
+        .collect();
+    let listed: Vec<std::collections::BTreeMap<String, String>> = serde_json::from_str(
+        &fs::read_to_string(root().join("tests/parity/type.json")).expect("type.json"),
+    )
+    .expect("type.json parses");
+    assert!(listed.iter().all(|each| !each["why"].trim().is_empty()));
+    let listed = listed
+        .into_iter()
+        .map(|each| each["what"].clone())
+        .collect();
+    let unlisted: Vec<_> = differs.difference(&listed).collect();
+    let gone: Vec<_> = listed.difference(&differs).collect();
+    assert!(
+        unlisted.is_empty() && gone.is_empty(),
+        "type.json lacks {unlisted:#?} and need not hold {gone:#?}"
     );
-    assert!(scales.iter().all(|s| s.family == rune::Family::Sans));
-    assert_eq!(type_::BODY.mono().family, rune::Family::Mono);
 }
 
 #[test]
@@ -410,12 +504,15 @@ fn theme_json_is_read_and_is_the_only_source() {
     is("roles.error", serde_json::json!("red"));
     is("type.ui", serde_json::json!(theme::type_::UI));
     is("type.mono", serde_json::json!(theme::type_::MONO));
+    is(
+        "type.line",
+        n((10.0 * theme::type_::BODY.line_height / theme::type_::BODY.size).round() / 10.0),
+    );
     for (name, scale) in [
+        ("title", theme::type_::TITLE),
         ("header", theme::type_::HEADER),
         ("body", theme::type_::BODY),
         ("caption", theme::type_::CAPTION),
-        ("h1", theme::type_::H1),
-        ("h2", theme::type_::H2),
     ] {
         is(&format!("type.{name}.size"), n(scale.size));
         is(&format!("type.{name}.weight"), n(scale.weight));

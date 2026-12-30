@@ -1,4 +1,4 @@
-//! rune-deck-ui S33: the deck draws in three type scales and no other (header 13, body 13, caption 11).
+//! rune-web-parity spec 10: the deck draws in the web page's type sizes and no other (16, 13 and 11 px).
 
 use crate::support;
 
@@ -9,9 +9,8 @@ use pilot_deck::app::{self, State};
 use pilot_deck::client::Query;
 use rune::{Env, Runtime};
 
-/// The line heights of the three scales (Rune's default is 1.25 x the size), the markdown's 20, and
-/// the 24 of a markdown H1 or H2 (reply-markdown S6: the one exception to the three scales).
-const LINES: [f32; 4] = [16.25, 13.75, 20.0, 24.0];
+/// The line heights of 16, 13 and 11 px text on the page's 1.6.
+const LINES: [f32; 3] = [25.6, 20.8, 17.6];
 
 fn on_a_scale(height: f32) -> bool {
     LINES.iter().any(|line| {
