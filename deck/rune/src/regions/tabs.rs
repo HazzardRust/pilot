@@ -151,9 +151,10 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
             .min_w(space::s0)
             .gap(space::s3)
             .child(name);
-        // `.ended` keeps its case: a word about the deck, not a second name for it.
+        // `.ended` keeps its case: a word about the deck, not a second name for it, a quiet step under its ink.
         if tab.ended {
-            one = one.child(text("ended").font(type_::BODY).color(k.quiet));
+            let ink = ink.alpha(ink.a * k.quiet.a);
+            one = one.child(text("ended").font(type_::BODY).color(ink));
         }
         if tab.unacknowledged {
             let said = text("unacknowledged").font(type_::BODY);

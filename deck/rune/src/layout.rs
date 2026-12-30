@@ -341,7 +341,9 @@ const ARCHIVE_LABEL: &str = "Archive";
 /// Whether the page in hand is a deck's: one is chosen, or the view landed on the only live one.
 fn on_deck(s: &State) -> bool {
     let tickets = s.view.regions.get("tickets");
-    s.query.run.is_some() || tickets.is_some_and(|t| t["repo"].is_string())
+    // The Overview's press asks for an empty `run` (`tabs::select`).
+    let chosen = s.query.run.as_deref().is_some_and(|run| !run.is_empty());
+    chosen || tickets.is_some_and(|t| t["repo"].is_string())
 }
 
 /// The left edge's entries for the page in hand, Rune's own last. Chat, Tickets and Closing reports are
@@ -560,8 +562,9 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
         .w(width)
         .h_full()
         .min_h(space::s0)
-        // Level with the first tab, as the page's panels are.
+        // Level with the first tab, as the page's panels are, and clear of the window's foot.
         .pt(edge_tab::TOP)
+        .pb(space::between)
         .scroll(ScrollSpec {
             stick_bottom: false,
         })
@@ -646,7 +649,6 @@ pub fn strips(s: &State, cx: &mut Cx<State>) -> El {
         .min_h(space::s0)
         // The word tabs meet the window's two edges.
         .pt(space::pad)
-        .pb(space::between)
         .child(left)
         // The centre is held to the window (min_h 0): its one viewport (`app::center`) scrolls between the
         // page's header and a thread's reply box. An outer scroll here would unbound that viewport.
