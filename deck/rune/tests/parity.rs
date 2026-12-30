@@ -629,13 +629,7 @@ fn seeded() -> Seeded {
             let (html, rune) = pages.both(&name, &client, &query);
             // Made here: a scratch deck stays on the thread that started it.
             let posts = Recorder::start(&deck);
-            (
-                name,
-                html,
-                query,
-                rune,
-                posts,
-            )
+            (name, html, query, rune, posts)
         })
         .collect();
     // Its stdin closed, it ends.
