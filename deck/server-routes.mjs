@@ -264,7 +264,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
       return landRefusedPress(request, response, answered, err);
     }
     // A page reply on a steps thread summons its explorer (steps-thread-explorer L4); any other reply stays unhanded, for the fallback.
-    if (answered?.kind === KIND_STEPS && fromOwnPage(request)) try { summon(id); } catch (err) { console.error(`[deck] the reply on ${id} summoned nothing:`, err); }
+    if (answered?.kind === KIND_STEPS && fromOwnPage(request)) try { summon(id, { announce: announceChange }); } catch (err) { console.error(`[deck] the reply on ${id} summoned nothing:`, err); }
     // The user's Handoff failed, stored, is the hand-off's last step (crew-handoff-trace spec 1): ids only, never the text,
     // and a reason derived from the trace itself, where it stalled (handoff-trace spec 1, A3).
     const handoff = answered?.kind === KIND_HANDOFF || answered?.kind === KIND_CREW_HANDOFF;

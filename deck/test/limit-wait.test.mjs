@@ -16,13 +16,14 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 import { limitHold } from '../agent-ending.mjs';
+import { summonExplorer, withLiveExplorers } from '../explorer-summons.mjs';
 import { KIND_GATE2, SIGN_OFF } from '../items.mjs';
 import { ensureLander, reconcileLanders } from '../lander.mjs';
 import { eventsOf, noteRight, openRight, rightsOf } from '../rights.mjs';
 import { isRunning } from '../runs.mjs';
 import { tickRights } from '../self-righter.mjs';
 import { readLander } from '../store-landers.mjs';
-import { addReply, listItems, postItem } from '../store.mjs';
+import { addReply, closeItem, fallbackDue, listItems, postItem, postSteps } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
 
 const MINUTE = 60_000;
@@ -53,9 +54,12 @@ function agents(t, { late = false } = {}) {
     if (!late) answers();
     call.answers = () => { answers(); child.emit('spawn'); };
     call.ends = (text, at = Date.now()) => {
-      if (text !== '') fs.writeSync(options.stdio[1], text);
-      fs.futimesSync(options.stdio[1], new Date(at), new Date(at));
-      fs.closeSync(options.stdio[1]);
+      const [, out] = options.stdio;
+      if (Number.isInteger(out)) {
+        if (text !== '') fs.writeSync(out, text);
+        fs.futimesSync(out, new Date(at), new Date(at));
+        fs.closeSync(out);
+      }
       live.delete(pid);
       child.emit('exit', 1, null);
     };
@@ -213,6 +217,66 @@ test("another agent's wait does not count a lander's one crash again", async (t)
   clock.shift = 16 * MINUTE;
   await reconcileLanders({ ...deps, table: () => [] });
   assert.equal(calls.length, 3, 'it starts after the wait');
+});
+
+/** A steps thread the explorer owns, with one reply. `overdue` is what the fallback would hand the pilot now, `lines` the deck's own. */
+function aStepsThread(t) {
+  const repo = tempDir(t, 'pilot-limit-steps-');
+  const { ticket } = withTicket({}, repo, 'green');
+  const { id } = postSteps({ ticket, repo, title: 'Human steps', steps: [{ text: 'Set STRIPE_KEY in Vercel.' }] });
+  addReply(id, 'Which project?');
+  return {
+    id,
+    overdue: () => fallbackDue(repo, Date.now(), withLiveExplorers(() => 0)).overdue,
+    lines: () => listItems().find((item) => item.id === id).replies.filter(({ author }) => author === 'deck'),
+  };
+}
+
+test('a refused explorer keeps the replies, says so once, and answers them all after the wait', (t) => {
+  tempDeck(t);
+  const { id, overdue, lines } = aStepsThread(t);
+  const { calls, deps } = agents(t);
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+  const refused = (call) => {
+    call.child.emit('spawn');
+    call.ends(REFUSED);
+  };
+
+  assert.equal(summonExplorer(id, deps).started, true);
+  refused(calls[0]);
+  t.mock.timers.tick(6 * MINUTE); // past the 5 minutes after which a dead explorer's reply is the pilot's
+  assert.deepEqual(overdue(), []);
+  addReply(id, 'And which region?');
+  assert.equal(summonExplorer(id, deps).started, false, 'a second reply starts none');
+  t.mock.timers.tick(8 * MINUTE);
+  assert.deepEqual([calls.length, overdue().length], [1, 0]);
+
+  t.mock.timers.tick(2 * MINUTE);
+  assert.equal(calls.length, 2, 'it tries again by itself');
+  refused(calls[1]);
+  assert.equal(lines().length, 1, 'one line over two refusals');
+  assert.match(lines()[0].text, /5-hour limit/);
+  assert.deepEqual(overdue(), []);
+
+  t.mock.timers.tick(16 * MINUTE);
+  assert.equal(calls.length, 3);
+  for (const text of ['Which project?', 'And which region?']) assert.ok(calls[2].brief.split('ask\n')[1].includes(text), `the ask holds ${text}`);
+  calls[2].child.emit('spawn');
+  calls[2].ends(FAILED);
+  assert.equal(overdue().length, 2, 'one that fails another way leaves them to the pilot, as today');
+});
+
+test('a thread closed while its explorer waits starts nothing', (t) => {
+  tempDeck(t);
+  const { id } = aStepsThread(t);
+  const { calls, deps } = agents(t);
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+  summonExplorer(id, deps);
+  calls[0].child.emit('spawn');
+  calls[0].ends(REFUSED);
+  closeItem(id);
+  t.mock.timers.tick(20 * MINUTE);
+  assert.equal(calls.length, 1);
 });
 
 test('nothing is started twice between the ask and the pid', async (t) => {
