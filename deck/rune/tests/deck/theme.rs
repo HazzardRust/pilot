@@ -306,6 +306,33 @@ fn the_type_is_deck_css() {
     );
 }
 
+/// A question longer than its place wraps there, and both buttons stay inside with it.
+#[test]
+fn a_long_confirm_question_wraps_in_its_place() {
+    const PLACE: f32 = 320.0;
+    const ASK: &str =
+        "Dismiss this run? Its status rows and tree leave the deck; its items stay on this page.";
+    fn view(_: &(), _: &mut rune::Cx<()>) -> rune::El {
+        let button = |key: &str| rune::el().key(key).w(80.0).h(30.0);
+        let row = theme::confirm_row("sure", ASK, button("yes"), button("no"), false);
+        rune::col().child(rune::col().w(PLACE).child(row.w_full()))
+    }
+    let mut rt = rune::Runtime::new((), view, (1280.0, 800.0), rune::Env::new(true, 1.0));
+    rt.frame(0.0);
+    let all = rt.elements();
+    let rect = |key: &str| {
+        all.iter()
+            .find(|e| e.key.as_deref() == Some(key))
+            .expect(key)
+            .rect
+    };
+    let edge = rect("sure")[0] + PLACE + 0.5;
+    for key in ["sure-ask", "yes", "no"] {
+        let at = rect(key);
+        assert!(at[0] + at[2] <= edge, "{key} is cut: {at:?}");
+    }
+}
+
 #[test]
 fn the_motion_is_springs_that_settle() {
     for (name, spring) in [
@@ -343,7 +370,7 @@ fn between_is_at_least_twice_within() {
     assert_eq!((space::row, space::card_line), (20.0, 24.0));
     assert_eq!(
         (space::cols.state_ch, space::cols.time_ch, space::cols.gap),
-        (12.0, 8.0, 16.0)
+        (12.0, 10.0, 16.0)
     );
 }
 
@@ -462,6 +489,7 @@ fn theme_json_is_read_and_is_the_only_source() {
     is("cols.gap", serde_json::json!("s5"));
     is("opacity.disabled", n(theme::opacity::disabled));
     is("opacity.picked", n(theme::opacity::picked));
+    is("opacity.chip", n(theme::opacity::chip));
     for (path, got) in [
         ("radius.button", theme::radius::button),
         ("radius.chip", theme::radius::chip),
@@ -473,6 +501,7 @@ fn theme_json_is_read_and_is_the_only_source() {
         ("size.handle", theme::size::handle),
         ("size.badge", theme::size::badge),
         ("size.ribbon", theme::size::ribbon),
+        ("size.ribbon_settled", theme::size::ribbon_settled),
     ] {
         is(path, n(got));
     }
