@@ -572,6 +572,14 @@ _Avoid_: Blocked, pending
 The tickets that must land before this one is built, stored on it as `startsAfter` and set by `deck_ticket after`.
 _Avoid_: Depends on, position
 
+**Reminder**:
+A deck thread that says what to check, why and when: after a number of days or of finished tickets. Only the deck writes one, and closing it cancels it.
+_Avoid_: Schedule, timer, alarm
+
+**Follow-up**:
+The reminder one final sign-off carries, as its `Follow-up:` line; signing off approves it.
+_Avoid_: Next step, to-do
+
 **Held lane**:
 A lane with a live ticket, or for `co-pilot` a live co-pilot's ticket. The Status tab's selector lists these.
 _Avoid_: Busy lane, open lane
