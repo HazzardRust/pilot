@@ -173,6 +173,8 @@ pub fn answered(local: &mut Tracked<Local>, key: &str, refused: Option<String>) 
     };
     match refused {
         Some(reason) => {
+            // Logged too: a ticket closed meanwhile has no row to say it under.
+            eprintln!("pilot-deck: {key}: {reason}");
             local.refused.insert(of.into(), reason);
             if part == "move" {
                 local.moving = None;
@@ -410,7 +412,8 @@ fn continue_of(
             let no = boxed(key("keep"), "Cancel", dark).on_press(back);
             let ask = format!("Switch to {}?", r.name);
             let sure = theme::confirm_row(&key("sure"), &ask, yes, no, dark);
-            Some(sure.min_w(0.0).modal(true, back))
+            // Wider than the column with a long name: it wraps, never cut at both ends.
+            Some(sure.shrink().min_w(0.0).justify_center().modal(true, back))
         }
         _ => Some(
             button(key("play"), "▶", t, dark)
@@ -583,6 +586,8 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
                 let key = format!("ticket-{}-thread-{}", r.id, one.id);
                 // Its kind is not part of the link.
                 let title = link(&one.title, &one.id, t.text, dark).key(key);
+                // A long title wraps short of the controls beside it.
+                let title = title.shrink().min_w(0.0);
                 let line = row().gap(space::s2).flex_wrap();
                 body = body.child(line.child(said(&one.kind, t.text)).child(title));
             }
