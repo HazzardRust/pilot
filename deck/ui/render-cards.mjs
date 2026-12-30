@@ -363,18 +363,21 @@ function renderThreadState(item) {
   return `<span class="state" data-state="${STATE_BUCKETS[state] ?? 'waiting'}">${escapeHtml(state)}</span>`;
 }
 
+/** A steps thread's kind, which counts its steps, each unfinished until Done (steps-in-previews L3). */
+export const stepsKind = (item) => {
+  const count = stepsOf(item).length;
+  return `human steps · ${count} step${count === 1 ? '' : 's'}`;
+};
+
 /**
  * What a card and a thread's kind line call the item. A thread the user made
  * with Create is a user thread, named for who made it: "user generated",
  * styled as the kind line it sits in; a gate is "Gate 1" or "Gate 2"; a steps thread
- * counts its steps, each unfinished until Done (steps-in-previews L3).
+ * is `stepsKind`.
  */
 function renderKind(item) {
   if (item.kind === KIND_USER) return '<span data-kind="user">user generated</span>';
-  if (item.kind === KIND_STEPS) {
-    const count = Array.isArray(item.steps) ? item.steps.length : 0;
-    return `human steps · ${count} step${count === 1 ? '' : 's'}`;
-  }
+  if (item.kind === KIND_STEPS) return stepsKind(item);
   if (Object.hasOwn(GATE_NAMES, item.kind)) return `<span data-kind="${item.kind}">${GATE_NAMES[item.kind]}</span>`;
   // A blocking question says so on its card and its page (ticket-states spec 17, S18).
   return escapeHtml(item.kind) + (isBlocking(item) ? BLOCKING_BADGE : '');
@@ -394,9 +397,12 @@ const GATE_NAMES = { [KIND_GATE1]: 'Gate 1', [KIND_GATE2]: 'Gate 2' };
  * Only a chain hand-off carries `next`, so this sits beside the type note
  * every hand-off draws rather than in its `KIND_RENDERERS` entry.
  */
+export const chainNote = (item) =>
+  (item.kind === KIND_HANDOFF && typeof item.next === 'string' ? "Typing `/clear` in this repository's terminal starts this run." : undefined);
+
 function renderChainNote(item) {
-  if (item.kind !== KIND_HANDOFF || typeof item.next !== 'string') return '';
-  return '<p class="chain-note">Typing <code>/clear</code> in this repository\'s terminal starts this run.</p>';
+  const note = chainNote(item);
+  return note === undefined ? '' : `<p class="chain-note">${note.replace(/`(.+?)`/, '<code>$1</code>')}</p>`;
 }
 
 /** The type note (thread-types-phase spec 2): one line of the deck's own words, on card and page. */

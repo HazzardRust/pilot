@@ -24,7 +24,7 @@ pub fn thread_only(s: &State, cx: &mut rune::Cx<State>) -> rune::El {
         .child(pilot_deck::regions::thread::head(v, cx))
         .child(pilot_deck::regions::thread::draw(
             v,
-            s.regions.reply.echo(),
+            &s.regions.reply,
             &s.regions.media,
             cx,
         ))
@@ -41,6 +41,18 @@ pub fn texts_of(thread: Value) -> Vec<String> {
     let mut rt = Runtime::new(s, thread_only, (1280.0, 800.0), Env::new(true, 1.0));
     rt.frame(0.0);
     rt.elements().into_iter().filter_map(|e| e.text).collect()
+}
+
+/// `text` without what rune-kit puts round code and an address: its padding, breaks and left-to-right marks.
+pub fn plain(text: &str) -> String {
+    text.replace(['\u{200b}', '\u{202f}', '\u{2066}', '\u{2069}'], "")
+}
+
+/// Scrolls what holds `key` until it is in sight, as the reply box's own fields do past half the window.
+pub fn into_sight(rt: &mut Runtime<State>, key: &str) {
+    rt.update(|_, tx| tx.scroll_into_view(key));
+    rt.frame(1.0);
+    rt.frame(1.0);
 }
 
 pub struct Scratch {
