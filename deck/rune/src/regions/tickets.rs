@@ -343,6 +343,15 @@ fn button(key: String, label: &str, t: &tok::Theme, dark: bool) -> El {
     theme::control(inert(key, label, t), dark)
 }
 
+/// deck.css `button`: a hairline box round the words.
+fn boxed(key: String, label: &str, dark: bool) -> El {
+    button(key, label, &tok::theme(dark), dark)
+        .font(type_::BODY)
+        .px(space::pad)
+        .radius(0.0)
+        .border(1.0, theme::tokens(dark).rule)
+}
+
 /// What the page calls the play glyph.
 const PLAY: &str = "Continue";
 
@@ -388,7 +397,7 @@ fn continue_of(
         _ if local.confirming.as_deref() == Some(r.id.as_str()) => {
             let back = |s: &mut State| s.regions.tickets.confirming = None;
             let yes = pressing(
-                button(confirm.clone(), "Confirm", t, dark),
+                boxed(confirm.clone(), "Confirm", dark),
                 pending.is_sent(&confirm),
                 move |s: &mut State| {
                     s.regions.tickets.confirming = None;
@@ -398,7 +407,7 @@ fn continue_of(
                     }
                 },
             );
-            let no = button(key("keep"), "Cancel", t, dark).on_press(back);
+            let no = boxed(key("keep"), "Cancel", dark).on_press(back);
             let ask = format!("Switch to {}?", r.name);
             let sure = theme::confirm_row(&key("sure"), &ask, yes, no, dark);
             Some(sure.min_w(0.0).modal(true, back))
@@ -692,15 +701,9 @@ fn ticket_row(r: &Row, colour: &str, around: &Around) -> El {
 /// Add, which opens a ticket-making thread for the deck in hand; none on the overview.
 pub fn add(s: &State, dark: bool) -> Option<El> {
     let repo = s.view.regions.get("tickets")?["repo"].as_str()?.to_string();
-    let t = theme::tokens(dark);
-    // deck.css `button`: a hairline box round the words.
-    let boxed = button(ADD_KEY.into(), ADD, &tok::theme(dark), dark)
-        .font(type_::BODY)
-        .px(space::pad)
-        .radius(0.0)
-        .border(1.0, t.rule);
+    let add = boxed(ADD_KEY.into(), ADD, dark);
     let sent = s.pending.is_sent(ADD_KEY);
-    Some(pressing(boxed, sent, move |s: &mut State| {
+    Some(pressing(add, sent, move |s: &mut State| {
         let (name, repo) = (ADD.to_string(), repo.clone());
         send(s, ADD_KEY, DeckAction::Create { name, repo });
     }))
