@@ -418,9 +418,6 @@ fn a_refusal_waits_for_its_tab() {
         assert!(rt.find("strip-box").is_none(), "{key}: a box with no tab");
         press(&mut rt, "edge-toggle");
         assert!(rt.state.query.all, "{key}: the window takes no press");
-
-        rt.update(|s, _| s.regions.strip = Local::default());
-        rt.update(|s, _| strip::answered(s, key, &refused));
         rt.update(|s, _| s.query.screen = "home".into());
         rt.frame(1.0);
         drawn_at(&rt, "strip-refused");
@@ -441,6 +438,17 @@ fn a_late_close_leaves_the_page_opened_since() {
         run: Some("C:/work/other".into()),
         ..Query::default()
     };
+    let mut state = on(ended_tab());
+    state.query = ended.clone();
+    state.query.screen = "archive".into();
+    let mut rt = frame(state);
+    press(&mut rt, "edge-close");
+    press(&mut rt, "strip-session-confirm");
+    // Nor is a section of the archive opened in place.
+    rt.update(|s, _| s.query.archive.open.push("questions".into()));
+    rt.update(|s, _| strip::answered(s, "edge-close", &taken));
+    assert_eq!(rt.state.query, Query::default());
+
     for opened in [None, Some(other)] {
         let mut state = on(ended_tab());
         state.query = ended.clone();
