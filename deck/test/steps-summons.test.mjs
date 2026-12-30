@@ -95,7 +95,7 @@ test('a page reply starts one explorer in the repo', async (t) => {
   const settingsFile = path.join(home, '.claude', 'pilot', 'explorer-settings.json');
   assert.deepEqual(args, [
     '-p', '--agent', 'pilot:pilot-explorer', '--settings', settingsFile, '--tools', 'Bash,Read,Grep,Glob',
-    '--allowedTools', 'Bash', 'Read', 'Grep', 'Glob', 'mcp__plugin_pilot_deck__deck_reply', '--permission-mode', 'dontAsk',
+    '--allowedTools', 'Bash', 'Read', 'Grep', 'Glob', 'mcp__plugin_pilot_deck__deck_reply', '--permission-mode', 'dontAsk', '--output-format', 'json',
   ]);
   assert.equal(args.some((word) => word.includes('Vercel')), false, 'the reply is never on the command line');
   assert.ok(stdin.includes(QUESTION), 'the reply reaches the child on stdin');

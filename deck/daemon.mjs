@@ -27,6 +27,7 @@ import { atomicWriteFileSync, privateDir } from '../hooks/lib/atomic-write.js';
 import { ensureSecret } from '../hooks/lib/deck-secret.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
 import { step } from '../hooks/lib/wrapper-log.js';
+import { dropOldEndings, limitHold, limitWaiting } from './agent-ending.mjs';
 import { lastHeardAt } from './agents.mjs';
 import { holdAwake } from './awake.mjs';
 import { healthOf } from './health.mjs';
@@ -143,16 +144,34 @@ export function startDaemon({ port = deckPort(), host = DECK_HOST, exit } = {}) 
 /** What keeps the deck up though no request comes: the landings, and the running self-rights, which wait on CI with no agent. */
 const workRunning = () => landingsRunning() + rightsRunning();
 
+/** What the idle rule counts: that, and a usage limit's wait, whose next try only an open deck makes. The computer may sleep through it. */
+const idleHolders = () => workRunning() + (limitWaiting() ? 1 : 0);
+
 /**
  * The user's deck's idle rule (L2): every request stamps the clock, and `onIdle` runs once 10
- * minutes pass with no request, no landing and no `claude` process. Returns stop().
+ * minutes pass with no request, no landing, no wait for the usage limit and no `claude` process. Returns stop().
  */
-export function holdUsersDeckIdle(server, onIdle, { now = Date.now, table = readTable, landings = workRunning, intervalMs } = {}) {
+export function holdUsersDeckIdle(server, onIdle, { now = Date.now, table = readTable, landings = idleHolders, intervalMs } = {}) {
   let lastRequestAt = now();
   server.on('request', () => {
     lastRequestAt = now();
   });
   return holdIdle({ lastRequestAt: () => lastRequestAt, landings, table, onIdle, now, intervalMs });
+}
+
+/** A look, after each tick that may start or outlast a usage limit's wait, that repaints the pages when its line changed. Never throws. */
+function waitTeller(announce) {
+  let told;
+  return () => {
+    try {
+      const at = limitHold()?.retryAt;
+      if (at === told) return;
+      told = at;
+      announce('usage-limit');
+    } catch (err) {
+      console.error('[deck] the usage limit wait could not be read:', err.message);
+    }
+  };
 }
 
 /** What the keep-awake rule reads (stay-awake L3): the roster's last heartbeat, the landings, the armed defaults. */
@@ -299,12 +318,15 @@ export async function main() {
   void adoptLandings({ announce: announceChange, table: readTable, turn });
   // The recorded lander is adopted, never doubled, and a hung one killed by its pid; each minute after, the same pass
   // hears an exit this daemon has no listener for (standing-lander spec 10, A4).
-  void turn('landers').then(() => reconcileLanders());
-  timed('landers', setInterval)(reconcileLanders, LANDER_RECONCILE_MS).unref();
+  const tellWait = waitTeller(announceChange);
+  const landers = () => reconcileLanders({ announce: announceChange }).then(tellWait);
+  void turn('landers').then(landers);
+  timed('landers', setInterval)(landers, LANDER_RECONCILE_MS).unref();
   // A reported break gets its agent on the same clock; every deck but the user's is leashed, and off by default (self-right L4, L9).
   const rights = { scratch: Boolean(leash), announce: announceChange };
-  void turn('self-rights').then(() => tickRights(rights));
-  timed('self-rights', setInterval)(() => tickRights(rights), LANDER_RECONCILE_MS).unref();
+  const selfRights = () => tickRights(rights).then(tellWait);
+  void turn('self-rights').then(selfRights);
+  timed('self-rights', setInterval)(selfRights, LANDER_RECONCILE_MS).unref();
   // Red CI that nobody holds opens a right (self-right spec 2): at the start too, since no deck was up to see it (E11).
   const scan = () => tickScan({ scratch: rights.scratch });
   void turn('red-scan').then(scan);
@@ -322,6 +344,7 @@ export async function main() {
     } catch (err) {
       console.error('[deck] the old self-rights could not be dropped:', err.message);
     }
+    dropOldEndings(Date.now());
   };
   timed('archive', setInterval)(archive, ARCHIVE_EVERY_MS).unref();
   startBackups(); // now and hourly, in a process of its own (deck-in-memory A1)
