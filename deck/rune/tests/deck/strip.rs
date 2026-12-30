@@ -398,3 +398,62 @@ fn a_refusal_is_said_beside_the_tab_pressed() {
         );
     }
 }
+
+/// A refusal that lands once its tab has left the screen shuts nothing out, and is said when the tab is back.
+#[test]
+fn a_refusal_waits_for_its_tab() {
+    let reason = "not on this deck".to_string();
+    let refused = Ok(Acted::Refused { reason });
+    for key in [
+        "strip-confirm",
+        "edge-start",
+        "edge-close",
+        "edge-alerts",
+        "edge-pause",
+    ] {
+        let mut rt = frame(on(ended_tab()));
+        rt.update(|s, _| s.query.screen = "thread".into());
+        rt.update(|s, _| strip::answered(s, key, &refused));
+        rt.frame(1.0);
+        assert!(rt.find("strip-box").is_none(), "{key}: a box with no tab");
+        press(&mut rt, "edge-toggle");
+        assert!(rt.state.query.all, "{key}: the window takes no press");
+
+        rt.update(|s, _| s.regions.strip = Local::default());
+        rt.update(|s, _| strip::answered(s, key, &refused));
+        rt.update(|s, _| s.query.screen = "home".into());
+        rt.frame(1.0);
+        drawn_at(&rt, "strip-refused");
+    }
+}
+
+/// Close taken goes to the overview from the closed deck's page, and nowhere from another opened since.
+#[test]
+fn a_late_close_leaves_the_page_opened_since() {
+    let taken = Ok(Acted::Taken {
+        location: "/".into(),
+    });
+    let ended = Query {
+        run: Some("C:/work/ended".into()),
+        ..Query::default()
+    };
+    let other = Query {
+        run: Some("C:/work/other".into()),
+        ..Query::default()
+    };
+    for opened in [None, Some(other)] {
+        let mut state = on(ended_tab());
+        state.query = ended.clone();
+        let mut rt = frame(state);
+        press(&mut rt, "edge-close");
+        press(&mut rt, "strip-session-confirm");
+        // Neither the toggle nor another box is another page.
+        press(&mut rt, "edge-toggle");
+        press(&mut rt, "edge-create");
+        if let Some(query) = opened.clone() {
+            rt.update(|s, _| app::go(s, query));
+        }
+        rt.update(|s, _| strip::answered(s, "edge-close", &taken));
+        assert_eq!(rt.state.query, opened.unwrap_or_default());
+    }
+}

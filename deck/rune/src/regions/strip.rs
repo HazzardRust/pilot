@@ -43,6 +43,8 @@ pub struct Local {
     pub repo: usize,
     pub asking: Option<Ask>,
     pub refused: Option<Refused>,
+    /// The page a Close was sent from, until the deck answers: the one page a Close taken leaves.
+    pub closing: Option<Query>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -101,6 +103,17 @@ impl Strip {
             _ => None,
         }
     }
+
+    /// Whether the edge draws the tab `key` here.
+    fn has(&self, key: &str) -> bool {
+        match key {
+            CREATE => self.create.is_some(),
+            START => self.tab.is_some() && self.verb().is_some(),
+            CLOSE => self.tab.is_some() && self.close,
+            ALERTS | PAUSE => self.alerts.is_some(),
+            _ => true,
+        }
+    }
 }
 
 /// The name as the daemon takes it (`THREAD_NAME`, `deck/store-runs.mjs`): trimmed, then 1 to 60
@@ -137,7 +150,10 @@ impl Local {
 
 /// Cancel, Escape, or a press outside the box: it closes, and what was half done in it goes.
 pub fn cancel(s: &mut State) {
-    s.regions.strip = Local::default();
+    s.regions.strip = Local {
+        closing: s.regions.strip.closing.take(),
+        ..Local::default()
+    };
 }
 
 /// Open/All: the page's toggle link, the same screen with `all` flipped.
@@ -153,14 +169,16 @@ pub fn toggle(s: &mut State) {
 /// The tabs' keys, which are the `act::send` keys of their writes too, but for Create, whose box posts.
 const TOGGLE: &str = "edge-toggle";
 const CREATE: &str = "edge-create";
+const START: &str = "edge-start";
+const CLOSE: &str = "edge-close";
 const ALERTS: &str = "edge-alerts";
 const PAUSE: &str = "edge-pause";
 const CONFIRM: &str = "strip-confirm";
 
 fn session_key(ask: Ask) -> &'static str {
     match ask {
-        Ask::Start => "edge-start",
-        Ask::Close => "edge-close",
+        Ask::Start => START,
+        Ask::Close => CLOSE,
     }
 }
 
@@ -177,13 +195,17 @@ fn session(s: &mut State, ask: Ask, repo: &str) {
     cancel(s);
     let action = match ask {
         Ask::Start => DeckAction::StartSession { repo: repo.into() },
-        Ask::Close => DeckAction::RemoveDeck { repo: repo.into() },
+        Ask::Close => {
+            s.regions.strip.closing = Some(s.query.clone());
+            DeckAction::RemoveDeck { repo: repo.into() }
+        }
     };
     act::send(&mut s.pending, session_key(ask), action);
 }
 
 /// The deck's answer to a write sent from here. Create taken: the new thread is the next screen;
-/// refused, the name stays with the deck's words under it. A Close taken goes to the overview.
+/// refused, the name stays with the deck's words under it. A Close taken goes to the overview, unless the user has
+/// opened another page since.
 pub fn answered(s: &mut State, key: &str, acted: &Result<Acted>) {
     let said = |tab, words: Option<String>| words.map(|words| Refused { tab, words });
     let session = [Ask::Start, Ask::Close];
@@ -194,8 +216,12 @@ pub fn answered(s: &mut State, key: &str, acted: &Result<Acted>) {
         };
         let taken = words.is_none();
         s.regions.strip.refused = said(session_key(ask), words);
-        if ask == Ask::Close && taken {
-            go(s, Query::default());
+        if ask == Ask::Close {
+            let all = s.query.all;
+            let from = s.regions.strip.closing.take();
+            if taken && from.is_some_and(|from| Query { all, ..from } == s.query) {
+                go(s, Query::default());
+            }
         }
         return;
     }
@@ -305,16 +331,14 @@ fn tabs(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Vec<El> 
         ("Open", "Also list what this page has settled")
     };
     let mut all = vec![tab(TOGGLE, word, "Open", strip.all, toggle).help(says)];
-    if strip.create.is_some() {
+    if strip.has(CREATE) {
         let on = local.naming.is_some();
         let create = tab(CREATE, "Create", "Create", on, |s| {
             // The name field takes focus as it shows.
             let mut edit = TextEdit::default();
             edit.focused = true;
-            s.regions.strip = Local {
-                naming: Some(edit),
-                ..Local::default()
-            };
+            cancel(s);
+            s.regions.strip.naming = Some(edit);
         });
         all.push(create.expanded(on));
     }
@@ -327,7 +351,7 @@ fn tabs(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Vec<El> 
             .expanded(on),
         );
     }
-    if strip.close && strip.tab.is_some() {
+    if strip.has(CLOSE) {
         let on = local.asking == Some(Ask::Close);
         all.push(
             tab(session_key(Ask::Close), "Close", "Close", on, |s| {
@@ -392,10 +416,8 @@ fn tabs(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Vec<El> 
 /// Start's or Close's tab: asks, or takes the ask back.
 fn ask(s: &mut State, ask: Ask) {
     let asking = s.regions.strip.asking != Some(ask);
-    s.regions.strip = Local {
-        asking: asking.then_some(ask),
-        ..Local::default()
-    };
+    cancel(s);
+    s.regions.strip.asking = asking.then_some(ask);
 }
 
 /// A setting's press, taken at once: the live reader brings the new state, `answered` a refusal.
@@ -404,7 +426,8 @@ fn send(s: &mut State, key: &'static str, action: DeckAction) {
     act::send(&mut s.pending, key, action);
 }
 
-/// The box beside one tab: Create's two steps, Start's or Close's question, or why the deck refused.
+/// The box beside one tab: Create's two steps, Start's or Close's question, or why the deck refused. None while
+/// that tab is not drawn: the box would show nowhere, and still take every press.
 fn beside(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Option<El> {
     let k = theme::tokens(dark);
     let refused = local.refused.as_ref().map(|refused| {
@@ -423,7 +446,7 @@ fn beside(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Option
     } else {
         (local.refused.as_ref()?.tab, None)
     };
-    Some(
+    strip.has(at).then(|| {
         col()
             .key("strip-box")
             .items_stretch()
@@ -437,8 +460,8 @@ fn beside(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Option
             .children(refused)
             .anchored(at, Side::Left, Align::Start, space::s0)
             .modal(true, cancel)
-            .focus_return(at),
-    )
+            .focus_return(at)
+    })
 }
 
 /// Create's name and Next, then the question that names the deck, or on the overview asks which.
