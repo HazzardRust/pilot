@@ -136,6 +136,8 @@ fn unescaped(html: &str) -> String {
                 "gt" => Some('>'),
                 "quot" => Some('"'),
                 "nbsp" => Some(' '),
+                "uarr" => Some('↑'),
+                "darr" => Some('↓'),
                 _ => name
                     .strip_prefix("#x")
                     .and_then(|hex| code(hex, 16))

@@ -50,7 +50,7 @@ const tide = post('ticket', 'ticket', 'Tide times on the chart', 40, {
   body: '> show me the tides\n\n1. High and low water show for each harbour. *Look: one harbour, light and dark.*\n2. Times follow the harbour clock. *A test.*',
 });
 const offline = post('ticket-red', 'ticket', 'Offline maps', 50, { state: 'red' });
-post('ticket-small', 'ticket', 'Louder harbour labels', 60, { state: 'small' });
+post('ticket-small', 'ticket', 'Louder harbour labels', 60, { state: 'small', startsAfter: [tide.id] });
 const swaps = post('ticket-green', 'ticket', 'Seed swaps', 30, { state: 'green', repo: SEEDS });
 
 post('question', 'question', 'Which clock should tide times use?', 2, {
@@ -88,6 +88,8 @@ post('report', 'report', 'Closing report: Harbour search', 25, { ticket: tide.id
 post('ended', 'question', 'Should the clock tick aloud?', 19, { repo: ENDED });
 post('archived', 'question', 'Should the chart name every rock?', 70 * 24, { replies: [said('user', 'No', 69 * 24)], resolvedAt: ago(69 * 24), resolution: 'Only the rocks a boat can hit.' });
 post('ticket-closed', 'ticket', 'Harbour search', 28, { state: 'closed', resolvedAt: now, resolution: 'Landed.' });
+// A second in its queue, so both have an arrow to press.
+post('ticket-red-next', 'ticket', 'Rounder harbour dots', 61, { state: 'red' });
 
 const wav = Buffer.alloc(44 + 8000, 128);
 wav.write('RIFF', 0, 'latin1');

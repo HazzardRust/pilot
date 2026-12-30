@@ -251,6 +251,21 @@ fn the_card_draws_all_it_is_sent() {
     );
 }
 
+/// The words stand right after the ticket's standing, in the colour of what waits on the user (deck.css `.holds-up`).
+#[test]
+fn a_card_says_how_many_tickets_it_holds_up() {
+    let mut card = full();
+    card["standing"]["holdsUp"] = json!("holds up 2 tickets");
+    let rt = home(json!([card]));
+    let said = part(&rt, "holds-up").expect("what it holds up");
+    assert_eq!(said.text.as_deref(), Some("holds up 2 tickets"));
+    assert_eq!(said.text_color, Some(theme::tokens(true).state.waiting));
+    let shown = words(&rt);
+    let at = shown.iter().position(|t| t == "paused on itm_9");
+    let at = at.expect("the standing");
+    assert_eq!(shown[at + 1..at + 3], ["\u{b7}", "holds up 2 tickets"]);
+}
+
 /// What the view leaves out is not drawn: a settled card is its kind line, title and body.
 #[test]
 fn a_bare_card_draws_no_empty_part() {
@@ -283,8 +298,11 @@ fn an_age_reads_in_the_pages_words() {
         ("2026-11-20T12:00:00Z", "1 day ago"),
         ("2026-11-19T12:00:00Z", "2 days ago"),
         ("2026-10-12T12:00:00Z", "40 days ago"),
+        // February, which the calendar counts into the year before.
+        ("2026-02-28T12:00:00Z", "266 days ago"),
         ("2025-11-21T12:00:00Z", "1 yr ago"),
         ("yesterday", "yesterday"),
+        ("2026-13-45T25:00:00Z", "2026-13-45T25:00:00Z"),
     ] {
         assert_eq!(ago(at, now), want, "{at}");
     }

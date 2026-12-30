@@ -6,7 +6,6 @@ use crate::support;
 use pilot_deck::app::State;
 use pilot_deck::client::{Client, Query, View};
 use pilot_deck::live::{self, Feed};
-use pilot_deck::regions;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
@@ -1031,50 +1030,6 @@ pub(crate) fn iso_at(base: u64, secs_before: u64) -> String {
         rem % 3_600 / 60,
         rem % 60
     )
-}
-
-/// rune-read-receipts S6 (spec 6): the formatter's table.
-#[test]
-fn since_reads_the_age_as_a_value_alone() {
-    use std::time::{Duration, UNIX_EPOCH};
-    // 2026-11-21T12:00:00Z
-    let now = UNIX_EPOCH + Duration::from_secs(1_795_262_400);
-    let since = |iso: Option<&str>| regions::queue::since(iso, now);
-    assert_eq!(since(Some("2026-11-21T11:56:00.000Z")), "4m");
-    assert_eq!(since(Some("2026-11-21T09:55:00Z")), "2h5m");
-    assert_eq!(since(Some("2026-11-18T08:00:00.000Z")), "3d4h");
-    assert_eq!(since(Some("2026-11-21T11:59:30Z")), "0m", "under a minute");
-    assert_eq!(
-        since(Some("2026-11-21T12:30:00Z")),
-        "0m",
-        "a stamp in the future"
-    );
-    assert_eq!(
-        since(Some("2026-11-21T11:01:00Z")),
-        "59m",
-        "last minute form"
-    );
-    assert_eq!(
-        since(Some("2026-11-21T11:00:00Z")),
-        "1h0m",
-        "first hour form"
-    );
-    assert_eq!(since(Some("2026-11-20T12:01:00Z")), "23h59m");
-    assert_eq!(
-        since(Some("2026-11-20T12:00:00Z")),
-        "1d0h",
-        "first day form"
-    );
-    assert_eq!(since(None), "");
-    assert_eq!(since(Some("12:00")), "", "not a stamp the deck writes");
-    assert_eq!(since(Some("2026-13-45T25:00:00Z")), "", "out of range");
-    // 2026-03-01T00:00:00Z: a February stamp, the branch the calendar math starts the year in March for.
-    let march = UNIX_EPOCH + Duration::from_secs(1_772_323_200);
-    assert_eq!(
-        regions::queue::since(Some("2026-02-28T00:00:00Z"), march),
-        "1d0h",
-        "across the Feb/Mar edge"
-    );
 }
 
 /// rune-read-receipts S6 (spec 6): a message, the kind line and the receipt read an age, none a clock.
