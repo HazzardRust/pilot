@@ -24,6 +24,9 @@ use crate::theme::{self, size, space};
 const CLEAR: &str = "clear-notice-";
 const CLEAR_ALL: &str = "clear-notices";
 
+/// What the page calls the × that takes a row off its panel and leaves the thread as it is.
+pub(crate) const OFF: &str = "Take this off the panel";
+
 /// The deck's refusals of this panel's writes, by the key each was sent under.
 #[derive(Debug, Default)]
 pub struct Local {
@@ -173,17 +176,18 @@ pub(crate) fn open_from(s: &mut State, region: &str, id: &str) {
     }
 }
 
-/// One row: the title, which opens the thread, and its ×, which runs `drop` and is drawn disabled
-/// while `sent`.
+/// One row: the title, which opens the thread, and its ×, which is named `cross`, runs `drop` and is drawn
+/// disabled while `sent`.
 fn line(
     key: String,
     title: El,
     id: &str,
-    t: &tok::Theme,
     dark: bool,
     sent: bool,
+    cross: &str,
     drop: impl Fn(&mut State) + 'static,
 ) -> El {
+    let t = tok::theme(dark);
     let to = id.to_string();
     let clear = format!("{key}-clear");
     // A list row's height as its least, so a wrapped title grows it.
@@ -209,6 +213,8 @@ fn line(
         .child(
             theme::control(text("×"), dark)
                 .key(clear)
+                .label(cross)
+                .help(cross)
                 .font(type_::BODY)
                 .color(t.text_secondary)
                 .role("button")
@@ -312,7 +318,6 @@ fn seen_drawn(s: &mut State, id: &str, writes: u32) {
 /// The row of thread `id`: a notice with its refusal and hairline under it, or an open thread.
 fn item(s: &State, list: &str, at: usize, id: &str, dark: bool) -> Option<El> {
     let v = find(s, list, id)?;
-    let t = tok::theme(dark);
     let to = id.to_string();
     let block = col().w_full().gap(space::within);
     if list == "open" {
@@ -327,7 +332,7 @@ fn item(s: &State, list: &str, at: usize, id: &str, dark: bool) -> Option<El> {
             keep(&s.prefs);
         };
         let key = format!("open-{at}");
-        return Some(block.child(line(key, text(words), id, &t, dark, false, drop)));
+        return Some(block.child(line(key, text(words), id, dark, false, OFF, drop)));
     }
     let notice = Notice::deserialize(v).ok()?;
     let k = theme::tokens(dark);
@@ -337,7 +342,7 @@ fn item(s: &State, list: &str, at: usize, id: &str, dark: bool) -> Option<El> {
         &notice.kind,
         &notice.title,
         &notice.resolution,
-        t.text,
+        tok::theme(dark).text,
         k.quiet,
     );
     let drop = move |s: &mut State| {
@@ -346,7 +351,8 @@ fn item(s: &State, list: &str, at: usize, id: &str, dark: bool) -> Option<El> {
         }
     };
     let out = s.pending.is_sent(&sent);
-    let block = block.child(line(format!("notice-{at}"), words, id, &t, dark, out, drop));
+    let key = format!("notice-{at}");
+    let block = block.child(line(key, words, id, dark, out, "Clear this notice", drop));
     let refused = format!("notice-{at}-refused");
     let local = &s.regions.notifications;
     let block = refusal(block, local, &sent, refused, k.state.unacknowledged, dark);

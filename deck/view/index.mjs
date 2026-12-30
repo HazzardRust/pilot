@@ -2,10 +2,11 @@
  * The deck's view (rune-deck-ui L2, L5): one object per region of a screen, computed from one
  * `readDeck()` by the derivations the HTML deck already uses, with every display string resolved
  * here so the Rune deck draws a new kind with no Rust change (spec 11). It reads no file but the
- * status line's usage state, in `usage.mjs`, and the hand-off trace, in `handoff-rate.mjs`, which is
- * read again only when its files change (handoff-rate L6).
+ * status line's usage state, in `usage.mjs`, the hand-off trace, in `handoff-rate.mjs`, which is
+ * read again only when its files change (handoff-rate L6), and the month files for an archived thread.
  */
 import { itemNamed } from '../item-index.mjs';
+import { archivedItem } from '../store.mjs';
 import { landingFor, tabFor } from '../tabs.mjs';
 import agents from './agents.mjs';
 import archive from './archive.mjs';
@@ -35,7 +36,7 @@ const PANELS = new Set(['agents', 'chat', 'graph', 'reports', 'status', 'tickets
 
 /** `query` with the open thread's deck for its `run`, as the page's thread screen picks its panels' tab; as asked on any other screen, or a thread of no deck. */
 function onOwnDeck(reads, tabs, query) {
-  const open = query.screen === 'thread' ? itemNamed(reads.items, query.id) : null;
+  const open = query.screen === 'thread' && query.id ? itemNamed(reads.items, query.id) ?? archivedItem(query.id) : null;
   const own = open && tabFor(tabs, open.repo);
   return own ? { ...query, run: own.repo } : query;
 }

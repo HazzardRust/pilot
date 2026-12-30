@@ -6,7 +6,7 @@ use rune::tok;
 use rune::{Cx, El, col, el, row, text};
 use serde::Deserialize;
 
-use super::notifications::{keep, names, open_from};
+use super::notifications::{OFF, keep, names, open_from};
 use crate::app::State;
 use crate::prefs::Prefs;
 use crate::theme::{self, size, space};
@@ -117,6 +117,8 @@ pub fn draw(v: &serde_json::Value, prefs: &Prefs, cx: &mut Cx<State>) -> El {
             line.child(el().grow(1.0)).child(
                 theme::control(text("×"), dark)
                     .key(format!("report-{}-hide", one.id))
+                    .label(OFF)
+                    .help(OFF)
                     .font(type_::BODY)
                     .color(t.text_secondary)
                     .role("button")

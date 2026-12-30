@@ -342,6 +342,9 @@ fn button(key: String, label: &str, t: &tok::Theme, dark: bool) -> El {
     theme::control(inert(key, label, t), dark)
 }
 
+/// What the page calls the play glyph.
+const PLAY: &str = "Continue";
+
 /// The row's Continue as its `switch` names it: play then Confirm, the lit pending with Cancel, or locked.
 fn continue_of(
     r: &Row,
@@ -376,6 +379,8 @@ fn continue_of(
         ),
         "locked" => Some(
             inert(key("play"), "▶", t)
+                .label(PLAY)
+                .help(PLAY)
                 .color(t.text_secondary)
                 .disabled(true),
         ),
@@ -398,11 +403,14 @@ fn continue_of(
             Some(sure.min_w(0.0).modal(true, back))
         }
         _ => Some(
-            button(key("play"), "▶", t, dark).on_press(move |s: &mut State| {
-                if names(s, "tickets", &to) {
-                    s.regions.tickets.confirming = Some(to.clone());
-                }
-            }),
+            button(key("play"), "▶", t, dark)
+                .label(PLAY)
+                .help(PLAY)
+                .on_press(move |s: &mut State| {
+                    if names(s, "tickets", &to) {
+                        s.regions.tickets.confirming = Some(to.clone());
+                    }
+                }),
         ),
     }
 }
