@@ -887,7 +887,7 @@ pub fn retry(s: &mut State, key: u64) {
         (&mut reply.chips, at, &mut reply.note)
     } else if let Some(at) = chat.chips.iter().position(is_it) {
         let note = chat.notes.entry(chat.chips[at].item.clone()).or_default();
-        (&mut chat.chips, at, note)
+        (&mut *chat.chips, at, note)
     } else {
         return;
     };
