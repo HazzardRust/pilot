@@ -12,7 +12,7 @@ use crate::act::{self, Action};
 use crate::app::{self, State, go};
 use crate::client::Query;
 use crate::regions::media::{Descriptor, MediaCache, media_el};
-use crate::regions::queue::since;
+use crate::regions::queue::ago;
 use crate::regions::reply;
 use crate::theme::{self, space};
 use std::time::SystemTime;
@@ -70,7 +70,7 @@ pub struct Seen {
 /// "Seen by qa and pilot" for a reply two kinds took.
 pub fn seen_line(seen: &Seen, now: SystemTime, dark: bool) -> El {
     let words = match seen.by.as_slice() {
-        [one] => format!("Seen by {one} · {}", since(Some(&seen.at), now)),
+        [one] => format!("Seen by {one} · {}", ago(&seen.at, now)),
         many => format!("Seen by {}", many.join(" and ")),
     };
     theme::content(
@@ -409,6 +409,9 @@ struct Fit {
     code: f32,
     nav: f32,
     right: f32,
+    /// The kind line on one line, and the nav with its code whole.
+    line: f32,
+    nav_whole: f32,
 }
 
 /// How a part of the kind line meets a header too narrow for it.
@@ -465,12 +468,12 @@ impl Fit {
         let back = theme::size::row + space::within;
         let n = &th.nav;
         // A code shorter than the least a cut one keeps is never widened to it.
-        let code = n.code.as_deref().map_or(0.0, |c| {
-            rune::text::measure(c, &[], type_::BODY.mono(), None)
-                .0
-                .min(CODE_MIN)
+        let code_whole = n.code.as_deref().map_or(0.0, |c| {
+            rune::text::measure(c, &[], type_::BODY.mono(), None).0
         });
-        let nav = wide("‹") + wide("›") + space::within + code + space::within;
+        let code = code_whole.min(CODE_MIN);
+        let arrows = wide("‹") + wide("›") + 2.0 * space::within;
+        let nav = arrows + code;
         let right = n
             .position
             .as_deref()
@@ -483,7 +486,21 @@ impl Fit {
             code,
             nav,
             right,
+            line: back
+                + fixed
+                + cut.iter().sum::<f32>()
+                + (parts.iter().filter(|p| p.gives == Gives::First))
+                    .map(Part::width)
+                    .sum::<f32>(),
+            nav_whole: arrows + code_whole,
         }
+    }
+
+    /// Whether the kind line wraps in a header `width` wide, as the page's does, so the nav keeps the centre:
+    /// it is longer than its half, and all but its ticket would fit whole.
+    fn wraps(line: f32, nav: f32, rest: f32, cut: [f32; 3], width: f32) -> bool {
+        let half = (width - 2.0 * space::between - nav) / 2.0;
+        line > half && rest + cut.iter().sum::<f32>() <= width
     }
 
     /// What a header `width` wide leaves the state, the time and the kind, each cut only once the one before
@@ -676,11 +693,7 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         dot(),
         last(
             1,
-            whole(
-                &since(Some(&kl.at), SystemTime::now()),
-                k.quiet,
-                Some(&kl.at),
-            ),
+            whole(&ago(&kl.at, SystemTime::now()), k.quiet, Some(&kl.at)),
         ),
     ]);
     // The ticket line, as long as the ticket's title: one line cut with "…" before the nav, whole
@@ -695,9 +708,15 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
     // How the header gives way in a narrow window (S11).
     let fit = Fit::of(&th, &parts);
     let (rest, cut) = (fit.rest, fit.cut);
-    let floors = cx
-        .layout_with("thread-head", move |r| Fit::floors(rest, cut, r[2]))
-        .unwrap_or(cut);
+    let (line, nav_whole) = (fit.line, fit.nav_whole);
+    let (floors, wraps) = cx
+        .layout_with("thread-head", move |r| {
+            (
+                Fit::floors(rest, cut, r[2]),
+                Fit::wraps(line, nav_whole, rest, cut, r[2]),
+            )
+        })
+        .unwrap_or((cut, false));
     let state = &kl.state;
     let kind = row()
         .key("kind")
@@ -716,6 +735,13 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
                 .min_w(floors[0])
                 .help(state.as_str()),
         );
+    // Wrapped, its first line stays level with the arrows.
+    let kind = if wraps {
+        kind.flex_wrap()
+            .pt((theme::size::row - type_::BODY.line_height) / 2.0)
+    } else {
+        kind
+    };
     let kind = parts.into_iter().fold(kind, |kind, p| {
         // A middle dot is drawn, never selected with the words it parts.
         let mut part = if p.words == "·" {
@@ -747,7 +773,10 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         .child(arrow(th.nav.prev, "‹", &k, dark));
     // A deck named for its worktree gives way after the ticket line and before the state: cut with
     // "…" to eight letters' width, whole on hover; the arrows stay whole (S11).
-    let mut nav = nav.shrink().min_w(fit.nav);
+    let mut nav = nav
+        .shrink()
+        .min_w(if wraps { nav_whole } else { fit.nav })
+        .min_h(theme::size::row);
     if let Some(code) = &th.nav.code {
         nav = nav.child(
             text(code)
@@ -791,11 +820,19 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         .child(text("←").font(type_::HEADER).color(t.text));
     let left = row()
         .grow(1.0)
-        .min_w(fit.beside + floors.iter().sum::<f32>())
-        .items_center()
+        .min_w(if wraps {
+            space::s0
+        } else {
+            fit.beside + floors.iter().sum::<f32>()
+        })
         .gap(space::within)
         .child(arrow)
         .child(kind);
+    let left = if wraps {
+        left.items_start()
+    } else {
+        left.items_center()
+    };
 
     // Escape or ← on a focused head control leaves, as on the thread below it.
     col()
@@ -959,7 +996,7 @@ pub fn draw(
             author => k.by.of(author),
         };
         let by = match &message.at {
-            Some(at) => format!("{name} · {}", since(Some(at), SystemTime::now())),
+            Some(at) => format!("{name} · {}", ago(at, SystemTime::now())),
             None => name.to_string(),
         };
         let mut who = theme::content(text(&by).font(type_::BODY).color(ink), dark);
@@ -996,7 +1033,7 @@ pub fn draw(
             }
         }
         if let Some(at) = &message.picked_up_at {
-            let age = since(Some(at), SystemTime::now());
+            let age = ago(at, SystemTime::now());
             let said = format!("Picked up {age} by the pilot; nothing failed.");
             body = body.child(line(&said).key("picked-up").help(at.as_str()));
         }
@@ -1048,7 +1085,7 @@ pub fn draw(
     if let Some(resolution) = th.resolution {
         let at = th.closed_at.as_deref();
         let said = match at {
-            Some(at) => format!("closed · {}", since(Some(at), SystemTime::now())),
+            Some(at) => format!("closed · {}", ago(at, SystemTime::now())),
             None => "closed".to_string(),
         };
         let mut closed = theme::content(text(said).font(type_::BODY).color(k.quiet), dark);

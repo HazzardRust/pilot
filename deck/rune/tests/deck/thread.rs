@@ -908,14 +908,11 @@ fn a_delivered_reply_draws_seen_by_under_it() {
         .filter_map(|e| e.text)
         .filter(|t| t.starts_with("Seen by"))
         // The age moves with the clock; the receipt's words are what is pinned.
-        .map(|t| {
-            t.trim_end_matches(|c: char| c.is_ascii_digit() || "dhm".contains(c))
-                .to_string()
-        })
+        .map(|t| t.split(" · ").next().unwrap_or_default().to_string())
         .collect();
     assert_eq!(
         seen,
-        vec!["Seen by pilot · ", "Seen by qa and pilot"],
+        vec!["Seen by pilot", "Seen by qa and pilot"],
         "one receipt per delivered reply, none under the undelivered one"
     );
 }
@@ -961,7 +958,9 @@ fn a_reply_the_pilot_read_draws_seen_by_from_the_deck() {
         .collect();
     assert_eq!(seen.len(), 1, "one receipt: {seen:?}");
     assert!(
-        seen[0].starts_with("Seen by pilot · ") && seen[0].ends_with('m'),
+        ["now", "1 min ago"]
+            .iter()
+            .any(|age| seen[0] == format!("Seen by pilot · {age}")),
         "the deck's delivery worded: {seen:?}"
     );
 }
@@ -1095,9 +1094,9 @@ fn a_drawn_message_reads_an_age() {
     rt.frame(0.0);
     let texts: Vec<String> = rt.elements().into_iter().filter_map(|e| e.text).collect();
     let has = |want: &str| texts.iter().any(|t| t == want);
-    assert!(has("you · 4m"), "{texts:?}");
-    assert!(has("Seen by pilot · 2m"), "{texts:?}");
-    assert!(has("1H0M"), "{texts:?}");
+    assert!(has("you · 4 mins ago"), "{texts:?}");
+    assert!(has("Seen by pilot · 2 mins ago"), "{texts:?}");
+    assert!(has("1 HR AGO"), "{texts:?}");
     let clock = |t: &str| {
         let b = t.as_bytes();
         b.len() == 5 && b[2] == b':' && [0, 1, 3, 4].iter().all(|&i| b[i].is_ascii_digit())

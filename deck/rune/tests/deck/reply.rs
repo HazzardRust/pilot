@@ -878,9 +878,11 @@ fn the_kind_line_is_dotted_and_the_pager_centred() {
         },
         ..State::default()
     };
-    // Room for the whole line in its half: short of it, the pager gives up the centre first (rune-polish S11).
-    let mut rt = rune::Runtime::new(state, app::view, (1440.0, 800.0), rune::Env::new(true, 1.0));
-    rt.frame(1.0);
+    // Longer than its half, the line wraps and the pager keeps the centre, as the page's does.
+    let mut rt = rune::Runtime::new(state, app::view, (1280.0, 800.0), rune::Env::new(true, 1.0));
+    for t in [0.0, 1.0, 2.0] {
+        rt.frame(t);
+    }
 
     let kind = at(&rt, "kind");
     let all = rt.elements();
