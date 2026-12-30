@@ -422,6 +422,19 @@ fn a_refusal_waits_for_its_tab() {
         rt.frame(1.0);
         drawn_at(&rt, "strip-refused");
     }
+    // One that lands under another tab's box is said once that box has closed.
+    let mut rt = frame(on(ended_tab()));
+    press(&mut rt, "edge-start");
+    rt.update(|s, _| strip::answered(s, "edge-alerts", &refused));
+    rt.frame(1.0);
+    assert!(rt.find("strip-refused").is_none(), "said beside Start");
+    press(&mut rt, "strip-cancel");
+    drawn_at(&rt, "strip-refused");
+    press(&mut rt, "edge-toggle");
+    assert!(
+        rt.find("strip-refused").is_none(),
+        "a press outside ends it"
+    );
 }
 
 /// Close taken goes to the overview from the closed deck's page, and nowhere from another opened since.

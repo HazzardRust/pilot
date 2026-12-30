@@ -148,17 +148,34 @@ impl Local {
     }
 }
 
-/// Cancel, Escape, or a press outside the box: it closes, and what was half done in it goes.
-pub fn cancel(s: &mut State) {
+/// The box closes, and what was half done in it goes; a refusal still waiting for its tab stays.
+fn shut(s: &mut State) {
+    let local = std::mem::take(&mut s.regions.strip);
     s.regions.strip = Local {
-        closing: s.regions.strip.closing.take(),
+        refused: local.refused,
+        closing: local.closing,
         ..Local::default()
     };
 }
 
+/// Cancel, Escape, or a press outside the box beside `tab`: it closes, with the refusal it said.
+fn cancel(tab: &'static str) -> impl Fn(&mut State) {
+    move |s| {
+        shut(s);
+        refuse(s, tab, None);
+    }
+}
+
+/// What the deck said to the last press of `tab`: another tab's refusal stays until there is a newer one.
+fn refuse(s: &mut State, tab: &'static str, words: Option<String>) {
+    let refused = &mut s.regions.strip.refused;
+    if words.is_some() || refused.as_ref().is_some_and(|old| old.tab == tab) {
+        *refused = words.map(|words| Refused { tab, words });
+    }
+}
+
 /// Open/All: the page's toggle link, the same screen with `all` flipped.
 pub fn toggle(s: &mut State) {
-    cancel(s);
     let query = Query {
         all: !s.query.all,
         ..s.query.clone()
@@ -192,7 +209,7 @@ pub fn create(s: &mut State, repo: &str) {
 /// The Confirm of Start's or Close's question. A Start the daemon refuses lands with its reason in the Location
 /// (`landRefusal`), said in `answered` in its words; a Close taken lands on the overview, as the page's does.
 fn session(s: &mut State, ask: Ask, repo: &str) {
-    cancel(s);
+    cancel(session_key(ask))(s);
     let action = match ask {
         Ask::Start => DeckAction::StartSession { repo: repo.into() },
         Ask::Close => {
@@ -207,7 +224,6 @@ fn session(s: &mut State, ask: Ask, repo: &str) {
 /// refused, the name stays with the deck's words under it. A Close taken goes to the overview, unless the user has
 /// opened another page since.
 pub fn answered(s: &mut State, key: &str, acted: &Result<Acted>) {
-    let said = |tab, words: Option<String>| words.map(|words| Refused { tab, words });
     let session = [Ask::Start, Ask::Close];
     if let Some(ask) = session.into_iter().find(|ask| session_key(*ask) == key) {
         let words = match acted {
@@ -215,11 +231,19 @@ pub fn answered(s: &mut State, key: &str, acted: &Result<Acted>) {
             _ => act::refusal(acted),
         };
         let taken = words.is_none();
-        s.regions.strip.refused = said(session_key(ask), words);
+        refuse(s, session_key(ask), words);
         if ask == Ask::Close {
-            let all = s.query.all;
+            // Neither Open/All nor what the archive lists is another page.
+            let (all, archive) = (s.query.all, s.query.archive.clone());
             let from = s.regions.strip.closing.take();
-            if taken && from.is_some_and(|from| Query { all, ..from } == s.query) {
+            let same = |from| {
+                Query {
+                    all,
+                    archive,
+                    ..from
+                } == s.query
+            };
+            if taken && from.is_some_and(same) {
                 go(s, Query::default());
             }
         }
@@ -227,7 +251,7 @@ pub fn answered(s: &mut State, key: &str, acted: &Result<Acted>) {
     }
     match (key, acted) {
         (CONFIRM, Ok(Acted::Taken { location })) => {
-            cancel(s);
+            cancel(CREATE)(s);
             // An item id is `itm_` and hex; anything else in the Location opens nothing.
             let id = location.strip_prefix("/thread/").filter(|id| {
                 !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
@@ -236,9 +260,9 @@ pub fn answered(s: &mut State, key: &str, acted: &Result<Acted>) {
                 open_thread(s, id);
             }
         }
-        (CONFIRM, _) => s.regions.strip.refused = said(CREATE, act::refusal(acted)),
-        (ALERTS, _) => s.regions.strip.refused = said(ALERTS, act::refusal(acted)),
-        (PAUSE, _) => s.regions.strip.refused = said(PAUSE, act::refusal(acted)),
+        (CONFIRM, _) => refuse(s, CREATE, act::refusal(acted)),
+        (ALERTS, _) => refuse(s, ALERTS, act::refusal(acted)),
+        (PAUSE, _) => refuse(s, PAUSE, act::refusal(acted)),
         _ => {}
     }
 }
@@ -337,7 +361,7 @@ fn tabs(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Vec<El> 
             // The name field takes focus as it shows.
             let mut edit = TextEdit::default();
             edit.focused = true;
-            cancel(s);
+            shut(s);
             s.regions.strip.naming = Some(edit);
         });
         all.push(create.expanded(on));
@@ -416,13 +440,12 @@ fn tabs(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Vec<El> 
 /// Start's or Close's tab: asks, or takes the ask back.
 fn ask(s: &mut State, ask: Ask) {
     let asking = s.regions.strip.asking != Some(ask);
-    cancel(s);
+    shut(s);
     s.regions.strip.asking = asking.then_some(ask);
 }
 
 /// A setting's press, taken at once: the live reader brings the new state, `answered` a refusal.
 fn send(s: &mut State, key: &'static str, action: DeckAction) {
-    cancel(s);
     act::send(&mut s.pending, key, action);
 }
 
@@ -430,7 +453,7 @@ fn send(s: &mut State, key: &'static str, action: DeckAction) {
 /// that tab is not drawn: the box would show nowhere, and still take every press.
 fn beside(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Option<El> {
     let k = theme::tokens(dark);
-    let refused = local.refused.as_ref().map(|refused| {
+    let said = |refused: &Refused| {
         text(&refused.words)
             .key("strip-refused")
             .role("alert")
@@ -438,7 +461,7 @@ fn beside(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Option
             .color(k.state.waiting)
             .w_full()
             .wrap()
-    });
+    };
     let (at, asks) = if strip.create.is_some() && local.naming.is_some() {
         (CREATE, create_box(strip, local, pending, dark))
     } else if let (Some(ask), Some(tab)) = (local.asking, &strip.tab) {
@@ -446,6 +469,8 @@ fn beside(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Option
     } else {
         (local.refused.as_ref()?.tab, None)
     };
+    // Another tab's refusal is said once this box has closed.
+    let refused = local.refused.as_ref().filter(|refused| refused.tab == at);
     strip.has(at).then(|| {
         col()
             .key("strip-box")
@@ -457,9 +482,9 @@ fn beside(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Option
             .fill(theme::roles(dark).surface)
             .border(1.0, k.rule)
             .children(asks)
-            .children(refused)
+            .children(refused.map(said))
             .anchored(at, Side::Left, Align::Start, space::s0)
-            .modal(true, cancel)
+            .modal(true, cancel(at))
             .focus_return(at)
     })
 }
@@ -467,7 +492,7 @@ fn beside(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Option
 /// Create's name and Next, then the question that names the deck, or on the overview asks which.
 fn create_box(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Option<El> {
     let edit = local.naming.as_ref()?;
-    let quit = || button("Cancel", "strip-cancel", false, false, dark).on_press(cancel);
+    let quit = || button("Cancel", "strip-cancel", false, false, dark).on_press(cancel(CREATE));
     if !local.sure {
         let ready = local.can_next();
         let mut next = button("Next", "strip-next", false, !ready, dark);
@@ -547,7 +572,8 @@ fn session_box(strip: &Strip, tab: &Tab, ask: Ask, dark: bool) -> El {
     let repo = tab.repo.clone();
     let yes = button("Confirm", "strip-session-confirm", false, false, dark)
         .on_press(move |s: &mut State| session(s, ask, &repo));
-    let no = button("Cancel", "strip-cancel", false, false, dark).on_press(cancel);
+    let no =
+        button("Cancel", "strip-cancel", false, false, dark).on_press(cancel(session_key(ask)));
     let question = format!("{verb} {}? {what}", tab.code);
     theme::confirm_row("strip-sure", &question, yes, no, dark)
 }

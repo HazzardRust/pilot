@@ -141,8 +141,8 @@ fn see_open(s: &mut State) {
 }
 
 /// The window's keys: Alt+Left and Alt+Right walk the history, Escape and Left are the thread's,
-/// and the page keys, Home, End, Up and Down scroll the centre (A5). A focused field or control
-/// keeps its keys, all but the thread's Ctrl+, and Ctrl+., which `thread::key` takes first.
+/// and the page keys, Home, End, Up and Down scroll the centre (A5). A focused text field
+/// keeps its keys, all but the thread's Ctrl+, and Ctrl+.; a focused control keeps only the scroll keys.
 pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
     if let Some(dir) = zoom_key(ev) {
         zoom(s, dir);
