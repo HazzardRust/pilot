@@ -1108,3 +1108,61 @@ fn a_drawn_message_reads_an_age() {
     };
     assert_eq!(texts.iter().filter(|t| clock(t)).count(), 0, "{texts:?}");
 }
+
+/// rune-web-parity spec 5, 7: every field the view adds is drawn, its links as links, and an older deck's thread,
+/// which sends none of them, still reads (E7).
+#[test]
+fn a_gate_draws_its_evidence_and_what_it_waits_on() {
+    let mut thread = serde_json::json!({
+        "title": "Gate 2",
+        "kindLine": { "accent": "green", "state": "posted", "tone": "waiting", "kind": "GATE 2 · blocking",
+            "at": "2026-11-21T11:20:00Z", "owner": "pilot" },
+        "nav": {},
+        "body": "Straight answer.",
+        "messages": [{ "by": "you", "at": "2026-11-21T11:23:00Z", "text": "Handoff failed" }],
+    });
+    let bare = support::texts_of(thread.clone());
+    assert!(bare.iter().any(|t| t == "Straight answer."), "{bare:?}");
+
+    let added = serde_json::json!({
+        "author": "qa",
+        "chainNote": "Typing `/clear` starts this run.",
+        "teaches": "itm_0000000000cc",
+        "evidence": [
+            { "label": "SHA", "text": "`5d6e7f8`" },
+            { "label": "Ticket", "text": "Rune [matches] *it*", "link": "/thread/itm_0000000000aa" },
+        ],
+        "waitsOn": [{ "id": "itm_0000000000bb", "title": "Which_face?", "standing": "(default: A)" }],
+        "skipped": [{ "id": "itm_0000000000dd", "command": "npm run live" }],
+        "resolution": "Done.",
+        "closedAt": "2026-11-21T11:30:00Z",
+        "archived": true,
+    });
+    for (key, value) in added.as_object().expect("an object") {
+        thread[key] = value.clone();
+    }
+    thread["messages"][0]["pickedUpAt"] = "2026-11-21T11:22:00Z".into();
+    let all = support::texts_of(thread).join("\n");
+    for words in [
+        "ARCHIVED",
+        "BLOCKING",
+        "qa",
+        "Typing /clear starts this run.",
+        "Teaches itm_0000000000cc",
+        "SHA",
+        "5d6e7f8",
+        "TICKET",
+        "Rune [matches] *it*",
+        "Waits on: Which_face? (default: A)",
+        "Skipped: npm run live (itm_0000000000dd)",
+        "by the pilot; nothing failed.",
+        "closed · ",
+        "Done.",
+    ] {
+        assert!(all.contains(words), "{words:?} is drawn: {all}");
+        assert!(
+            !bare.iter().any(|t| t.contains(words)),
+            "{words:?} is drawn unsent: {bare:?}"
+        );
+    }
+}

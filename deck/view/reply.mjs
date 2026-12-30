@@ -30,8 +30,8 @@ function choices(item) {
   const chosenFor = (label) => ((withdrawable && label === NOT_YET) || (reopened && label === SIGN_OFF) ? null : chosen);
   return [
     ...(Array.isArray(item.options) ? item.options : []).filter((o) => o !== TEACH_ME).map((label) => option(label, verdict, chosenFor(label), label === item.recommended)),
-    ...(hasDefault(item) ? [option(ASSUME_DEFAULT, false, chosen)] : []),
-    option(TEACH_ME, false, chosen),
+    ...(hasDefault(item) ? [{ ...option(ASSUME_DEFAULT, false, chosen), offer: 'assume' }] : []),
+    { ...option(TEACH_ME, false, chosen), offer: 'teach' },
   ];
 }
 

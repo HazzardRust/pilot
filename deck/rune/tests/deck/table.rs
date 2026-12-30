@@ -316,6 +316,8 @@ fn send_and_the_option_presses_carry_the_table() {
         confirm: false,
         locked: false,
         recommended: false,
+        ask: None,
+        offer: None,
     };
     let Some(Action::Reply { text, .. }) = local.press(ID, &option) else {
         panic!("the option posts a reply");

@@ -40,6 +40,7 @@ function pageOptions(html) {
     .map(({ 1: value, 2: attrs, 3: text, index }) => ({
       label: value.replace(/&amp;/g, '&'), confirm: attrs.includes('data-confirm'), locked: / disabled\b/.test(attrs),
       recommended: text.includes('<span class="quiet">(recommended)</span>'),
+      ...(/ class="(?:assume|teach)\b/.test(attrs) && { offer: /class="(\w+)/.exec(attrs)[1] }),
       ...(attrs.includes('data-confirm') && { ask: /<p>([^<]*)<\/p>/.exec(html.slice(index))[1] }),
     }));
 }
@@ -130,11 +131,11 @@ test('a verdict confirms and a question does not; Teach me never does', () => {
   assert.deepEqual(replyView(readsOf([gate]), { id: gate.id }).options, [
     { label: 'Sign off', confirm: true, locked: false, recommended: false, ask: 'Send “Sign off”?' },
     { label: 'Not yet', confirm: true, locked: false, recommended: false, ask: 'Send “Not yet”?' },
-    { label: 'Teach me', confirm: false, locked: false, recommended: false },
+    { label: 'Teach me', confirm: false, locked: false, recommended: false, offer: 'teach' },
   ]);
   assert.deepEqual(replyView(readsOf([question]), { id: question.id }).options, [
     { label: 'A', confirm: false, locked: false, recommended: false },
-    { label: 'Teach me', confirm: false, locked: false, recommended: false },
+    { label: 'Teach me', confirm: false, locked: false, recommended: false, offer: 'teach' },
   ]);
 });
 

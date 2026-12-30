@@ -1,6 +1,6 @@
 //! deck-shows-every-ask S5 (spec 6, L5) and deck-media S20 (spec 20): a walkthrough thread draws
-//! where to go and who to be under its body, then its step list under a quiet `All N steps`, before
-//! the messages.
+//! where to go and who to be under its body, then its step list, before the messages; QA's is folded
+//! under `All N steps` (rune-web-parity S5).
 
 use pilot_deck::app::State;
 use rune::{Env, Runtime};
@@ -50,7 +50,11 @@ fn a_walkthrough_draws_its_one_list_under_the_overview() {
     let url = at(&texts, "http://127.0.0.1:5173/quotes");
     let login = at(&texts, "the QA account in .env.local");
     let first_message = at(&texts, "Batch one.");
-    let all = at(&texts, "All 8 steps");
+    let all = at(&texts, "STEPS");
+    assert!(
+        !texts.iter().any(|t| t.contains("All 8 steps")),
+        "no fold where the page has none: {texts:?}"
+    );
     assert!(
         body < url && url < login && login < all && all < first_message,
         "URL, login and the list under the body, before the messages: {texts:?}"
@@ -65,14 +69,17 @@ fn a_walkthrough_draws_its_one_list_under_the_overview() {
         "the dir line: {texts:?}"
     );
     assert!(
-        texts.iter().any(|t| t == "Working directory"),
+        texts.iter().any(|t| t == "WORKING DIRECTORY"),
         "the dir line's label matches the HTML page's: {texts:?}"
     );
     for n in 1..=8 {
-        let step = at(&texts, &format!("{n}. Screen {n} → it shows {n}"));
+        let (action, result) = (
+            at(&texts, &format!("Screen {n}")),
+            at(&texts, &format!("it shows {n}")),
+        );
         assert!(
-            all < step && step < first_message,
-            "step {n} under All 8 steps: {texts:?}"
+            all < action && action < result && result < first_message,
+            "step {n}, what to do then what should happen: {texts:?}"
         );
     }
 }
@@ -94,8 +101,8 @@ fn a_command_step_is_drawn_after_the_line_it_runs_in() {
         .map(|(i, _)| i)
         .collect();
     assert_eq!(wheres.len(), 1, "the where line is drawn once: {texts:?}");
-    let first = at(&texts, "1. Open the app");
-    let second = at(&texts, "2. Run `npm test`");
+    let first = at(&texts, "Open the app");
+    let second = at(&texts, "it passes");
     assert!(
         first < wheres[0] && wheres[0] < second,
         "the where line sits before step 2 only: {texts:?}"
@@ -159,7 +166,7 @@ fn a_long_login_wraps_inside_the_window_beside_its_label() {
     let mut rt = Runtime::new(state, thread_only, (width, 800.0), Env::new(true, 1.0));
     rt.frame(0.0);
 
-    let label = rect_of(&mut rt, "Login");
+    let label = rect_of(&mut rt, "LOGIN");
     let said = rect_of(&mut rt, login);
     assert!(
         said[0] + said[2] <= width,
@@ -170,4 +177,47 @@ fn a_long_login_wraps_inside_the_window_beside_its_label() {
         label[0] + label[2] <= said[0] && (label[1] - said[1]).abs() < 4.0,
         "the label beside its first line: {label:?} {said:?}"
     );
+}
+
+/// rune-web-parity F55: QA's steps are there, shut until pressed, a command in one drawn as code.
+#[test]
+fn qas_steps_open_on_a_press_and_shut_on_the_next() {
+    let mut view = pilot_deck::client::View::default();
+    view.regions.insert(
+        "thread".into(),
+        serde_json::json!({
+            "title": "Try it",
+            "kindLine": { "accent": "plain", "state": "pilot", "tone": "pilot", "kind": "walkthrough",
+                "at": "2026-11-21T11:20:00Z", "owner": "qa" },
+            "nav": {},
+            "body": "Overview line.",
+            "walkthrough": { "folded": true, "steps": ["Run `npm test` -> it passes", "Reload ->"] }
+        }),
+    );
+    let state = State {
+        view,
+        ..State::default()
+    };
+    let mut rt = Runtime::new(state, thread_only, (900.0, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    let holds = |rt: &Runtime<State>, words: &str| {
+        rt.elements()
+            .iter()
+            .any(|e| !e.exiting && e.text.as_deref().is_some_and(|t| t.contains(words)))
+    };
+    for open in [false, true, false] {
+        assert!(holds(&rt, "All 2 steps"));
+        for words in ["npm test", "it passes", "Reload"] {
+            assert_eq!(holds(&rt, words), open, "{words}");
+        }
+        assert!(
+            !holds(&rt, "`") && !holds(&rt, "->"),
+            "markdown is drawn, not typed"
+        );
+        let (x, y) = rt.find("steps-fold").expect("the fold");
+        rt.pointer_move(x, y);
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(1.0);
+    }
 }

@@ -592,7 +592,7 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
         body = body
             .child(regions::thread::draw(
                 region("thread"),
-                r.reply.echo(),
+                &r.reply,
                 &r.media,
                 cx,
             ))

@@ -13,7 +13,7 @@ use crate::app::{self, State, go};
 use crate::client::Query;
 use crate::regions::media::{Descriptor, MediaCache, media_el};
 use crate::regions::queue::since;
-use crate::regions::reply::Echo;
+use crate::regions::reply;
 use crate::theme::{self, space};
 use std::time::SystemTime;
 
@@ -81,13 +81,39 @@ pub fn seen_line(seen: &Seen, now: SystemTime, dark: bool) -> El {
     .help(seen.at.as_str())
 }
 
+/// One row of a gate's evidence: `text` is markdown, or the plain words of `link`.
 #[derive(Debug, Deserialize)]
+struct Evidence {
+    label: String,
+    text: String,
+    link: Option<String>,
+}
+
+/// An open question a gate's Sign off waits on.
+#[derive(Debug, Deserialize)]
+struct Waiting {
+    id: String,
+    title: String,
+    standing: String,
+}
+
+/// A step the deck skipped on a gate2's ticket.
+#[derive(Debug, Deserialize)]
+struct Skipped {
+    id: String,
+    command: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Message {
     by: String,
     at: Option<String>,
     text: String,
     #[serde(default)]
     seen: Option<Seen>,
+    /// When the pilot had already acknowledged the hand-off this reply says failed.
+    picked_up_at: Option<String>,
     /// The message's files as S1's descriptors (deck-media S6), each parsed alone by `media_el`'s caller,
     /// so one the window cannot read never stops the thread drawing.
     #[serde(default)]
@@ -101,6 +127,19 @@ struct Thread {
     kind_line: KindLine,
     nav: Nav,
     type_note: Option<String>,
+    /// Who wrote the body; an older view names no one (E7), nor sends any field below that is not its own.
+    author: Option<String>,
+    chain_note: Option<String>,
+    teaches: Option<String>,
+    #[serde(default)]
+    evidence: Vec<Evidence>,
+    #[serde(default)]
+    waits_on: Vec<Waiting>,
+    #[serde(default)]
+    skipped: Vec<Skipped>,
+    closed_at: Option<String>,
+    #[serde(default)]
+    archived: bool,
     body: String,
     /// The post's own files (an agent's `deck_post`), as a message's are: S1's descriptors, parsed alone.
     #[serde(default)]
@@ -123,47 +162,136 @@ struct Walkthrough {
     runs_in: Option<String>,
     #[serde(default)]
     steps: Vec<String>,
+    /// The page folds this list under `All N steps` (QA's).
+    #[serde(default)]
+    folded: bool,
     #[serde(default)]
     commands: Vec<bool>,
 }
 
-/// A numbered list, `1. text` a line each, the list keyed `key` and each line `<step>-<n>`: a
-/// steps thread's list and a walkthrough's draw alike. `runs_in` is the line a command step runs
-/// in (`commands[i]` marks step `i`), drawn quiet above that step.
-fn numbered(
-    texts: &[String],
-    key: &str,
-    step: &str,
-    ink: Color,
-    quiet: Color,
-    runs_in: Option<(&str, &[bool])>,
-    dark: bool,
-) -> El {
-    texts
-        .iter()
-        .enumerate()
-        .fold(col().key(key).gap(space::within), |list, (i, words)| {
-            let list = match runs_in {
-                Some((line, commands)) if commands.get(i) == Some(&true) => {
-                    list.child(theme::content(
-                        text(line)
-                            .key(format!("{step}-{}-where", i + 1))
-                            .font(type_::CAPTION)
-                            .color(quiet),
-                        dark,
-                    ))
-                }
-                _ => list,
-            };
-            list.child(theme::content(
-                text(format!("{}. {words}", i + 1))
-                    .key(format!("{step}-{}", i + 1))
-                    .font(type_::BODY)
-                    .color(ink)
-                    .wrap(),
-                dark,
-            ))
+/// A walkthrough's numbered steps, what to do beside what should happen as the page's two columns, each half's
+/// markdown drawn. A step `commands` marks opens with the quiet line it runs in.
+fn numbered(w: &Walkthrough, quiet: Color, dark: bool) -> El {
+    let list = col().key("walkthrough-list").gap(space::within);
+    (1..).zip(&w.steps).fold(list, |list, (n, words)| {
+        let list = match &w.runs_in {
+            Some(line) if w.commands.get(n - 1) == Some(&true) => {
+                list.child(note(line, quiet, dark))
+            }
+            _ => list,
+        };
+        let half = |words: &str| {
+            theme::markdown(words.trim(), dark)
+                .grow(1.0)
+                .w(space::s0)
+                .min_w(space::s0)
+        };
+        let step = row()
+            .key(format!("walkthrough-step-{n}"))
+            .items_start()
+            .gap(space::within)
+            .child(text(format!("{n}.")).font(type_::BODY).color(quiet));
+        // The first arrow parts the two, as `stepParts` does (`deck/items-bounds.mjs`).
+        let arrow = ["→", "->"]
+            .into_iter()
+            .filter_map(|arrow| words.split_once(arrow))
+            .min_by_key(|(action, _)| action.len());
+        let (action, result) = arrow.unwrap_or((words, ""));
+        let step = step.child(half(action));
+        list.child(if result.trim().is_empty() {
+            step
+        } else {
+            step.child(half(result))
         })
+    })
+}
+
+/// A quiet line of the deck's own, a note's size.
+fn note(words: &str, quiet: Color, dark: bool) -> El {
+    theme::content(text(words).font(type_::CAPTION).color(quiet).wrap(), dark)
+}
+
+/// Words as markdown that draws them as typed.
+fn escaped(words: &str) -> String {
+    words.chars().fold(String::new(), |mut out, c| {
+        if c.is_ascii_punctuation() {
+            out.push('\\');
+        }
+        out.push(if c.is_control() { ' ' } else { c });
+        out
+    })
+}
+
+/// A markdown link reading `words`, whose press `theme::markdown` answers.
+fn linked(words: &str, to: &str) -> String {
+    let to = to.replace('(', "%28").replace(')', "%29");
+    format!("[{}]({to})", escaped(words))
+}
+
+fn thread_linked(words: &str, id: &str) -> String {
+    linked(words, &format!("/thread/{id}"))
+}
+
+/// The page's `.detail` block: a rule down the left, the labels one quiet column in capitals, each value beside
+/// its own.
+fn detail(key: &str, rows: Vec<(String, El)>, k: &theme::Tokens) -> El {
+    let caps = type_::spaced(type_::BODY);
+    let wide = |label: &str| rune::text::measure(&label.to_uppercase(), &[], caps, None).0;
+    let label_w = rows
+        .iter()
+        .map(|(label, _)| wide(label))
+        .fold(0.0, f32::max)
+        .ceil();
+    let lines = rows.into_iter().fold(
+        col().grow(1.0).min_w(space::s0).gap(space::s2),
+        |lines, (label, value)| {
+            let name = theme::capitals(&label, type_::BODY)
+                .color(k.quiet)
+                .w(label_w)
+                .min_w(label_w);
+            lines.child(
+                row()
+                    .key(format!("{key}-{}", label.to_lowercase().replace(' ', "-")))
+                    .items_start()
+                    .gap(space::s5)
+                    .child(name)
+                    .child(value.grow(1.0).min_w(space::s0)),
+            )
+        },
+    );
+    row()
+        .key(key)
+        .w_full()
+        .gap(space::s4)
+        .child(el().w(RULE).h_full().fill(k.rule))
+        .child(lines)
+}
+
+/// What a gate's Sign off waits on and what was skipped, each a line with its links.
+fn asked(waits_on: &[Waiting], skipped: &[Skipped]) -> Vec<String> {
+    let waits: Vec<String> = waits_on
+        .iter()
+        .map(|each| {
+            format!(
+                "{} {}",
+                thread_linked(&each.title, &each.id),
+                escaped(&each.standing)
+            )
+        })
+        .map(|each| each.trim_end().to_string())
+        .collect();
+    let mut lines = Vec::new();
+    if !waits.is_empty() {
+        lines.push(format!("Waits on: {}", waits.join(", ")));
+    }
+    lines.extend(skipped.iter().map(|each| {
+        format!(
+            "Skipped: {} ({})",
+            escaped(&each.command),
+            thread_linked(&each.id, &each.id)
+        )
+    }));
+    lines
 }
 
 /// A steps thread's list as `threadView` sends it, each step's tick beside its text
@@ -284,6 +412,21 @@ struct Part {
     ink: Color,
     help: Option<String>,
     gives: bool,
+    /// In a box of its own colour, as the page marks a blocking thread.
+    boxed: bool,
+}
+
+/// The kind line's lettering: capitals, spaced.
+const KIND: rune::TextStyle = type_::spaced(type_::BODY);
+
+fn kind_width(words: &str) -> f32 {
+    rune::text::measure(&words.to_uppercase(), &[], KIND, None).0
+}
+
+impl Part {
+    fn width(&self) -> f32 {
+        kind_width(&self.words) + if self.boxed { 2.0 * space::s2 } else { 0.0 }
+    }
 }
 
 impl Fit {
@@ -292,14 +435,14 @@ impl Fit {
         let k = &th.kind_line;
         // The kind line with what gives way gone and its state left out: the accent bar, the whole
         // parts as drawn, and a gap between each two of the row's children (bar, state, parts).
-        let fixed = space::s2
+        let fixed = space::s3
             + parts
                 .iter()
                 .filter(|p| !p.gives)
-                .map(|p| wide(&p.words))
+                .map(Part::width)
                 .sum::<f32>()
             + (parts.len() + 1) as f32 * space::within;
-        let state = wide(&k.state);
+        let state = kind_width(&k.state);
         let back = theme::size::row + space::within;
         let n = &th.nav;
         // A code shorter than the least a cut one keeps is never widened to it.
@@ -453,6 +596,9 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
     // The kind line is as big as the tabs and title above it (the user, 2026-11-21).
     let said =
         |words: &str, ink: Color| theme::content(text(words).font(type_::BODY).color(ink), dark);
+    let caps = |words: &str, ink: Color| {
+        theme::content(theme::capitals(words, type_::BODY).color(ink), dark)
+    };
 
     let (owner, owner_ink) = k.by.of(&th.kind_line.owner);
     // The page's kind line: its parts a middle dot apart (the walkthrough of 2026-11-21), the owner
@@ -464,20 +610,35 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         ink,
         help: help.map(str::to_string),
         gives: false,
+        boxed: false,
     };
     let dot = || whole("·", k.quiet, None);
     let kl = &th.kind_line;
     // The time is the short form with the whole stamp on hover.
-    let mut parts = vec![
-        dot(),
-        whole(&kl.kind, k.quiet, None),
+    let mut parts = Vec::new();
+    if th.archived {
+        parts.extend([dot(), whole("archived", k.quiet, None)]);
+    }
+    // The page boxes the mark the view ends the kind with.
+    let (kind, blocking) = match kl.kind.strip_suffix(" · blocking") {
+        Some(kind) => (kind, true),
+        None => (kl.kind.as_str(), false),
+    };
+    parts.extend([dot(), whole(kind, k.quiet, None)]);
+    if blocking {
+        parts.push(Part {
+            boxed: true,
+            ..whole("blocking", k.accent.red, None)
+        });
+    }
+    parts.extend([
         dot(),
         whole(
             &since(Some(&kl.at), SystemTime::now()),
             k.quiet,
             Some(&kl.at),
         ),
-    ];
+    ]);
     // The ticket line, as long as the ticket's title: one line cut with "…" before the nav, whole
     // on hover (spec 5); its "·" is in its text, so both give way together.
     if let Some(s) = kl.standing.as_deref() {
@@ -493,16 +654,19 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
     let floor = move |r: [f32; 4]| (r[2] - rest).clamp(STATE_MIN.min(whole), whole);
     let state_floor = cx.layout_with("thread-head", floor).unwrap_or(whole);
     let state = &kl.state;
-    // The accent bar is a text line tall at most.
     let kind = row()
         .key("kind")
         .items_center()
         .grow(1.0)
         .min_w(space::s0)
         .gap(space::within)
-        .child(el().size(space::s2, space::s3).fill(accent))
         .child(
-            said(state, tone)
+            el().size(space::s3, space::s3)
+                .radius(space::s2)
+                .fill(accent),
+        )
+        .child(
+            caps(state, tone)
                 .truncate()
                 .min_w(state_floor)
                 .help(state.as_str()),
@@ -512,8 +676,11 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         let mut part = if p.words == "·" {
             text("·").font(type_::BODY).color(p.ink)
         } else {
-            said(&p.words, p.ink)
+            caps(&p.words, p.ink)
         };
+        if p.boxed {
+            part = part.px(space::s2).radius(space::s2).border(1.0, p.ink);
+        }
         if p.gives {
             part = part.truncate().min_w(space::s0);
         }
@@ -600,12 +767,37 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         .child(theme::separator(dark))
 }
 
-/// The rest of the thread under its `head`, in the centre's viewport: title, type note, body, a
-/// walkthrough's URL, login and dir and its step list, a steps thread's ticks, messages, the sent
-/// Reply's echo and the resolution.
+/// A walkthrough's list, under a press that opens and shuts it where the page folds it.
+fn steps_shown(w: &Walkthrough, open: bool, k: &theme::Tokens, dark: bool) -> El {
+    if !w.folded {
+        return numbered(w, k.quiet, dark);
+    }
+    let ink = if open { tok::theme(dark).text } else { k.quiet };
+    let mark = if open { "▾" } else { "▸" };
+    let fold = theme::control(row(), dark)
+        .key("steps-fold")
+        .role("button")
+        .expanded(open)
+        .child(
+            text(format!("{mark} All {} steps", w.steps.len()))
+                .font(type_::BODY)
+                .color(ink),
+        )
+        .on_press(|s: &mut State| s.regions.reply.steps_open ^= true);
+    let shown = col().items_start().gap(space::within).child(fold);
+    if open {
+        shown.child(numbered(w, k.quiet, dark).w_full())
+    } else {
+        shown
+    }
+}
+
+/// The rest of the thread under its `head`, in the centre's viewport: title, type note, the
+/// author over the body, a gate's evidence, a walkthrough's where, who and steps, a steps thread's ticks,
+/// messages, the sent Reply's echo and the resolution.
 pub fn draw(
     v: &serde_json::Value,
-    echo: Option<&Echo>,
+    reply: &reply::Local,
     media: &MediaCache,
     cx: &mut Cx<State>,
 ) -> El {
@@ -614,7 +806,7 @@ pub fn draw(
     };
     let dark = cx.system_dark();
     let (t, k) = (tok::theme(dark), theme::tokens(dark));
-    let line = |words: &str| theme::content(text(words).font(type_::CAPTION).color(k.quiet), dark);
+    let line = |words: &str| note(words, k.quiet, dark);
 
     let mut page = col()
         .key("thread")
@@ -628,73 +820,73 @@ pub fn draw(
     if let Some(note) = &th.type_note {
         page = page.child(line(note));
     }
-    page = page.child(theme::markdown_as_typed(&th.body, dark).key("body"));
+    // Whose words the body is, straight above it as over a message.
+    let mut body = col();
+    if let Some(author) = &th.author {
+        let (name, ink) = k.by.of(author);
+        let name = text(name).key("author").font(type_::BODY).color(ink);
+        body = body.child(theme::content(name, dark));
+    }
+    page = page.child(body.child(theme::markdown_as_typed(&th.body, dark).key("body")));
     // The post's own files under its body (deck-media spec 3, 4), as a message's are under its words.
     for file in &th.files {
         if let Ok(file) = Descriptor::deserialize(file) {
             page = page.child(media_el(&file, media, dark));
         }
     }
-    // A walkthrough's where to go and who to be, under its overview as on the HTML page: a quiet
-    // label, then the words as posted, each line its own, the lines held together as one block.
-    if let Some(w) = th
-        .walkthrough
-        .as_ref()
-        .filter(|w| w.url.is_some() || w.login.is_some() || w.dir.is_some())
-    {
-        let fields = [
-            ("URL", &w.url),
-            ("Login", &w.login),
-            ("Working directory", &w.dir),
-        ];
-        let lines = fields
-            .into_iter()
-            .filter_map(|(label, said)| Some((label, said.as_deref()?)))
-            .fold(
-                col().key("walkthrough-where").gap(space::within),
-                |lines, (label, said)| {
-                    lines.child(
-                        row()
-                            .key(format!(
-                                "walkthrough-{}",
-                                label.to_lowercase().replace(' ', "-")
-                            ))
-                            .items_start()
-                            .gap(space::within)
-                            .child(line(label))
-                            .child(theme::content(
-                                text(said)
-                                    .font(type_::BODY)
-                                    .color(t.text)
-                                    .wrap_anywhere()
-                                    .shrink(),
-                                dark,
-                            )),
-                    )
-                },
-            );
-        page = page.child(lines);
+    if let Some(said) = &th.chain_note {
+        page = page.child(theme::markdown(said.as_str(), dark).key("chain-note"));
     }
-    // The step list once, under a quiet `All N steps`, before the messages as on the HTML page
-    // (deck-media spec 20); QA's walkthrough is sent none.
-    if let Some(w) = th.walkthrough.filter(|w| !w.steps.is_empty()) {
-        page = page.child(
-            col()
-                .key("walkthrough-steps")
-                .gap(space::within)
-                .child(line(&format!("All {} steps", w.steps.len())))
-                .child(numbered(
-                    &w.steps,
-                    "walkthrough-list",
-                    "walkthrough-step",
-                    t.text,
-                    k.quiet,
-                    w.runs_in
-                        .as_deref()
-                        .map(|line| (line, w.commands.as_slice())),
-                    dark,
-                )),
-        );
+    if let Some(id) = &th.teaches {
+        let said = format!("Teaches {}", thread_linked(id, id));
+        page = page.child(theme::markdown(said, dark).key("teaches"));
+    }
+    if !th.evidence.is_empty() {
+        let rows = th.evidence.iter().map(|each| {
+            let said = match &each.link {
+                Some(to) => linked(&each.text, to),
+                None => each.text.clone(),
+            };
+            (each.label.clone(), theme::markdown(said, dark))
+        });
+        page = page.child(detail("evidence", rows.collect(), &k));
+    }
+    for (i, said) in asked(&th.waits_on, &th.skipped).into_iter().enumerate() {
+        page = page.child(theme::markdown(said, dark).key(format!("asked-{i}")));
+    }
+    // A walkthrough's where, who and steps, under its overview as on the HTML page.
+    if let Some(w) = &th.walkthrough {
+        let plain = |said: &str| {
+            theme::content(
+                text(said).font(type_::BODY).color(t.text).wrap_anywhere(),
+                dark,
+            )
+        };
+        let mut rows = Vec::new();
+        if let Some(dir) = &w.dir {
+            rows.push(("Working directory".to_string(), plain(dir)));
+        }
+        if let Some(url) = &w.url {
+            let web = url.starts_with("http://") || url.starts_with("https://");
+            let said = if web {
+                theme::markdown(linked(url, url), dark)
+            } else {
+                plain(url)
+            };
+            rows.push(("URL".to_string(), said));
+        }
+        if let Some(login) = &w.login {
+            rows.push(("Login".to_string(), theme::markdown(login.as_str(), dark)));
+        }
+        if !w.steps.is_empty() {
+            rows.push((
+                "Steps".to_string(),
+                steps_shown(w, reply.steps_open, &k, dark),
+            ));
+        }
+        if !rows.is_empty() {
+            page = page.child(detail("walkthrough", rows, &k));
+        }
     }
     if let Some(steps) = th.steps {
         page = page.child(steps_list(&steps, t.text, &k, dark));
@@ -716,7 +908,7 @@ pub fn draw(
     }
     // The sent Reply, until a `you` message past those listed when it was sent is the deck's copy:
     // from that view on it is drawn once, as the deck's.
-    let echo = echo.filter(|echo| {
+    let echo = reply.echo().filter(|echo| {
         !th.messages
             .iter()
             .skip(echo.after)
@@ -733,7 +925,7 @@ pub fn draw(
             Some(at) => format!("{name} · {}", since(Some(at), SystemTime::now())),
             None => name.to_string(),
         };
-        let mut who = theme::content(text(&by).font(type_::CAPTION).color(ink), dark);
+        let mut who = theme::content(text(&by).font(type_::BODY).color(ink), dark);
         if let Some(at) = &message.at {
             who = who.help(at.as_str());
         }
@@ -766,6 +958,11 @@ pub fn draw(
                 body = body.child(media_el(&file, media, dark));
             }
         }
+        if let Some(at) = &message.picked_up_at {
+            let age = since(Some(at), SystemTime::now());
+            let said = format!("Picked up {age} by the pilot; nothing failed.");
+            body = body.child(line(&said).key("picked-up").help(at.as_str()));
+        }
         if let Some(seen) = &message.seen {
             body = body.child(seen_line(seen, SystemTime::now(), dark));
         }
@@ -783,7 +980,7 @@ pub fn draw(
         let who = theme::content(
             text("you · sending")
                 .key("echo-sending")
-                .font(type_::CAPTION)
+                .font(type_::BODY)
                 .color(k.quiet),
             dark,
         );
@@ -812,11 +1009,22 @@ pub fn draw(
         );
     }
     if let Some(resolution) = th.resolution {
+        let at = th.closed_at.as_deref();
+        let said = match at {
+            Some(at) => format!("closed · {}", since(Some(at), SystemTime::now())),
+            None => "closed".to_string(),
+        };
+        let mut closed = theme::content(text(said).font(type_::BODY).color(k.quiet), dark);
+        if let Some(at) = at {
+            closed = closed.help(at);
+        }
         page = page.child(
             col()
                 .key("resolution")
                 .gap(space::within)
-                .child(line("closed"))
+                .padding(space::s4)
+                .border(1.0, k.rule)
+                .child(closed)
                 .child(theme::markdown_as_typed(&resolution, dark)),
         );
     }
