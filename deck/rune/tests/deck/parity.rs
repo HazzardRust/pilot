@@ -1,15 +1,12 @@
 //! rune-web-parity S2: what the web deck's pages show and Rune does not (spec 8, 12; A10).
 //!
-//! `parity/fixture.mjs` seeds one scratch deck with a thread of every kind and state and hands back each page as
+//! `tests/parity/fixture.mjs` seeds one scratch deck with a thread of every kind and state and hands back each page as
 //! the deck served it. Rune draws the same view, every control pressed, and what the page has and no Rune drawing
 //! of that view holds is a `Gap`. A gap is on its screen's list in `tests/parity/` with the part that clears it, or
 //! the reason it stays; an unlisted gap fails, and so does a listed one that is gone.
 //!
 //! It misses a difference in place, order or space, a word Rune draws elsewhere in the same view, and what a page's
 //! own scripts add after it is served, all but its times.
-
-#[path = "deck/support/mod.rs"]
-mod support;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -24,6 +21,8 @@ use pilot_deck::client::{Client, Query, View};
 use rune::accesskit::{Action, ActionData};
 use rune::{ElementInfo, Env, Runtime};
 use serde_json::Value;
+
+use crate::support;
 
 const SCREENS: [&str; 4] = ["frame", "home", "thread", "panes"];
 
