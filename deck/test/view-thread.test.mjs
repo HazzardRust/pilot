@@ -12,9 +12,9 @@ import http from 'node:http';
 import path from 'node:path';
 
 import { bearer } from '../../hooks/lib/deck-secret.js';
-import { deckOnAPort, tempDeck } from '../testUtils.mjs';
+import { deckOnAPort, postStored, tempDeck } from '../testUtils.mjs';
 
-const { addPilotMessage, addReply, listItems, postItem, resolveItem } = await import('../store.mjs');
+const { addPilotMessage, addReply, archiveOld, listItems, postItem, resolveItem } = await import('../store.mjs');
 const { repoKey } = await import('../items.mjs');
 const { renderThreadPage } = await import('../ui/render.mjs');
 const threadModule = await import('../view/thread.mjs');
@@ -97,6 +97,21 @@ const TWO_DECKS = {
   runs: [...RUNS, { id: 'run_000000000002', repo: OTHER, name: 'other', pid: process.pid, startedAt: AT, slices: [] }],
 };
 const twoDecksOf = (items) => ({ ...readsOf(items), ...TWO_DECKS });
+
+test('an archived thread marks its own deck on the tab strip too, not the one it was opened from', async (t) => {
+  tempDeck(t);
+  const { default: tabsRegion } = await import('../view/tabs.mjs');
+  const { tabFor, tabsOf } = await import('../tabs.mjs');
+  const { id } = postStored({ kind: 'question', title: 'archived', body: 'the body', repo: OTHER, postedAt: AT, resolvedAt: AT });
+  assert.deepEqual(archiveOld({ now: new Date('2026-12-20T09:00:00.000Z') }).moved, [id], 'the thread has left the live store');
+
+  // An open thread in each deck, so both have a tab to be chosen.
+  const reads = twoDecksOf([...listItems(), anItem(), anItem({ repo: OTHER })]);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
+  const query = { screen: 'thread', id, run: MINE };
+  const strip = tabsRegion({ reads, query, tabs, tab: tabFor(tabs, MINE), all: false }).tabs;
+  assert.deepEqual(strip.filter((tab) => tab.selected).map((tab) => tab.name), ['other']);
+});
 
 test('the walk stays in the thread\'s own deck: it ends at the deck\'s last thread and starts at its first, on the page too', () => {
   const d1 = [anItem({ title: 'd1 first' }), anItem({ title: 'd1 second' })];
