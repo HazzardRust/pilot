@@ -151,3 +151,4 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-28 | rune-memory | added | Mark |
 | 2026-12-28 | rune-memory | added | Kept pane |
 | 2026-12-28 | rune-memory | added | Stamp |
+| 2026-12-29 | push-check | added | Push check |
