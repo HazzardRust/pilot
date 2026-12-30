@@ -140,6 +140,7 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-26 | merge-rules | removed | Suite proof |
 | 2026-12-26 | merge-rules | removed | CI proof |
 | 2026-12-26 | merge-rules | removed | Review stand-in |
+| 2026-12-27 | standard-steps | added | Standard step |
 | 2026-12-27 | thread-agents | added | Default agent |
 | 2026-12-28 | picture-first | changed | Seam change |
 | 2026-12-28 | picture-first | added | Drop |
@@ -152,4 +153,7 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-28 | rune-memory | added | Kept pane |
 | 2026-12-28 | rune-memory | added | Stamp |
 | 2026-12-29 | push-check | added | Push check |
+| 2026-12-30 | waiting-on-you | added | Waiting on you |
+| 2026-12-30 | waiting-on-you | added | Starts after |
+| 2026-12-29 | paste-files | added | Download-only file |
 | 2026-12-28 | any-language-review | added | Language reviewer |

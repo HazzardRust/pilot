@@ -361,6 +361,10 @@ _Avoid_: Attachment record, media entry
 A picture, recording, sound or other file attached to a thread; the bytes sit in the store's media folder, and the message carries only a descriptor.
 _Avoid_: Attachment, asset, upload
 
+**Download-only file**:
+Media of kind `file`, one the deck cannot show, such as a PDF, a ZIP or a program: stored as it came and only ever downloaded.
+_Avoid_: Binary, other file
+
 **Kept media**:
 The media shown on the owner's Gate 2 thread, kept 90 days past the owner's close; the rest goes at the close.
 _Avoid_: Archived media, saved media
@@ -404,6 +408,10 @@ _Avoid_: Bar tag, cost label
 **Stamped poster**:
 A post whose `author` the deck-author hook set; hooks over HTTP, the deck itself and tests are unstamped.
 _Avoid_: Agent post, signed post
+
+**Standard step**:
+A step the user is often given, kept once per machine as a name, one line of wording and the parts that may change; an agent names it and the deck writes it out.
+_Avoid_: Step template, canned step
 
 **Blocked step**:
 A `Blocked:` question on a ticket; it recommends `Skip it` only when every segment of its command is check-only, else it is a debt step.
@@ -563,6 +571,14 @@ _Avoid_: Phase, colour (in prose)
 **Lane**:
 What holds one ticket of a stage: `planning` and `concluding` are the main deck's, one live ticket each, and `co-pilot` is the co-pilot's (ADR 0151).
 _Avoid_: Slot, main lane
+
+**Waiting on you**:
+A ticket with an open thread whose next move is the user's, its own or that of a ticket it starts after; worked out each time it is shown, never stored. A landed ticket with only human steps left is not one.
+_Avoid_: Blocked, pending
+
+**Starts after**:
+The tickets that must land before this one is built, stored on it as `startsAfter` and set by `deck_ticket after`.
+_Avoid_: Depends on, position
 
 **Held lane**:
 A lane with a live ticket, or for `co-pilot` a live co-pilot's ticket. The Status tab's selector lists these.

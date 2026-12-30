@@ -342,7 +342,7 @@ const pagesOf = (item) => [
 test("a question's options are not triggers and send in one press", () => {
   for (const [where, page] of pagesOf(anOption('question', ['4321', String(PORT)]))) {
     const { document, fetched } = page;
-    // A question's thread page has Close beside Reply, a trigger of its own (S3); its options are none.
+    // A question's thread page has Close beside Send, a trigger of its own (S3); its options are none.
     const option = document.root.querySelector('button[name="choice"]');
     assert.equal(document.root.querySelector('[data-confirm][name="choice"]'), null, `${where}: no trigger`);
     assert.equal(option.closest('[data-confirm-row]'), null, `${where}: and no confirm row`);
@@ -407,7 +407,7 @@ test('a reply typed into the box still posts the form, and lands on its anchor',
   const page = aPage();
   const form = aCardForm([aBox('the whole answer, typed')]);
 
-  // No submitter is the `Reply` button at the end of the form, which carries no
+  // No submitter is the `Send` button at the end of the form, which carries no
   // `choice`: its 303 goes to the thread's own `#reply`, under the newest
   // message, which is where the user was reading.
   const typed = page.press(form, { name: 'submit', value: '' });

@@ -1,9 +1,9 @@
 /**
  * Slice S6, spec 7: the user can close a question. Slice S9, spec 14: Close
- * asks first, in the row it always shared with Reply; since S3 of
+ * asks first, in the row it always shared with Send; since S3 of
  * handoff-failed-confirm, in place on the one seam (`confirm.test.mjs` presses it).
  *
- * An open `question` thread has a Close button beside Reply. The first press
+ * An open `question` thread has a Close button beside Send. The first press
  * shows a confirm in its place; the same press again closes the thread and
  * hands the pilot a user message `Closed.` through `deck_read`/`deck_wait`,
  * like any reply (L12), which the pilot reads as "go with your recommended
@@ -137,7 +137,7 @@ test('Reopen undoes a Close', (t) => {
 /** The reply form's last row, on a question's own thread page. */
 const sendRow = (page) => /<div class="send"[^>]*>(?:<div[^>]*>.*?<\/div>|.)*?<\/div>/s.exec(page)?.[0] ?? null;
 
-test('Reply and Close are one row, the confirm row, and Close carries its confirm step, hidden', (t) => {
+test('Send and Close are one row, the confirm row, and Close carries its confirm step, hidden', (t) => {
   tempDeck(t);
   const question = postItem({ ...aQuestion(), options: ['4321', '4322'] });
 
@@ -145,7 +145,7 @@ test('Reply and Close are one row, the confirm row, and Close carries its confir
   const target = `close-${question.id}`;
 
   assert.ok(row, 'the reply form ends in one .send row');
-  assert.match(row, /^<div class="send" data-confirm-row><button type="submit">Reply<\/button>/, 'Reply is in it, and it is the confirm row');
+  assert.match(row, /^<div class="send" data-confirm-row><button type="submit">Send<\/button>/, 'Send is in it, and it is the confirm row');
   // A submit, so a browser with no script posts on the first press (spec 14).
   assert.match(row, new RegExp(`<button type="submit" form="${target}" data-confirm>Close</button>`), 'Close, the trigger');
   assert.match(
@@ -186,7 +186,7 @@ test("every Close button names the close form by id, which carries only the thre
   );
 });
 
-test('a signoff, a walkthrough and a chat offer Reply alone; a closed question and a card offer neither', (t) => {
+test('a signoff, a walkthrough and a chat offer Send alone; a closed question and a card offer neither', (t) => {
   tempDeck(t);
   // The gates first: a signoff cannot go up over an open question (S10, L22).
   const signoff = postItem(aSignoff());
@@ -197,7 +197,7 @@ test('a signoff, a walkthrough and a chat offer Reply alone; a closed question a
 
   for (const item of [signoff, walkthrough, chat]) {
     const row = sendRow(renderThreadPage(reread(item.id), listItems()));
-    assert.equal(row, '<div class="send"><button type="submit">Reply</button></div>', `no Close on this ${item.kind}`);
+    assert.equal(row, '<div class="send"><button type="submit">Send</button></div>', `no Close on this ${item.kind}`);
   }
 
   const closedPage = renderThreadPage(reread(closed.id), listItems());

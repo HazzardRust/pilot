@@ -15,6 +15,7 @@ import { pauseOf } from './deck-pause.mjs';
 import { isLiveCoPilot, readDeck, storedCoPilot, switchesOf } from './store-core.mjs';
 import { activeSmallOf } from './small.mjs';
 import { defaultable } from './store-defaults.mjs';
+import { skipReasonOf } from './waiting.mjs';
 
 /** How long the co-pilot's held ticket waits on an unanswered blocking question before the deck pauses it (blocked-yellow-yields spec 5, L4). */
 export const YIELD_MS = 20 * 60_000;
@@ -70,7 +71,7 @@ export const BLOCKED_LIST = new RegExp(`^${BLOCKED_PAIR}(; ${BLOCKED_PAIR}){0,${
  * they hold and `hooks/session-handoff.js` repeats (it is CommonJS and cannot import them): ids and fixed words.
  */
 const ID = String.raw`itm_\w{1,40}`;
-const SKIPPED = `${ID} (blocked on ${ID}|orphaned|draining)`;
+const SKIPPED = `${ID} (blocked on ${ID}|after ${ID}|orphaned|draining)`;
 const NEXT = `next ${ID}`;
 export const LANE_LINES = [
   ['planning', new RegExp(`^planning: (empty( → next ${ID}( \\(re-cut\\))?)?|${ID})$`)],
@@ -79,22 +80,9 @@ export const LANE_LINES = [
 ];
 
 /**
- * Why the co-pilot lane skips a queued yellow ticket (never-stuck spec 9, 19), or null for a runnable one: `draining`
- * while it yields, `blocked on` its first unanswered blocking item (named before an orphan's reason, paused-no-successor
- * L3), else `orphaned` once a co-pilot was granted on its plan and none holds it (a `'legacy'` stamp cannot say so).
- * Ids and fixed words only: the hook echoes this verbatim.
- */
-function skipReasonOf(items, ticket) {
-  if (ticket.yielding) return 'draining';
-  const [blocker] = unansweredBlockers(items, ticket.id);
-  if (blocker) return `blocked on ${blocker}`;
-  const grantedAt = ticket.plan?.grantedAt;
-  return typeof grantedAt === 'string' && grantedAt !== 'legacy' ? 'orphaned' : null;
-}
-
-/**
  * The yellow tickets of `repo` the co-pilot lane may take (blocked-yellow-yields spec 2; L5, L6; never-stuck spec 19),
- * pure: open, in deck order, none draining, orphaned, or with an open blocking item the user has not answered (spec 3).
+ * pure: open, in deck order, none draining, orphaned, held by a ticket it starts after (waiting-on-you spec 7), or with an
+ * open blocking item the user has not answered (spec 3).
  * A skipped one is never flipped. Read only while no live co-pilot holds a ticket, so a granted plan here is an orphan.
  */
 export function runnableYellowOf(items, repo) {
@@ -165,7 +153,7 @@ export function lanesFrom(items, repo, { switching, coPilot, crewSeenAt, now = D
     : successor
       ? `yellow lane empty; ${successor.id} is released — deck_ticket co-pilot it and spawn its successor first`
       : planned
-      ? `yellow lane empty; ${planned.id} is planned — deck_ticket co-pilot it first`
+      ? `yellow lane empty; ${planned.id} is planned — deck_ticket co-pilot it first, or name the tickets it starts after with deck_ticket after`
       : idleRefusal(items, repo, held, crewSeenAt, now);
   return {
     planning: line('planning', planning),

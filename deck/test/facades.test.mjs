@@ -46,7 +46,7 @@ const FACADES = {
     'listStoredRuns', 'makeFull', 'markDelivered', 'mergeTicket', 'moveTicket', 'namedWorktrees', 'needTicket', 'noteLanding', 'noteLaneFilled', 'ownerFilter', 'parkTicket',
     'parkedTicketOf', 'pivotTicket', 'postItem', 'postSteps', 'recordFor', 'recordForTicket', 'recordVerdicts', 'recordsFor', 'refuseLaneSwitch', 'refusePoster',
     'registerRun', 'releaseCoPilot', 'removeDeck', 'reopenItem', 'repliesSince', 'requestSwitch', 'resolveItem',
-    'resumableRecordFor', 'setBudget', 'setCoPilot', 'setQaComment', 'setSlices', 'settleLanding', 'startSmall', 'storeDir', 'storeFile',
+    'resumableRecordFor', 'setAfter', 'setBudget', 'setCoPilot', 'setQaComment', 'setSlices', 'settleLanding', 'startSmall', 'storeDir', 'storeFile',
     'storedTabFor', 'takeTicket', 'tickStep', 'yellowHeadOf', 'yieldTicket',
   ],
   'ui/render.mjs': [

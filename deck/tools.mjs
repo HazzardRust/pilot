@@ -369,12 +369,13 @@ export const TOOLS = [
   },
   {
     name: 'deck_ticket',
-    description: 'need: user needed; pivot: back to yellow; recut: signed back to red',
+    description: 'need: user needed; pivot: to yellow; recut: signed, to red',
     inputSchema: {
       type: 'object',
       properties: {
         id: { type: 'string' },
-        action: { enum: ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts', 'small', 'full'] },
+        action: { enum: ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts', 'small', 'full', 'after'] },
+        after: { type: 'array' }, // ticket ids, which setAfter checks, at no prompt cost
         sensitive: { type: 'boolean' },
         verdicts: { type: 'string' },
         sha: { type: 'string' },

@@ -45,7 +45,7 @@ test("a handoff's card and page draw Handoff failed and Reply, and no Dismiss", 
     const card = renderHomePage(listItems().filter((candidate) => candidate.id === item.id));
     for (const [where, html] of [['page', page], ['card', card]]) {
       assert.ok(buttonIn(html, HANDOFF_FAILED), `${kind} ${where}: Handoff failed`);
-      assert.match(html, /<button type="submit">Reply<\/button>|class="to-thread"[^>]*>Reply</, `${kind} ${where}: Reply`);
+      assert.match(html, /<button type="submit">Send<\/button>|class="to-thread"[^>]*>Reply</, `${kind} ${where}: Send on the page, the Reply link on the card`);
       assert.ok(!buttonIn(html, 'Dismiss'), `${kind} ${where}: no Dismiss button`);
       assert.doesNotMatch(html, /class="dismiss-item"|action="\/dismiss-item"/, `${kind} ${where}: no Dismiss form`);
       assert.ok(!buttonIn(html, 'Teach me'), `${kind} ${where}: no Teach me`);
