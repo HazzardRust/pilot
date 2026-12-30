@@ -13,6 +13,7 @@ use rune::{Color, Cx, El, GrowthSpec, Span, Tracked, col, rich, row, text};
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::queue::chip;
 use super::underlined;
 use crate::act::{self, Pending};
 use crate::act_deck::DeckAction;
@@ -38,6 +39,9 @@ pub struct Local {
 struct Notice {
     id: String,
     title: String,
+    /// The ticket's name inside the title, set off from it.
+    #[serde(default, rename = "setOff")]
+    set_off: Option<String>,
     /// The closed thread's kind and its resolution's first line, quiet either side of the title.
     #[serde(default)]
     kind: String,
@@ -47,7 +51,14 @@ struct Notice {
 
 /// `kind · title · resolution`, or an open thread's `title · deck`, as one line, the title in `ink` and the rest in `quiet`, as the page's
 /// `.notice` sets its `.who` spans off the link. A part the view left empty is left out with its dot.
-fn notice_text(kind: &str, title: &str, resolution: &str, ink: Color, quiet: Color) -> El {
+fn notice_text(
+    kind: &str,
+    title: &str,
+    set_off: Option<&str>,
+    resolution: &str,
+    ink: Color,
+    quiet: Color,
+) -> El {
     let before = if kind.is_empty() {
         String::new()
     } else {
@@ -60,7 +71,7 @@ fn notice_text(kind: &str, title: &str, resolution: &str, ink: Color, quiet: Col
     };
     let line = format!("{before}{title}{after}");
     let (start, end) = (before.len(), before.len() + title.len());
-    let spans = vec![
+    let mut spans: Vec<Span> = vec![
         Span::new(0, start).color(quiet),
         Span::new(start, end).color(ink).underline(ink),
         Span::new(end, line.len()).color(quiet),
@@ -68,6 +79,10 @@ fn notice_text(kind: &str, title: &str, resolution: &str, ink: Color, quiet: Col
     .into_iter()
     .filter(|span| span.start < span.end)
     .collect();
+    if let Some((from, name)) = set_off.and_then(|name| Some((title.rfind(name)?, name))) {
+        let from = start + from;
+        spans.extend(chip(&line, from..from + name.len(), ink));
+    }
     rich(line, spans)
 }
 
@@ -75,6 +90,9 @@ fn notice_text(kind: &str, title: &str, resolution: &str, ink: Color, quiet: Col
 struct Open {
     id: String,
     title: String,
+    /// The ticket's name inside the title, set off from it.
+    #[serde(default, rename = "setOff")]
+    set_off: Option<String>,
     writes: u32,
     /// The name of the tab the thread's repository is, empty when it names none.
     #[serde(default)]
@@ -325,7 +343,14 @@ fn item(s: &State, list: &str, at: usize, id: &str, dark: bool) -> Option<El> {
     if list == "open" {
         let one = Open::deserialize(v).ok()?;
         let k = theme::tokens(dark);
-        let words = notice_text("", &one.title, &one.tab, tok::theme(dark).text, k.quiet);
+        let words = notice_text(
+            "",
+            &one.title,
+            one.set_off.as_deref(),
+            &one.tab,
+            tok::theme(dark).text,
+            k.quiet,
+        );
         let drop = move |s: &mut State| {
             seen_drawn(s, &to, one.writes);
             keep(&s.prefs);
@@ -342,6 +367,7 @@ fn item(s: &State, list: &str, at: usize, id: &str, dark: bool) -> Option<El> {
     let words = notice_text(
         &notice.kind,
         &notice.title,
+        notice.set_off.as_deref(),
         &notice.resolution,
         tok::theme(dark).text,
         k.quiet,

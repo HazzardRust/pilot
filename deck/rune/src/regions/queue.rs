@@ -431,7 +431,7 @@ fn line_of(runs: &[Run], dark: bool) -> El {
 /// deck.css's `.ref`: a title the deck places in a line, on a faint tint of the text's own colour.
 /// The tint reaches `space::s2` past the title, over most of the space beside it, so that space is the mono
 /// face's, wider by about as much: the page's padding pushes the words away instead.
-fn chip(said: &str, at: Range<usize>, ink: Color) -> Vec<Span> {
+pub(super) fn chip(said: &str, at: Range<usize>, ink: Color) -> Vec<Span> {
     let mut spans = vec![Span::new(at.start, at.end).bg(tint(ink), space::s2)];
     if said[..at.start].ends_with(' ') {
         spans.push(Span::new(at.start - 1, at.start).mono());

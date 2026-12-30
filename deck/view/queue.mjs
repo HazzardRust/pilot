@@ -26,8 +26,11 @@ const wordsIn = (html, mark, tag) => {
   return at === -1 ? undefined : plain(html.slice(at, html.indexOf(`</${tag}>`, at)));
 };
 
+/** The ticket's name inside a title, which the page sets off from it; undefined when the title places none. */
+export const setOffIn = (item, items) => wordsIn(titleOf(item, items), '<span class="ref">', 'span');
+
 /** An object without its undefined, empty and false fields: a card is sent only what it draws. */
-const drawn = (fields) => Object.fromEntries(Object.entries(fields).filter(([, value]) => value && value.length !== 0));
+export const drawn = (fields) => Object.fromEntries(Object.entries(fields).filter(([, value]) => value && value.length !== 0));
 
 /**
  * One line of a renderer's HTML as the runs it is drawn in, spaces kept: a thread's link carries the `id` it
@@ -121,7 +124,7 @@ export function cardOf(item, { items, lanes, tab, back, all }) {
     // What only some cards say, each absent when the page's card leaves it out.
     ...drawn({
       badge: kind.includes(BLOCKING_BADGE) && plain(BLOCKING_BADGE),
-      setOff: wordsIn(titleOf(item, items), '<span class="ref">', 'span'),
+      setOff: setOffIn(item, items),
       chainNote: linesOf(renderChainNote(item), 'p', 'chain-note')[0],
       note: plain(renderTypeNote(item)),
       more: excerpt !== trimmedBody(item.body) && '…',
