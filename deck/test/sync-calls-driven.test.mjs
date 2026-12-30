@@ -1,6 +1,6 @@
 /**
  * deck-never-blocks S6 (spec 2; L14, A3): a real daemon, driven through each thing that needs git, the process list or a
- * child's stop, makes no synchronous child-process call on its main thread but the listed two. The call graph alone
+ * child's stop, starts no program on its main thread, waited for or not, but through the listed two calls (usage-limit-wait spec 15). The call graph alone
  * (`sync-calls.test.mjs`) cannot say which thread runs a listed call; this does. One daemon on its own store and port.
  *
  * Nothing leaves the machine: origin is a bare repository beside the checkout, no agent starts (`no-open.mjs`), and each
@@ -142,7 +142,7 @@ test('a driven daemon calls nothing else on main', { timeout: 4 * PATIENCE_MS },
 
   const mainStayedFree = (name) => {
     const outside = recordedOnMain(run).filter((call) => !isListed(ON_MAIN, call));
-    assert.deepEqual(outside, [], `${name}: a synchronous child process held the daemon's main thread; run it through offMain`);
+    assert.deepEqual(outside, [], `${name}: the daemon's main thread started a program; start it through startProgram, or run it through offMain when it is waited for`);
   };
   /** Runs one step, and proves it did its blocking work: each of `sites` ran, off main, and nothing outside `ON_MAIN` on it. */
   let seen = 0;
@@ -208,17 +208,18 @@ test('the recorder sees a call', async (t) => {
   const dir = tempFolder(t);
   const planted = path.join(dir, 'planted.mjs');
   fs.writeFileSync(planted, [
-    "import { execFileSync } from 'node:child_process';",
+    "import { execFileSync, spawn } from 'node:child_process';",
     "import { Worker, isMainThread } from 'node:worker_threads';",
     "function plant() {\n  execFileSync(process.execPath, ['--version']);\n}",
-    "if (isMainThread && process.argv[2] === 'off') new Worker(new URL(import.meta.url));\nelse plant();\n",
+    "function start() {\n  spawn(process.execPath, ['--version']);\n}",
+    "if (isMainThread && process.argv[2] === 'off') new Worker(new URL(import.meta.url));\nelse {\n  plant();\n  start();\n}\n",
   ].join('\n'));
   const recorded = (where) => {
     const run = path.join(dir, `${where}.jsonl`);
     execFileSync(process.execPath, ['--import', RECORDER, planted, where], { env: { ...process.env, [RECORD_TO]: run }, stdio: 'pipe', windowsHide: true });
     return [recordedOnMain(run), recordedOffMain(run)].map((calls) => calls.map(({ file, fn }) => [path.basename(file), fn]));
   };
-  const plant = [['planted.mjs', 'plant']];
+  const plant = [['planted.mjs', 'plant'], ['planted.mjs', 'start']];
 
   assert.deepEqual(recorded('on'), [plant, []]);
   assert.deepEqual(recorded('off'), [[], plant]);

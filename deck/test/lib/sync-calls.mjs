@@ -1,7 +1,9 @@
 /**
- * The deck's synchronous child-process calls (deck-never-blocks S6, spec 2; L14, A3): one on the daemon's main thread
- * holds every page until its child exits. `syncCallsIn` reads them off a module graph; the recorder at the foot, loaded
- * into a daemon with `--import`, writes down each one made, on which thread, and `recordedOnMain` reads that back.
+ * The deck's child-process calls (deck-never-blocks S6, spec 2; L14, A3): a synchronous one on the daemon's main thread
+ * holds every page until its child exits, and any other until the system has started it, seconds for a program Windows
+ * has yet to scan (usage-limit-wait spec 15). `syncCallsIn` reads the synchronous ones off a module graph; the recorder
+ * at the foot, loaded into a daemon with `--import`, writes down each call of either kind, on which thread, and
+ * `recordedOnMain` reads that back.
  */
 
 import cp from 'node:child_process';
@@ -14,6 +16,8 @@ import { isMainThread } from 'node:worker_threads';
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = path.resolve(path.dirname(SELF), '..', '..', '..');
 const SYNC = ['execFileSync', 'execSync', 'spawnSync'];
+/** The calls that wait for the start alone. */
+const STARTS = ['spawn', 'execFile', 'exec', 'fork'];
 /** The variable that names the recorder's file; without it, importing this module patches nothing. */
 export const RECORD_TO = 'PILOT_SYNC_CALLS';
 
@@ -147,7 +151,7 @@ function recordedOn(run, onMain) {
   });
 }
 
-/** What the process that wrote `run` called synchronously on its main thread: `{ file, fn, ms, by }[]`, `by` its callers, nearest first. */
+/** What the process that wrote `run` started on its main thread: `{ file, fn, ms, by }[]`, `by` its callers, nearest first. */
 export const recordedOnMain = (run) => recordedOn(run, true);
 /** The same, made off main. */
 export const recordedOffMain = (run) => recordedOn(run, false);
@@ -168,11 +172,11 @@ function framesNow() {
   return frames;
 }
 
-/** Patches the three calls in this thread to append each one made to `run`; ES imports of them see the patch too. */
+/** Patches every call in this thread to append each one made to `run`; ES imports of them see the patch too. */
 function record(run) {
-  for (const name of SYNC) {
+  for (const name of [...SYNC, ...STARTS]) {
     const real = cp[name];
-    cp[name] = function (...args) {
+    const recorded = function (...args) {
       const frames = framesNow();
       const started = performance.now();
       try {
@@ -181,6 +185,8 @@ function record(run) {
         fs.appendFileSync(run, `${JSON.stringify({ main: isMainThread, ms: Math.round(performance.now() - started), frames })}\n`);
       }
     };
+    // With what the real one carries, `util.promisify`'s own form of `execFile` and `exec` among it.
+    cp[name] = Object.defineProperties(recorded, Object.getOwnPropertyDescriptors(real));
   }
   syncBuiltinESMExports();
 }
