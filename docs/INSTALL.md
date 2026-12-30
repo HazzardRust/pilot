@@ -124,7 +124,9 @@ Once `pilot help` answers, run `pilot gc` once to reap what an older version lef
 This is what makes `pilot start` and `pilot deck` work from any terminal. `pilot start` is
 how they start the pilot from now on, and below the `everything` reach the only way: it
 turns the plugin on for its own process, which a plain `claude` session does not load, and
-it types the hand-off's `/clear` for them. The script copies a small launcher into
+it empties the session at a hand-off for them. As a trial that is a compaction up to twice in
+one session, then a clear. `git config --global pilot.compaction off` clears every time, from the
+next hand-off on; `--local` in place of `--global` sets one repository. The script copies a small launcher into
 `~/.claude/pilot/command/` and links npm's global `pilot` to it, then runs `pilot help`
 through that link to prove it answers. The launcher asks `claude plugin list --json`
 where the plugin is each time it starts, so the command follows every

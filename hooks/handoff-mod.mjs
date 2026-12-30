@@ -110,7 +110,7 @@ async function compact($, mod, id) {
   if (typeof result?.skip === 'string') return uncompacted($, mod, id, 'skipped');
   const sizes = [...sizeFlag('--before', result?.tokensBefore), ...sizeFlag('--after', result?.tokensAfter)];
   const taken = await look($, 'cleared', '--id', id, sizes);
-  if (taken?.act === 'clear' && taken.id === id) return clearNow($, mod, id);
+  if (taken?.act === 'clear' && taken.id === id) return clearNow($, mod, id, 'unhanded');
   return submit($, mod, id, taken);
 }
 
@@ -121,12 +121,12 @@ async function uncompacted($, mod, id, why) {
     return;
   }
   const due = await look($, 'uncompacted', '--id', id, '--why', why);
-  if (due?.act === 'clear' && due.id === id) await clearNow($, mod, id);
+  if (due?.act === 'clear' && due.id === id) await clearNow($, mod, id, why);
 }
 
 /** The clear after a compaction, unless a turn started while the look ran: then it is asked again at that turn's end. */
-async function clearNow($, mod, id) {
-  if (mod.busy) mod.due = { act: 'uncompacted', id, why: 'threw' };
+async function clearNow($, mod, id, why) {
+  if (mod.busy) mod.due = { act: 'uncompacted', id, why };
   else await handOff($, mod, id);
 }
 

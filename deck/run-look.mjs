@@ -88,8 +88,9 @@ const CAUSES = {
 };
 const UNSTARTED_WHY = ['refused', 'no turn'];
 
-/** What `uncompacted` may be told: a hook refused the compaction, or the call threw. */
-const UNCOMPACTED_WHY = ['skipped', 'threw'];
+/** What `uncompacted` may be told, each as its log line says it: a hook refused the compaction, the call threw, or no lane handed the record over. */
+const UNCOMPACTED = { skipped: 'not compacted (skipped)', threw: 'not compacted (threw)', unhanded: 'compacted, nothing handed over' };
+const UNCOMPACTED_WHY = Object.keys(UNCOMPACTED);
 
 /** What `failed` may be told (handoff-mod-reasons L1, L2): the one-shot look the mod got back as null, and how. */
 const FAILED_OPS = ['turn', 'cleared'];
@@ -395,7 +396,7 @@ async function compacted(pid, id, { session, nth }, { before, after }, settleMs)
 async function uncompacted(repo, id, why, read) {
   unmarkCompact(id);
   const open = pickup(await read(), repo)?.id === id;
-  log(`mod: not compacted ${id} (${why}); ${open ? 'clears' : 'closed or superseded, so left'}`);
+  log(`mod: ${id} ${UNCOMPACTED[why]}; ${open ? 'clears' : 'closed or superseded, so left'}`);
   return open ? { act: 'clear', id } : none(`${id} is closed or superseded`);
 }
 
