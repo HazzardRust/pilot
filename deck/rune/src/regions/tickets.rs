@@ -1,4 +1,4 @@
-//! The Tickets panel as `deck/view/tickets.mjs` resolved it (spec 2, 3): Add, then the red, yellow and green
+//! The Tickets panel as `deck/view/tickets.mjs` resolved it (spec 2, 3): Add on its title row, then the red, yellow and green
 //! queues, each a fold served shut whose open set is the window's prefs per deck (A4). A row's arrows move it
 //! one place, gated on the move in flight until a newer view lands (6c: two quick presses moved it twice);
 //! its play asks Confirm before it posts `Switch`, and a pending switch's Cancel posts `CancelSwitch`. A press the
@@ -678,6 +678,23 @@ fn ticket_row(r: &Row, colour: &str, around: &Around) -> El {
     }
 }
 
+/// Add, which opens a ticket-making thread for the deck in hand; none on the overview.
+pub fn add(s: &State, dark: bool) -> Option<El> {
+    let repo = s.view.regions.get("tickets")?["repo"].as_str()?.to_string();
+    let t = theme::tokens(dark);
+    // deck.css `button`: a hairline box round the words.
+    let boxed = button(ADD_KEY.into(), ADD, &tok::theme(dark), dark)
+        .font(type_::BODY)
+        .px(space::pad)
+        .radius(0.0)
+        .border(1.0, t.rule);
+    let sent = s.pending.is_sent(ADD_KEY);
+    Some(pressing(boxed, sent, move |s: &mut State| {
+        let (name, repo) = (ADD.to_string(), repo.clone());
+        send(s, ADD_KEY, DeckAction::Create { name, repo });
+    }))
+}
+
 /// Whether the queue holds the row in hand or the co-pilot's.
 fn held(g: &Group) -> bool {
     g.rows.iter().any(|r| r.mark.is_some())
@@ -699,25 +716,8 @@ pub fn draw(
     let Some(repo) = view.repo else {
         return col().key("tickets");
     };
-    let add = repo.clone();
-    // Add as a plain + centred above Red (the user, 2026-11-20); its name is its label and hover.
-    let plus = button(ADD_KEY.into(), "+", &t, dark)
-        .font(type_::HEADER)
-        .px(space::s3)
-        .label(ADD)
-        .help(ADD);
-    let mut panel = col().key("tickets").gap(space::between).child(
-        pressing(
-            plus,
-            pending.is_sent(ADD_KEY),
-            move |s: &mut State| {
-                let (name, repo) = (ADD.to_string(), add.clone());
-                send(s, ADD_KEY, DeckAction::Create { name, repo });
-            },
-        )
-        .self_center(),
-    );
-    panel = panel.children(refusal(local, ADD_KEY, dark));
+    let panel = col().key("tickets").gap(space::between);
+    let mut panel = panel.children(refusal(local, ADD_KEY, dark));
     for right in &view.running {
         let key = format!("tickets-right-{}", right.id);
         panel = panel.child(said(&right.line, t.text_secondary).key(key));

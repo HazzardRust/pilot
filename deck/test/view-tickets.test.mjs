@@ -135,7 +135,7 @@ test('a row carries the page row\'s further lines', () => {
     next: 'main', mark: 'in-hand', live: false, recut: null, questions: { count: 1, blocking: 1 }, parts: '2 slices', size: null,
     artefact: { name: plan.artefact, gate1: plan.gate1 },
     threads: [{ id: 'itm_0000000000q1', kind: 'question', title: 'Which?' }], spec: '> the spec',
-    waiting: { step: { id: 'itm_0000000000q1', needs: 'question' }, after: [], own: true },
+    waiting: { step: { id: 'itm_0000000000q1', needs: 'question' }, after: [], own: true, words: 'waiting on you: question' },
   });
   assert.match(html, /<span class="next">next<\/span><a href="\/thread\/itm_0000000000r1">/, 'the page marks the same next');
   assert.match(html, /1 question \(1 blocking\)/);

@@ -223,8 +223,10 @@ fn page(html: &str, main: &'static str) -> Vec<(&'static str, Seen)> {
             if matches!(tag, "input" | "textarea" | "select") {
                 if attr("type").as_deref() != Some("hidden") {
                     let labelled = attr("id").and_then(|id| labels.get(&id).cloned());
-                    let name = named.clone().or(labelled).or_else(|| attr("placeholder"));
-                    seen.push((place, Seen::Press(tidy(&name.unwrap_or_default()))));
+                    let words = named.clone().or(labelled).or_else(|| attr("placeholder"));
+                    // A field with no words is still one the page has, so it goes by its `name`.
+                    let name = words.or_else(|| attr("name")).unwrap_or_default();
+                    seen.push((place, Seen::Press(tidy(&name))));
                 }
                 seen.extend(attr("placeholder").map(|words| (place, Seen::Words(tidy(&words)))));
             }
@@ -323,6 +325,7 @@ impl Drawn {
                 self.texts.iter().any(|text| holds(text, &words))
             }
             // Every word of the name, in any order, on one control.
+            Seen::Press(name) if name.is_empty() => false,
             Seen::Press(name) => {
                 let words = plain(name);
                 self.controls.iter().any(|control| {

@@ -1,6 +1,6 @@
 //! The Agents panel as `deck/view/agents.mjs` resolved it: the live roster, each row "<type> · started N mins ago"
 //! in the view's words with the seconds since the agent's last tool call at its right, dimmed from 30 s quiet (L11,
-//! rune-panes A1), and on the overview a caption heading per deck. The roster is the view's; nothing here reads it
+//! rune-panes A1), and on the overview a fold per deck. The roster is the view's; nothing here reads it
 //! from the daemon's own state (spec 11).
 
 use crate::theme::type_;
@@ -8,11 +8,14 @@ use rune::tok;
 use rune::{Color, Cx, El, col, row, text};
 use serde::Deserialize;
 
+use super::{Sections, section};
 use crate::app::State;
 use crate::theme::{self, space};
 
 #[derive(Debug, Default)]
-pub struct Local;
+pub struct Local {
+    open: Sections,
+}
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -34,19 +37,20 @@ struct Group {
 #[serde(default)]
 struct Agents {
     agents: Vec<Agent>,
-    /// The overview's sections, one per deck with anybody live; absent on a deck's own tab.
+    /// The overview's sections, one per deck; absent on a deck's own tab.
     groups: Option<Vec<Group>>,
 }
 
-pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
+pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
     // A region the view cannot be read as draws empty rather than taking the window down.
     let view = Agents::deserialize(v).unwrap_or_default();
     let dark = cx.system_dark();
     let t = tok::theme(dark);
     // The panel's header is the layout's (S20).
     let panel = col().key("agents").gap(space::within);
-    if view.agents.is_empty() {
-        return panel.child(theme::empty("no agents live", "agents-none", dark));
+    let none = |key: &str| theme::empty("no agents live", key, dark);
+    if view.agents.is_empty() && view.groups.as_ref().is_none_or(Vec::is_empty) {
+        return panel.child(none("agents-none"));
     }
     // Rows keep one running index across sections, so `agent-{i}` names the same row either way.
     let mut i = 0;
@@ -64,17 +68,17 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
         into
     };
     match &view.groups {
-        // The overview: the page's `run-section` per deck, its name as the caption above its own rows.
+        // The overview: the page's `run-section` per deck, its rows under its name once that is pressed.
         Some(groups) => groups.iter().enumerate().fold(panel, |panel, (g, group)| {
-            let heading = text(&group.tab)
-                .key(format!("agents-group-{g}-heading"))
-                .font(type_::CAPTION)
-                .color(t.text);
-            let section = col()
-                .key(format!("agents-group-{g}"))
-                .gap(space::within)
-                .child(theme::content(heading, dark));
-            panel.child(rows(&group.agents, section))
+            let key = format!("agents-group-{g}");
+            let head = format!("{key}-heading");
+            let name = section(head, &group.tab, &local.open, |r| &mut r.agents.open, dark);
+            let all = col().key(key.clone()).gap(space::within).child(name);
+            panel.child(match &group.agents[..] {
+                _ if !local.open.contains(&group.tab) => all,
+                [] => all.child(none(&format!("{key}-none"))),
+                agents => rows(agents, all),
+            })
         }),
         None => rows(&view.agents, panel),
     }

@@ -283,6 +283,7 @@ fn tabs(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Vec<El> 
             key,
             label,
             count: None,
+            waiting: None,
             news: false,
             on,
         };

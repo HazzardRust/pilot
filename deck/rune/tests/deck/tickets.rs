@@ -567,3 +567,40 @@ fn a_running_fix_and_a_ticket_with_no_plan_are_said() {
         "an older deck's row"
     );
 }
+
+#[test]
+fn a_refused_ticket_press_says_why() {
+    let deck = Scratch::start();
+    let [_, second] = ["First", "Second"].map(|title| ticket(&deck, title));
+    // A second deck, which has no such ticket: it refuses the move in its own words.
+    let other = Scratch::start();
+    let mut rt = drawn(&deck, red_open());
+    let (up, refused) = (
+        format!("ticket-{second}-up"),
+        format!("ticket-{second}-refused"),
+    );
+    let ours = rt
+        .state
+        .pending
+        .deck
+        .replace(Arc::new(support::client_for(&other)));
+
+    press(&deck, &mut rt, &up);
+    settle(&mut rt);
+
+    let why = find(&rt, &refused).expect("the reason is drawn");
+    let row = find(&rt, &format!("ticket-{second}")).expect("its row");
+    let words = why.text.expect("words");
+    assert!(words.contains(&second), "the deck's own words: {words:?}");
+    assert!(
+        why.path.starts_with(&row.path),
+        "under the ticket it is about"
+    );
+
+    // The next press the deck takes clears it.
+    rt.update(|s, _| s.pending.deck = ours);
+    press(&deck, &mut rt, &up);
+    settle(&mut rt);
+    let left = find(&rt, &refused).filter(|e| !e.exiting);
+    assert!(left.is_none(), "still says {left:?}");
+}

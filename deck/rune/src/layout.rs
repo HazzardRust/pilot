@@ -268,10 +268,18 @@ fn content(s: &State, panel: &str, cx: &mut Cx<State>) -> El {
             let thread = crate::app::centre_region(s, "thread");
             regions::chat::draw(region("chat"), &r.chat, &r.media, thread, cx)
         }
-        "status" => col()
-            .gap(space::between)
-            .child(regions::status::draw(region("status"), &r.status, cx))
-            .child(regions::graph::draw(region("graph"), &r.graph, cx)),
+        "status" => {
+            let graphs = regions::graph::sections(region("graph"), &r.graph, cx);
+            col()
+                .gap(space::between)
+                .child(regions::status::draw(
+                    region("status"),
+                    graphs,
+                    &r.status,
+                    cx,
+                ))
+                .child(regions::graph::draw(region("graph"), &r.graph, cx))
+        }
         "agents" => regions::agents::draw(region("agents"), &r.agents, cx),
         "tickets" => {
             regions::tickets::draw(region("tickets"), &r.tickets, &s.prefs, &s.pending, cx)
@@ -402,7 +410,8 @@ fn pane(
     // The heading folds the pane to its own row and unfolds it (QA h); the tab opens and shuts it.
     let head = theme::control(row(), dark)
         .key(format!("panel-{name}-head"))
-        .w_full()
+        .grow(1.0)
+        .min_w(space::s0)
         .h(size::pane_head)
         .px(space::within)
         .gap(space::within)
@@ -423,6 +432,13 @@ fn pane(
                 .truncate()
                 .grow(1.0),
         );
+    // The page's Add stands on the Tickets panel's title row, at its right.
+    let add = (name == "tickets" && open && !is_folded).then(|| regions::tickets::add(s, dark));
+    // It ends where the panel's contents do.
+    let add = add
+        .flatten()
+        .map(|add| add.mr(space::pad - theme::RING_ROOM));
+    let head = row().w_full().center_y().child(head).children(add);
     // The padding is inside the body, so a shut pane's body closes to nothing.
     let mut body = col()
         .key(format!("panel-{name}-body"))

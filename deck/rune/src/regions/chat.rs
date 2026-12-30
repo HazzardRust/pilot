@@ -327,7 +327,11 @@ pub fn draw(
     let messages = col()
         .w_full()
         .grow(1.0)
-        .min_h(if said == 0 { 0.0 } else { LINES * theme::size::row })
+        .min_h(if said == 0 {
+            0.0
+        } else {
+            LINES * theme::size::row
+        })
         .child(messages);
     panel = panel.child(messages).child(draft.color(t.text));
     let chips = (!chips.is_empty()).then(|| media::chips_el(chips, note, dark));

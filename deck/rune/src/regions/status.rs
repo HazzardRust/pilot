@@ -7,13 +7,16 @@ use rune::tok;
 use rune::{Cx, El, Link, Span, Tx, col, el, rich, row, text};
 use serde::Deserialize;
 
+use super::{Sections, section};
 use crate::app::{State, go};
 use crate::client::Query;
 use crate::regions::notifications::{names, open_from};
 use crate::theme::{self, space};
 
 #[derive(Debug, Default)]
-pub struct Local;
+pub struct Local {
+    open: Sections,
+}
 
 #[derive(Debug, Deserialize)]
 struct Ticket {
@@ -49,7 +52,7 @@ struct Range {
     end: usize,
 }
 
-/// One tab's table on the overview, under the tab's name, as the page's sections are.
+/// One tab's table on the overview, a fold under the tab's name, as the page's sections are.
 #[derive(Debug, Deserialize)]
 struct Group {
     tab: String,
@@ -161,7 +164,8 @@ pub fn choose(s: &mut State, ticket: &str) {
     go(s, query);
 }
 
-pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
+/// `graphs` are the overview's, one per group in the view's order (`graph::sections`).
+pub fn draw(v: &serde_json::Value, graphs: Vec<El>, local: &Local, cx: &mut Cx<State>) -> El {
     // A region the view cannot be read as draws empty rather than taking the window down.
     let status = Status::deserialize(v).unwrap_or_default();
     let dark = cx.system_dark();
@@ -362,16 +366,20 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
             table_of("status-table".into(), "status-row-", &status.rows),
         ),
     );
+    let mut graphs = graphs.into_iter();
     let groups = status.groups.iter().enumerate().fold(
-        col().key("status-groups").gap(space::between),
+        col().key("status-groups").gap(space::within),
         |groups, (g, group)| {
+            let graph = graphs.next();
+            let key = format!("status-group-{g}-heading");
+            let name = section(key, &group.tab, &local.open, |r| &mut r.status.open, dark);
             let mut named = col()
                 .key(format!("status-group-{g}"))
                 .gap(space::within)
-                .child(theme::content(
-                    text(&group.tab).font(type_::CAPTION).color(t.text),
-                    dark,
-                ));
+                .child(name);
+            if !local.open.contains(&group.tab) {
+                return groups.child(named);
+            }
             if group.held {
                 named = named.child(theme::empty(
                     NO_TABLE,
@@ -395,10 +403,11 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
                             ),
                         ),
                     ))
-                    // deck.css `.run-status`: a hairline under each tab's table.
+                    // deck.css `.run-status`: a hairline under each tab's table, its graph below that.
                     .child(
                         theme::rule(theme::Rule::Group, dark).key(format!("status-group-{g}-rule")),
-                    ),
+                    )
+                    .children(graph),
             )
         },
     );

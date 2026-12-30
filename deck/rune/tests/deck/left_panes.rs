@@ -43,6 +43,7 @@ fn panels(s: &State, cx: &mut Cx<State>) -> El {
         ))
         .child(regions::status::draw(
             region("status"),
+            Vec::new(),
             &s.regions.status,
             cx,
         ))
@@ -57,6 +58,10 @@ fn panels(s: &State, cx: &mut Cx<State>) -> El {
 }
 
 fn window() -> Runtime<State> {
+    window_of(panels)
+}
+
+fn window_of(view: fn(&State, &mut Cx<State>) -> El) -> Runtime<State> {
     let regions = json!({
         "notifications": { "notices": [
             { "id": "itm_n1", "title": "First notice" },
@@ -103,7 +108,7 @@ fn window() -> Runtime<State> {
         prefs,
         ..State::default()
     };
-    let mut rt = Runtime::new(state, panels, (1280.0, 1400.0), Env::new(true, 1.0));
+    let mut rt = Runtime::new(state, view, (1280.0, 1400.0), Env::new(true, 1.0));
     rt.frame(0.0);
     rt
 }
@@ -185,24 +190,34 @@ fn content_selects_and_labels_do_not() {
     }
 }
 
-/// The user, 2026-11-20: Add "does not look like an add button - just have a + symbol centered
-/// above the red section".
+/// The page's Add (rune-web-parity L1), which took over from the user's centred plus of 2026-11-20.
 #[test]
-fn add_is_a_plus_centred_above_red() {
-    let rt = window();
+fn add_stands_at_the_right_of_the_title_row() {
+    let mut rt = window_of(pilot_deck::app::view);
+    rt.update(|s, _| {
+        s.prefs.open_panels.insert("tickets".into());
+    });
+    rt.frame(1.0);
     let all = rt.elements();
     let at = |key: &str| all[by_key(&all, key).unwrap_or_else(|| panic!("no {key}"))].clone();
-    let (add, pane, red) = (at("tickets-add"), at("tickets"), at("tickets-fold-red"));
-    assert_eq!(add.text.as_deref(), Some("+"));
-    assert_eq!(add.label.as_deref(), Some("Add"));
-    let centre = |r: [f32; 4]| r[0] + r[2] / 2.0;
+    let (add, head) = (at("tickets-add"), at("panel-tickets-head"));
+    let pane = at("tickets");
+    assert_eq!(add.text.as_deref(), Some("Add"));
+    let ([x, y, w, h], [head_x, head_y, head_w, head_h]) = (add.rect, head.rect);
     assert!(
-        (centre(add.rect) - centre(pane.rect)).abs() <= 0.5,
-        "+ at {:?}, pane {:?}",
+        x >= head_x + head_w,
+        "{:?} beside {:?}",
         add.rect,
-        pane.rect
+        head.rect
     );
-    assert!(add.rect[1] + add.rect[3] <= red.rect[1], "+ is above Red");
+    let off = (y + h / 2.0) - (head_y + head_h / 2.0);
+    assert!(off.abs() <= 1.0, "on the title's line: {off}");
+    let end = pane.rect[0] + pane.rect[2];
+    assert!(
+        (x + w - end).abs() <= 1.0,
+        "ends at {}, the pane at {end}",
+        x + w
+    );
 }
 
 #[test]

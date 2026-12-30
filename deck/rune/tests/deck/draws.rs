@@ -425,7 +425,10 @@ fn a_press_acts_on_the_item_it_shows() {
     ];
     for (pane, data, name, does) in cases {
         let (before, after) = (data(&["a", "b", "c"]), data(&["new", "b", "c"]));
-        for (id, at, did) in [("b", "1", vec![does]), ("a", "0", vec![])] {
+        let mut done_by = vec![does];
+        // An open thread opened is one seen too (rune-web-parity F68).
+        done_by.extend((name == "Open #").then_some("seen"));
+        for (id, at, did) in [("b", "1", done_by), ("a", "0", vec![])] {
             let name = name.replace('#', id).replace('@', at);
             let rt = pressed(&before, &after, pane, &name, |s| {
                 // Confirm stands in its row once asked for.
