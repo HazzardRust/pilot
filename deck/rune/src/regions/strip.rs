@@ -6,7 +6,7 @@
 
 use std::time::SystemTime;
 
-use rune::{Align, Cx, El, ScrollSpec, Side, TextEdit, col, el, row, text, text_input, tok};
+use rune::{Align, Cx, El, ScrollSpec, Side, TextEdit, col, el, row, text, text_input};
 use serde::Deserialize;
 
 use crate::act::{self, Acted, Pending};
@@ -433,7 +433,7 @@ fn beside(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Option
             .gap(space::s3)
             .padding(space::s3)
             // The page's own fill, so nothing under it shows through.
-            .fill(tok::theme(dark).bg)
+            .fill(theme::roles(dark).surface)
             .border(1.0, k.rule)
             .children(asks)
             .children(refused)
