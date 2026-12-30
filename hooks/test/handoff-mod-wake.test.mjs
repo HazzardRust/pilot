@@ -8,14 +8,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { register } from '../handoff-mod.mjs';
-import { host as fakeHost } from './lib/mod-host.mjs';
+import { host as fakeHost, settled } from './lib/mod-host.mjs';
 
 const ID = 'itm_0123456789ab';
 const PROMPT = 'Pick up the hand-off on the deck.';
 
 function hooksOf() {
   const hooks = {};
-  register((event, handler) => { hooks[event] = handler; });
+  register((event, handler) => { hooks[event] = event === 'turn.complete' ? settled(handler) : handler; });
   return hooks;
 }
 

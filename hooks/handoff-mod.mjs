@@ -4,7 +4,9 @@
  * is due, clears, asks the look again once the clear has run (`cleared`, which confirms the lane's marker), and
  * submits the prompt that answered. A subagent's turn end does nothing. `session.start` runs the look's `start`
  * once. A clear the look answers while a turn has started (`turn.start` busy, `turn.complete` idle) waits for that
- * turn's end. The mod arms no timer but two (handoff-no-wait L3): a submit refused, or one whose turn never starts
+ * turn's end. The host delivers no event while a handler is awaited, so `turn.complete` starts this work and returns
+ * at once: awaited, a queued prompt's turn ran unseen and closed the hand-off a clear was already asked for. The mod
+ * arms no timer but two (handoff-no-wait L3): a submit refused, or one whose turn never starts
  * within 60 s, is handed to the look's `unstarted` to say aloud; and a let-go session's 30 s wake poll, which a
  * wake, a closed hand-off or a typed turn ends (idle-listen L6, L7).
  *
@@ -89,8 +91,8 @@ async function transcriptFlag($) {
 async function decide($, mod, due) {
   if (!ITEM_ID.test(due?.id ?? '') || !['clear', 'compact', 'uncompacted'].includes(due.act)) return;
   // The claim is taken: a reset answered to a look that a turn overtook waits for that turn's end, and is asked again
-  // there, because the turn may have closed the hand-off (a first prompt queued behind a typed one does). A turn that
-  // never ends (the session closed) loses it, failing closed like a refused clear.
+  // there, because the turn may have closed the hand-off. A turn that never ends (the session closed) loses it,
+  // failing closed like a refused clear.
   if (mod.busy) mod.due = { act: 'uncompacted', id: due.id, why: due.why ?? 'overtaken' };
   else if (due.act === 'compact') await compact($, mod, due.id);
   else if (due.act === 'uncompacted') await uncompacted($, mod, due.id, due.why);
@@ -146,9 +148,16 @@ async function handOff($, mod, id) {
   await submit($, mod, id, taken);
 }
 
-/** Submit the first prompt `cleared` answered, and watch for its turn's start. */
+/**
+ * Submit the first prompt `cleared` answered, and watch for its turn's start. Under a turn (a prompt typed during the
+ * reset) it is kept, never queued: that turn has the lane's notice, and a queued prompt would close its next hand-off.
+ */
 async function submit($, mod, id, taken) {
   if (taken?.act !== 'submit' || taken.id !== id || typeof taken.prompt !== 'string' || !PROMPT.test(taken.prompt)) return;
+  if (mod.busy) {
+    mod.due = taken;
+    return;
+  }
   endSubmitted(mod);
   mod.submitted = { id };
   mod.noTurn = $.clock.after(STARTED_MS, () => unstarted($, mod, id, 'no turn'));
@@ -157,6 +166,18 @@ async function submit($, mod, id, taken) {
   } catch {
     await unstarted($, mod, id, 'refused');
   }
+}
+
+/** A main turn has ended: a reset it held, else what the look says is due, else the first prompt it held. */
+async function turnEnded($, mod) {
+  const held = mod.due;
+  mod.due = null;
+  const flags = await transcriptFlag($);
+  const due = held && held.act !== 'submit' ? held : await look($, 'turn', flags);
+  if (held?.act !== 'submit' || ITEM_ID.test(due?.id ?? '')) return decide($, mod, due);
+  // Asked for the hand-off's openness alone: `clear` is its word for open.
+  const open = await look($, 'uncompacted', '--id', held.id, '--why', 'overtaken');
+  if (open?.act === 'clear' && open.id === held.id) await submit($, mod, held.id, held);
 }
 
 /** The let-go is over, by a wake, a typed turn or a closed hand-off: its poll is cancelled. */
@@ -230,14 +251,9 @@ export function register(on) {
     const result = await next(e);
     if (e.agentId !== undefined) return result;
     mod.busy = false;
-    try {
-      const flags = await transcriptFlag($);
-      const due = mod.due ?? await look($, 'turn', flags);
-      mod.due = null;
-      await decide($, mod, due);
-    } catch {
-      // A refused clear (the Stop hold) leaves the claim taken: the hand-off fails closed, never twice.
-    }
+    // Not awaited, so a turn that starts meanwhile is seen (above). A refused clear (the Stop hold) leaves the claim
+    // taken: the hand-off fails closed, never twice.
+    turnEnded($, mod).catch(() => {});
     return result;
   });
 }

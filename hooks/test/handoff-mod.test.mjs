@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { register } from '../handoff-mod.mjs';
-import { host } from './lib/mod-host.mjs';
+import { host, inOrder, settled } from './lib/mod-host.mjs';
 
 const LOOK = fileURLToPath(new URL('../../deck/run-look.mjs', import.meta.url));
 const ID = 'itm_0123456789ab';
@@ -20,7 +20,7 @@ const PROMPT = 'Pick up the hand-off on the deck.';
 /** The mod's hooks, as the host would hold them, from one `register`. */
 function hooksOf() {
   const hooks = {};
-  register((event, handler) => { hooks[event] = handler; });
+  register((event, handler) => { hooks[event] = event === 'turn.complete' ? settled(handler) : handler; });
   assert.equal(typeof hooks['turn.complete'], 'function', 'the mod hooks turn.complete');
   return hooks;
 }
@@ -276,4 +276,44 @@ test('a compaction that handed nothing over clears', async () => {
   const { steps, end } = compacting(async () => COMPACTED, { cleared: [{ act: 'clear', id: ID }, { act: 'submit', id: ID, prompt: PROMPT }] });
   await end();
   assert.deepEqual(steps(), ['turn', 'session.compact', 'cleared', 'command.run', 'cleared', 'prompt.submit']);
+});
+
+test('a turn the host starts while the look runs holds the clear, and closing the hand-off drops it', async () => {
+  const { $, calls } = host({ turn: { act: 'clear', id: ID }, uncompacted: { act: 'none', why: 'closed' } });
+  const hooks = {};
+  register((event, handler) => { hooks[event] = handler; });
+  const send = inOrder(hooks);
+  const { run } = $.process;
+  $.process.run = async (argv) => {
+    if (argv[2] === 'turn') send('turn.start', $, turnStart, next); // a queued prompt's turn: not awaited, as in the host
+    await new Promise((resolve) => { setImmediate(resolve); }); // a real look takes a process's time
+    return run(argv);
+  };
+  const quiet = () => new Promise((resolve) => { setTimeout(resolve, 20); });
+
+  await send('turn.complete', $, turnEnd, next);
+  await quiet();
+  assert.deepEqual(calls.map(({ call, argv }) => argv?.[2] ?? call), ['turn'], 'no clear under the turn');
+  await send('turn.complete', $, turnEnd, next);
+  await quiet();
+  assert.deepEqual(calls.map(({ call, argv }) => argv?.[2] ?? call), ['turn', 'uncompacted'], 'nor after it: its record was taken');
+});
+
+test('a prompt typed during a compaction holds the first prompt, which goes only while the hand-off is open', async () => {
+  const NEXT = 'itm_ba9876543210';
+  const cases = [
+    ['left open', { act: 'none', why: 'no' }, { act: 'clear', id: ID }, ['turn', 'uncompacted', 'prompt.submit']],
+    ['closed', { act: 'none', why: 'no' }, { act: 'none', why: 'closed' }, ['turn', 'uncompacted']],
+    ['closed, and a new one posted', { act: 'clear', id: NEXT }, undefined, ['turn', 'command.run', 'cleared']],
+  ];
+  for (const [what, second, open, after] of cases) {
+    const { $, hooks, steps, end } = compacting(async () => {
+      await hooks['turn.start']($, turnStart, next);
+      return COMPACTED;
+    }, { turn: [{ act: 'compact', id: ID }, second], uncompacted: open });
+    await end();
+    assert.deepEqual(steps(), ['turn', 'session.compact', 'cleared'], `${what}: nothing queued behind the typed turn`);
+    await end();
+    assert.deepEqual(steps().slice(3), after, what);
+  }
 });

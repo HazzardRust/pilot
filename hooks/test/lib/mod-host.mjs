@@ -58,3 +58,19 @@ export function host(outcomes, session) {
   const looks = (op) => calls.filter(({ call, argv }) => call === 'process.run' && argv[2] === op);
   return { $, calls, timers, advance, looks };
 }
+
+/** A hook whose call also waits for the work it left running: the fakes answer in microtasks, so one macrotask is enough. */
+export const settled = (handler) => async (...args) => {
+  const result = await handler(...args);
+  await new Promise((resolve) => { setImmediate(resolve); });
+  return result;
+};
+
+/**
+ * The host's own order (probed on Claude Code 2.1.358): one event at a time, each delivered only once the handler of
+ * the one before has returned. So an event sent while a handler is awaited is not seen by it.
+ */
+export function inOrder(hooks) {
+  let last = Promise.resolve();
+  return (event, ...args) => (last = last.then(() => hooks[event](...args)));
+}

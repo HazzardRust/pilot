@@ -396,7 +396,8 @@ async function compacted(pid, id, { session, nth }, { before, after }, settleMs)
 async function uncompacted(repo, id, why, read) {
   unmarkCompact(id);
   const open = pickup(await read(), repo)?.id === id;
-  log(`mod: ${id} ${UNCOMPACTED[why]}; ${open ? 'clears' : 'closed or superseded, so left'}`);
+  // An overtaken first prompt is asked about too, and that one clears nothing.
+  log(`mod: ${id} ${UNCOMPACTED[why]}; ${!open ? 'closed or superseded, so left' : why === 'overtaken' ? 'still open' : 'clears'}`);
   return open ? { act: 'clear', id } : none(`${id} is closed or superseded`);
 }
 
