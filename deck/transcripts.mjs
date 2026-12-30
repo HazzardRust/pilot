@@ -175,6 +175,42 @@ export async function readWindow(fromMs, toMs, { projectsRoot = defaultRoot() } 
   return { total, byModel: Object.fromEntries(byModel), byCwd: byCwdObject, skippedLines };
 }
 
+/**
+ * One session's compactions (compaction-trial A7, A10): `n` boundary rows of any trigger; `left`, the size of the first
+ * main-thread model call after the last one, null before that call; and the last call's `size` and `model`. A size is
+ * what the model was sent, so output is not in it. Null when the file cannot be read.
+ */
+export function compactionsIn(file) {
+  let entries;
+  try {
+    ({ entries } = readTranscript(file));
+  } catch {
+    return null;
+  }
+  const seen = { n: 0, left: null, size: null, model: null };
+  for (const entry of entries) {
+    if (entry.type === 'system' && entry.subtype === 'compact_boundary') {
+      seen.n += 1;
+      seen.left = null;
+      continue;
+    }
+    const size = callSize(entry);
+    if (size === null) continue;
+    if (seen.n > 0) seen.left ??= size;
+    seen.size = size;
+    seen.model = entry.message.model;
+  }
+  return seen;
+}
+
+/** The tokens one main-thread model call was sent, or null for an entry that is none (a sidechain's, a placeholder). */
+function callSize(entry) {
+  const message = entry.isSidechain ? null : assistantMessage(entry);
+  if (!message || typeof message.model !== 'string' || message.model.startsWith('<') || !isObject(message.usage)) return null;
+  const { input, cacheWrite5m, cacheWrite1h, cacheRead } = tokenCounts(message.usage);
+  return input + cacheWrite5m + cacheWrite1h + cacheRead || null;
+}
+
 const textOf = ({ message }) =>
   typeof message?.content === 'string' ? message.content : blocks(message).filter((b) => b.type === 'text').map((b) => String(b.text)).join('\n');
 

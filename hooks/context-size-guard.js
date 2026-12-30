@@ -631,11 +631,15 @@ async function run(input) {
   const key = agentKey(input);
   const marks = marksFor(seen.size);
 
-  if (seen.used < marks.rearm) {
+  // A compaction can leave more than the re-arm mark (compaction-trial A15). The lane only asks: until the reading is
+  // under the advisory it may still be the size from before, and warning on it would start a second hand-off.
+  const asked = !isSubagent(input) && deck.claimed(deck.rearmClaim(input.session_id));
+  if (seen.used < (asked ? marks.advisory : marks.rearm)) {
     // A14. Compacted, or a fresh agent on a reused id: arm it again and say
     // nothing, because being under the advisory is not news.
     deck.unclaim(claimFor(key, marks.advisory));
     deck.unclaim(claimFor(key, marks.hard));
+    if (asked) deck.unclaim(deck.rearmClaim(input.session_id));
   }
 
   const threshold = seen.used >= marks.hard ? marks.hard : (seen.used >= marks.advisory ? marks.advisory : 0);
