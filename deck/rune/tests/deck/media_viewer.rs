@@ -222,6 +222,18 @@ fn full_screen_from_the_thread_goes_back_to_it_by_its_button_and_by_escape() {
 }
 
 #[test]
+fn a_screen_changed_under_a_full_clip_leaves_full_screen() {
+    let (_deck, mut rt, files) = window_with(&[("clip.mp4", mp4())]);
+    press(&mut rt, &format!("media-{}-full", files[0].id));
+    // As a late answer to Create does, from the window's poll.
+    rt.update(|s, tx| {
+        app::go(s, Query::default());
+        pilot_deck::regions::viewer::settle(s, tx);
+    });
+    assert_eq!(stands(&rt).0, None);
+}
+
+#[test]
 fn a_playing_clip_goes_on_through_open_refetch_and_close() {
     let (_deck, mut rt, files) = window_with(&[("tone.wav", support::wav(30))]);
     let file = files[0].clone();

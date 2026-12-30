@@ -45,6 +45,16 @@ pub fn full_screen(s: &mut State, tx: &mut Tx, id: &str) {
     tx.toggle_full_screen();
 }
 
+/// Leaves full screen once nothing is in front: an answer of the deck's can change the screen while a clip fills it,
+/// and `close` has no window to give back.
+pub fn settle(s: &mut State, tx: &mut Tx) {
+    let media = &s.regions.media;
+    if media.full.is_some() && media.front.is_none() {
+        s.regions.media.full = None;
+        tx.toggle_full_screen();
+    }
+}
+
 /// Escape, and a press beside the card: full screen goes first, then the viewer.
 fn dismiss(s: &mut State, tx: &mut Tx) {
     let media = &s.regions.media;
