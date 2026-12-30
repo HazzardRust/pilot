@@ -205,7 +205,7 @@ const PREVIEW_CHARS = 400;
  * and the card would mark a body it is showing whole as having more to read.
  * `trimEnd`, not a pattern: `/\s+$/` took 6 s over 64 KiB of spaces before an `x`.
  */
-const trimmedBody = (body) => String(body ?? '').trimEnd();
+export const trimmedBody = (body) => String(body ?? '').trimEnd();
 
 /**
  * The body as a card shows it, in the web deck and in the excerpt Rune is sent:
@@ -472,19 +472,26 @@ function renderCardDone(item, back) {
  * Saying so is the difference between a control the user can weigh and one they
  * have to guess at, and guessing is what "wipes a run" was.
  */
+export const DISMISS_RUN = {
+  dismiss: 'dismiss',
+  help: 'Take this run off the deck until it posts again',
+  ask: 'Dismiss this run? Its status rows and tree leave the deck; its items stay on this page and it is back the moment it posts again.',
+};
+
 function renderDismiss(run) {
   return [
     '<form class="dismiss" method="post" action="/dismiss" data-in-place>',
     `<input type="hidden" name="id" value="${escapeHtml(run.id)}" />`,
-    '<button type="submit" title="Take this run off the deck until it posts again" data-confirm>dismiss</button>',
-    '<div class="step sure" hidden><p>Dismiss this run? Its status rows and tree leave the deck; ' +
-      'its items stay on this page and it is back the moment it posts again.</p>',
+    `<button type="submit" title="${DISMISS_RUN.help}" data-confirm>${DISMISS_RUN.dismiss}</button>`,
+    `<div class="step sure" hidden><p>${DISMISS_RUN.ask}</p>`,
     '<button type="submit">Confirm</button></div>',
     '</form>',
   ].join('');
 }
 
 /** The runs live on this deck right now — the answer to "whose questions are these?". */
+export const runCount = (n) => `${n} run${n === 1 ? '' : 's'}`;
+
 function renderRuns(runs) {
   if (!runs.length) return '';
   const rows = runs
@@ -494,11 +501,11 @@ function renderRuns(runs) {
         `<span class="who"> · started ${renderTime(run.startedAt)}</span>${renderDismiss(run)}</li>`,
     )
     .join('');
-  return `<section class="runs"><span class="kind">${runs.length} run${runs.length === 1 ? '' : 's'}</span><ul>${rows}</ul></section>`;
+  return `<section class="runs"><span class="kind">${runCount(runs.length)}</span><ul>${rows}</ul></section>`;
 }
 
 export {
   BLOCKING_BADGE, GATE_NAMES, STATE_BUCKETS, renderReplySlot, renderResolution, hrefFor, renderThreadState, renderKind, renderChainNote, renderTypeNote,
-  renderCard, renderCardDone, renderRuns,
+  renderCard, renderCardDone, renderReportOwed, renderRuns, renderStepsOwed,
 };
 export { renderCardAnswers };
