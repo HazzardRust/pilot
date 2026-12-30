@@ -506,7 +506,7 @@ fn theme_json_is_read_and_is_the_only_source() {
     is("type.mono", serde_json::json!(theme::type_::MONO));
     is(
         "type.line",
-        n(theme::type_::BODY.line_height / theme::type_::BODY.size),
+        n((10.0 * theme::type_::BODY.line_height / theme::type_::BODY.size).round() / 10.0),
     );
     for (name, scale) in [
         ("title", theme::type_::TITLE),

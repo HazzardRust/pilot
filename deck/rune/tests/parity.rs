@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::process::Command;
+use std::process::{ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 
@@ -448,7 +448,8 @@ impl Pressing<'_> {
             if !left && after.keys().any(|key| !all.contains(key)) {
                 self.under(&[path, std::slice::from_ref(key)].concat(), &all);
             }
-            if left || after != here {
+            // Only a press that took a control away spoils the window for the next.
+            if left || here.keys().any(|key| !after.contains_key(key)) {
                 rt = self.at(path).0;
             }
         }
@@ -556,23 +557,60 @@ struct Both {
     rune: Drawn,
 }
 
+/// `fixture.mjs`, once it has seeded the deck: a view's name in, the web deck's page of it out.
+struct Pages {
+    ask: ChildStdin,
+    said: BufReader<ChildStdout>,
+}
+
+impl Pages {
+    fn line(&mut self) -> Value {
+        let mut line = String::new();
+        self.said.read_line(&mut line).expect("fixture.mjs's line");
+        serde_json::from_str(&line).expect("fixture.mjs prints json, its error is above")
+    }
+
+    fn page(&mut self, view: &str) -> String {
+        writeln!(self.ask, "{view}").expect("fixture.mjs listens");
+        words(&self.line())
+    }
+
+    /// Both clients' reading of one view, the page the same before and after Rune's, so the deck held still between.
+    fn both(&mut self, name: &str, client: &Client, query: &Query) -> (String, View) {
+        let mut before = self.page(name);
+        for _ in 0..20 {
+            let rune = client.view(query).expect("the deck's view");
+            let after = self.page(name);
+            if after == before {
+                return (after, rune);
+            }
+            before = after;
+        }
+        panic!("the page of {name} never stood still");
+    }
+}
+
+fn words(v: &Value) -> String {
+    v.as_str().expect("a string").to_string()
+}
+
 static DECK: LazyLock<Seeded> = LazyLock::new(seeded);
 
 fn seeded() -> Seeded {
     let deck = support::Scratch::start();
-    let out = Command::new("node")
+    let mut node = Command::new("node")
         .arg(support::manifest_dir().join("tests/parity/fixture.mjs"))
         .arg(&deck.dir)
         .arg(&deck.url)
-        .output()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
         .expect("node is on PATH");
-    assert!(
-        out.status.success(),
-        "fixture.mjs: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let said: Value = serde_json::from_slice(&out.stdout).expect("fixture.mjs prints json");
-    let words = |v: &Value| v.as_str().expect("a string").to_string();
+    let mut pages = Pages {
+        ask: node.stdin.take().expect("its stdin"),
+        said: BufReader::new(node.stdout.take().expect("its stdout")),
+    };
+    let said = pages.line();
     let list = |name: &str| said[name].as_array().expect("a list").clone();
     let client = support::client_for(&deck);
     let views: Vec<_> = list("views")
@@ -587,18 +625,22 @@ fn seeded() -> Seeded {
                 all: ask["all"] == true,
                 ..Query::default()
             };
-            let rune = client.view(&query).expect("the deck's view");
+            let name = words(&view["name"]);
+            let (html, rune) = pages.both(&name, &client, &query);
             // Made here: a scratch deck stays on the thread that started it.
             let posts = Recorder::start(&deck);
             (
-                words(&view["name"]),
-                words(&view["html"]),
+                name,
+                html,
                 query,
                 rune,
                 posts,
             )
         })
         .collect();
+    // Its stdin closed, it ends.
+    drop(pages);
+    node.wait().expect("fixture.mjs ends");
     let next = Mutex::new(views.into_iter());
     let done = Mutex::new(Vec::new());
     std::thread::scope(|threads| {

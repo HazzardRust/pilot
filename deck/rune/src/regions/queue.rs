@@ -460,6 +460,7 @@ fn state_line(i: usize, l: &Line, t: &Tokens, ink: Color, dark: bool) -> El {
         .w_full()
         .h(space::row)
         .gap(space::cols.gap)
+        .items_center()
         .child(theme::content(
             text(&l.state)
                 .key(key("state"))

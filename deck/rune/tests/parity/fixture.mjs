@@ -1,14 +1,16 @@
 /**
  * The test deck of `parity.rs`: seeds a running scratch deck's store with a thread of every kind and state, and prints
- * each view both clients are asked for as `{ missing, views: [{ name, rune, html }] }`: `rune` its query, `html` the
- * page as the deck served it, with the times its own script writes. `missing` names each kind `deck/items.mjs` exports
- * that no seeded thread has. Ages sit half an hour from any change of words, so two runs draw the same page.
+ * one line, `{ missing, views: [{ name, rune }] }`: `rune` the query of a view both clients are asked for, `missing`
+ * each kind `deck/items.mjs` exports that no seeded thread has. Then, for each view's name on a line of stdin, that
+ * page as the deck serves it now, as one line of json, with the times its own script writes. Those are read at the
+ * moment of seeding, and ages sit half an hour from any change of words, so two runs draw the same page.
  * Never the user's store: `dir` and `url` are required.
  *
  *   node fixture.mjs <dir> <url>
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import readline from 'node:readline';
 
 const [dir, url] = process.argv.slice(2);
 if (!dir || !url) {
@@ -29,7 +31,10 @@ const MAPS = path.resolve('C:/work/harbour-maps');
 const SEEDS = path.resolve('C:/work/seed-library');
 const ENDED = path.resolve('C:/work/tide-clock');
 const HOUR = 60;
-const ago = (hours) => new Date(Date.now() - (hours * HOUR + 30) * 60000).toISOString();
+const seeded = Date.now();
+const ago = (hours) => new Date(seeded - (hours * HOUR + 30) * 60000).toISOString();
+// "now" and "Today" for as long as the test runs: a moment ahead reads as now.
+const now = new Date(Math.min(seeded + 10 * 60000, new Date(seeded).setHours(23, 59, 59))).toISOString();
 
 const made = [];
 const post = (name, kind, title, hours, more = {}) => {
@@ -57,7 +62,7 @@ post('question', 'question', 'Which clock should tide times use?', 2, {
 post('question-open', 'question', 'What should a buoy be called?', 3);
 const media = post('question-media', 'question', 'Is this pan smooth enough?', 4, { options: ['Yes', 'No'] });
 post('question-sent', 'question', 'Should the chart zoom by itself?', 5, { options: ['Always', 'Never'], replies: [said('user', 'Never', 1, { choice: 'Never' })] });
-post('question-closed', 'question', 'Which map colours?', 6, { options: ['Blue', 'Grey'], replies: [said('user', 'Blue', 5)], resolvedAt: new Date().toISOString(), resolution: 'Blue, as the printed charts.', notice: true });
+post('question-closed', 'question', 'Which map colours?', 6, { options: ['Blue', 'Grey'], replies: [said('user', 'Blue', 5)], resolvedAt: now, resolution: 'Blue, as the printed charts.', notice: true });
 post('signoff', 'signoff', 'Agree the harbour names', 7, { options: ['Not yet'], sha: 'c1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0' });
 post('gate1', 'gate1', 'Gate 1: Tide times on the chart', 8, {
   ticket: tide.id, artefact: 'docs/design/tide-times/architecture.md', sha: 'a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0', planVersion: 2,
@@ -108,6 +113,9 @@ archiveOld();
 const run = registerRun({ repo: MAPS, pid: process.ppid, session: 'parity-maps' });
 setSlices(run.id, [{ slice: 'S1 one harbour', state: 'merged' }, { slice: 'S2 every harbour', state: 'building', after: ['S1 one harbour'] }], 'tide times', { slug: 'tide-times', ticket: tide.id, note: 'S2 is being built' });
 registerRun({ repo: SEEDS, pid: process.ppid, session: 'parity-seeds' });
+const begun = readDeck();
+for (const each of begun.runs) each.startedAt = ago(1);
+writeDeck(begun);
 
 const kinds = Object.entries(items).filter(([name]) => name.startsWith('KIND_')).map(([, kind]) => kind);
 const held = readDeck().items;
@@ -130,14 +138,17 @@ const timed = (html) => {
     const attribute = (name) => attributes.match(new RegExp(`${name}="([^"]*)"`))?.[1];
     return { tag, textContent, dataset: { calendar: attribute('data-calendar') }, getAttribute: attribute };
   });
+  const clock = Date.now;
+  Date.now = () => seeded;
   time.install({ document: { querySelectorAll: () => times }, setInterval: () => {} });
+  Date.now = clock;
   return times.reduce((page, each) => page.replace(each.tag, () => each.textContent), html);
 };
 const secret = fs.readFileSync(path.join(dir, 'deck.secret'), 'utf8').trim();
-const pages = [];
-for (const { name, web, rune } of views) {
+console.log(JSON.stringify({ missing, views: views.map(({ name, rune }) => ({ name, rune })) }));
+for await (const asked of readline.createInterface({ input: process.stdin })) {
+  const { web } = views.find(({ name }) => name === asked);
   const answer = await fetch(`${url}${web}`, { headers: { Authorization: `Bearer ${secret}` } });
   if (answer.status !== 200) throw new Error(`${web} answered ${answer.status}`);
-  pages.push({ name, rune, html: timed(await answer.text()) });
+  console.log(JSON.stringify(timed(await answer.text())));
 }
-console.log(JSON.stringify({ missing, views: pages }));
