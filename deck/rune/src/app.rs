@@ -382,11 +382,8 @@ pub fn spec() -> AppSpec<State> {
         setup: Some(setup),
         poll: Some(poll),
         on_key: Some(key),
-        // Inter for the UI, JetBrains Mono for code, ids and times, both bundled (spec 22).
+        // The face for a computer that has none of the web page's (`type_::UI`).
         fonts: &[
-            include_bytes!("../assets/fonts/Inter-Regular.ttf"),
-            include_bytes!("../assets/fonts/Inter-Medium.ttf"),
-            include_bytes!("../assets/fonts/Inter-SemiBold.ttf"),
             include_bytes!("../assets/fonts/JetBrainsMono-Regular.ttf"),
             include_bytes!("../assets/fonts/JetBrainsMono-Medium.ttf"),
             include_bytes!("../assets/fonts/JetBrainsMono-Bold.ttf"),

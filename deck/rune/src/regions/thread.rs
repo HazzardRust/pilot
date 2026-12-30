@@ -622,7 +622,7 @@ pub fn draw(
         .on_key(leave_key(th.nav.run))
         .gap(space::between)
         .child(theme::content(
-            text(&th.title).font(type_::HEADER).color(t.text),
+            text(&th.title).font(type_::TITLE).color(t.text),
             dark,
         ));
     if let Some(note) = &th.type_note {
