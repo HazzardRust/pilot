@@ -10,7 +10,7 @@ import path from 'node:path';
 
 import { sameRepo } from './items.mjs';
 import { processOwner } from './lander.mjs';
-import { isRunning, liveRuns } from './liveness.mjs';
+import { isRunning, liveRuns, START_SLACK_MS } from './liveness.mjs';
 import { oneLine } from './one-line.mjs';
 import { isClaude, isDeckClient, lineage, processTable, stopDeckProcess } from './procs.mjs';
 import { eventsOf, rightsOf } from './rights.mjs';
@@ -31,8 +31,6 @@ deck while a session is open, a landing is in flight or an agent it started is u
 A closed session's conversation can be resumed with claude --resume.
 `;
 
-/** How far after a session's `startedAt` its client may seem to have started (A7), as in `liveness.mjs`. */
-const START_SLACK_MS = 60_000;
 /** Ages in the process list are whole seconds: two of them compared may be this far out (A7). */
 const AGE_SLACK_S = 2;
 /** How long an ended process has to go (L2). */
@@ -83,11 +81,11 @@ function judge(run, { table, at, own, deck, force }) {
   const row = (pid) => table.find((p) => p.pid === pid);
   const client = row(run.pid);
   const parent = client && row(client.ppid);
-  if (own.has(run.pid) || own.has(client?.ppid)) return { why: 'this command runs inside it; close it by hand' };
-  if (!client || !isDeckClient(client) || !startFits(run, client, at)) return { why: `process ${run.pid} could not be shown to be this session; close it by hand` };
   // A dead parent's number can be another program's by now: one that started after the client is not its window. Off
   // Windows init (pid 1) takes an orphan in; under another reaper the client is left, its window not recognised.
   const windowGone = !parent || (client.ppid === 1 && !isClaude(parent)) || (hasStart(parent) && parent.ageS + AGE_SLACK_S < client.ageS);
+  if (own.has(run.pid) || (!windowGone && own.has(client.ppid))) return { why: 'this command runs inside it; close it by hand' };
+  if (!client || !isDeckClient(client) || !startFits(run, client, at)) return { why: `process ${run.pid} could not be shown to be this session; close it by hand` };
   const since = !windowGone && hasStart(parent) ? at - (parent.ageS + AGE_SLACK_S) * 1000 : undefined;
   const work = force ? null : workIn(deck, run.repo, since);
   if (work) return { why: work, working: true };
@@ -119,7 +117,6 @@ function ender({ kill, alive, now, pause }) {
       for (const until = now() + ms; up() && now() < until; ) await pause(POLL_MS);
       return !up();
     },
-    alive,
   };
 }
 

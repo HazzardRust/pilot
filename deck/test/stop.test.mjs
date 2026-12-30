@@ -5,6 +5,9 @@
 import './no-open.mjs';
 
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +21,8 @@ const { readDeck, writeDeck } = await import('../store-core.mjs');
 const { newRun } = await import('../runs.mjs');
 const { setCoPilot } = await import('../store-runs.mjs');
 const { writeLander } = await import('../store-landers.mjs');
+const { noteRight, openRight } = await import('../rights.mjs');
+const { storeDir } = await import('../store-dir.mjs');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const REPO = path.resolve('/work/harbour');
@@ -126,7 +131,10 @@ test('only a proven process is ended', async (t) => {
     await t.test(`the client alone when its window is ${name}`, async (t) => {
       const pc = computer(t, { deckUp: false });
       pc.session(100, { window, client });
-      pc.deps.self = 2;
+      // The command's own parents end at init too, which makes no client init took in its own.
+      if (window?.pid !== 1) pc.table.push(row(1, 0, 'systemd', '/sbin/init', 110));
+      pc.table.push(row(300, 1, 'node', 'node bin/pilot.mjs stop', 1));
+      pc.deps.self = 300;
       assert.deepEqual(await stop({}, pc.deps), { lines: ['closed harbour'], code: 0 });
       assert.deepEqual(pc.killed, [101]);
     });
@@ -183,6 +191,11 @@ test('the deck goes last', async (t) => {
       pc.table.push(row(501, 1, 'claude.exe', 'claude -p', 20));
       writeLander(REPO, { pid: 501, startedAt: pc.ago(20), lastMoveAt: pc.ago(20), moveless: 0 });
     }, /^left the deck: an agent it started is still running/],
+    'a self-right a restarted deck did not start': [(pc) => {
+      pc.table.push(row(502, 1, 'claude.exe', 'claude -p', 20));
+      const { id } = openRight(REPO, { kind: 'problem', branch: 'ann-pilot', base: 'a'.repeat(40), text: 'the total is off by one' }, { addWorktree: () => {} });
+      noteRight(id, { type: 'started', role: 'fix', round: 1, pid: 502, at: pc.ago(20) });
+    }, 'left the deck: an agent it started is still running (process 502)'],
   };
   for (const [name, [given, line]] of Object.entries(kept)) {
     await t.test(name, async (t) => {
@@ -201,6 +214,22 @@ test('the deck goes last', async (t) => {
     const pc = computer(t);
     const { lines } = await stop({}, { ...pc.deps, deckPid: async () => undefined });
     assert.deepEqual([lines, pc.killed], [['left the deck: could not tell which process runs it'], []]);
+  });
+
+  await t.test('the deck on the configured port, only when this store names it', async (t) => {
+    const pc = computer(t);
+    delete pc.deps.deckPid;
+    const server = http.createServer((_, res) => res.end(JSON.stringify({ pid: DECK }))).listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    t.after(() => { server.closeAllConnections(); server.close(); });
+    const { port } = server.address();
+    const before = process.env.PILOT_DECK_PORT;
+    process.env.PILOT_DECK_PORT = String(port);
+    t.after(() => (before === undefined ? delete process.env.PILOT_DECK_PORT : (process.env.PILOT_DECK_PORT = before)));
+    assert.deepEqual([(await stop({}, pc.deps)).lines, pc.killed], [['left the deck: could not tell which process runs it'], []], "another store's deck");
+
+    fs.writeFileSync(path.join(storeDir(), 'deck.pid'), `${DECK} ${port}`);
+    assert.deepEqual([(await stop({}, pc.deps)).lines, pc.killed], [['stopped the deck'], [DECK]]);
   });
 });
 

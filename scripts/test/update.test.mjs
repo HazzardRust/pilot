@@ -175,11 +175,10 @@ test('an update brings Rune', async (t) => {
   const same = await asked('0.9.9', { source: 'fetched' });
   assert.deepEqual(same.calls, [[installedAt(same.home, '0.9.9'), '0.9.9']], 'the installed one when nothing is newer');
 
-  for (const state of [{ source: null, reason: 'x.exe does not match its pin; nothing stored, opening the page', fetchable: true }, new Error('EPERM')]) {
+  for (const state of [{ source: null, reason: 'x.exe does not match its pin; nothing stored', fetchable: true }, new Error('EPERM')]) {
     const { printed } = await asked('0.9.10', state);
     assert.equal(printed.code, 0, 'the update still counts');
     assert.match(printed.out, /^pilot 0\.9\.9 -> 0\.9\.10\nRune was not fetched: .*run pilot deck\n$/);
-    assert.doesNotMatch(printed.out, /opening the page/);
   }
   const blocked = await asked('0.9.10', { source: null, reason: 'no prebuilt Rune deck for linux-ia32', fetchable: false });
   assert.equal(blocked.printed.out, 'pilot 0.9.9 -> 0.9.10\nRune: no prebuilt Rune deck for linux-ia32\n');

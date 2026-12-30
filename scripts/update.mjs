@@ -161,8 +161,7 @@ async function runeText(rune, { installPath, after }) {
     state = { reason: err.message, fetchable: true };
   }
   if (state.source) return `Rune for pilot ${after} is in place\n`;
-  const reason = state.reason.replace(/, opening the page$/, '');
-  return state.fetchable ? `Rune was not fetched: ${reason}; to get it, run pilot deck\n` : `Rune: ${reason}\n`;
+  return state.fetchable ? `Rune was not fetched: ${state.reason}; to get it, run pilot deck\n` : `Rune: ${state.reason}\n`;
 }
 
 /**

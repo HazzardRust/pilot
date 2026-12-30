@@ -93,7 +93,8 @@ export function findRune(root, host) {
 /** The state Smart App Control leaves an unsigned binary in, or null where it does not block. */
 function sacBlocks(host) {
   if (host.platform !== 'win32' || !host.run || smartAppControl(host.run) !== 'on') return null;
-  return { source: null, reason: 'Windows Smart App Control is on and blocks an unsigned Rune deck, opening the page', fetchable: false };
+  const reason = 'Windows Smart App Control is on and blocks an unsigned Rune deck';
+  return { source: null, reason, fetchable: false, line: `Rune deck: ${reason}, opening the page` };
 }
 
 /**
@@ -112,10 +113,10 @@ export async function ensureRune(root, host, get) {
       // A lock (antivirus, a window still running it) leaves it in place; it is never run while it differs.
       deleted = `could not delete it: ${err.message}`;
     }
-    const reason = `${state.reason}; ${deleted}, opening the page`;
-    return { source: null, reason, fetchable: false, line: `Rune deck: ${reason}` };
+    const reason = `${state.reason}; ${deleted}`;
+    return { source: null, reason, fetchable: false, line: `Rune deck: ${reason}, opening the page` };
   }
-  if (!state.fetchable) return { ...state, line: `Rune deck: ${state.reason}` };
+  if (!state.fetchable) return { line: `Rune deck: ${state.reason}`, ...state };
   // The test-only switch PILOT_RUNE_NO_FETCH (S9): a test's child CLI must not reach the network.
   if (host.noFetch) return { ...state, line: `Rune deck: ${state.reason}; downloads are switched off (PILOT_RUNE_NO_FETCH), opening the page` };
   const pin = readPin(root, host.version, `${host.platform}-${host.arch}`);
@@ -127,8 +128,8 @@ export async function ensureRune(root, host, get) {
   }
   const got = sha256(bytes);
   if (got !== pin.sha256) {
-    const reason = `${pin.file} does not match its pin (sha256 ${prefix(got)}…, pinned ${prefix(pin.sha256)}…); nothing stored, opening the page`;
-    return { source: null, reason, fetchable: true, line: `Rune deck: ${reason}` };
+    const reason = `${pin.file} does not match its pin (sha256 ${prefix(got)}…, pinned ${prefix(pin.sha256)}…); nothing stored`;
+    return { source: null, reason, fetchable: true, line: `Rune deck: ${reason}, opening the page` };
   }
   const file = path.join(fetchedDir(root), pin.file);
   const part = `${file}.${process.pid}.part`;

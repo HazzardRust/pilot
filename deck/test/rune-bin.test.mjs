@@ -114,6 +114,7 @@ test('a tampered download is never stored', async (t) => {
   assert.ok(state.line.includes(sha256(BINARY).slice(0, 12)), `the line names the pinned prefix: ${state.line}`);
   assert.ok(state.line.includes(sha256(tampered).slice(0, 12)), `the line names the downloaded prefix: ${state.line}`);
   assert.equal(state.line.split('\n').length, 1, 'one line');
+  assert.equal(state.line, `Rune deck: ${state.reason}, opening the page`, 'only the line speaks of the page: doctor and update print the reason');
 });
 
 test('a stored file changed on disk is refused at reuse', async (t) => {
@@ -134,7 +135,8 @@ test('a stored file changed on disk is refused at reuse', async (t) => {
   const launch = await ensureRune(root, HOST, net.get);
   assert.equal(launch.source, null);
   assert.deepEqual(fetchedFiles(root), [], 'the changed file is deleted');
-  assert.match(launch.line, /deleted, opening the page$/);
+  assert.match(launch.reason, /; deleted$/);
+  assert.equal(launch.line, `Rune deck: ${launch.reason}, opening the page`);
   assert.equal(net.calls.length, 1, 'no download on the launch that found it changed');
   assert.equal((await ensureRune(root, HOST, net.get)).source, 'fetched');
 });

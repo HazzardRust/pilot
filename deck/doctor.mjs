@@ -643,9 +643,7 @@ export function runeRow({ state, version }) {
   const name = 'rune deck';
   if (state.source === 'built') return { name, verdict: 'pass', detail: `built here, ${state.file}` };
   if (state.source === 'fetched') return { name, verdict: 'pass', detail: `fetched ${version}, verified` };
-  // findRune's reasons are written for `pilot deck`, which opens the page instead; doctor opens nothing.
-  const reason = state.reason.replace(/, opening the page$/, '');
-  return { name, verdict: 'warn', detail: `missing: ${reason}`, ...(state.fetchable ? { steps: ['pilot deck'] } : {}) };
+  return { name, verdict: 'warn', detail: `missing: ${state.reason}`, ...(state.fetchable ? { steps: ['pilot deck'] } : {}) };
 }
 
 /** Every local check as a row, in the order `pilot doctor` prints them. */
