@@ -7,11 +7,13 @@ use std::path::{Path, PathBuf};
 
 use pilot_deck::app::{self, State};
 use pilot_deck::client::Query;
-use pilot_deck::regions::edge_tab;
 use rune::{Env, Runtime};
 
 /// The line heights of 16, 13 and 11 px text on the page's 1.6.
 const LINES: [f32; 3] = [25.6, 20.8, 17.6];
+
+/// A word tab's line and its panel's heading (`edge_tab::words`): 13 px on a whole line, so the turned words are sharp.
+const TAB_LINE: f32 = 20.0;
 
 fn on_a_scale(height: f32) -> bool {
     LINES.iter().any(|line| {
@@ -25,12 +27,15 @@ fn stray_texts(rt: &Runtime<State>) -> Vec<String> {
         .into_iter()
         .filter(|e| !e.exiting)
         .filter(|e| e.text.as_deref().is_some_and(|t| !t.trim().is_empty()))
-        // An edge's word is turned a quarter, so its line's height runs across, on a whole 20 px that keeps it sharp.
-        .filter(|e| match e.path.contains("/edge-") {
-            true => (e.rect[2] - edge_tab::LINE).abs() > 0.06,
-            false => !on_a_scale(e.rect[3]),
+        .filter(|e| {
+            // An edge's word is turned a quarter, so its line's height runs across.
+            if e.path.contains("/edge-") {
+                return (e.rect[2] - TAB_LINE).abs() > 0.06;
+            }
+            let heading = e.path.contains("-head/") && (e.rect[3] - TAB_LINE).abs() < 0.06;
+            !heading && !on_a_scale(e.rect[3])
         })
-        .map(|e| format!("{:?} is drawn {:?}", e.text.unwrap_or_default(), e.rect))
+        .map(|e| format!("{:?} is {} tall", e.text.unwrap_or_default(), e.rect[3]))
         .collect()
 }
 

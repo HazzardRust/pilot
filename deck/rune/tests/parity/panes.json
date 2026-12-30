@@ -40,6 +40,7 @@
   { "what": "words: gate1", "why": "S7" },
   { "what": "words: gate2", "why": "S7" },
   { "what": "words: no plan, up to 300 lines", "why": "S7" },
+  { "what": "words: no reports", "why": "S7" },
   { "what": "words: no signed plan", "why": "S7" },
   { "what": "words: no tickets", "why": "S7" },
   { "what": "words: none", "why": "S7" },
