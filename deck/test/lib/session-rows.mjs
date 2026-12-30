@@ -16,6 +16,9 @@ export const boundary = (trigger = 'manual', at = '2026-12-30T17:08:12.770Z') =>
   level: 'info', compactMetadata: { trigger, preTokens: 106843, durationMs: 17307, postTokens: 7071 }, sessionId: SESSION,
 });
 
+/** What the session a `/clear` started says of the one it ended. */
+export const clearedFrom = (id, session) => ({ type: 'derived-from', v: 1, sessionId: session, sessions: [{ type: 'claude_code_session', id, via: 'clear' }] });
+
 /** One main-thread model call sent `size` tokens; `file` makes it a Read of that path. */
 export const call = (size, { at = '2026-12-30T17:07:26.547Z', file, model = 'claude-opus-5-6', output = 86, ...over } = {}) => ({
   isSidechain: false, type: 'assistant', timestamp: at, sessionId: SESSION, ...over,

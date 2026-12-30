@@ -54,7 +54,7 @@ async function handedOff(t) {
     const answer = await lane.run({ session_id: session || SESSION, transcript_path: path.join(home, 't.jsonl'), cwd: cwd, hook_event_name: 'SessionStart', source: source });
     return answer && answer.payload.hookSpecificOutput.additionalContext;
   };
-  return { item: item, claims: claims, starts: starts };
+  return { home: home, item: item, claims: claims, starts: starts };
 }
 
 test('a compaction that failed after its start still hands the record to the clear', async function (t) {
@@ -88,4 +88,14 @@ test('the notice after a compaction says so, and never /clear', async function (
   assert.match(compacted, /wins over the summary/);
   assert.doesNotMatch(compacted, /\/clear/);
   assert.match(lane.notice(run.item, record), /\/clear/, 'a clear reads as it did');
+});
+
+test('a due comparison is said with the hand-off', async function (t) {
+  const run = await handedOff(t);
+  const { deckDir } = require('../lib/deck-secret.js');
+  const row = function (n) { return JSON.stringify({ at: new Date().toISOString(), step: 'compacted', kind: 'handoff', item: 'itm_' + n, session: SESSION }) + '\n'; };
+  fs.mkdirSync(deckDir(), { recursive: true });
+  fs.writeFileSync(path.join(deckDir(), 'handoff-trace.jsonl'), Array.from({ length: 10 }, function (_, n) { return row(n); }).join(''));
+
+  assert.match(await run.starts('clear'), /pilot compactions/);
 });

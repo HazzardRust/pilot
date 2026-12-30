@@ -53,7 +53,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const deck = require('./lib/deck.js');
 const { whileRefused } = require('./lib/deck-wait.js');
-const { step } = require('./lib/wrapper-log.js');
+const { step, traceFile } = require('./lib/wrapper-log.js');
 const { withDigests, withStarts, servedOpenThreads } = require('./lib/start-digest.js');
 
 /** handoff-books L4: the audit record, an ES module, reached from this CommonJS hook by `import()`. */
@@ -74,6 +74,19 @@ async function countAndDue(cwd, id) {
     return audit.auditDue(cwd) === 'every' ? AUDIT_DUE : null;
   } catch (err) {
     deck.log('lane: hand-off not counted (' + (err && err.message ? err.message : String(err)) + ')');
+    return null;
+  }
+}
+
+/** compaction-trial spec 7: the one line said while the trial's comparison is owed, else null. A check that fails is a log line. */
+const COMPACTIONS_URL = pathToFileURL(path.join(__dirname, '..', 'deck', 'compactions.mjs')).href;
+async function comparisonLine() {
+  try {
+    const { comparisonDue, DUE_AT } = await import(COMPACTIONS_URL);
+    if (!comparisonDue({ traceDir: path.dirname(traceFile()) })) return null;
+    return 'COMPARISON DUE: the pilot has compacted ' + DUE_AT + ' times or more; run `pilot compactions` and do what it prints.';
+  } catch (err) {
+    deck.log('lane: comparison not checked (' + (err && err.message ? err.message : String(err)) + ')');
     return null;
   }
 }
@@ -635,7 +648,7 @@ async function run(input) {
   deck.log('lane: handed ' + item.id);
   // crew-handoff-trace S4: after the claim, so a second start on the same item writes no second row.
   step({ step: 'handed', kind: HANDOFF_KIND, item: item.id, session: input.session_id });
-  const due = await countAndDue(cwd, item.id);
+  const due = [await countAndDue(cwd, item.id), await comparisonLine()].filter(Boolean).join('\n\n');
   const withDue = function (text) { return due ? text + '\n\n' + due : text; };
   const { record: stored, yellow, lanes, owed, coPilot, digests, starts, open } = await recordFor(cwd);
   const lane = await yellowLane(yellow, cwd, source, true, coPilot);

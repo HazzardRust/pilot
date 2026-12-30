@@ -176,31 +176,52 @@ export async function readWindow(fromMs, toMs, { projectsRoot = defaultRoot() } 
 }
 
 /**
- * One session's compactions (compaction-trial A7, A10): `n` boundary rows of any trigger; `left`, the size of the first
- * main-thread model call after the last one, null before that call; and the last call's `size` and `model`. A size is
- * what the model was sent, so output is not in it. Null when the file cannot be read.
+ * A session's main thread, cut at each compaction, or null when the file cannot be read: per stretch, `at` the
+ * boundary that opened it (null for the first), the `size` and `model` of each model call in order, once by message,
+ * and the path of each Read call. `clearedFrom` is the session a `/clear` ended to start this one, or null. Numbers,
+ * ids and paths only (L5).
  */
-export function compactionsIn(file) {
+export function stretchesIn(file) {
   let entries;
   try {
     ({ entries } = readTranscript(file));
   } catch {
     return null;
   }
-  const seen = { n: 0, left: null, size: null, model: null };
+  const seen = new Set();
+  const stretches = [{ at: null, calls: [], reads: [] }];
+  let clearedFrom = null;
   for (const entry of entries) {
-    if (entry.type === 'system' && entry.subtype === 'compact_boundary') {
-      seen.n += 1;
-      seen.left = null;
-      continue;
+    if (entry.type === 'derived-from' && Array.isArray(entry.sessions)) {
+      clearedFrom = entry.sessions.find((from) => from?.via === 'clear' && typeof from.id === 'string')?.id ?? clearedFrom;
     }
+    if (entry.type === 'system' && entry.subtype === 'compact_boundary') stretches.push({ at: entry.timestamp ?? null, calls: [], reads: [] });
     const size = callSize(entry);
     if (size === null) continue;
-    if (seen.n > 0) seen.left ??= size;
-    seen.size = size;
-    seen.model = entry.message.model;
+    const { calls, reads } = stretches.at(-1);
+    const { id, model } = entry.message;
+    if (!seen.has(id)) calls.push({ size, model });
+    seen.add(id);
+    for (const b of blocks(entry.message)) {
+      if (b.type !== 'tool_use' || b.name !== 'Read' || typeof b.input?.file_path !== 'string' || seen.has(b.id)) continue;
+      seen.add(b.id);
+      reads.push(fold(b.input.file_path));
+    }
   }
-  return seen;
+  return { stretches, clearedFrom };
+}
+
+/**
+ * One session's compactions (compaction-trial A7, A10): `n` boundary rows of any trigger; `left`, the size of the first
+ * main-thread model call after the last one, null before that call; and the last call's `size` and `model`. A size is
+ * what the model was sent, so output is not in it. Null when the file cannot be read.
+ */
+export function compactionsIn(file) {
+  const stretches = stretchesIn(file)?.stretches;
+  if (!stretches) return null;
+  const n = stretches.length - 1;
+  const last = stretches.flatMap(({ calls }) => calls).at(-1);
+  return { n, left: (n > 0 && stretches[n].calls[0]?.size) || null, size: last?.size ?? null, model: last?.model ?? null };
 }
 
 /** The tokens one main-thread model call was sent, or null for an entry that is none (a sidechain's, a placeholder). */
@@ -361,7 +382,7 @@ export function readRun(repo, slug, { needles = [], projectsRoot = defaultRoot()
   return { ...run, claude: claudeCount(mains), agents: [pilot, ...agents] };
 }
 
-const median = (values) => {
+export const median = (values) => {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
   const mid = sorted.length >> 1;

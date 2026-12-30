@@ -28,11 +28,11 @@ function scratch(t) {
 
 test('two compactions, then a clear, whoever asked for them', (t) => {
   const { ask } = scratch(t);
-  const full = [call(60_000), call(230_000)];
+  const full = () => [call(60_000), call(230_000)];
 
-  assert.deepEqual(ask(full), { act: 'compact', nth: 1, left: null });
-  assert.deepEqual(ask([...full, boundary('auto'), ...full]), { act: 'compact', nth: 2, left: 60_000 });
-  assert.equal(ask([...full, boundary('auto'), ...full, boundary('manual'), ...full]).act, 'clear');
+  assert.deepEqual(ask(full()), { act: 'compact', nth: 1, left: null });
+  assert.deepEqual(ask([...full(), boundary('auto'), ...full()]), { act: 'compact', nth: 2, left: 60_000 });
+  assert.equal(ask([...full(), boundary('auto'), ...full(), boundary('manual'), ...full()]).act, 'clear');
 });
 
 test('the left size is the first call after the last compaction, and 100,000 is the most it may be', (t) => {
