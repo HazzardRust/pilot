@@ -9,7 +9,6 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { KIND_GATE2 } from '../deck/items.mjs';
@@ -133,7 +132,7 @@ export function main(argv, { gate2: readGate2 = deckGate2, slugOf = deckSlug, ru
     }
     const childEnv = gitless(env);
     // Every time, as a landing does: the merge may have moved the lock file under packages already there (A5).
-    if (op === 'gate' && fs.existsSync(path.join(command.cwd, 'package.json'))) {
+    if (op === 'gate') {
       try {
         install(command.cwd, { env: childEnv });
       } catch (error) {

@@ -30,7 +30,7 @@ const ARTEFACT = 'plans/demo/architecture.md';
 const OLD_STYLE = 'docs/design/demo/architecture.md';
 const VERDICT = 'A1 Verdict: stands';
 const SLOW = { timeout: GIT_SLOW_MS };
-const PACKAGE = `${JSON.stringify({ name: 'x', private: true, scripts: { test: 'node -e 0', 'test:changed': 'node -e 0 --' } })}\n`;
+const PACKAGE = `${JSON.stringify({ name: 'x', private: true, scripts: { test: 'node -e 0', 'pilot:test-since': 'node -e 0 --' } })}\n`;
 const assumed = (verdict) => plan(`## 6. Assumed decisions\n\n- **A1 One.** x\n${verdict}`);
 const SIGNED = assumed('  Verdict: stands\n');
 

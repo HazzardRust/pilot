@@ -10,7 +10,7 @@ skills: [pilot:code-review]
 upstream: ECC 2.2.0 - agents/react-reviewer.md
 copyright: Copyright (c) 2026 Affaan Mustafa
 licence: MIT - see THIRD-PARTY-NOTICES.md
-adapted: sibling agents addressed `pilot:`; the skills and slash commands under `## Related` dropped (not vendored, A7); its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2); the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4)
+adapted: sibling agents addressed `pilot:`; the skills and slash commands under `## Related` dropped (not vendored, A7); its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2); the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); the npm commands marked as examples (repo-tools S2)
 ledger: vendor/toolbox.md
 -->
 
@@ -133,6 +133,8 @@ You DO NOT refactor or rewrite code — you report findings only.
 - **Class component in new code**: Convert to function component when modifying.
 
 ## Diagnostic Commands
+
+The npm and npx commands in this file are examples from an npm project: run the project's own scripts with its own package manager.
 
 ```bash
 # Required

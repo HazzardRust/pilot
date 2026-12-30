@@ -165,8 +165,8 @@ Build one brief per obligation family, then dispatch:
 | Language-level correctness of the above | the implementation | `pilot:python-reviewer`, `pilot:typescript-reviewer`, etc. |
 
 **Scope the surface first.** In pre-push mode, review the diff
-(`git diff origin/main...HEAD`) plus anything the diff makes reachable. In audit
-mode, review the whole repository. Dispatching whole-repo agents for a two-file
+(`git diff <base>...HEAD`, `<base>` being the commit `pilot base` prints) plus
+anything the diff makes reachable. In audit mode, review the whole repository. Dispatching whole-repo agents for a two-file
 change wastes money and buries the real finding in noise.
 
 **Dispatch only the families the note actually raises.** A project with no

@@ -10,7 +10,7 @@ skills: [pilot:code-review]
 upstream: ECC 2.2.0 - agents/typescript-reviewer.md
 copyright: Copyright (c) 2026 Affaan Mustafa
 licence: MIT - see THIRD-PARTY-NOTICES.md
-adapted: the patterns-skill references and the `/react-review` command dropped (none is vendored or registered, A7); sibling agent addressed `pilot:`; its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S1); the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4)
+adapted: the patterns-skill references and the `/react-review` command dropped (none is vendored or registered, A7); sibling agent addressed `pilot:`; its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S1); the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); the npm commands marked as examples (repo-tools S2)
 ledger: vendor/toolbox.md
 -->
 
@@ -112,6 +112,8 @@ You DO NOT refactor or rewrite code — you report findings only.
 - **Inconsistent naming**: camelCase for variables/functions, PascalCase for types/classes/components
 
 ## Diagnostic Commands
+
+Examples from an npm project: run the project's own scripts with its own package manager and test runner.
 
 ```bash
 npm run typecheck --if-present       # Canonical TypeScript check when the project defines one
