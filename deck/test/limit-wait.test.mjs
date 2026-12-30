@@ -217,8 +217,8 @@ test("another agent's wait does not count a lander's one crash again", async (t)
   const { moveless, counted, pid, startedAt } = readLander(repo);
   assert.deepEqual([moveless, counted], [1, true], 'the store says it is counted, so a restarted deck knows');
   clock.shift = 16 * MINUTE;
-  // Its pid is another process's by now, which only the process list can tell.
-  const rows = [{ pid, ppid: 1, name: 'other.exe', command: 'other', ageS: (deps.now() - Date.parse(startedAt)) / 1000 - 600 }];
+  // Its pid is another agent's by now, started in the same minute, so even the process list takes it for the lander.
+  const rows = [{ pid, ppid: 1, name: 'claude.exe', command: 'claude', ageS: (deps.now() - Date.parse(startedAt)) / 1000 }];
   await reconcileLanders({ ...deps, alive: () => true, read: async () => rows });
   assert.equal(calls.length, 3, 'it starts after the wait');
 });

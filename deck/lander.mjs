@@ -210,8 +210,8 @@ export function ensureLander(repo, deps = {}) {
     if (due.length === 0) return { started: false, why: 'no signed gate2 is due' };
     const record = readLander(repo);
     // A recorded pid another process now holds is no lander; one the table cannot place is taken for live, never doubled.
-    // An idle-ended record's lander is gone by design, so its pid is never asked about.
-    if (record && record.idleAt === undefined && landerOwner(record, { alive, table, now: now().getTime() }) !== 'gone') return { started: false, why: `lander ${record.pid} is live` };
+    // An idle-ended record's lander is gone by design, and a counted one's exit was seen, so neither pid is ever asked about.
+    if (record && record.idleAt === undefined && !record.counted && landerOwner(record, { alive, table, now: now().getTime() }) !== 'gone') return { started: false, why: `lander ${record.pid} is live` };
     const capped = record !== null && record.moveless >= CRASH_CAP;
     if (capped && !pressedSince(items, due, record.startedAt)) return { started: false, why: `the lander exited ${CRASH_CAP} times with no move` };
     if (record?.idleAt !== undefined && !newsSince(items, due, repo, record.idleAt)) return { started: false, why: 'the lander ended idle and nothing is new' };
@@ -530,8 +530,8 @@ function reconcilePass(deps, at, only) {
     try {
       if (starting.has(repoKey(repo))) continue; // the record is still the last lander's
       const record = readLander(repo);
-      // An idle-ended lander's pid is dead by design: `ensureLander` starts the next only on news (QA-F2).
-      if (record === null || record.idleAt !== undefined) {
+      // An idle-ended lander's pid is dead by design: `ensureLander` starts the next only on news (QA-F2). So is one whose exit is counted.
+      if (record === null || record.idleAt !== undefined || record.counted) {
         ensureLander(repo, startDeps);
         continue;
       }
@@ -547,9 +547,8 @@ function reconcilePass(deps, at, only) {
         }
         continue;
       }
-      // Its exit is this daemon's own listener's while it listens; a pid no listener holds went unheard, unless it is counted.
-      if (record.counted) ensureLander(repo, startDeps);
-      else if (!heard.has(record.pid)) landerExited(repo, record.pid, startDeps);
+      // Its exit is this daemon's own listener's while it listens; a pid no listener holds went unheard.
+      if (!heard.has(record.pid)) landerExited(repo, record.pid, startDeps);
     } catch (err) {
       console.error(`[deck] the lander in ${repo} could not be reconciled:`, err.message);
     }
