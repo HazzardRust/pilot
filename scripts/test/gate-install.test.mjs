@@ -53,7 +53,7 @@ test('a gate without node_modules refuses in under 2 s and runs no test', (t) =>
   for (const dir of ['scripts', 'deck', 'hooks/lib']) {
     fs.cpSync(path.join(ROOT, dir), path.join(copy, dir), { recursive: true, filter: skipTests });
   }
-  fs.copyFileSync(path.join(ROOT, 'package.json'), path.join(copy, 'package.json'));
+  for (const file of ['package.json', 'hooks/push-check.js']) fs.copyFileSync(path.join(ROOT, file), path.join(copy, file));
   assert.equal(fs.existsSync(path.join(copy, 'node_modules')), false);
 
   // Without NODE_TEST_CONTEXT, or the copy's node --test reads itself as nested and runs no file.

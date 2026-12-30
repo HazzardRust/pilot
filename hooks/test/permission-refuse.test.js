@@ -220,6 +220,16 @@ test("a crew agent's prompt is denied as before, and posted", async () => {
   assert.strictEqual(steps[0].agent, 'pilot:pilot-implementer');
 });
 
+test("a refused shell prompt is posted with its shell, folder and description, another tool's without", async () => {
+  const { steps, post } = fakePost();
+  await decide(pilotEvent({ tool_name: 'PowerShell', tool_input: { command: 'npm publish', description: 'Publish it' } }), { deck: fakeDeck(), post, env: {} });
+  await decide(pilotEvent({ tool_name: 'mcp__github__merge', tool_input: { description: 'x' } }), { deck: fakeDeck(), post, env: {} });
+  assert.deepStrictEqual(steps.map(({ command, shell, cwd, description }) => [command, shell, cwd, description]), [
+    ['npm publish', 'powershell', REPO, 'Publish it'],
+    ['mcp__github__merge', undefined, undefined, undefined],
+  ]);
+});
+
 test("a plain session and another plugin's agent are untouched", async () => {
   const payloads = [
     event({ cwd: REPO }),

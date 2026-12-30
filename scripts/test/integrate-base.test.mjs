@@ -172,7 +172,7 @@ test('red tests reset both merges; nothing is pushed', (t) => {
   const result = integrate('slice/b-s1', { cwd: work, host: recordingGh(), ...quiet, test: failing });
 
   assert.equal(result.ok, false);
-  assert.match(result.line, /^NOT integrated slice\/b-s1: slice\/b-s1 merged red: 2 pass, 1 fail; failing: broken thing; log .+\.log; not pushed$/);
+  assert.match(result.line, /^NOT integrated slice\/b-s1: slice\/b-s1 merged red: 2 pass, 1 fail; failing: broken thing \(unexplained\); log .+\.log; not pushed$/);
   assert.deepEqual(result.failing, ['broken thing']);
   assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'the base merge is reset too');
   assert.equal(git(work, 'status', '--porcelain'), '');

@@ -69,7 +69,7 @@ function gate(t, { which, answer = () => ({ status: 0 }), platform = 'win32', se
 }
 
 const FMT = ['fmt', '--check', '--manifest-path', 'deck/rune/Cargo.toml'];
-const TEST = ['test', '--manifest-path', 'deck/rune/Cargo.toml'];
+const TEST = ['test', '--no-fail-fast', '--manifest-path', 'deck/rune/Cargo.toml'];
 
 test('fmt runs before test: cargoStep names cargo fmt --check, then cargo test, on the Rune manifest', () => {
   const asked = [];
@@ -180,6 +180,7 @@ function heldBuild(t) {
 
 test('a gate waits while another gate holds the shared build, so two never link the deck exe at once (no-main-cut S8)', (t) => {
   const { target, lock, other } = heldBuild(t);
+  const { since } = JSON.parse(fs.readFileSync(lock, 'utf8'));
   const order = [];
   const said = [];
   // Both holders are this process, so the hold is told apart by its worktree, not its pid.
@@ -197,7 +198,7 @@ test('a gate waits while another gate holds the shared build, so two never link 
   assert.notEqual(mine, 'C:\\other-worktree');
   assert.deepEqual(order, ['waited', `bound under ${mine}`, `cargo under ${mine}`, `cargo under ${mine}`]);
   assert.deepEqual(asked, [runeTargetDir(process.env, 'win32')]);
-  assert.deepEqual(said, [`gate: rune deck: waiting for the shared build: pid ${process.pid} in C:\\other-worktree`]);
+  assert.deepEqual(said, [`gate: rune deck: waiting for the shared build: pid ${process.pid} in C:\\other-worktree since ${since}`]);
   assert.equal(fs.existsSync(lock), false, 'released when the step ends');
 });
 

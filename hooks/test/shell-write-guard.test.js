@@ -139,11 +139,15 @@ test('only pilot lanes are guarded', () => {
   assert.strictEqual(call(`sed -i 's/a/b/' f.md`, { agent_type: undefined, agent_id: undefined }), null, 'no agent_type');
 });
 
-test('the manifest wires it on Bash', () => {
+test('PowerShell gets the push rules only', () => {
+  for (const command of [`sed -i 's/a/b/' f.md`, 'echo x > f.md', 'while (1) { sleep 5 }', 'until false; do sleep 5; done']) assert.strictEqual(call(command, { tool_name: 'PowerShell' }), null, command);
+});
+
+test('the manifest wires it on both shells', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'hooks.json'), 'utf8'));
   const entry = manifest.hooks.PreToolUse.find((e) => e.hooks.some((h) => h.command.includes('shell-write-guard.js')));
   assert.ok(entry, 'shell-write-guard.js is registered on PreToolUse');
-  assert.strictEqual(entry.matcher, '^Bash$');
+  assert.strictEqual(entry.matcher, '^(?:Bash|PowerShell)$');
   const run = spawnSync(process.execPath, [HOOK], {
     input: JSON.stringify({ ...lane, hook_event_name: 'PreToolUse', cwd: repo, tool_input: { command: `sed -i 's/a/b/' f.md` } }),
     encoding: 'utf8',
