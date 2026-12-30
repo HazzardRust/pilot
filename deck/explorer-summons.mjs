@@ -83,6 +83,8 @@ const endsBy = new WeakMap();
 const waits = new Map();
 /** How long past the next try the fallback still holds off, so a late timer does not lose to it. */
 const LATE_MS = 30_000;
+/** How soon a thread whose next try found the deck's explorers all busy tries again. */
+const BUSY_MS = 10_000;
 
 /**
  * The fallback's `quietAt` with a live explorer counted busy until it is ended (A4), and one that waits until its next try: a reply typed while its thread's child
@@ -191,18 +193,24 @@ function stopWaiting(itemId) {
   waits.delete(itemId);
 }
 
+/** Hold `itemId`'s replies until `at`, then try again; while every explorer is busy, a little later. */
+function tryAt(itemId, at, seqs, deps) {
+  clearTimeout(waits.get(itemId)?.timer);
+  const timer = setTimeout(() => {
+    const { started, limited, busy } = summonAgain(itemId, deps);
+    if (busy) tryAt(itemId, Date.now() + BUSY_MS, seqs, deps);
+    else if (!started && !limited) stopWaiting(itemId);
+  }, Math.max(0, at - Date.now()));
+  timer.unref?.();
+  waits.set(itemId, { until: at + LATE_MS, seqs, timer });
+}
+
 /** Keep `replies` on `itemId` until the deck's wait is over, then try again; the thread is told once, however many tries that takes. */
 function keepWaiting(itemId, replies, deps) {
   const hold = limitHold();
   if (hold === null) return stopWaiting(itemId);
   const isTold = waits.has(itemId);
-  stopWaiting(itemId);
-  const timer = setTimeout(() => {
-    const { started, limited } = summonAgain(itemId, deps);
-    if (!started && !limited) stopWaiting(itemId);
-  }, Math.max(0, hold.retryAt - Date.now()));
-  timer.unref?.();
-  waits.set(itemId, { until: hold.retryAt + LATE_MS, seqs: new Set(replies.map(({ seq }) => seq)), timer });
+  tryAt(itemId, hold.retryAt, new Set(replies.map(({ seq }) => seq)), deps);
   if (isTold) return;
   noteDeck(itemId, EVENT.limitWait, `The explorer is waiting for the usage limit${hold.words === '' ? '' : ` (${hold.words})`}. It tries again every 15 minutes and answers here once it can.`);
   deps.announce?.('limit-wait');
@@ -239,7 +247,7 @@ async function endAtLimit(itemId, child, { mark, startedAt, stop }) {
  */
 export function summonExplorer(itemId, deps = {}) {
   if (live.has(itemId)) return { started: false, why: 'an explorer is already answering this thread' };
-  if (live.size >= MAX_LIVE_EXPLORERS) return { started: false, why: `two explorers are already running on this deck` };
+  if (live.size >= MAX_LIVE_EXPLORERS) return { started: false, busy: true, why: `two explorers are already running on this deck` };
   const item = readDeck().items.find((candidate) => candidate?.id === itemId);
   if (item?.kind !== KIND_STEPS || !isOpen(item) || ownerOf(item) !== 'explorer') {
     return { started: false, why: 'only an open steps thread the explorer owns summons one' };
@@ -257,6 +265,7 @@ export function summonExplorer(itemId, deps = {}) {
   const { child, ending } = start;
   const { stop = stopStart, limitMs = OWNER_ANSWER_MS } = deps;
   live.set(itemId, child);
+  clearTimeout(waits.get(itemId)?.timer); // a reply may have started it before the next try did
   endsBy.set(child, Date.now() + limitMs);
   let spawned = false;
   // A child still running when its reply falls back to the pilot is ended, so a hung one never holds its thread or a deck slot.

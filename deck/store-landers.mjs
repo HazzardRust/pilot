@@ -1,9 +1,9 @@
 /**
  * The standing lander's record (standing-lander A4, A5, A8): one per repository in `deck.json`'s `landers` map, keyed
- * by the repository, `{ pid, startedAt, lastMoveAt, moveless, toldAt?, heardAt?, idleAt?, ending? }`. Persisted, so a restarted daemon
+ * by the repository, `{ pid, startedAt, lastMoveAt, moveless, toldAt?, heardAt?, idleAt?, ending?, counted? }`. Persisted, so a restarted daemon
  * finds the lander it started; the live record is the claim, so no reply on a gate2 holds the queue. `toldAt` is the
  * newest landing settle a wait has told it (QA-F1), `heardAt` the newest reply (landing-fixes A4); `idleAt` marks a lander that ended at its idle clock (QA-F2);
- * `ending` names the file its output went to, for `endingOf` (usage-limit-wait L1).
+ * `ending` names the file its output went to, for `endingOf` (usage-limit-wait L1), and `counted` marks one whose exit is in `moveless`, so it is never counted again.
  */
 
 import { repoKey } from './items.mjs';
@@ -16,12 +16,12 @@ const optionalText = (value) => value === undefined || typeof value === 'string'
 const isRecord = (record) =>
   isMap(record) && Number.isInteger(record.pid) && typeof record.startedAt === 'string'
   && typeof record.lastMoveAt === 'string' && Number.isInteger(record.moveless)
-  && optionalText(record.toldAt) && optionalText(record.heardAt) && optionalText(record.idleAt) && optionalText(record.ending);
+  && optionalText(record.toldAt) && optionalText(record.heardAt) && optionalText(record.idleAt) && optionalText(record.ending) && (record.counted === undefined || record.counted === true);
 
 /** The stored fields alone, the optional stamps only when set. */
-const fieldsOf = ({ pid, startedAt, lastMoveAt, moveless, toldAt, heardAt, idleAt, ending }) => ({
+const fieldsOf = ({ pid, startedAt, lastMoveAt, moveless, toldAt, heardAt, idleAt, ending, counted }) => ({
   pid, startedAt, lastMoveAt, moveless, ...(toldAt === undefined ? {} : { toldAt }), ...(heardAt === undefined ? {} : { heardAt }),
-  ...(idleAt === undefined ? {} : { idleAt }), ...(ending === undefined ? {} : { ending }),
+  ...(idleAt === undefined ? {} : { idleAt }), ...(ending === undefined ? {} : { ending }), ...(counted === undefined ? {} : { counted }),
 });
 
 /** `repo`'s lander record, a copy of its own, or null when it has none or the stored one is malformed. */

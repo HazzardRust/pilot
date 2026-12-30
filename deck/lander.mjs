@@ -167,8 +167,6 @@ const notRead = () => {
 
 /** The repositories whose lander was asked for and whose pid has not come yet: each has one, so none gets a second. */
 const starting = new Set();
-/** The start of each repository's last lander whose exit this daemon has counted: its record stays, and is not counted again. */
-const counted = new Map();
 
 /** Claim `repo` for the lander `child`, listen for its exit, and close the hand-offs its brief named. Throws, the child ended, when the claim cannot be stored. */
 function recordLander(repo, child, { handoffs, ...fields }, deps) {
@@ -299,8 +297,7 @@ function landerExited(repo, pid, deps) {
     } else {
       const moveless = moved ? 0 : record.moveless + 1;
       if (moveless === 0) writeLander(repo, null);
-      else writeLander(repo, { ...record, moveless });
-      counted.set(repoKey(repo), record.startedAt);
+      else writeLander(repo, { ...record, moveless, counted: true });
       const [head] = landerDue(items, repo);
       if (moveless >= CRASH_CAP) {
         if (head !== undefined) noteDeck(head, EVENT.landerStopped, `Needs attention: the lander in ${repo} exited ${CRASH_CAP} times with no move; none restarts until the next Sign off`);
@@ -534,7 +531,7 @@ function reconcilePass(deps, at, only) {
       if (starting.has(repoKey(repo))) continue; // the record is still the last lander's
       const record = readLander(repo);
       // An idle-ended lander's pid is dead by design: `ensureLander` starts the next only on news (QA-F2). So is one whose exit is counted.
-      if (record === null || record.idleAt !== undefined || counted.get(repoKey(repo)) === record.startedAt) {
+      if (record === null || record.idleAt !== undefined || record.counted) {
         ensureLander(repo, startDeps);
         continue;
       }

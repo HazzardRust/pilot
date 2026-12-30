@@ -266,6 +266,28 @@ test('a refused explorer keeps the replies, says so once, and answers them all a
   assert.equal(overdue().length, 2, 'one that fails another way leaves them to the pilot, as today');
 });
 
+test('a waiting thread that finds both explorers busy keeps its reply and gets the next free one', (t) => {
+  tempDeck(t);
+  const threads = [aStepsThread(t), aStepsThread(t), aStepsThread(t)];
+  const { calls, deps } = agents(t);
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+  summonExplorer(threads[0].id, deps);
+  calls[0].child.emit('spawn');
+  calls[0].ends(REFUSED);
+  for (const { id } of threads.slice(1)) assert.equal(summonExplorer(id, deps).limited, true);
+
+  t.mock.timers.tick(16 * MINUTE);
+  assert.equal(calls.length, 3, 'two at once after the wait');
+  t.mock.timers.tick(2 * MINUTE);
+  assert.deepEqual(threads[2].overdue(), [], 'the third is not handed to the pilot');
+  calls[1].child.emit('spawn');
+  calls[1].ends(recorded('success'));
+  t.mock.timers.tick(MINUTE);
+  assert.equal(calls.length, 4);
+  assert.ok(calls[3].brief.includes(threads[2].id));
+  for (const call of calls.slice(2)) call.ends(recorded('success'));
+});
+
 test('a thread closed while its explorer waits starts nothing', (t) => {
   tempDeck(t);
   const { id } = aStepsThread(t);
