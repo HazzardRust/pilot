@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { tailOf } from './credential.mjs';
+import { findCredential, tailOf } from './credential.mjs';
 import { oneLine } from './one-line.mjs';
 import { readDeck, writeDeck } from './store-core.mjs';
 import { storeDir } from './store-dir.mjs';
@@ -72,6 +72,16 @@ function resultIn(text) {
   return null;
 }
 
+const ESCAPED = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f' };
+/** `text` with its JSON escapes undone: in a result cut short they stand against a secret and hide where it starts. */
+const unescaped = (text) => text.replace(/\\(?:u([0-9a-f]{4})|(.))/gi, (_, hex, char) => (hex ? String.fromCharCode(parseInt(hex, 16)) : ESCAPED[char] ?? char));
+
+/** What an agent that left no result printed, for `tailOf`: as it stands, or unescaped when only that shows a credential. */
+function rawWords(text) {
+  const plain = unescaped(text);
+  return findCredential(plain) ? plain : text;
+}
+
 /** Only these fields mean the usage limit; anything else is an ordinary failure, so no broken agent is waited on for ever. */
 const isRefusal = (said) => said?.is_error === true && said.api_error_status === 429 && said.api_error === 'usage_limit_reached';
 
@@ -91,7 +101,7 @@ export function endingOf(id) {
   const end = ENDING_ID.test(String(id)) ? readEnd(id) : null;
   if (end === null) return { limited: false, words: null };
   const said = resultIn(end.text);
-  const words = oneLine(tailOf(typeof said?.result === 'string' && said.result.trim() !== '' ? said.result.trim() : end.text.trim())).toWellFormed() || null;
+  const words = oneLine(tailOf(typeof said?.result === 'string' && said.result.trim() !== '' ? said.result.trim() : rawWords(end.text.trim()))).toWellFormed() || null;
   const limited = isRefusal(said);
   if (limited) {
     const deck = readDeck();
