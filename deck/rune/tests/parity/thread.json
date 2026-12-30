@@ -3,7 +3,7 @@
   { "what": "press: Back to deck", "why": "S5" },
   { "what": "press: Confirm", "why": "S5" },
   { "what": "press: Next open thread", "why": "S5" },
-  { "what": "press: Open in browser", "why": "S5" },
+  { "what": "press: Open in browser", "why": "Hidden on the page until the file fails to load, and here it loads." },
   { "what": "press: Previous open thread", "why": "S5" },
   { "what": "press: What you saw — one dot point per step", "why": "S5" },
   { "what": "press: Your answer", "why": "S5" },
