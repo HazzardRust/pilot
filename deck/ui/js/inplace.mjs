@@ -15,14 +15,21 @@
  */
 
 import { forEach } from './dom.mjs';
-import { dropFiles, sentFiles, uploading } from './media.mjs';
+import { dropFiles, pasteFiles, sentFiles, unsentFiles, uploading } from './media.mjs';
 
 /**
  * The form posted for real, the submitter carried as a hidden field because
  * `form.submit()` sends none. Only reached when the press could not be delivered
- * or was refused, so the user reads the deck's reason on its own page.
+ * or was refused, so the user reads the deck's reason on its own page. A form
+ * holding a file attached since the press (`sent` is the ids that went) is not
+ * posted, since the page load would lose the file: it says so and `kept` runs.
  */
-export function resend(document, form, pressed) {
+export function resend(document, form, pressed, sent, kept) {
+  if (unsentFiles(form, sent)) {
+    say(document, form, 'Your reply may not have got through. Your words and files are still here, so you can send it again.');
+    if (kept) kept();
+    return;
+  }
   if (pressed && pressed.name) {
     var field = document.createElement('input');
     field.type = 'hidden';
@@ -33,6 +40,13 @@ export function resend(document, form, pressed) {
   form.submit();
 }
 
+/**
+ * The forms whose press is on its way, one set for every script that posts a form: a second submit from one is dropped,
+ * not posted. A double press must not ask the deck twice (Start opens two windows), and a thread's Send and its options
+ * (`reply.mjs`) carry the same words and files.
+ */
+export var flying = new WeakSet();
+
 /** The start of the refusal `stale-save.mjs` words (deck-in-memory L9). */
 var STALE = 'Not saved: ';
 
@@ -42,7 +56,7 @@ export function unrefuse(at) {
   if (note) note.hidden = true;
 }
 
-function refuse(document, at, why) {
+function say(document, at, words) {
   var note = at.querySelector('.refused');
   if (!note) {
     note = document.createElement('p');
@@ -50,7 +64,7 @@ function refuse(document, at, why) {
     note.role = 'alert';
     at.appendChild(note);
   }
-  note.textContent = 'The deck refused that press: ' + why.trim();
+  note.textContent = words;
   note.hidden = false;
 }
 
@@ -59,18 +73,18 @@ function refuse(document, at, why) {
  * what is drawn is still right and the press only has to be made again, so the
  * refusal is said in `at` and `kept` runs; it is never posted again here. Any
  * other refusal is about what the page shows, and posting for real is what draws
- * it afresh.
+ * it afresh, unless that would lose a file (`resend`).
  */
-export function notTaken(document, answer, form, pressed, at, kept) {
-  if (answer.status !== 400) return resend(document, form, pressed);
+export function notTaken(document, answer, form, pressed, at, kept, sent) {
+  if (answer.status !== 400) return resend(document, form, pressed, sent, kept);
   return answer.text().then(
     function (why) {
-      if (why.indexOf(STALE) !== 0) return resend(document, form, pressed);
-      refuse(document, at, why);
+      if (why.indexOf(STALE) !== 0 && !unsentFiles(form, sent)) return resend(document, form, pressed, sent, kept);
+      say(document, at, 'The deck refused that press: ' + why.trim());
       if (kept) kept();
     },
     function () {
-      resend(document, form, pressed);
+      resend(document, form, pressed, sent, kept);
     },
   );
 }
@@ -91,20 +105,19 @@ export function install(env, refresh, settle) {
     return (type !== 'checkbox' && type !== 'radio') || field.checked === true;
   };
 
-  // The forms whose press is on its way. A second submit from one is dropped, not
-  // posted: a double press must not ask the deck twice (Start opens two windows).
-  var flying = [];
-  var land = function (form) {
-    var at = flying.indexOf(form);
-    if (at !== -1) flying.splice(at, 1);
-  };
-
   // A reply box takes dropped files from the first drag over it (deck-media S1); a box a swap redrew is taken the same way.
   document.addEventListener('dragover', function (event) {
     var form = event.target && typeof event.target.closest === 'function' ? event.target.closest('form[action="/reply"]') : null;
     if (!form) return;
     event.preventDefault(); // this first drag's drop is allowed; the form's own listeners take every one after
     dropFiles(form);
+  });
+  // A paste takes the same way (paste-files S1), and may come before any drag; what it does not take is the box's own.
+  document.addEventListener('paste', function (event) {
+    var form = event.target && typeof event.target.closest === 'function' ? event.target.closest('form[action="/reply"]') : null;
+    if (!form) return;
+    dropFiles(form);
+    if (pasteFiles(form, event.clipboardData)) event.preventDefault();
   });
 
   document.addEventListener('submit', function (event) {
@@ -113,8 +126,8 @@ export function install(env, refresh, settle) {
     if (event.defaultPrevented || !form || form.getAttribute('data-in-place') === null) return;
     event.preventDefault();
     // Send waits on the files still going up (deck-media E6); its button is off until they land.
-    if (flying.indexOf(form) !== -1 || uploading(form)) return;
-    flying.push(form);
+    if (flying.has(form) || uploading(form)) return;
+    flying.add(form);
     unrefuse(form);
     var pressed = event.submitter;
 
@@ -139,10 +152,10 @@ export function install(env, refresh, settle) {
       redirect: move ? 'follow' : 'manual',
     }).then(
       function (answer) {
-        land(form);
+        flying.delete(form);
         // A followed redirect is the deck's own word that it took the POST, whatever the page after it answered.
         // A typed reply keeps its words and choices when it is refused: nothing else to let go of.
-        if (answer.type !== 'opaqueredirect' && !answer.redirected && !answer.ok) return notTaken(document, answer, form, pressed, form);
+        if (answer.type !== 'opaqueredirect' && !answer.redirected && !answer.ok) return notTaken(document, answer, form, pressed, form, null, body.get('files'));
         if (!move) {
           // A typed reply is sent, so its box empties as a reloaded page's would; `settle` (`live.mjs`'s)
           // takes the redraw the focus held back, drawing the reply above it (handoff-failed-confirm L8).
@@ -159,8 +172,8 @@ export function install(env, refresh, settle) {
       // landing dropped after the deck took the POST looks the same here and is posted again
       // too: rarer than a dropped POST, whose loss would say nothing at all.
       function () {
-        land(form);
-        resend(document, form, pressed);
+        flying.delete(form);
+        resend(document, form, pressed, body.get('files'));
       },
     );
   });

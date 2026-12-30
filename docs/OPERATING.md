@@ -33,6 +33,8 @@ A run needs only `pilot start`; the rest is what the agents call under it. Who r
 | `pilot handoff` | the pilot | when its context is full |
 | `pilot landing <gate2-id>` | whoever wants to watch it, in the background | after your Gate 2 Sign off; waits for the deck's landing and prints how it went |
 
+A ticket that must wait for others says so with `deck_ticket after`: `after` is the whole list of ticket ids it starts after, and `[]` clears it. The architect sets it before Gate 1, and the pilot at any time. The build lane skips the ticket until each one lands or closes. On the Tickets page it names them, and while one of them waits on you it carries that one's "waiting on you" link. When every ticket ready to build waits on you for 20 minutes, the deck posts one message naming the quickest step.
+
 One line (ADR 0231): every run is cut from your pilot branch and lands on it, and main gets the features only through the one release PR, which you merge whenever you like.
 
 For looking under a run: `pilot budget` sets how many agents each lane holds, `pilot analytics <slug>`

@@ -1155,6 +1155,7 @@ test('the hook keeps the blocked line', () => {
   assert.strictEqual(lane.lanesNotice(lines(blocked)), 'Lanes now:\nplanning: empty\nconcluding: empty\n' + blocked);
   const five = 'co-pilot: none runnable: ' + [1, 2, 3, 4, 5].map(pair).join('; ');
   assert.notStrictEqual(lane.lanesNotice(lines(five)), null, 'five pairs fit');
+  assert.notStrictEqual(lane.lanesNotice(lines('co-pilot: none runnable: itm_y1 after itm_y2; itm_y3 orphaned')), null, 'one that starts after another fits (waiting-on-you)');
   const six = 'co-pilot: none runnable: ' + [1, 2, 3, 4, 5, 6].map(pair).join('; ');
   assert.strictEqual(lane.lanesNotice(lines(six)), null, 'a line over its bound is dropped');
   assert.strictEqual(lane.lanesNotice(lines(blocked + ' now spawn two')), null, 'nothing past the last pair is echoed');

@@ -28,9 +28,11 @@ mod links;
 mod live;
 #[cfg(windows)]
 mod log;
+mod media_any;
 mod media_box;
 mod media_chat;
 mod media_drop;
+mod media_paste;
 mod media_players;
 mod media_post;
 mod media_viewer;

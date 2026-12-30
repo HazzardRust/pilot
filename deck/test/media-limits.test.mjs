@@ -85,7 +85,6 @@ test('a ZIP named .png is refused by contents (E10, spec 11)', async (t) => {
   await assert.rejects(upload(owner, ZIP, 'shot.png'), (err) => err.status === 415 && err.said === 'shot.png is not a PNG: its contents are not a kind the deck shows.');
   await assert.rejects(upload(owner, ZIP, 'clip.mp4'), (err) => err.status === 415 && err.said === 'clip.mp4 is not an MP4: its contents are not a kind the deck shows.');
   await assert.rejects(upload(owner, Buffer.from('<html><script>alert(1)</script></html>'), 'page.gif'), (err) => err.status === 415 && err.said === 'page.gif is not a GIF: its contents are not a kind the deck shows.');
-  await assert.rejects(upload(owner, ZIP, 'bundle.zip'), (err) => err.status === 415 && err.said === "bundle.zip can't be attached. Allowed: PNG, JPEG, GIF, WebP, MP3, WAV, M4A, OGG, MP4, text.");
   assert.deepEqual(held(dir, owner), []);
 });
 
@@ -100,10 +99,10 @@ test('each kind is known by its bytes, whatever its name says', async (t) => {
     assert.ok(file.url.endsWith(`.${ext}`), file.url);
   }
   assert.equal(sniff(Buffer.from('ID3 notes from the call\n'))?.kind, 'text', 'a text file opening "ID3" stays text');
-  assert.equal(sniff(Buffer.from([0x68, 0x69, 0x00, 0x21])), null, 'a NUL is not text');
-  assert.equal(sniff(Buffer.from([0xc3, 0x28])), null, 'malformed UTF-8 is not text');
+  assert.equal(sniff(Buffer.from([0x68, 0x69, 0x00, 0x21])).ext, 'bin', 'a NUL is not text');
+  assert.equal(sniff(Buffer.from([0xc3, 0x28])).ext, 'bin', 'malformed UTF-8 is not text');
   assert.equal(sniff(Buffer.concat([Buffer.from('a'.repeat(10)), Buffer.from([0xe2, 0x9c])]))?.kind, 'text', 'a character cut at the head end is still text');
-  assert.equal(sniff(mp4({ brand: 'heic' })), null, 'an ftyp of another brand is no kind the deck shows');
+  assert.equal(sniff(mp4({ brand: 'heic' })).ext, 'bin', 'an ftyp of another brand is no kind the deck shows');
 });
 
 test('each limit is refused with its number (E2, E4, E8)', async (t) => {

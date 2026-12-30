@@ -53,6 +53,7 @@ import { gateHolds } from '../gate-holds.mjs';
 import { escapeHtml, renderMarkdown, renderMarkdownLine, renderUrl } from './markdown.mjs';
 import { renderFiles } from './render-media.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
+import { holdsUpWords } from '../waiting.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -204,7 +205,7 @@ function renderWalkthroughDetail(item) {
   const rows = [
     item.dir === undefined ? '' : renderRow('working directory:', code(item.dir)),
     item.url === undefined ? '' : renderRow('URL', renderUrl(item.url)),
-    item.login === undefined ? '' : renderRow('Login', escapeHtml(item.login)),
+    item.login === undefined ? '' : renderRow('Login', renderMarkdownLine(item.login)),
     item.screens === undefined ? '' : renderRow('Steps', renderStepsFold(item)),
   ].join('');
   return rows ? `<dl class="detail">${rows}</dl>` : '';
@@ -254,7 +255,8 @@ function renderTicketStanding(item, items, lanes = { coPilots: {}, switches: {} 
   // A ticket stored without a repository has no co-pilot entry; `repoKey` would throw on it.
   const coPilot = typeof ticket.repo === 'string' ? lanes.coPilots[repoKey(ticket.repo)] ?? null : null;
   const standing = standingOf(ticket, items, coPilot);
-  return ` · ${ticketLink(ticket, 'ticket')} <span class="standing">${standing === 'paused' ? `paused on ${escapeHtml(waitingOn(ticket, items))}` : standing}</span>`;
+  const held = holdsUpWords(item, items);
+  return ` · ${ticketLink(ticket, 'ticket')} <span class="standing">${standing === 'paused' ? `paused on ${escapeHtml(waitingOn(ticket, items))}` : standing}</span>${held && ` · <span class="holds-up">${held}</span>`}`;
 }
 
 /**
@@ -451,7 +453,7 @@ const GENERIC_RENDERER = { detail: nothing, choices: nothing };
 const rendererFor = (kind) => KIND_RENDERERS[kind] ?? GENERIC_RENDERER;
 
 /**
- * Close, on an open question, beside Reply in the reply form's own last row
+ * Close, on an open question, beside Send in the reply form's own last row
  * (spec 14, L17), confirmed in place (handoff-failed-confirm spec 6, L1): Close
  * is a trigger, the `.send` row its confirm row, and the hidden step its
  * sentence and a Confirm posting the close form. Hidden, so with no script
@@ -473,10 +475,10 @@ function renderCloseConfirm(item) {
   );
 }
 
-/** The reply form's last line: Reply, and Close beside it on an open question or user thread; a steps thread's close is its own Done. */
+/** The reply form's last line: Send, and Close beside it on an open question or user thread; a steps thread's close is its own Done. */
 function renderSend(item) {
   const close = CLOSABLE_KINDS.includes(item.kind) && item.kind !== KIND_STEPS ? renderCloseConfirm(item) : '';
-  return `<div class="send"${close ? ' data-confirm-row' : ''}><button type="submit">Reply</button>${close}</div>`;
+  return `<div class="send"${close ? ' data-confirm-row' : ''}><button type="submit">Send</button>${close}</div>`;
 }
 
 /** A gate's reply box once its Sign off stands (gate-stays-signed spec 4, A2): still a box, now for a comment. */
