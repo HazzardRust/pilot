@@ -44,7 +44,7 @@ import { probeDeck } from './probe.mjs';
 import { isDeckDaemon, processTable } from './procs.mjs';
 import { notePosted as writePosted, sessionPid } from './run-claim.mjs';
 import { spawnRoot } from './spawn-root.mjs';
-import { DEFAULT_WAIT_MS, MAX_POLL_MS, MAX_WAIT_MS, TOOLS, deckPort, deckUrl } from './tools.mjs';
+import { DAEMON_FLAGS, DEFAULT_WAIT_MS, MAX_POLL_MS, MAX_WAIT_MS, TOOLS, deckPort, deckUrl } from './tools.mjs';
 import { PLUGIN_VERSION, isOlder } from './version.mjs';
 
 /** The plugin root this module lives in; `spawnRoot` decides whether the deck spawns from it. */
@@ -256,7 +256,7 @@ export async function ensureDaemon({ resolve = resolveOnce, spawnProcess = spawn
   }
   if (found.state === 'deck' && (!isOlder(found.version, target.version) || (await replaceOlder(found, { version: target.version, startTimeoutMs })) === 'kept')) return true;
 
-  const daemon = spawnProcess(process.execPath, [path.join(target.root, 'deck', 'daemon.mjs'), ...(target.args ?? [])], {
+  const daemon = spawnProcess(process.execPath, [...DAEMON_FLAGS, path.join(target.root, 'deck', 'daemon.mjs'), ...(target.args ?? [])], {
     cwd: os.homedir(),
     env: process.env,
     detached: true,
