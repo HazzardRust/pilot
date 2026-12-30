@@ -204,7 +204,7 @@ test("a refusal read past the lander's idle end is no idle end", async (t) => {
 
 test("another agent's wait does not count a lander's one crash again", async (t) => {
   tempDeck(t);
-  aSignedGate2(t);
+  const repo = aSignedGate2(t);
   aRight(t);
   const { calls, clock, deps } = agents(t);
   await tickRights(deps);
@@ -214,8 +214,12 @@ test("another agent's wait does not count a lander's one crash again", async (t)
   calls[1].ends(FAILED);
   for (let i = 0; i < 5; i += 1, clock.shift += MINUTE) await reconcileLanders({ ...deps, table: () => [] });
   assert.deepEqual(attention(), []);
+  const { moveless, counted, pid, startedAt } = readLander(repo);
+  assert.deepEqual([moveless, counted], [1, true], 'the store says it is counted, so a restarted deck knows');
   clock.shift = 16 * MINUTE;
-  await reconcileLanders({ ...deps, table: () => [] });
+  // Its pid is another process's by now, which only the process list can tell.
+  const rows = [{ pid, ppid: 1, name: 'other.exe', command: 'other', ageS: (deps.now() - Date.parse(startedAt)) / 1000 - 600 }];
+  await reconcileLanders({ ...deps, alive: () => true, read: async () => rows });
   assert.equal(calls.length, 3, 'it starts after the wait');
 });
 
