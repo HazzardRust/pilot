@@ -432,16 +432,19 @@ fn a_view_with_no_status_draws_nothing_of_it() {
     assert!(texts(&rt).iter().all(|t| !t.contains("slice")));
 }
 
+/// The title is wider than its column: it wraps, so its middle is on the panel and a press there lands.
 #[test]
 fn pressing_yours_opens_the_thread_it_links() {
-    let rows = json!({ "rows": [{ "slice": "S1 the slice", "state": "review", "href": "/thread/itm_00000000y1", "yours": "Which port?", "kind": "question", "after": [] }] });
+    let rows = json!({ "rows": [{ "slice": "S1 the slice", "state": "review", "href": "/thread/itm_00000000y1", "yours": "Which port should the preview listen on?", "kind": "question", "after": [] }] });
     let mut rt = frame(State {
         view: view_with(rows),
         ..State::default()
     });
     rt.frame(1.0);
     assert!(
-        texts(&rt).iter().any(|t| t == "Which port?"),
+        texts(&rt)
+            .iter()
+            .any(|t| t == "Which port should the preview listen on?"),
         "Yours reads the thread's title"
     );
 

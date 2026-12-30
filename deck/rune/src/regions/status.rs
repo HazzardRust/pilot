@@ -280,7 +280,8 @@ pub fn draw(v: &serde_json::Value, graphs: Vec<El>, local: &Local, cx: &mut Cx<S
                     },
                     state_share,
                 ));
-            let mut yours = row();
+            // A column, so a title wider than it wraps, as the page's cell does.
+            let mut yours = col().items_start();
             if let Some(href) = &slice.href {
                 let words = slice
                     .yours

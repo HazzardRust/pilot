@@ -357,12 +357,16 @@ fn boxed(key: String, label: &str, dark: bool) -> El {
 /// What the page calls the play glyph.
 const PLAY: &str = "Continue";
 
+/// How much of its lane's colour lights a pending switch (deck.css `button[data-switch="pending"]`: `35%`).
+const LIT_TINT: f32 = 0.35;
+
 /// The row's Continue as its `switch` names it: play then Confirm, the lit pending with Cancel, or locked.
 fn continue_of(
     r: &Row,
     repo: &str,
     local: &Local,
     pending: &Pending,
+    lane: rune::Color,
     t: &tok::Theme,
     dark: bool,
 ) -> Option<El> {
@@ -371,15 +375,18 @@ fn continue_of(
     let (cancel, confirm) = (key("cancel"), key("confirm"));
     match r.switch.as_deref()? {
         "pending" => Some(
-            row()
+            col()
+                .items_start()
                 .gap(space::within)
                 .child(
-                    text("switching…")
-                        .font(type_::CAPTION)
-                        .color(t.text_secondary),
+                    inert(key("switching"), "switching…", t)
+                        .font(type_::BODY)
+                        .px(space::pad)
+                        .border(1.0, lane)
+                        .fill(lane.alpha(LIT_TINT)),
                 )
                 .child(pressing(
-                    button(cancel.clone(), "Cancel", t, dark),
+                    boxed(cancel.clone(), "Cancel", dark),
                     pending.is_sent(&cancel),
                     move |s: &mut State| {
                         let (repo, to) = (repo.clone(), to.clone());
@@ -500,7 +507,15 @@ fn link(words: impl Into<String>, id: &str, ink: rune::Color, dark: bool) -> El 
 /// The row's text column, as `renderTicketRow` lays it out: `next`, the title, then live, the state,
 /// re-cut and the questions on one line, the size, the artefact, and the two folds.
 /// The co-pilot's row also says so, in its lane's blue: across the top, where the page writes it down the edge.
-fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El {
+/// A pending switch stands under them, before the folds.
+fn lines(
+    r: &Row,
+    colour: &str,
+    local: &Local,
+    switching: Option<El>,
+    t: &tok::Theme,
+    dark: bool,
+) -> El {
     let tk = theme::tokens(dark);
     let mut body = col().grow(1.0).min_w(0.0).gap(space::s2);
     if r.mark.as_deref() == Some("co-pilot") {
@@ -578,6 +593,7 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
         Some(a) => body = body.child(link(a.words(), &a.gate1, t.text, dark)),
         None => {}
     }
+    body = body.children(switching);
     if !r.threads.is_empty() {
         let (summary, open) = fold_of(&r.id, "threads", local, t, dark);
         body = body.child(summary);
@@ -624,7 +640,14 @@ fn ticket_row(r: &Row, colour: &str, around: &Around) -> El {
     } = *around;
     let key = format!("ticket-{}", r.id);
     let place = local.places.at(&r.id);
-    let play = continue_of(r, repo, local, pending, t, dark);
+    let tk = theme::tokens(dark);
+    // The co-pilot lane's switch is lit in its blue, any other in the main slot's amber.
+    let lit = if colour == "yellow" {
+        tk.state.pilot
+    } else {
+        tk.state.waiting
+    };
+    let play = continue_of(r, repo, local, pending, lit, t, dark);
     // A play asking Confirm takes the whole row, as the page blanks the row around its confirm step.
     if local.confirming.as_deref() == Some(r.id.as_str()) {
         let sure = row()
@@ -636,6 +659,10 @@ fn ticket_row(r: &Row, colour: &str, around: &Around) -> El {
             .justify_center();
         return sure.children(play);
     }
+    let (switching, play) = match r.switch.as_deref() {
+        Some("pending") => (play, None),
+        _ => (None, play),
+    };
     // The page's controls column: up at the top, play in the middle, down at the bottom.
     let arrow = |up: bool, can: bool, glyph: &str| {
         can.then(|| {
@@ -671,12 +698,11 @@ fn ticket_row(r: &Row, colour: &str, around: &Around) -> El {
     let line = row()
         .pr(space::s4)
         .gap(space::within)
-        .child(lines(r, colour, local, t, dark))
+        .child(lines(r, colour, local, switching, t, dark))
         .child(controls)
         .child(slot(grip).self_center());
     // deck.css `li.in-hand` / `li.co-pilot-held`: the row tinted at 14% of its lane's colour, a 3 px bar
     // down its left edge, its text where an unmarked row's is.
-    let tk = theme::tokens(dark);
     let lane = match r.mark.as_deref() {
         Some("in-hand") => Some(tk.state.waiting),
         Some("co-pilot") => Some(tk.state.pilot),
