@@ -9,7 +9,7 @@ model: sonnet
 upstream: ECC 2.2.0 - agents/build-error-resolver.md
 copyright: Copyright (c) 2026 Affaan Mustafa
 licence: MIT - see THIRD-PARTY-NOTICES.md
-adapted: the four agents under `## When NOT to Use` that this package does not ship dropped (A7); the one it does ship addressed `pilot:`; the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4)
+adapted: the four agents under `## When NOT to Use` that this package does not ship dropped (A7); the one it does ship addressed `pilot:`; the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); the npm commands marked as examples and the reinstall by `pilot tools` (repo-tools S2)
 ledger: vendor/toolbox.md
 -->
 
@@ -41,6 +41,8 @@ You are an expert build error resolution specialist. Your mission is to get buil
 6. **No Architecture Changes** — Only fix errors, don't redesign
 
 ## Diagnostic Commands
+
+Examples from an npm and TypeScript project, here and below: run the project's own scripts with its own package manager.
 
 ```bash
 npx tsc --noEmit --pretty
@@ -108,8 +110,7 @@ For each error:
 # Nuclear option: clear all caches
 rm -rf .next node_modules/.cache && npm run build
 
-# Reinstall dependencies
-rm -rf node_modules package-lock.json && npm install
+# Reinstall dependencies from the lock file, which stays: the command on the `install:` line of `pilot tools`
 
 # Fix ESLint auto-fixable
 npx eslint . --fix

@@ -1,6 +1,7 @@
 /**
  * `pilot self-right` (self-right spec 1; L1, L3, L4). `start` opens a right on a problem's text, and the deck's next tick
- * starts its agent. `work <op>` is the fixing agent's only way to run anything: each op is a fixed argv, no shell, in the
+ * starts its agent. `work <op>` is the fixing agent's only way to run anything: each op is a fixed argv, no shell, or the
+ * repository's own test command (`repo-tools.mjs`), which takes one, in the
  * worktree of the running right it is called from, which the agent never names. `review <op>` is the same for the second
  * reader, of a fix that is done (spec 10). No op pushes, lands or merges.
  * Exit 0 done, 1 refused or failed (the line says why), 2 usage.
@@ -13,17 +14,16 @@ import path from 'node:path';
 import { isRightBranch, noteRight, openRight, rightsOf } from '../deck/rights.mjs';
 import { repoOf, sameRepo } from '../deck/runs.mjs';
 import { PARENT_MARKERS } from '../deck/session.mjs';
-import { installPackages, localConfig, PNPM_LOCK } from './install-packages.mjs';
+import { installPackages } from './install-packages.mjs';
 import { firstLine, git, pilotBranch } from './pilot-branch.mjs';
 import { tipOf } from './remotes.mjs';
+import { isTestFile, toolsIn } from './repo-tools.mjs';
 import { barOf } from './self-right-bar.mjs';
 import { testCli } from './test-cli.mjs';
 
 const START_USAGE = 'usage: pilot self-right start --problem <file>';
 const WORK_USAGE = 'usage: pilot self-right work diff | log [path] | test [file] | save "<message>" | done | stop "<why>"';
 const REVIEW_USAGE = 'usage: pilot self-right review diff | show <path> | pass | refuse "<why>"';
-/** A test file `test <file>` runs by itself, with node's own runner. */
-const NODE_TEST = /\.test\.[cm]?js$/;
 /** How much of a red run's log is printed: the agent cannot read the log, which is outside its worktree. */
 const LOG_LINES = 200;
 
@@ -60,17 +60,16 @@ function start(args, { cwd, out, err }) {
   return 0;
 }
 
-/** Start `file` with `args` in `cwd`, no shell, its output the caller's; its exit code, 1 when it could not start. */
-function runInherited(file, args, { cwd }) {
-  const child = spawnSync(file, args, { cwd, stdio: 'inherit', shell: false, windowsHide: true });
+/** Start `file` with `args` in `cwd`, no shell unless asked, its output the caller's; its exit code, 1 when it could not start. */
+function runInherited(file, args, { cwd, shell = false }) {
+  const child = spawnSync(file, args, { cwd, stdio: 'inherit', shell, windowsHide: true });
   if (child.error) throw new Refusal(`${file} could not run: ${child.error.message}`);
   return child.status ?? 1;
 }
 
 /** The repository's own tests on `cwd` since `base`, through the ledger; a red run's log is printed, its end only. */
 function suiteOf(cwd, base, out) {
-  const installs = ['package-lock.json', PNPM_LOCK].some((lock) => fs.existsSync(path.join(cwd, lock))) || localConfig(cwd, 'pilot.install') !== null;
-  if (installs && !fs.existsSync(path.join(cwd, 'node_modules'))) installPackages(cwd);
+  if (toolsIn(cwd).installDue()) installPackages(cwd);
   let log;
   const status = testCli(['--as', 'self-right', '--since', base], {
     cwd,
@@ -111,9 +110,13 @@ const WORK_OPS = {
   test({ worktree: cwd, cause }, args, { run, suite }) {
     if (args.length > 1) throw new Refusal('test takes one file at most');
     if (args.length === 0) return suite(cwd, cause.base);
-    const file = insidePath(cwd, args[0]);
-    if (!NODE_TEST.test(file)) throw new Refusal(`${file} is no node test file; run test with no file`);
-    return run(process.execPath, ['--test', file], { cwd });
+    const file = insidePath(cwd, args[0]).replaceAll(path.sep, '/');
+    if (!isTestFile(file)) throw new Refusal(`${file} is no test file; run test with no file`);
+    const tools = toolsIn(cwd);
+    const { command, missing } = tools.testFile(file);
+    if (missing) throw new Refusal(missing);
+    if (tools.installDue()) installPackages(cwd);
+    return run(command, [], { cwd, shell: true });
   },
   save({ id, worktree: cwd }, args, { out }) {
     const message = textOf('save', args);
