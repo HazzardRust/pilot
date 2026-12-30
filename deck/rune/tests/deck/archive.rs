@@ -85,10 +85,6 @@ fn the_archive_button_opens_the_closed_tickets_by_day() {
             "each row labels its {label}: {shown:?}"
         );
     }
-    assert!(
-        !shown.iter().any(|text| text == "No finished threads yet."),
-        "history is not drawn on the archive screen"
-    );
 }
 
 /// The words drawn by the element keyed `key`.

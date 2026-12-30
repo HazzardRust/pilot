@@ -185,11 +185,7 @@ pub fn draw(
     let history = History::deserialize(v).unwrap_or_default();
     let mut region = col().key("history").w_full().gap(space::between);
     if history.runs.is_empty() && history.days.is_empty() {
-        return region.child(theme::empty(
-            "No finished threads yet.",
-            "history-none",
-            cx.system_dark(),
-        ));
+        return region;
     }
     if !history.runs.is_empty() {
         let dark = cx.system_dark();
