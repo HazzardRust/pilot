@@ -74,9 +74,10 @@ fn a_video_has_its_box_from_the_start_and_says_why_inside_it() {
     let name = rect(&rt, &key("download"));
     let under = whole[1] + whole[3] - (name[1] + name[3]);
     assert!(under < 10.0, "{under} blank under the name");
-    // Its controls are as wide as it from the start, and end with it.
-    let [x, _, w, _] = rect(&rt, &key("volume"));
-    assert!((x + w - (before[0] + before[2])).abs() < 1.0, "{x} + {w}");
+    // Its controls lie on its foot from the start, as wide as it.
+    let [x, y, w, h] = rect(&rt, &key("bar"));
+    assert_eq!([x, w], [before[0], before[2]]);
+    assert!((y + h - (before[1] + before[3])).abs() < 1.0, "{y} + {h}");
     press(&mut rt, &key("play"));
     frame_until(&mut rt, "it says so", |rt| rt.find(&key("said")).is_some());
     let said = rect(&rt, &key("said"));
