@@ -9,7 +9,7 @@ paths: [deck/picture-run.mjs, deck/pictures-route.mjs, deck/headless-start.mjs, 
 # A walkthrough's screenshots come from the waiting testing agent, else a helper that holds only a browser
 
 We decided that "Get screenshots for me" goes to the testing agent waiting on that walkthrough, and, when none is, starts a
-short-lived Claude process whose only tools are a browser's. On both routes the deck writes the pictures on the thread. The steps it follows were written by an agent, so nothing they say may
+short-lived Claude process whose only tools are a browser's. On both routes the deck writes the pictures on the thread. The steps were written by an agent, so for the helper nothing they say may
 widen what it can reach.
 
 The helper's limits are the start's, not the brief's. The browser has a profile of its own with no sign-ins, and its own flag
@@ -31,4 +31,4 @@ We rejected a fresh helper on every press, the design's first default, which the
 **Consequences**: each press uses some Claude usage, probably more through the testing agent, which re-reads its whole context at every
 click (an estimate, not measured). A step that needs another program, a command or a sign-in gets a
 reason, not a picture. No check can see what a picture shows: a local page whose own server reads real data can still
-show it, and only the helper's look and the user's stand in the way.
+show it, and only the agent's look and the user's stand in the way.
