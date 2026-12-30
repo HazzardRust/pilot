@@ -122,10 +122,11 @@ test('only a proven process is ended', async (t) => {
     assert.match(lines.join('\n'), /^could not read the process list, so nothing was stopped/);
   });
 
-  for (const [name, window] of [['gone', null], ['a later claude with its number', row(100, 2, 'claude.exe', 'claude', 50)]]) {
+  for (const [name, window, client] of [['gone', null], ['a later claude with its number', row(100, 2, 'claude.exe', 'claude', 50)], ['gone and init took the client in', row(1, 0, 'systemd', '/sbin/init', 110), node(101, 1, 'deck/client.mjs', 98)]]) {
     await t.test(`the client alone when its window is ${name}`, async (t) => {
       const pc = computer(t, { deckUp: false });
-      pc.session(100, { window });
+      pc.session(100, { window, client });
+      pc.deps.self = 2;
       assert.deepEqual(await stop({}, pc.deps), { lines: ['closed harbour'], code: 0 });
       assert.deepEqual(pc.killed, [101]);
     });

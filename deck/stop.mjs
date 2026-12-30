@@ -85,8 +85,9 @@ function judge(run, { table, at, own, deck, force }) {
   const parent = client && row(client.ppid);
   if (own.has(run.pid) || own.has(client?.ppid)) return { why: 'this command runs inside it; close it by hand' };
   if (!client || !isDeckClient(client) || !startFits(run, client, at)) return { why: `process ${run.pid} could not be shown to be this session; close it by hand` };
-  // A dead parent's number can be another program's by now: one that started after the client is not its window.
-  const windowGone = !parent || (hasStart(parent) && parent.ageS + AGE_SLACK_S < client.ageS);
+  // A dead parent's number can be another program's by now: one that started after the client is not its window. Off
+  // Windows init (pid 1) takes an orphan in; under another reaper the client is left, its window not recognised.
+  const windowGone = !parent || (client.ppid === 1 && !isClaude(parent)) || (hasStart(parent) && parent.ageS + AGE_SLACK_S < client.ageS);
   const since = !windowGone && hasStart(parent) ? at - (parent.ageS + AGE_SLACK_S) * 1000 : undefined;
   const work = force ? null : workIn(deck, run.repo, since);
   if (work) return { why: work, working: true };
