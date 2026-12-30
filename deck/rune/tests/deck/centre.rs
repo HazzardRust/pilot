@@ -203,9 +203,8 @@ fn each_message_has_the_left_rule() {
 #[test]
 fn the_kind_line_is_one_centred_row_with_the_pager_on_the_centre() {
     let (deck, id) = seeded();
-    // Wide enough that the line fits one row beside the centre body's focus-ring inset
-    // (deck-ui-keyboard-speed S3), which took 8 px of the row's room.
-    let rt = drawn_at(&deck, &thread_query(&id), true, 1320.0);
+    // Wide enough that the line fits its half of the head on one row: longer, it wraps as the page's does.
+    let rt = drawn_at(&deck, &thread_query(&id), true, 1480.0);
     let all = rt.elements();
     let kind = by_key(&rt, "kind");
     let texts: Vec<ElementInfo> = all
@@ -232,11 +231,9 @@ fn the_kind_line_is_one_centred_row_with_the_pager_on_the_centre() {
     let clock = texts
         .iter()
         .find(|e| {
-            e.text.as_deref().is_some_and(|t| {
-                !t.is_empty()
-                    && t.starts_with(|c: char| c.is_ascii_digit())
-                    && t.ends_with(|c: char| c.is_alphabetic())
-            })
+            e.text
+                .as_deref()
+                .is_some_and(|t| t == "NOW" || t.ends_with(" AGO"))
         })
         .expect("the time as an age");
     assert!(

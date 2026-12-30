@@ -580,6 +580,18 @@ fn the_kind_line_holds_in_the_real_window() {
         kind[0] + kind[2] <= nav[0],
         "the kind line {kind:?} runs into the nav {nav:?}"
     );
+    // Between the two, on one line or wrapped, no word of the kind line reaches the nav, however long the code.
+    for width in [900.0, 1000.0, 1100.0, 1200.0] {
+        let rt = named(&code.repeat(3), width);
+        let nav = rect_of(&rt, "‹");
+        for words in ["WAITING ON YOU", "QUESTION", "PILOT"] {
+            let r = rect_of(&rt, words);
+            assert!(
+                r[0] + r[2] <= nav[0],
+                "{words} {r:?} runs into the nav {nav:?} at {width}"
+            );
+        }
+    }
     // Each part of the kind line inside it on its one line, on the state's centre: the state, kind,
     // time (found by its whole stamp on hover) and owner, each the one in the header.
     let head = live("thread-head");

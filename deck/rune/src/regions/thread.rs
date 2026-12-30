@@ -400,6 +400,7 @@ fn steps_list(steps: &Steps, ink: Color, k: &theme::Tokens, dark: bool) -> El {
 /// `CODE_MIN`, and only then the state, the time and the kind, each down to `CUT_MIN`. Flexbox shares a
 /// shortfall by size, not by turn, so the turns are these floors. Those of the last three are what the header's
 /// width at the last layout leaves them: the view reads the floors, not the width, so a drag past them runs once a frame.
+#[derive(Clone, Copy)]
 struct Fit {
     /// The kind line's whole parts, which the floors are added to.
     beside: f32,
@@ -412,6 +413,8 @@ struct Fit {
     /// The kind line on one line, and the nav with its code whole.
     line: f32,
     nav_whole: f32,
+    /// The back arrow, the dot and the kind line's widest part that a wrapped line keeps whole.
+    widest: f32,
 }
 
 /// How a part of the kind line meets a header too narrow for it.
@@ -493,14 +496,21 @@ impl Fit {
                     .map(Part::width)
                     .sum::<f32>(),
             nav_whole: arrows + code_whole,
+            widest: back
+                + space::s3
+                + space::within
+                + (parts.iter().filter(|p| p.gives == Gives::Never))
+                    .map(Part::width)
+                    .chain(cut)
+                    .fold(0.0, f32::max),
         }
     }
 
     /// Whether the kind line wraps in a header `width` wide, as the page's does, so the nav keeps the centre:
-    /// it is longer than its half, and all but its ticket would fit whole.
-    fn wraps(line: f32, nav: f32, rest: f32, cut: [f32; 3], width: f32) -> bool {
-        let half = (width - 2.0 * space::between - nav) / 2.0;
-        line > half && rest + cut.iter().sum::<f32>() <= width
+    /// it is longer than its half, its widest part fits there, and all but its ticket would fit whole.
+    fn wraps(&self, width: f32) -> bool {
+        let half = (width - 2.0 * space::between - self.nav_whole) / 2.0;
+        self.line > half && self.widest <= half && self.rest + self.cut.iter().sum::<f32>() <= width
     }
 
     /// What a header `width` wide leaves the state, the time and the kind, each cut only once the one before
@@ -708,13 +718,9 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
     // How the header gives way in a narrow window (S11).
     let fit = Fit::of(&th, &parts);
     let (rest, cut) = (fit.rest, fit.cut);
-    let (line, nav_whole) = (fit.line, fit.nav_whole);
     let (floors, wraps) = cx
         .layout_with("thread-head", move |r| {
-            (
-                Fit::floors(rest, cut, r[2]),
-                Fit::wraps(line, nav_whole, rest, cut, r[2]),
-            )
+            (Fit::floors(rest, cut, r[2]), fit.wraps(r[2]))
         })
         .unwrap_or((cut, false));
     let state = &kl.state;
@@ -776,7 +782,7 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
     // "…" to eight letters' width, whole on hover; the arrows stay whole (S11).
     let mut nav = nav
         .shrink()
-        .min_w(if wraps { nav_whole } else { fit.nav })
+        .min_w(if wraps { fit.nav_whole } else { fit.nav })
         .min_h(theme::size::row);
     if let Some(code) = &th.nav.code {
         nav = nav.child(
