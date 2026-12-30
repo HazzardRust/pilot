@@ -2,9 +2,11 @@
 //! query and takes the next view's rows. The press runs against a scratch daemon, never 4321.
 
 use crate::support;
+use crate::thread::iso_at;
 
 use pilot_deck::app::{self, State};
 use pilot_deck::client::View;
+use pilot_deck::regions::queue::this_minute;
 use pilot_deck::regions::status;
 use rune::{Env, Runtime};
 use serde_json::{Value, json};
@@ -128,17 +130,21 @@ fn the_selector_reads_lane_and_title_one_per_line_a_bar_on_the_chosen() {
 }
 
 #[test]
-fn the_table_is_headed_by_its_name_and_the_hour_it_started() {
+fn the_table_is_headed_by_its_name_and_how_long_ago_it_started() {
+    let minute = this_minute()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("a clock past 1970");
     let mut status = two_lanes("yellow");
     status["heading"] = json!("kettle");
-    status["started"] = json!("09:05");
+    // A minute past 8 days, so a minute that turns while this runs changes no word.
+    status["started"] = json!(iso_at(minute.as_secs(), 8 * 86_400 + 60));
     let rt = frame(State {
         view: view_with(status),
         ..State::default()
     });
 
     let shown = texts(&rt);
-    for want in ["kettle", " · started 09:05"] {
+    for want in ["kettle", " · started 8 days ago"] {
         assert!(shown.iter().any(|t| t == want), "no {want:?} in {shown:?}");
     }
     let y = |key: &str| rt.find(key).unwrap_or_else(|| panic!("{key} is drawn")).1;

@@ -12,6 +12,7 @@ use super::{Sections, section};
 use crate::app::{State, go};
 use crate::client::Query;
 use crate::regions::notifications::{names, open_from};
+use crate::regions::queue::{ago, this_minute};
 use crate::theme::{self, space};
 
 #[derive(Debug, Default)]
@@ -79,7 +80,7 @@ struct Status {
     #[serde(default)]
     rows: Vec<Slice>,
     /// The table's heading, as the page's `.run-status` opens: the feature or tab's name, and the
-    /// hour and minute the run started. Empty with no table.
+    /// stamp of the run's start. Empty with no table.
     #[serde(default)]
     heading: String,
     #[serde(default)]
@@ -130,7 +131,8 @@ fn state_cell(slice: &Slice, key: String, ink: rune::Color) -> El {
         .key(key)
         .font(type_::BODY)
         .color(ink)
-        .wrap();
+        // A pull request's address is longer than its column, which would cut it.
+        .wrap_anywhere();
     if urls.is_empty() {
         return cell;
     }
@@ -150,7 +152,7 @@ fn quiet_line(key: String, words: &str, tk: &theme::Tokens, dark: bool) -> El {
             .key(key)
             .font(type_::BODY)
             .color(tk.quiet)
-            .wrap(),
+            .wrap_anywhere(),
         dark,
     )
 }
@@ -323,7 +325,7 @@ pub fn draw(v: &serde_json::Value, graphs: Vec<El>, local: &Local, cx: &mut Cx<S
         col().gap(space::within).child(table).child(lines)
     };
 
-    // The page's `<span class="run">name</span> · started <time>`: the name bold, then the hour.
+    // The page's `<span class="run">name</span> · started <time>`: the name bold, then its age.
     let heading = |key: String, name: &str, started: &str| {
         // In by the rows' own indent, so the name starts over the Slice column as on the page.
         let mut line = row().key(key.clone()).pl(space::s3).child(theme::content(
@@ -337,7 +339,7 @@ pub fn draw(v: &serde_json::Value, graphs: Vec<El>, local: &Local, cx: &mut Cx<S
         ));
         if !started.is_empty() {
             line = line.child(theme::content(
-                text(format!(" · started {started}"))
+                text(format!(" · started {}", ago(started, this_minute())))
                     .key(format!("{key}-started"))
                     .font(type_::BODY)
                     .color(t.text),
