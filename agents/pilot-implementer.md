@@ -95,7 +95,7 @@ check, lint, tests, build.
 - Never end your turn while your own run is live: that hands you back with the report unsent. Start it
   with `run_in_background` and wait in-turn with repeated
   `pilot wait-for --file <its output file> --match <its end marker> --timeout 2.5` calls (exit 2: wait again).
-- Rerun a red test's file alone once before you change code, and call it `flake` (green alone) or
+- Rerun a red test's file alone once, by the `one test file` line of `pilot tools`, before you change code, and call it `flake` (green alone) or
   `regression` (red alone). `pilot:diagnosing-bugs` is there for a red you cannot explain.
 - Run anything with a surface the way it is used, in the environment the brief names, in your worktree or
   the folder `pilot live-root --dir <slug>-s<n>` prints, never a fresh repository; on `untrusted` or exit 1,
@@ -185,11 +185,8 @@ One message to your addressee when the branch is pushed (under `local`, committe
 - **friction**: what in the repo cost you time or tokens, with evidence
 - **pushback on the brief**: what you would have decided differently, and the consequence
 
-A slice that fixes a red feature tip adds `Fixes: <check>: <proof>`, the red check and one of four proofs: a
-test file tracked at the tip that fails there under `pilot.fixproof` (else `node --test`); that file edited,
-with a `Reviewed-by` naming it; `suite`; or `ci`. Before reporting `ci`, push, run
-`gh workflow run gate.yml --ref <slice-branch>` (a slice push starts no CI) and wait until that check passes on
-the tip you report.
+A slice that fixes a red feature tip adds `Fixes: <check>: <what shows it fixed>`, which the merge
+records as it is written and checks nothing of.
 
 Leave the worktree in place; the pilot tears it down.
 

@@ -45,6 +45,7 @@ it was: only `pilot start` loads the pilot. `pilot reach` changes that.
 
 - **Update** with `pilot update`. **Remove** with `pilot uninstall`, which lists what it would do; add `--yes` to do it.
 - **Check** the machine with `pilot doctor`. It names what is missing and how to fix it.
+- **See** how pilot installs and tests a repository with `pilot tools`, typed there. It runs none of it.
 - **Permissions.** If auto mode keeps refusing the crew in a repository you trust, type `pilot bypass on` in a terminal
   there. Its runs then start with permissions bypassed: your deny and ask rules still bind, but nothing else checks what
   the crew runs. Only you can turn it on; `pilot bypass off` reverts it.

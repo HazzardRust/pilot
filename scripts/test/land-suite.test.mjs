@@ -1,7 +1,7 @@
 /**
  * The landing runs the full suite unless green CI proved a tree (suite-at-landing spec 3, 7, L8;
  * cheap-suite spec 5, L7, A2): with no proof the feature merge passes `mergeIntoPilot` no `since`,
- * so a repository with a `test:changed` script still runs `npm test` once, and the comment on the
+ * so a repository with a `pilot:test-since` script still runs `npm test` once, and the comment on the
  * feature PR carries that run's counts; with a proof it passes the proved tree, and the selection
  * runs since it. `gh` is faked; the landing runs against a scratch bare "origin".
  */
@@ -36,7 +36,7 @@ test('the feature merge is the full run', (t) => {
   const trace = path.join(path.dirname(work), 'suite-trace.txt');
   // A package with no dependencies: `npm ci` has nothing to fetch. Each script logs how it was called.
   commitFile(work, 'run.mjs', `import fs from 'node:fs';\nfs.appendFileSync(${JSON.stringify(trace)}, process.argv.slice(2).join(' ') + '\\n');\nconsole.log('ℹ pass 12');\nconsole.log('ℹ fail 0');\n`, 'run');
-  const pkg = { name: 'fixture', version: '1.0.0', scripts: { test: 'node run.mjs full', 'test:changed': 'node run.mjs changed' } };
+  const pkg = { name: 'fixture', version: '1.0.0', scripts: { test: 'node run.mjs full', 'pilot:test-since': 'node run.mjs changed' } };
   commitFile(work, 'package.json', `${JSON.stringify(pkg, null, 2)}\n`, 'package');
   commitFile(work, 'package-lock.json', `${JSON.stringify({ name: 'fixture', version: '1.0.0', lockfileVersion: 3, requires: true, packages: { '': { name: 'fixture', version: '1.0.0' } } }, null, 2)}\n`, 'lock');
   git(work, 'push', '-q', 'origin', 'feat/a');
@@ -47,20 +47,20 @@ test('the feature merge is the full run', (t) => {
   assert.equal(result.commentFailed, undefined);
   const runs = fs.readFileSync(trace, 'utf8').trim().split('\n');
   assert.equal(runs.filter((line) => line.startsWith('full')).length, 1, 'npm test ran once');
-  assert.ok(runs.every((line) => !line.startsWith('changed')), 'no test:changed run');
+  assert.ok(runs.every((line) => !line.startsWith('changed')), 'no pilot:test-since run');
   assert.ok(runs.every((line) => !line.includes('--since')), 'no --since');
   assert.equal(bodyOf(calls), `landed on pilot at ${result.sha}; full suite 12 pass, 0 fail`);
 });
 
 /**
- * A pilot already holding a package whose `test` and `test:changed` scripts log how they were
+ * A pilot already holding a package whose `test` and `pilot:test-since` scripts log how they were
  * called, and `feat/a` cut from it changing only `a.txt`, so no trigger file stands in the feature's diff.
  */
 function suiteOnPilot(t) {
   // Built once per file and restored per test (test-body-git S11): four tests start from it.
   return gitFixture(t, 'land-suite:on-pilot', (dir) => {
     const trace = path.join(dir, 'suite-trace.txt');
-    const pkg = { name: 'fixture', version: '1.0.0', scripts: { test: 'node run.mjs full', 'test:changed': 'node run.mjs changed' } };
+    const pkg = { name: 'fixture', version: '1.0.0', scripts: { test: 'node run.mjs full', 'pilot:test-since': 'node run.mjs changed' } };
     // The commits the porcelain build made on main and pushed to pilot, and feat/a cut from it, in one fast-import.
     const { origin, sha } = seedHistory(dir, [
       { branch: 'main', files: { 'shared.txt': 'one\n' }, message: 'main' },
@@ -179,7 +179,7 @@ test('a landing of the code GitHub proved starts no run', (t) => {
 // B1 to B3 at the landing: a run in this computer's ledger, made before the run record's last commit.
 test('a landing of code proved here starts no run; anything less than that proof does', async (t) => {
   const since = 'c'.repeat(40);
-  const FULL = { scope: scopeLine({ files: null, reason: 'scripts/gate.mjs changed' }) };
+  const FULL = { full: 'npm test', scope: scopeLine({ files: null, reason: 'scripts/gate.mjs changed' }) };
   const some = { files: ['a', 'b'], total: 9, since };
   const red = { where: 'implementer', exit: 1 };
   for (const [name, rows, { moved = false, code = false } = {}, trace] of [
@@ -196,7 +196,7 @@ test('a landing of code proved here starts no run; anything less than that proof
       const home = fs.mkdtempSync(path.join(os.tmpdir(), 'land-suite-home-'));
       t.after(() => fs.rmSync(home, { recursive: true, force: true }));
       const [sha, tree] = git(work, 'rev-parse', 'HEAD', 'HEAD^{tree}').split('\n');
-      for (const over of rows) recordRun({ where: 'qa', branch: 'feat/a', sha, tree, since, command: `npm run test:changed -- --since=${since}`, cargo: null, exit: 0, minutes: 1, ...over }, { home });
+      for (const over of rows) recordRun({ where: 'qa', branch: 'feat/a', sha, tree, since, command: `npm run pilot:test-since -- --since=${since}`, cargo: null, exit: 0, minutes: 1, ...over }, { home });
       if (code) commitFile(work, 'a.txt', 'again\n', 'the code moved');
       fs.mkdirSync(path.join(work, 'docs', 'design', 'a'), { recursive: true });
       commitFile(work, 'docs/design/a/run.json', '{"base":"pilot"}\n', 'chore(a): run record');

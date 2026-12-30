@@ -33,7 +33,7 @@ const COUNT = [
   '',
 ].join('\n');
 
-const PACKAGE = `${JSON.stringify({ name: 's2', private: true, scripts: { test: 'node count.mjs full', 'test:changed': 'node count.mjs changed' } }, null, 2)}\n`;
+const PACKAGE = `${JSON.stringify({ name: 's2', private: true, scripts: { test: 'node count.mjs full', 'pilot:test-since': 'node count.mjs changed' } }, null, 2)}\n`;
 
 function commitFile(work, file, text, message) {
   fs.writeFileSync(path.join(work, file), text);
@@ -87,7 +87,7 @@ function setup(t) {
 /** The implementer's phase gate in the slice clone, since the feat tip: `runTests` writes its row. */
 function gate({ slice, work, home }, command) {
   const since = git(work, 'rev-parse', 'HEAD');
-  return runTests(slice, command ?? `npm run test:changed -- --since=${since}`, { label: 'gate', where: 'implementer', since, home, slot: false });
+  return runTests(slice, command ?? `npm run pilot:test-since -- --since=${since}`, { label: 'gate', where: 'implementer', since, home, slot: false });
 }
 
 /** The rows of slice/a's feature, `a`, as the ledger answers them. */
