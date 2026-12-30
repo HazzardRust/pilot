@@ -158,29 +158,20 @@ function judged(right) {
   return eventsOf(right.id);
 }
 
-/** Store `id`'s start and listen for its end. Throws, the child ended, when it cannot be stored: the next tick would start a second beside it. */
-function noteStart(id, child, note) {
+/** Store `id`'s start, once it is answered, and listen for its end. One that cannot be stored is ended: the next tick would start a second beside it. */
+function recordStart(id, child, note) {
+  starting.delete(id);
   try {
     note();
   } catch (err) {
     child.kill();
-    throw err;
+    return void console.error(`[deck] self-right ${id}'s agent could not be recorded, so it was stopped:`, err.message);
   }
   if (child.pid === undefined) return;
   listening.set(id, child.pid);
   child.once('exit', () => {
     if (listening.get(id) === child.pid) listening.delete(id);
   });
-}
-
-/** `noteStart` once a start is answered, inside the child's own event, where a throw would end the daemon. */
-function recordStart(id, child, note) {
-  starting.delete(id);
-  try {
-    noteStart(id, child, note);
-  } catch (err) {
-    console.error(`[deck] self-right ${id}'s agent could not be recorded, so it was stopped:`, err.message);
-  }
 }
 
 /**
@@ -223,11 +214,7 @@ export function ensureRightAgent(right, role, deps = {}) {
     // One that never ran is a start that moved nothing on, so a program that is missing is not asked for for ever.
     if (starting.has(right.id)) recordStart(right.id, child, note);
   });
-  if (child.pid === undefined) {
-    starting.add(right.id);
-    child.once('spawn', () => recordStart(right.id, child, note));
-    return { started: true };
-  }
-  noteStart(right.id, child, note);
+  starting.add(right.id);
+  child.once('spawn', () => recordStart(right.id, child, note));
   return { started: true };
 }

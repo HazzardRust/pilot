@@ -14,6 +14,7 @@ import { SHARE_ENV, Worker } from 'node:worker_threads';
 
 import { isWindows } from '../hooks/lib/platform.js';
 import { mark } from './hold-log.mjs';
+import { isRunning } from './liveness.mjs';
 
 const WORKER_ENTRY = new URL('./starter-worker.mjs', import.meta.url);
 /** How often a program whose thread is gone is looked at. */
@@ -28,7 +29,6 @@ class Program extends EventEmitter {
   pid = undefined;
   exitCode = null;
   signalCode = null;
-  killed = false;
   /** True once it ended, its code known or not: its pid may be another program's by then. */
   over = false;
   #wanted = null;
@@ -41,7 +41,7 @@ class Program extends EventEmitter {
       return true;
     }
     try {
-      this.killed = process.kill(this.pid, signal) || this.killed;
+      process.kill(this.pid, signal);
       return true;
     } catch {
       return false; // it has gone, or is not ours to stop
@@ -117,13 +117,9 @@ function hear({ programs, worker }, { id, event, ...said }) {
   }
 }
 
-/** Whether `pid` runs. Off Windows one that ended stays listed until its parent asks after it, which the lost thread never will. */
-async function isRunning(pid) {
-  try {
-    process.kill(pid, 0);
-  } catch (err) {
-    return err.code === 'EPERM';
-  }
+/** Whether `pid` has yet to end. Off Windows one that ended stays listed until its parent asks after it, which the lost thread never will. */
+async function hasYetToEnd(pid) {
+  if (!isRunning(pid)) return false;
   if (isWindows()) return true;
   return new Promise((resolve) => {
     const ps = startProgram('ps', ['-o', 'stat=', '-p', String(pid)], { stdio: ['ignore', 'pipe', 'ignore'] });
@@ -137,7 +133,7 @@ async function isRunning(pid) {
 /** Looks at a program nobody hears of any more until it is gone; how it ended is not known. */
 function watch(program) {
   setTimeout(async () => {
-    if (await isRunning(program.pid)) return void watch(program);
+    if (await hasYetToEnd(program.pid)) return void watch(program);
     program.exited(null, null);
     program.end(null, null);
   }, WATCH_MS);

@@ -8,7 +8,6 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,7 +16,7 @@ import { registerSession, waitForReply } from '../client.mjs';
 import { closeLanded } from '../closing-report.mjs';
 import { KIND_GATE2, KIND_REPORT, SIGN_OFF, isOpen } from '../items.mjs';
 import { postSteps } from '../store-steps.mjs';
-import { ensureLander, landerWaitEnd, noteLanderMove, reconcileLanders } from '../lander.mjs';
+import { ensureLander as askLander, landerWaitEnd, noteLanderMove, reconcileLanders as askLanders } from '../lander.mjs';
 import { landerDue } from '../landing-replies.mjs';
 import { successorOwedOf } from '../crew-handoff.mjs';
 import { callTool, runTool } from '../server-tools.mjs';
@@ -27,6 +26,7 @@ import { repliesSince } from '../store-runs.mjs';
 import { storeText } from '../store-text.mjs';
 import { addReply, beginLanding, listItems, postItem, settleLanding } from '../store.mjs';
 import { deckOnAPort, tempDeck, withTicket } from '../testUtils.mjs';
+import { agentSpawn, begun } from './lib/agent-spawn.mjs';
 
 function aRepo(t) {
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-idle-repo-'));
@@ -51,19 +51,15 @@ const MIN = 60_000;
 const T0 = Date.parse('2026-12-14T10:00:00.000Z');
 const iso = (ms) => new Date(ms).toISOString();
 
+/** `ensureLander` and `reconcileLanders`, each start answered before the test goes on. */
+const ensureLander = (...given) => begun(askLander(...given));
+const reconcileLanders = (...given) => begun(askLanders(...given));
+
 /** A stub spawn whose children are recorded and never run; their pids count as live for `alive`. */
 function aSpawn(t) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-idle-home-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
-  const calls = [];
-  let next = 50_000;
-  const spawn = () => {
-    const child = new EventEmitter();
-    child.pid = (next += 1);
-    child.stdin = { on() {}, end() {} };
-    calls.push(child);
-    return child;
-  };
+  const { calls, spawn } = agentSpawn();
   return { calls, deps: { spawn, env: { PATH: '' }, claude: CLAUDE, home } };
 }
 
@@ -133,7 +129,7 @@ test('a restart adopts the recorded lander and never doubles; a dead or reused p
 
   reconcileLanders({ ...live, table: tableWith(4242, T0 + 3 * MIN, now) });
   assert.equal(calls.length, 1, 'a pid another process now holds (started 3 min after the record) is not ours: 1 spawn');
-  reconcileLanders({ ...live, alive: (pid) => pid === calls[0].pid, table: tableWith(calls[0].pid, now, now) });
+  reconcileLanders({ ...live, alive: (pid) => pid === calls[0].child.pid, table: tableWith(calls[0].child.pid, now, now) });
   assert.equal(calls.length, 1, 'the fresh one is live: still 1');
 
   writeLander(repo, { pid: 4243, startedAt: iso(T0), lastMoveAt: iso(T0), moveless: 0 });
@@ -207,7 +203,7 @@ test('QA-F2: an idle end restarts nothing until a press, a settle or a reply; it
 
   assert.equal(ensureLander(repo, at).started, true);
   clock += 55 * MIN; // its wait said end: idle, and it ended its turn
-  calls[0].emit('exit');
+  calls[0].exit();
   assert.equal(calls.length, 1, 'the idle exit restarts nothing');
   assert.equal(readLander(repo).moveless, 2, 'an idle exit is no crash');
   assert.ok(readLander(repo).idleAt, 'the record says it ended idle');
@@ -235,7 +231,7 @@ test('a reply between the idle end and the exit is news: the exit starts the nex
   assert.equal(ensureLander(repo, at).started, true);
   addReply(gate.id, 'Keep timeout 30.');
   clock = Date.now() + MIN;
-  calls[0].emit('exit');
+  calls[0].exit();
   assert.equal(calls.length, 2, 'the reply after the idle end, before the exit, started the next lander');
   assert.equal(readLander(repo).idleAt, undefined, 'its record is live');
 });
@@ -272,9 +268,7 @@ test("fund-F1: a lander's crew-handoff, posted as its advice says, owes no co-pi
   const repo = aRepo(t);
   const gate = aSigned(repo);
   const { calls, deps } = aSpawn(t);
-  const briefs = [];
-  const spawn = (...args) => { const child = deps.spawn(...args); child.stdin = { on() {}, end(text) { briefs.push(text); } }; return child; };
-  const at = { ...deps, spawn, alive: () => false, table: () => [] };
+  const at = { ...deps, alive: () => false, table: () => [] };
   const posted = callTool('deck_post', {
     kind: 'crew-handoff', author: 'pilot:pilot-lander', repo, title: 'Lander hand-off',
     body: `Gate2: ${gate.id}\nCommitted: nothing\nNext: pilot landing ${gate.id}`,
@@ -287,7 +281,7 @@ test("fund-F1: a lander's crew-handoff, posted as its advice says, owes no co-pi
 
   assert.equal(ensureLander(repo, at).started, true);
   assert.equal(calls.length, 1);
-  assert.match(briefs[0], new RegExp(`Pick up your crew hand-off first: ${id}\\.`));
+  assert.match(calls[0].brief, new RegExp(`Pick up your crew hand-off first: ${id}\\.`));
   assert.equal(isOpen(handoff()), false, 'the start that briefed it closed it');
 });
 

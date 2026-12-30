@@ -114,8 +114,5 @@ export function startHeadless(spec, deps = {}) {
     // The daemon's stripped env (no relative PATH entry), never Start's unstripped one: `cwd` is a repository.
     env: { ...headlessEnv(env), ...extraOf(spec.extraEnv) },
   }, spec.brief);
-  // `startProgram` took the brief above; a child of `child_process` takes it here.
-  child.stdin?.on('error', (err) => console.error(`[deck] ${spec.agent} did not take its brief:`, err.message));
-  child.stdin?.end(spec.brief);
   return { started: true, child, ...(ending && { ending: ending.id }) };
 }
