@@ -12,7 +12,7 @@ use serde::Deserialize;
 
 use super::media::{self, Chip, Descriptor, MediaCache, chips_of};
 use super::notifications::open_from;
-use super::queue::{since, this_minute};
+use super::queue::{ago, this_minute};
 use super::reply::{SEND_HINT, line_height, send_chord};
 use super::thread::{self, Seen};
 use super::underlined;
@@ -168,7 +168,7 @@ fn message_row(
     };
     // The age, the whole stamp on hover, as the thread's byline.
     let by = match message.at {
-        Some(at) => format!("{} · {}", message.by, since(Some(at), now)),
+        Some(at) => format!("{} · {}", message.by, ago(at, now)),
         None => message.by.to_string(),
     };
     let quiet = theme::tokens(dark).quiet;

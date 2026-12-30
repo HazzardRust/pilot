@@ -9,7 +9,7 @@ use std::time::{Duration, UNIX_EPOCH};
 use pilot_deck::act::{self, Action};
 use pilot_deck::app::{self, State};
 use pilot_deck::client::Regions;
-use pilot_deck::regions::queue::{since, this_minute};
+use pilot_deck::regions::queue::{ago, this_minute};
 use rune::runtime::ElementInfo;
 use rune::{Cx, El, Env, Mods, PhysicalInput, Runtime, TextEdit};
 use serde_json::{Value, json};
@@ -534,9 +534,13 @@ fn a_chats_ages_move_on_by_the_minute() {
         &["chat"],
         800.0,
     );
-    let next = since(Some(&stamp), minute + Duration::from_secs(60));
-    let age = if this_minute() == minute { "4m" } else { &next };
-    assert_eq!(next, "5m");
+    let next = ago(&stamp, minute + Duration::from_secs(60));
+    let age = if this_minute() == minute {
+        "4 mins ago"
+    } else {
+        &next
+    };
+    assert_eq!(next, "5 mins ago");
     assert!(found(&rt, &format!("pilot · {age}")).is_some(), "not {age}");
 }
 
