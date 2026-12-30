@@ -453,11 +453,12 @@ impl Pressing<'_> {
         for key in here.keys().filter(|key| !known.contains(*key)) {
             let after = self.press(&mut rt, key, &here);
             let left = rt.state.query != *self.query;
+            let came = after.keys().any(|key| !here.contains_key(key));
             if !left && after.keys().any(|key| !all.contains(key)) {
                 self.under(&[path, std::slice::from_ref(key)].concat(), &all);
             }
-            // Only a press that took a control away spoils the window for the next.
-            if left || here.keys().any(|key| !after.contains_key(key)) {
+            // A press that took a control away spoils the window for the next, and so does a box, which takes them all.
+            if left || came || here.keys().any(|key| !after.contains_key(key)) {
                 rt = self.at(path).0;
             }
         }

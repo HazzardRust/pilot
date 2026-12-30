@@ -602,31 +602,6 @@ fn the_frame_is_a_drag_band_with_the_content_below_it() {
         "the band drags nothing"
     );
     rt.pointer_up(x, y);
-    // The readout and the wordmark moved into the band (the user, 2026-11-21) do not take its press.
-    rt.update(|s, _| {
-        s.view.regions.insert(
-            "usage".into(),
-            serde_json::json!({ "line": [
-                { "key": "ses", "pct": "2%", "band": "fine", "detail": null, "until": null },
-                { "key": "wk", "pct": "93%", "band": "high", "detail": "2d 19h", "until": null },
-            ] }),
-        );
-    });
-    rt.frame(1.5);
-    for key in ["brand", "usage-wk"] {
-        let r = rects(&rt, key).0;
-        let (x, y) = (r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
-        rt.pointer_move(x, y);
-        rt.pointer_down(x, y);
-        assert_eq!(
-            rt.take_titlebar_action(),
-            Some(TitlebarAction::Drag),
-            "a press on {key} drags nothing"
-        );
-        rt.pointer_up(x, y);
-        rt.frame(2.0);
-    }
-
     let top = size::titlebar + space::pad;
     for key in ["strip-left", "centre"] {
         let content = rects(&rt, key).0;

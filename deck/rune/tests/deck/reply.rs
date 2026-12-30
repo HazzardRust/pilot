@@ -17,6 +17,7 @@ fn sign_off() -> Opt {
         recommended: false,
         ask: None,
         offer: None,
+        sent: false,
     }
 }
 
@@ -80,6 +81,7 @@ fn an_option_with_no_confirm_posts_on_one_press() {
         recommended: false,
         ask: None,
         offer: None,
+        sent: false,
     };
     assert_eq!(local.press(ID, &yes), Some(reply("", Some("Yes"))));
     assert_eq!(local.confirming, None);
@@ -1068,6 +1070,7 @@ fn only_reply_echoes() {
         recommended: false,
         ask: None,
         offer: None,
+        sent: false,
     };
     let mut local = typed("with an option");
     assert!(local.press(ID, &yes).is_some());

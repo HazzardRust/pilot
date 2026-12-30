@@ -16,9 +16,10 @@ const NONE = { mode: 'none', options: [], dismiss: false };
 
 /**
  * An option as the page draws it (`renderChoice`): `locked` is its `disabled`, set once the thread holds a press;
- * `recommended` its quiet "(recommended)" mark, which only the pilot's own answers carry.
+ * `recommended` its quiet "(recommended)" mark, which only the pilot's own answers carry; `sent` the press the
+ * thread holds.
  */
-const option = (label, confirm, chosen, recommended = false) => ({ label, confirm, locked: chosen !== null, recommended });
+const option = (label, confirm, chosen, recommended = false) => ({ label, confirm, locked: chosen !== null, recommended, ...(label === chosen && { sent: true }) });
 
 /** `renderChoices`: the pilot's answers, a verdict's each confirmed; Assume the default on a blocking thread that has one (`hasDefault`); Teach me last. */
 function choices(item) {

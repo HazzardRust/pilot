@@ -48,6 +48,13 @@ pub fn plain(text: &str) -> String {
     text.replace(['\u{200b}', '\u{202f}', '\u{2066}', '\u{2069}'], "")
 }
 
+/// Scrolls what holds `key` until it is in sight, as the reply box's own fields do past half the window.
+pub fn into_sight(rt: &mut Runtime<State>, key: &str) {
+    rt.update(|_, tx| tx.scroll_into_view(key));
+    rt.frame(1.0);
+    rt.frame(1.0);
+}
+
 pub struct Scratch {
     pub url: String,
     pub port: u16,

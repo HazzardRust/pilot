@@ -1,7 +1,8 @@
 //! One word tab of a window edge, as the page's rail draws it (`deck.css` `.tab > summary`): the words in
 //! capitals, turned a quarter to read downward, in a box sized to them. The box itself is upright, so the
 //! press, the hover tint and the focus ring are the box's and only the words are turned.
-//! It stands `RING_ROOM` in from the window's edge, where its ring draws whole; a strip fills that room.
+//! It stands `RING_ROOM` in from the window's edge, where its ring draws whole; a strip fills that room. The
+//! right edge's tabs (`draw_right`) are the left's, mirrored.
 
 use std::f32::consts::FRAC_PI_2;
 use std::rc::Rc;
@@ -26,7 +27,7 @@ pub struct EdgeTab<'a> {
 /// The tab as drawn: a line of words, the space either side of it, and the 1 px border.
 const WIDTH: f32 = 36.0;
 /// The line the words stand on, drawn across the tab.
-const LINE: f32 = 20.0;
+pub const LINE: f32 = 20.0;
 /// Clear at each end of the words.
 const ENDS: f32 = 16.0;
 /// Lengths and the words' corner are multiples of this, so the turned words land on whole device pixels,
@@ -34,6 +35,9 @@ const ENDS: f32 = 16.0;
 const STEP: f32 = 4.0;
 /// The news dot's width.
 const DOT: f32 = 6.0;
+/// Where an edge starts under the title bar, so that it is 4 rem down the window (deck.css `--strip-top`), a
+/// multiple of 4 that keeps the turned words on whole pixels.
+pub const TOP: f32 = 64.0 - crate::theme::size::titlebar - space::pad;
 /// The room an edge takes: a tab, and the focus ring's on its inner side.
 pub const EDGE: f32 = WIDTH + RING_ROOM;
 
@@ -58,13 +62,50 @@ fn said(label: &str, count: Option<&str>) -> (String, Vec<Span>) {
     (line, vec![bold])
 }
 
+/// `words` turned to read downward, `long` from end to end and `LINE` across, pinned `left` from their parent's
+/// left. Upright, the line starts at the corner it turns about, which is its top right once turned.
+pub fn turned(words: El, long: f32, left: f32) -> El {
+    col()
+        .size(long, LINE)
+        .pin(Some(left + LINE), Some(space::s0), None, None)
+        .origin(0.0, 0.0)
+        .rotate(FRAC_PI_2)
+        .child(words.w_full())
+}
+
+/// The length of a tab saying `line`: its words and the space at each end.
+fn long_for(line: &str, bold: &[Span]) -> f32 {
+    let long = rune::text::measure(line, bold, words(), None).0 + 2.0 * ENDS;
+    (long / STEP).ceil() * STEP
+}
+
 /// A tab for the window's left edge. Its caller keeps `RING_ROOM` clear on every side of it, for the focus
 /// ring; the tab's own ground reaches over that room to the window's edge.
 pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) -> El {
-    let t = theme::tokens(dark);
     let (widest, bold) = said(tab.label, tab.count.map(|_| "99"));
-    let long = rune::text::measure(&widest, &bold, words(), None).0 + 2.0 * ENDS;
-    let long = (long / STEP).ceil() * STEP;
+    drawn(tab, long_for(&widest, &bold), false, on_press, dark).expanded(tab.on)
+}
+
+/// A tab for the window's right edge, as long as `longest`, the longest word it can say, so a press that changes
+/// its word moves nothing under it.
+pub fn draw_right(
+    tab: &EdgeTab,
+    longest: &str,
+    on_press: impl Fn(&mut State) + 'static,
+    dark: bool,
+) -> El {
+    let long = long_for(&longest.to_uppercase(), &[]);
+    drawn(tab, long, true, on_press, dark)
+}
+
+fn drawn(
+    tab: &EdgeTab,
+    long: f32,
+    right: bool,
+    on_press: impl Fn(&mut State) + 'static,
+    dark: bool,
+) -> El {
+    let t = theme::tokens(dark);
     let shown = tab.count.filter(|&n| n > 0).map(|n| match n {
         0..=99 => n.to_string(),
         _ => "99+".to_string(),
@@ -79,10 +120,16 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
     let edge = Some(space::s0);
     let press = Rc::new(on_press);
     let pressed = press.clone();
+    // The side on the window's edge has no border, and the room beside it is `out`.
+    let out = Some(-RING_ROOM);
+    let (from, to, on_right, on_left) = match right {
+        false => (out, edge, 1.0, 0.0),
+        true => (edge, out, 0.0, 1.0),
+    };
     let ground = el()
         .key(format!("{key}-ground"))
-        .pin(Some(-RING_ROOM), edge, edge, edge)
-        .border_sides([1.0, 1.0, 1.0, 0.0], t.rule);
+        .pin(from, edge, to, edge)
+        .border_sides([1.0, on_right, 1.0, on_left], t.rule);
     let ground = if tab.on {
         ground.fill(t.text.alpha(theme::opacity::picked))
     } else {
@@ -93,7 +140,7 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
         .key(format!("{key}-outer"))
         .hover_group_shared(key)
         .w(RING_ROOM)
-        .pin(Some(-RING_ROOM), edge, None, edge)
+        .pin(out.filter(|_| !right), edge, out.filter(|_| right), edge)
         .cursor(Cursor::Pointer)
         .focusable(false)
         .role("none")
@@ -103,21 +150,12 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
         .pin(edge, edge, edge, edge)
         .fill(theme::roles(dark).hover)
         .group_opacity(0.0, 1.0);
-    // Upright, the line starts at the corner it turns about, which is its top right once turned. It is as
-    // long as the tab, so `99+` runs into the ends and moves nothing.
-    let turned = col()
-        .key(format!("{key}-words"))
-        .size(long, LINE)
-        .pin(Some(2.0 * RING_ROOM + LINE), edge, None, None)
-        .origin(0.0, 0.0)
-        .rotate(FRAC_PI_2)
-        .child(
-            rich(line, bold)
-                .font(words())
-                .color(ink)
-                .align(Align::Center)
-                .w_full(),
-        );
+    // As long as the tab, so `99+` runs into the ends and moves nothing.
+    let line = rich(line, bold)
+        .font(words())
+        .color(ink)
+        .align(Align::Center);
+    let turned = turned(line, long, 2.0 * RING_ROOM).key(format!("{key}-words"));
     let dot = tab.news.then(|| {
         let left = (WIDTH - DOT) / 2.0;
         el().key(format!("{key}-news"))
@@ -134,7 +172,6 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
         .radius(0.0)
         .role("button")
         .label(label)
-        .expanded(tab.on)
         .on_press(move |s: &mut State| press(s))
         .child(ground.child(tint).child(turned).children(dot))
         .child(outer)

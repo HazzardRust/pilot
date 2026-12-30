@@ -22,8 +22,8 @@ const RULE: f32 = 2.0;
 /// The least a cut deck name keeps, the width of eight mono letters, so a shorter one is never cut: as
 /// the tab strip keeps (`tabs.rs` `KEPT_CH`).
 const CODE_MIN: f32 = 64.0;
-/// The least a cut state, time or kind keeps, a letter or two and "…", so the line still says there is one.
-const CUT_MIN: f32 = 16.0;
+/// The least a cut state, time or kind keeps, its "…", so the line still says there is one.
+const CUT_MIN: f32 = 12.0;
 
 /// How many messages the thread's view lists: a Reply sent now lands as a `you` message past them.
 pub fn listed(v: Option<&serde_json::Value>) -> usize {
@@ -608,7 +608,7 @@ fn dashes(text: &str, ink: Color) -> El {
     )
 }
 
-/// The thread's head, the way back, its kind line, `‹ code ›` and X/N over a rule: drawn above the
+/// The thread's head, the way back, its kind line, `‹ code ›` and X/N: drawn above the
 /// centre's viewport, so it stays put while the thread scrolls under it (spec 7, L5).
 pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
     // No thread on this screen, or one the view cannot be read as: nothing, never a dead window.
@@ -622,7 +622,7 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         "yellow" => k.accent.yellow,
         "red" => k.accent.red,
         "blue" => k.accent.blue,
-        _ => k.accent.plain,
+        _ => k.rule,
     };
     let tone = match th.kind_line.tone.as_str() {
         "pilot" => k.state.pilot,
@@ -811,7 +811,6 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
                 .child(nav)
                 .child(right),
         )
-        .child(theme::separator(dark))
 }
 
 /// A walkthrough's list, under a press that opens and shuts it where the page folds it.

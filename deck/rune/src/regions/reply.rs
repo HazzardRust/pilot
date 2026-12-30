@@ -6,7 +6,7 @@
 
 use crate::theme::type_;
 use rune::tok;
-use rune::{Color, Cx, El, Key, TextEdit, Tx, col, el, row, text, text_input};
+use rune::{Color, Cx, El, Key, ScrollSpec, TextEdit, Tx, col, el, row, text, text_input};
 use serde::Deserialize;
 
 use crate::act::{self, Acted, Action};
@@ -43,6 +43,9 @@ pub struct Opt {
     /// The deck's own offer beside the pilot's answers (`teach`, `assume`), drawn dashed.
     #[serde(default)]
     pub offer: Option<String>,
+    /// The press the thread holds, marked as on the page.
+    #[serde(default)]
+    pub sent: bool,
 }
 
 /// The dash of an offered option's border, on and off.
@@ -436,6 +439,7 @@ impl Local {
                 recommended: false,
                 ask: None,
                 offer: None,
+                sent: false,
             },
         )
     }
@@ -674,15 +678,20 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
 
     if reply.mode == "reopen" {
         // Reopen at its own width, a button rather than a bar across the column (rune-polish S11).
-        let mut closed = col().key("reply").items_start().gap(space::within).child(
-            btn("Reopen", "reopen".into(), pressed("Reopen")).on_press(move |s: &mut State| {
-                let action = s
-                    .regions
-                    .reply
-                    .plain("Reopen", Action::Reopen { id: id.clone() });
-                post(s, action);
-            }),
-        );
+        let mut closed = col()
+            .key("reply")
+            .items_start()
+            .gap(space::within)
+            .child(theme::separator(dark))
+            .child(btn("Reopen", "reopen".into(), pressed("Reopen")).on_press(
+                move |s: &mut State| {
+                    let action = s
+                        .regions
+                        .reply
+                        .plain("Reopen", Action::Reopen { id: id.clone() });
+                    post(s, action);
+                },
+            ));
         // The words typed before the thread closed, read-only under Reopen, so they are not
         // thought lost; Reopen's view draws the box holding them again (A11).
         if !local.blank() {
@@ -742,6 +751,12 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                         .font(type_::BODY)
                         .color(k.quiet),
                 );
+            }
+            if option.sent {
+                face = face
+                    .gap(space::within)
+                    .fill(t.text.alpha(theme::opacity::picked))
+                    .child(text("— sent").font(type_::BODY).color(k.quiet));
             }
             face = if option.locked {
                 face.disabled(true)
@@ -832,7 +847,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
 
     // The page's words over the box and in it; an older view sends none (E7).
     let Prompt { label, placeholder } = reply.prompt.unwrap_or_default();
-    let mut box_ = col()
+    let box_ = col()
         .key("reply")
         .gap(space::within)
         .on_key(|s: &mut State, ev: &rune::KeyEvent, _: &mut Tx| {
@@ -847,7 +862,19 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             },
         )
         // The page's hairline above the box (deck.css:225).
-        .child(theme::separator(dark))
+        .child(theme::separator(dark));
+    // What is typed, which alone scrolls once the box is as tall as `app::center` lets it be (E3); inset by
+    // the ring's room, which its clip would cut, and out by as much, so it lines up with the rest.
+    let mut fields = col()
+        .key("reply-fields")
+        .shrink()
+        .min_h(space::s0)
+        .mx(-theme::RING_ROOM)
+        .padding(theme::RING_ROOM)
+        .gap(space::within)
+        .scroll(ScrollSpec {
+            stick_bottom: false,
+        })
         .children((!label.is_empty()).then(|| {
             theme::content(text(&label).font(type_::BODY).color(k.quiet).wrap(), dark)
                 .key("reply-label")
@@ -998,7 +1025,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             }
             grid = grid.child(line);
         }
-        box_ = box_.child(grid).child(
+        fields = fields.child(grid).child(
             field(prose, type_::BODY, dark)
                 .key(prose_key(t + 1))
                 .label("Reply, after the table")
@@ -1030,6 +1057,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
     } else {
         below = below.child(options).child(send);
     }
-    box_.child(media::chips_over(chips, below.children(dismiss)))
+    box_.child(fields)
+        .child(media::chips_over(chips, below.children(dismiss)))
         .child(insert)
 }

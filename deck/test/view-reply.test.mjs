@@ -41,6 +41,7 @@ function pageOptions(html) {
       label: value.replace(/&amp;/g, '&'), confirm: attrs.includes('data-confirm'), locked: / disabled\b/.test(attrs),
       recommended: text.includes('<span class="quiet">(recommended)</span>'),
       ...(/ class="(?:assume|teach)\b/.test(attrs) && { offer: /class="(\w+)/.exec(attrs)[1] }),
+      ...(/ class="(?:\w+ )?sent"/.test(attrs) && { sent: true }),
       ...(attrs.includes('data-confirm') && { ask: /<p>([^<]*)<\/p>/.exec(html.slice(index))[1] }),
     }));
 }

@@ -74,7 +74,15 @@ pub fn window_with(
     rt.on_key = Some(app::key);
     rt.poll = Some(|s, _, _| media::poll(s));
     rt.frame(0.0);
+    to_the_end(&mut rt);
     (deck, rt, sent)
+}
+
+/// Scrolls the thread to its end, where the reply holding the files is: a thread opens at its top.
+fn to_the_end(rt: &mut Runtime<State>) {
+    let id = rt.state.query.id.clone().unwrap_or_default();
+    rt.update(|_, tx| tx.scroll_to_bottom_instant(format!("{}-thread-{id}", app::CENTRE)));
+    rt.frame(1.0);
 }
 
 pub fn frame_until(rt: &mut Runtime<State>, what: &str, done: impl Fn(&Runtime<State>) -> bool) {
@@ -94,8 +102,10 @@ fn press_at(rt: &mut Runtime<State>, x: f32, y: f32) {
 }
 
 pub fn press(rt: &mut Runtime<State>, key: &str) {
-    // What just arrived has moved the thread to its new bottom.
+    // What just arrived has made the thread longer.
     rt.frame(1.0);
+    to_the_end(rt);
+    support::into_sight(rt, key);
     let (x, y) = rt.find(key).unwrap_or_else(|| panic!("{key} is drawn"));
     press_at(rt, x, y);
 }
