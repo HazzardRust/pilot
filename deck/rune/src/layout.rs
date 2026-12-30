@@ -126,9 +126,9 @@ pub fn folded(prefs: &Prefs, panel: &str) -> bool {
     prefs.folded_panels.contains(panel)
 }
 
-/// Whether `panel`'s contents are on screen: open, not folded, and the side area not hidden.
-pub fn is_shown(prefs: &Prefs, panel: &str) -> bool {
-    !prefs.side_hidden && is_open(prefs, panel) && !folded(prefs, panel)
+/// Whether `panel`'s contents are on screen: open on the page in hand, not folded, and the side area not hidden.
+pub fn is_shown(s: &State, panel: &str) -> bool {
+    !s.prefs.side_hidden && open_here(s, panel) && !folded(&s.prefs, panel)
 }
 
 /// A heading's press: folds `panel` to its heading row, or unfolds it, and saves the prefs.
