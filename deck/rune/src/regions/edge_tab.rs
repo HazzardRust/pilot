@@ -18,6 +18,8 @@ pub struct EdgeTab<'a> {
     pub label: &'a str,
     /// After the word, with room kept for two digits; `99+` past those, and the room alone at zero.
     pub count: Option<usize>,
+    /// How many of them wait on the user, said after the count; none at zero.
+    pub waiting: Option<usize>,
     /// A dot at the tab's head.
     pub news: bool,
     /// Filled: its panel is open, or its page is up.
@@ -62,6 +64,14 @@ fn said(label: &str, count: Option<&str>) -> (String, Vec<Span>) {
     (line, vec![bold])
 }
 
+/// The count and, as the page's `data-count`, how many of them wait on the user.
+fn counted(count: &str, waiting: Option<usize>) -> String {
+    match waiting {
+        None | Some(0) => count.to_string(),
+        Some(n) => format!("{count}, {n} waiting on you"),
+    }
+}
+
 /// `words` turned to read downward, `long` from end to end and `LINE` across, pinned `left` from their parent's
 /// left. Upright, the line starts at the corner it turns about, which is its top right once turned.
 pub fn turned(words: El, long: f32, left: f32) -> El {
@@ -82,7 +92,8 @@ fn long_for(line: &str, bold: &[Span]) -> f32 {
 /// A tab for the window's left edge. Its caller keeps `RING_ROOM` clear on every side of it, for the focus
 /// ring; the tab's own ground reaches over that room to the window's edge.
 pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) -> El {
-    let (widest, bold) = said(tab.label, tab.count.map(|_| "99"));
+    let widest = tab.count.map(|_| counted("99", tab.waiting));
+    let (widest, bold) = said(tab.label, widest.as_deref());
     drawn(tab, long_for(&widest, &bold), false, on_press, dark).expanded(tab.on)
 }
 
@@ -107,8 +118,8 @@ fn drawn(
 ) -> El {
     let t = theme::tokens(dark);
     let shown = tab.count.filter(|&n| n > 0).map(|n| match n {
-        0..=99 => n.to_string(),
-        _ => "99+".to_string(),
+        0..=99 => counted(&n.to_string(), tab.waiting),
+        _ => counted("99+", tab.waiting),
     });
     let label = match &shown {
         Some(count) => format!("{}, {count}", tab.label),

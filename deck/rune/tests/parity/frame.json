@@ -1,4 +1,5 @@
 [
+  { "what": "press: repo", "why": "The page's list of decks in Create on the Overview has no name of its own; Rune draws each deck as a button there, and each is compared by its words." },
   { "what": "press: the status table", "why": "A link on the page a wrong address gets, back to the Overview; Rune has no addresses to get wrong." },
   { "what": "words: Absolute path of a directory", "why": "Drawn in the empty path box, which this comparison cannot read: a field's prompt is not in Rune's element list." },
   { "what": "words: Name the thread", "why": "Drawn in the empty name box, which this comparison cannot read: a field's prompt is not in Rune's element list." }

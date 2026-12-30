@@ -9,7 +9,7 @@ use std::time::{Duration, UNIX_EPOCH};
 use pilot_deck::act::{self, Action};
 use pilot_deck::app::{self, State};
 use pilot_deck::client::Regions;
-use pilot_deck::regions::queue::{since, this_minute};
+use pilot_deck::regions::queue::{ago, this_minute};
 use rune::runtime::ElementInfo;
 use rune::{Cx, El, Env, Mods, PhysicalInput, Runtime, TextEdit};
 use serde_json::{Value, json};
@@ -425,7 +425,10 @@ fn a_press_acts_on_the_item_it_shows() {
     ];
     for (pane, data, name, does) in cases {
         let (before, after) = (data(&["a", "b", "c"]), data(&["new", "b", "c"]));
-        for (id, at, did) in [("b", "1", vec![does]), ("a", "0", vec![])] {
+        let mut done_by = vec![does];
+        // An open thread opened is one seen too (rune-web-parity F68).
+        done_by.extend((name == "Open #").then_some("seen"));
+        for (id, at, did) in [("b", "1", done_by), ("a", "0", vec![])] {
             let name = name.replace('#', id).replace('@', at);
             let rt = pressed(&before, &after, pane, &name, |s| {
                 // Confirm stands in its row once asked for.
@@ -531,9 +534,13 @@ fn a_chats_ages_move_on_by_the_minute() {
         &["chat"],
         800.0,
     );
-    let next = since(Some(&stamp), minute + Duration::from_secs(60));
-    let age = if this_minute() == minute { "4m" } else { &next };
-    assert_eq!(next, "5m");
+    let next = ago(&stamp, minute + Duration::from_secs(60));
+    let age = if this_minute() == minute {
+        "4 mins ago"
+    } else {
+        &next
+    };
+    assert_eq!(next, "5 mins ago");
     assert!(found(&rt, &format!("pilot · {age}")).is_some(), "not {age}");
 }
 

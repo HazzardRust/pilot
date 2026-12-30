@@ -15,7 +15,7 @@ use crate::app::{State, go};
 use crate::client::{Query, Result};
 use crate::regions::edge_tab::{self, EDGE, EdgeTab, LINE};
 use crate::regions::notifications::open_thread;
-use crate::regions::queue::since;
+use crate::regions::queue::ago;
 use crate::theme::{self, space, type_};
 
 /// The confirm-in-place a Start or a Close press is showing.
@@ -283,6 +283,7 @@ fn tabs(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Vec<El> 
             key,
             label,
             count: None,
+            waiting: None,
             news: false,
             on,
         };
@@ -375,10 +376,7 @@ fn tabs(strip: &Strip, local: &Local, pending: &Pending, dark: bool) -> Vec<El> 
     let pause = tab(PAUSE, label, "Resume deck", paused.is_some(), flip).help(says);
     // Since when, read down the gutter and ending level with its tab, so it covers no card.
     let since = paused.map(|pause| {
-        let said = format!(
-            "Deck paused since {} ago",
-            since(Some(&pause.at), SystemTime::now())
-        );
+        let said = format!("Deck paused since {}", ago(&pause.at, SystemTime::now()));
         let long = rune::text::measure(&said, &[], type_::BODY, None).0.ceil();
         let ink = theme::tokens(dark).text;
         let words = text(said).font(type_::BODY).color(ink);

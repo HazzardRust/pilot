@@ -35,13 +35,6 @@ export function statusView(reads, query = {}, now = Date.now()) {
   return { tickets: [], rows: [], groups };
 }
 
-/** A stamp as the hour and minute on this machine's clock, `09:05`; '' for one that is no date. */
-function clock(stamp) {
-  const at = new Date(stamp ?? '');
-  if (Number.isNaN(at.getTime())) return '';
-  return [at.getHours(), at.getMinutes()].map((n) => String(n).padStart(2, '0')).join(':');
-}
-
 /**
  * The URLs the page's `renderState` links in a State cell, as `{ start, end }` UTF-8 byte offsets into it, the
  * window's string indices (rune-panes L7): the page's own `URL_IN_TEXT`
@@ -89,9 +82,9 @@ function tableOf(tab, items, asked, now) {
   // A held ticket with no record: the page's "no parts table yet" (`renderStrips`), drawn by the window off `held`.
   if (rows.length === 0) return { tickets, rows, ...(chosen && !record && { held: true }) };
   // The heading `renderStrips` gives the table and its graph: the table's own feature, else the tab's name,
-  // and when the newest run started (QA F1).
+  // and the stamp of the newest run's start (QA F1), whose age the window words as it draws.
   const heading = (record ?? run).feature || tab.name;
-  const started = clock(record ? (tab.runs.at(-1)?.startedAt ?? record.updatedAt) : run.startedAt);
+  const started = String((record ? (tab.runs.at(-1)?.startedAt ?? record.updatedAt) : run.startedAt) ?? '');
   const under = factLines(facts, words);
   return { tickets, rows, heading, started, ...(under.length > 0 && { facts: under }) };
 }

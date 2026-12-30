@@ -186,7 +186,7 @@ fn writes(one: &Value) -> u32 {
 }
 
 /// What a panel counts, as the page's rail does: the unseen notices and threads, the tickets, and
-/// the closing reports not hidden.
+/// the closing reports still open and not hidden.
 fn count(s: &State, panel: &str) -> usize {
     match panel {
         "notifications" => {
@@ -202,10 +202,18 @@ fn count(s: &State, panel: &str) -> usize {
             .sum(),
         "reports" => list(s, "reports", "reports")
             .iter()
-            .filter(|one| regions::reports::shown(&s.prefs, id(one)))
+            .filter(|one| one["open"] == true && regions::reports::shown(&s.prefs, id(one)))
             .count(),
         _ => 0,
     }
+}
+
+/// How many tickets wait on a step of the user's own (`waitingCount`, `deck/waiting.mjs`); one held only through
+/// another ticket is not counted.
+fn waiting(s: &State) -> usize {
+    let groups = list(s, "tickets", "groups").iter();
+    let rows = groups.filter_map(|g| g["rows"].as_array()).flatten();
+    rows.filter(|row| row["waiting"]["own"] == true).count()
 }
 
 /// Whether a thread the user has seen was written on since.
@@ -219,7 +227,7 @@ fn written_since_seen(s: &State) -> bool {
 }
 
 /// A pane's contents, built again only when what it shows changed (rune-memory L7): its regions' stamps, the
-/// theme, for Chat the minute its ages are measured from, its draft and whether the centre's thread is this
+/// theme, for Chat and Status the minute their ages are measured from, for Chat its draft and whether the centre's thread is this
 /// screen's, and the `Tracked` state it reads. Its handlers hold ids alone (L10), since nothing checks
 /// those, but for the write count a thread was drawn with, which its region's stamp keeps current.
 fn kept(s: &State, panel: &'static str, cx: &mut Cx<State>) -> El {
@@ -236,7 +244,8 @@ fn kept(s: &State, panel: &'static str, cx: &mut Cx<State>) -> El {
     let key = (
         names.map(|name| s.view.regions.stamp(name)),
         cx.system_dark(),
-        chat.then(|| (regions::queue::this_minute(), &s.regions.chat.draft)),
+        (chat || panel == "status").then(regions::queue::this_minute),
+        chat.then_some(&s.regions.chat.draft),
         chat && s.view.screen == s.query.screen,
     );
     // The region's own name, which Rune gives a kept element and its check wants on a new one.
@@ -260,10 +269,18 @@ fn content(s: &State, panel: &str, cx: &mut Cx<State>) -> El {
             let thread = crate::app::centre_region(s, "thread");
             regions::chat::draw(region("chat"), &r.chat, &r.media, thread, cx)
         }
-        "status" => col()
-            .gap(space::between)
-            .child(regions::status::draw(region("status"), &r.status, cx))
-            .child(regions::graph::draw(region("graph"), &r.graph, cx)),
+        "status" => {
+            let graphs = regions::graph::sections(region("graph"), &r.graph, cx);
+            col()
+                .gap(space::between)
+                .child(regions::status::draw(
+                    region("status"),
+                    graphs,
+                    &r.status,
+                    cx,
+                ))
+                .child(regions::graph::draw(region("graph"), &r.graph, cx))
+        }
         "agents" => regions::agents::draw(region("agents"), &r.agents, cx),
         "tickets" => {
             regions::tickets::draw(region("tickets"), &r.tickets, &s.prefs, &s.pending, cx)
@@ -394,7 +411,8 @@ fn pane(
     // The heading folds the pane to its own row and unfolds it (QA h); the tab opens and shuts it.
     let head = theme::control(row(), dark)
         .key(format!("panel-{name}-head"))
-        .w_full()
+        .grow(1.0)
+        .min_w(space::s0)
         .h(size::pane_head)
         .px(space::within)
         .gap(space::within)
@@ -415,6 +433,13 @@ fn pane(
                 .truncate()
                 .grow(1.0),
         );
+    // The page's Add stands on the Tickets panel's title row, at its right.
+    let add = (name == "tickets" && open && !is_folded).then(|| regions::tickets::add(s, dark));
+    // It ends where the panel's contents do.
+    let add = add
+        .flatten()
+        .map(|add| add.mr(space::pad - theme::RING_ROOM));
+    let head = row().w_full().center_y().child(head).children(add);
     // The padding is inside the body, so a shut pane's body closes to nothing.
     let mut body = col()
         .key(format!("panel-{name}-body"))
@@ -538,6 +563,7 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
             key: &format!("edge-{name}"),
             label,
             count: (n > 0 || notifications).then_some(n),
+            waiting: (name == "tickets").then(|| waiting(s)),
             news: notifications && !on && written_since_seen(s),
             on,
         };
@@ -550,6 +576,7 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
         key: "edge-archive",
         label: ARCHIVE_LABEL,
         count: None,
+        waiting: None,
         news: false,
         on: s.query.screen == "archive",
     };

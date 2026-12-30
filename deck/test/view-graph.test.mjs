@@ -66,6 +66,13 @@ test('the graph is graphOf\'s', () => {
   });
 });
 
+test('the overview has a graph for each deck\'s table', () => {
+  const { groups, dots } = graphView(reads(), { run: '' });
+
+  assert.deepEqual(dots, []);
+  assert.deepEqual(groups, [graphView(reads(), { run: MINE })]);
+});
+
 test('a state with no phase is drawn as none', () => {
   const { dots } = graphView(reads([{ slice: 'S1 stuck', state: 'blocked on CI' }]), { run: MINE });
 

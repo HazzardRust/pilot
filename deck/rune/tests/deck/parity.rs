@@ -222,8 +222,10 @@ fn page(html: &str, main: &'static str) -> Vec<(&'static str, Seen)> {
             if matches!(tag, "input" | "textarea" | "select") {
                 if attr("type").as_deref() != Some("hidden") {
                     let labelled = attr("id").and_then(|id| labels.get(&id).cloned());
-                    let name = named.clone().or(labelled).or_else(|| attr("placeholder"));
-                    seen.push((place, Seen::Press(tidy(&name.unwrap_or_default()))));
+                    let words = named.clone().or(labelled).or_else(|| attr("placeholder"));
+                    // A field with no words is still one the page has, so it goes by its `name`.
+                    let name = words.or_else(|| attr("name")).unwrap_or_default();
+                    seen.push((place, Seen::Press(tidy(&name))));
                 }
                 seen.extend(attr("placeholder").map(|words| (place, Seen::Words(tidy(&words)))));
             }
@@ -322,6 +324,7 @@ impl Drawn {
                 self.texts.iter().any(|text| holds(text, &words))
             }
             // Every word of the name, in any order, on one control.
+            Seen::Press(name) if name.is_empty() => false,
             Seen::Press(name) => {
                 let words = plain(name);
                 self.controls.iter().any(|control| {
@@ -734,7 +737,7 @@ fn every_gap_is_listed_and_every_listed_gap_is_there() {
 
 #[test]
 fn a_field_added_to_the_web_page_is_caught() {
-    const ADDED: &str = r#"<p>Depth at low water</p><button>Sound the horn</button><button title="Raise the anchor">Slip the moorings</button><form method="post" action="/horn"></form>"#;
+    const ADDED: &str = r#"<p>Depth at low water</p><button>Sound the horn</button><button title="Raise the anchor">Slip the moorings</button><form method="post" action="/horn"></form><input name="fathoms" />"#;
     for (screen, at) in [
         ("frame", "</nav>"),
         ("home", "</main>"),
@@ -752,6 +755,7 @@ fn a_field_added_to_the_web_page_is_caught() {
                 "words: Slip the moorings",
                 "press: Raise the anchor",
                 "press: Sound the horn",
+                "press: fathoms",
                 "post: /horn"
             ],
             "{screen}"

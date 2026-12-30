@@ -1,9 +1,10 @@
-//! The Tickets panel as `deck/view/tickets.mjs` resolved it (spec 2, 3): Add, then the red, yellow and green
+//! The Tickets panel as `deck/view/tickets.mjs` resolved it (spec 2, 3): Add on its title row, then the red, yellow and green
 //! queues, each a fold served shut whose open set is the window's prefs per deck (A4). A row's arrows move it
 //! one place, gated on the move in flight until a newer view lands (6c: two quick presses moved it twice);
-//! its play asks Confirm before it posts `Switch`, and a pending switch's Cancel posts `CancelSwitch`.
+//! its play asks Confirm before it posts `Switch`, and a pending switch's Cancel posts `CancelSwitch`. A press the
+//! deck refuses says why under its ticket until one that works.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::f32::consts::FRAC_PI_2;
 
 use crate::theme::type_;
@@ -14,6 +15,7 @@ use serde::Deserialize;
 
 use super::notifications::{keep, names, open_from};
 use super::queue::accent;
+use super::underlined;
 use crate::act::{self, Pending};
 use crate::act_deck::DeckAction;
 use crate::app::State;
@@ -35,6 +37,8 @@ pub struct Local {
     pub owed: Option<(String, bool, u32)>,
     /// The `threads` and `spec` folds open under a row, as `<id>-threads` / `<id>-spec`.
     pub shown: HashSet<String>,
+    /// The deck's refusals, each by its ticket's id, or `ADD_KEY` for Add's.
+    pub refused: BTreeMap<String, String>,
     /// Where each row is drawn, read when one is picked up (rune-memory L8).
     places: Places,
     /// The queue of the row in hand as it was then: each row and its middle's y, in order. Rows differ in
@@ -44,6 +48,8 @@ pub struct Local {
 
 /// What the page names a ticket-making thread (`TICKET_MAKING_TITLE`).
 const ADD: &str = "Add";
+/// The `act::send` key of Add.
+const ADD_KEY: &str = "tickets-add";
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -86,6 +92,20 @@ struct Thread {
     title: String,
 }
 
+/// What a ticket waits on (`deck/waiting.mjs` `waitOf`): the user's step, its mark's words, and the tickets it starts after.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct Waiting {
+    step: Option<Step>,
+    words: String,
+    after: Vec<Thread>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Step {
+    id: String,
+}
+
 /// A row as the page's `renderTicketRow` draws it: its title, state and arrows, and the further lines.
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -93,6 +113,7 @@ struct Row {
     id: String,
     name: String,
     state: String,
+    waiting: Option<Waiting>,
     can_move: CanMove,
     switch: Option<String>,
     /// `main` or `co-pilot`: the lane that takes it next.
@@ -141,19 +162,39 @@ fn send(s: &mut State, key: &str, action: DeckAction) {
     act::send(&mut s.pending, key, action);
 }
 
-/// The deck's answer to a write sent from here (`key` names the control): a refusal or a failure is
-/// said, and a move that was not taken lifts its gate at once.
+/// The deck's answer to a write sent from here (`key` names the control): a refusal or a failure is kept for
+/// its ticket's row until a press there works, and a move that was not taken lifts its gate at once.
 pub fn answered(local: &mut Tracked<Local>, key: &str, refused: Option<String>) {
-    if !key.starts_with("ticket") {
-        return;
-    }
-    if let Some(reason) = refused {
-        eprintln!("pilot-deck: {reason}");
-        if key.ends_with("-move") {
-            local.moving = None;
-            local.owed = None;
+    let ticket = key.strip_prefix("ticket-").and_then(|k| k.rsplit_once('-'));
+    let (of, part) = match ticket {
+        Some(named) => named,
+        None if key == ADD_KEY => (ADD_KEY, ""),
+        None => return,
+    };
+    match refused {
+        Some(reason) => {
+            // Logged too: a ticket closed meanwhile has no row to say it under.
+            eprintln!("pilot-deck: {key}: {reason}");
+            local.refused.insert(of.into(), reason);
+            if part == "move" {
+                local.moving = None;
+                local.owed = None;
+            }
         }
+        // Looked up first: writing to `local` builds the pane again.
+        None if local.refused.contains_key(of) => {
+            local.refused.remove(of);
+        }
+        None => {}
     }
+}
+
+/// The deck's reason under what it refused, in the page's `.refused` ink.
+fn refusal(local: &Local, of: &str, dark: bool) -> Option<El> {
+    let reason = local.refused.get(of)?;
+    let ink = theme::tokens(dark).state.waiting;
+    let said = said(reason, ink).key(format!("ticket-{of}-refused"));
+    Some(theme::content(said, dark))
 }
 
 /// Sends the next move a drop owes, once the one before has been answered.
@@ -304,12 +345,28 @@ fn button(key: String, label: &str, t: &tok::Theme, dark: bool) -> El {
     theme::control(inert(key, label, t), dark)
 }
 
+/// deck.css `button`: a hairline box round the words.
+fn boxed(key: String, label: &str, dark: bool) -> El {
+    button(key, label, &tok::theme(dark), dark)
+        .font(type_::BODY)
+        .px(space::pad)
+        .radius(0.0)
+        .border(1.0, theme::tokens(dark).rule)
+}
+
+/// What the page calls the play glyph.
+const PLAY: &str = "Continue";
+
+/// How much of its lane's colour lights a pending switch (deck.css `button[data-switch="pending"]`: `35%`).
+const LIT_TINT: f32 = 0.35;
+
 /// The row's Continue as its `switch` names it: play then Confirm, the lit pending with Cancel, or locked.
 fn continue_of(
     r: &Row,
     repo: &str,
     local: &Local,
     pending: &Pending,
+    lane: rune::Color,
     t: &tok::Theme,
     dark: bool,
 ) -> Option<El> {
@@ -318,15 +375,18 @@ fn continue_of(
     let (cancel, confirm) = (key("cancel"), key("confirm"));
     match r.switch.as_deref()? {
         "pending" => Some(
-            row()
+            col()
+                .items_start()
                 .gap(space::within)
                 .child(
-                    text("switching…")
-                        .font(type_::CAPTION)
-                        .color(t.text_secondary),
+                    inert(key("switching"), "switching…", t)
+                        .font(type_::BODY)
+                        .px(space::pad)
+                        .border(1.0, lane)
+                        .fill(lane.alpha(LIT_TINT)),
                 )
                 .child(pressing(
-                    button(cancel.clone(), "Cancel", t, dark),
+                    boxed(cancel.clone(), "Cancel", dark),
                     pending.is_sent(&cancel),
                     move |s: &mut State| {
                         let (repo, to) = (repo.clone(), to.clone());
@@ -338,37 +398,39 @@ fn continue_of(
         ),
         "locked" => Some(
             inert(key("play"), "▶", t)
+                .label(PLAY)
+                .help(PLAY)
                 .color(t.text_secondary)
                 .disabled(true),
         ),
-        _ if local.confirming.as_deref() == Some(r.id.as_str()) => Some(
-            row()
-                .key(key("sure"))
-                .gap(space::within)
-                .child(
-                    text(format!("Switch to {}?", r.name))
-                        .font(type_::CAPTION)
-                        .color(t.text),
-                )
-                .child(pressing(
-                    button(confirm.clone(), "Confirm", t, dark),
-                    pending.is_sent(&confirm),
-                    move |s: &mut State| {
-                        s.regions.tickets.confirming = None;
-                        let (repo, to) = (repo.clone(), to.clone());
-                        if names(s, "tickets", &to) {
-                            send(s, &confirm, DeckAction::Switch { repo, to });
-                        }
-                    },
-                ))
-                .modal(true, |s: &mut State| s.regions.tickets.confirming = None),
-        ),
+        _ if local.confirming.as_deref() == Some(r.id.as_str()) => {
+            let back = |s: &mut State| s.regions.tickets.confirming = None;
+            let yes = pressing(
+                boxed(confirm.clone(), "Confirm", dark),
+                pending.is_sent(&confirm),
+                move |s: &mut State| {
+                    s.regions.tickets.confirming = None;
+                    let (repo, to) = (repo.clone(), to.clone());
+                    if names(s, "tickets", &to) {
+                        send(s, &confirm, DeckAction::Switch { repo, to });
+                    }
+                },
+            );
+            let no = boxed(key("keep"), "Cancel", dark).on_press(back);
+            let ask = format!("Switch to {}?", r.name);
+            let sure = theme::confirm_row(&key("sure"), &ask, yes, no, dark);
+            // Wider than the column with a long name: it wraps, never cut at both ends.
+            Some(sure.shrink().min_w(0.0).justify_center().modal(true, back))
+        }
         _ => Some(
-            button(key("play"), "▶", t, dark).on_press(move |s: &mut State| {
-                if names(s, "tickets", &to) {
-                    s.regions.tickets.confirming = Some(to.clone());
-                }
-            }),
+            button(key("play"), "▶", t, dark)
+                .label(PLAY)
+                .help(PLAY)
+                .on_press(move |s: &mut State| {
+                    if names(s, "tickets", &to) {
+                        s.regions.tickets.confirming = Some(to.clone());
+                    }
+                }),
         ),
     }
 }
@@ -435,7 +497,8 @@ fn fold_of(id: &str, part: &str, local: &Local, t: &tok::Theme, dark: bool) -> (
 /// A link line: `words` opening thread `id`.
 fn link(words: impl Into<String>, id: &str, ink: rune::Color, dark: bool) -> El {
     let id = id.to_string();
-    theme::control(said(words, ink), dark)
+    let words = underlined(&words.into(), ink).font(type_::BODY).wrap();
+    theme::control(words, dark)
         .role("link")
         .self_start()
         .on_press(move |s: &mut State| open_from(s, "tickets", &id))
@@ -444,7 +507,15 @@ fn link(words: impl Into<String>, id: &str, ink: rune::Color, dark: bool) -> El 
 /// The row's text column, as `renderTicketRow` lays it out: `next`, the title, then live, the state,
 /// re-cut and the questions on one line, the size, the artefact, and the two folds.
 /// The co-pilot's row also says so, in its lane's blue: across the top, where the page writes it down the edge.
-fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El {
+/// A pending switch stands under them, before the folds.
+fn lines(
+    r: &Row,
+    colour: &str,
+    local: &Local,
+    switching: Option<El>,
+    t: &tok::Theme,
+    dark: bool,
+) -> El {
     let tk = theme::tokens(dark);
     let mut body = col().grow(1.0).min_w(0.0).gap(space::s2);
     if r.mark.as_deref() == Some("co-pilot") {
@@ -458,9 +529,8 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
         };
         body = body.child(said("next", ink).key(format!("ticket-{}-next", r.id)));
     }
-    let title = theme::control(text(&r.name), dark)
+    let title = theme::control(underlined(&r.name, t.text), dark)
         .font(type_::HEADER)
-        .color(t.text)
         .wrap()
         .role("link")
         .self_start()
@@ -476,6 +546,11 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
         said(&r.state, accent(&tk, colour)).key(format!("ticket-{}-state", r.id)),
         dark,
     ));
+    let waiting = r.waiting.as_ref();
+    if let Some((step, words)) = waiting.and_then(|w| Some((w.step.as_ref()?, &w.words))) {
+        let key = format!("ticket-{}-waiting", r.id);
+        state = state.child(link(words, &step.id, tk.state.waiting, dark).key(key));
+    }
     if let Some(why) = &r.recut {
         let key = format!("ticket-{}-recut", r.id);
         state = state.child(badge("re-cut", dark).key(key).help(why.as_str()));
@@ -483,13 +558,28 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
     let q = &r.questions;
     if q.count > 0 {
         let plural = if q.count == 1 { "" } else { "s" };
-        state = state.child(said(format!("{} question{plural}", q.count), t.text));
+        let blocking = match q.blocking {
+            0 => String::new(),
+            n => format!(" ({n} blocking)"),
+        };
+        let words = format!("{} question{plural}{blocking}", q.count);
+        state = state.child(said(words, tk.state.waiting));
     }
     if q.blocking > 0 {
         let key = format!("ticket-{}-blocking", r.id);
         state = state.child(badge("blocking", dark).key(key));
     }
     body = body.child(state);
+    let after = waiting.map_or(&[][..], |w| &w.after);
+    if !after.is_empty() {
+        let mut line = row().gap(space::s2).flex_wrap();
+        line = line.child(said("after", t.text_secondary));
+        for one in after {
+            let key = format!("ticket-{}-after-{}", r.id, one.id);
+            line = line.child(link(&one.title, &one.id, t.text_secondary, dark).key(key));
+        }
+        body = body.child(line);
+    }
     if let Some(parts) = &r.parts {
         let key = format!("ticket-{}-parts", r.id);
         body = body.child(said(parts, t.text_secondary).key(key));
@@ -503,14 +593,19 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
         Some(a) => body = body.child(link(a.words(), &a.gate1, t.text, dark)),
         None => {}
     }
+    body = body.children(switching);
     if !r.threads.is_empty() {
         let (summary, open) = fold_of(&r.id, "threads", local, t, dark);
         body = body.child(summary);
         if open {
             for one in &r.threads {
-                let words = format!("{} {}", one.kind, one.title);
                 let key = format!("ticket-{}-thread-{}", r.id, one.id);
-                body = body.child(link(words, &one.id, t.text, dark).key(key));
+                // Its kind is not part of the link.
+                let title = link(&one.title, &one.id, t.text, dark).key(key);
+                // A long title wraps short of the controls beside it.
+                let title = title.shrink().min_w(0.0);
+                let line = row().gap(space::s2).flex_wrap();
+                body = body.child(line.child(said(&one.kind, t.text)).child(title));
             }
         }
     }
@@ -519,7 +614,7 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
     if open {
         body = body.child(theme::markdown(r.spec.as_str(), dark));
     }
-    body
+    body.children(refusal(local, &r.id, dark))
 }
 
 /// The row in hand's tint and its edge's width (deck.css: `14%`, `inset 3px`).
@@ -545,7 +640,14 @@ fn ticket_row(r: &Row, colour: &str, around: &Around) -> El {
     } = *around;
     let key = format!("ticket-{}", r.id);
     let place = local.places.at(&r.id);
-    let play = continue_of(r, repo, local, pending, t, dark);
+    let tk = theme::tokens(dark);
+    // The co-pilot lane's switch is lit in its blue, any other in the main slot's amber.
+    let lit = if colour == "yellow" {
+        tk.state.pilot
+    } else {
+        tk.state.waiting
+    };
+    let play = continue_of(r, repo, local, pending, lit, t, dark);
     // A play asking Confirm takes the whole row, as the page blanks the row around its confirm step.
     if local.confirming.as_deref() == Some(r.id.as_str()) {
         let sure = row()
@@ -557,6 +659,10 @@ fn ticket_row(r: &Row, colour: &str, around: &Around) -> El {
             .justify_center();
         return sure.children(play);
     }
+    let (switching, play) = match r.switch.as_deref() {
+        Some("pending") => (play, None),
+        _ => (None, play),
+    };
     // The page's controls column: up at the top, play in the middle, down at the bottom.
     let arrow = |up: bool, can: bool, glyph: &str| {
         can.then(|| {
@@ -592,12 +698,11 @@ fn ticket_row(r: &Row, colour: &str, around: &Around) -> El {
     let line = row()
         .pr(space::s4)
         .gap(space::within)
-        .child(lines(r, colour, local, t, dark))
+        .child(lines(r, colour, local, switching, t, dark))
         .child(controls)
         .child(slot(grip).self_center());
     // deck.css `li.in-hand` / `li.co-pilot-held`: the row tinted at 14% of its lane's colour, a 3 px bar
     // down its left edge, its text where an unmarked row's is.
-    let tk = theme::tokens(dark);
     let lane = match r.mark.as_deref() {
         Some("in-hand") => Some(tk.state.waiting),
         Some("co-pilot") => Some(tk.state.pilot),
@@ -624,6 +729,17 @@ fn ticket_row(r: &Row, colour: &str, around: &Around) -> El {
     }
 }
 
+/// Add, which opens a ticket-making thread for the deck in hand; none on the overview.
+pub fn add(s: &State, dark: bool) -> Option<El> {
+    let repo = s.view.regions.get("tickets")?["repo"].as_str()?.to_string();
+    let add = boxed(ADD_KEY.into(), ADD, dark);
+    let sent = s.pending.is_sent(ADD_KEY);
+    Some(pressing(add, sent, move |s: &mut State| {
+        let (name, repo) = (ADD.to_string(), repo.clone());
+        send(s, ADD_KEY, DeckAction::Create { name, repo });
+    }))
+}
+
 /// Whether the queue holds the row in hand or the co-pilot's.
 fn held(g: &Group) -> bool {
     g.rows.iter().any(|r| r.mark.is_some())
@@ -645,24 +761,8 @@ pub fn draw(
     let Some(repo) = view.repo else {
         return col().key("tickets");
     };
-    let add = repo.clone();
-    // Add as a plain + centred above Red (the user, 2026-11-20); its name is its label and hover.
-    let plus = button("tickets-add".into(), "+", &t, dark)
-        .font(type_::HEADER)
-        .px(space::s3)
-        .label(ADD)
-        .help(ADD);
-    let mut panel = col().key("tickets").gap(space::between).child(
-        pressing(
-            plus,
-            pending.is_sent("tickets-add"),
-            move |s: &mut State| {
-                let (name, repo) = (ADD.to_string(), add.clone());
-                send(s, "tickets-add", DeckAction::Create { name, repo });
-            },
-        )
-        .self_center(),
-    );
+    let panel = col().key("tickets").gap(space::between);
+    let mut panel = panel.children(refusal(local, ADD_KEY, dark));
     for right in &view.running {
         let key = format!("tickets-right-{}", right.id);
         panel = panel.child(said(&right.line, t.text_secondary).key(key));
@@ -690,10 +790,20 @@ pub fn draw(
         let ink = accent(&theme::tokens(dark), &g.colour);
         // A fold holding the row in hand or the co-pilot's opens itself, and a press does not shut it.
         let held = held(g);
+        let shows = held || open.is_some_and(|set| set.contains(&g.colour));
         let header = theme::control(row(), dark)
             .key(format!("tickets-fold-{}", g.colour))
-            .gap(space::within)
-            .role("button");
+            .ml(space::s3)
+            .gap(space::s2)
+            .center_y()
+            .role("button")
+            .expanded(shows)
+            .child(
+                icon(&glyphs::CHEVRON_DOWN, space::s4)
+                    .key(format!("tickets-fold-{}-arrow", g.colour))
+                    .rotate(if shows { 0.0 } else { -FRAC_PI_2 })
+                    .color(ink),
+            );
         let header = if held {
             header
         } else {
@@ -704,19 +814,19 @@ pub fn draw(
             .child(
                 text(g.label.to_uppercase())
                     .key(format!("tickets-fold-{}-label", g.colour))
-                    .font(type_::CAPTION)
+                    .font(type_::HEADER)
                     .color(ink),
             )
             .child(
                 text(g.rows.len().to_string())
-                    .font(type_::CAPTION)
+                    .font(type_::HEADER)
                     .color(ink),
             );
         let mut fold = col().gap(space::within).child(header);
-        if held || open.is_some_and(|set| set.contains(&g.colour)) {
+        if shows {
             if g.rows.is_empty() {
                 let key = format!("tickets-fold-{}-none", g.colour);
-                fold = fold.child(said("none", t.text_secondary).key(key));
+                fold = fold.child(said("none", t.text_secondary).key(key).ml(space::s3));
             }
             // deck.css `.tickets-list li`: a hairline between items, none after the last.
             let last = g.rows.len().saturating_sub(1);
