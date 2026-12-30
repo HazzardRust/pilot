@@ -10,6 +10,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const os = require('node:os');
 
+const { pushCheckEnv } = require('../push-check.js');
 const { decide, unboundedWaits } = require('../shell-write-guard.js');
 
 const lane = { agent_type: 'pilot:pilot-implementer', agent_id: 'a1', tool_name: 'Bash', cwd: process.cwd() };
@@ -72,7 +73,9 @@ test('a run of keywords scans in linear time', () => {
   assert.strictEqual(unboundedWaits('until x; do time sleep 1; done').length, 1, 'time sleep');
 });
 
-test('bounded shapes run', () => {
+test('bounded shapes run', (t) => {
+  const { env } = process;
+  t.after(() => { process.env = env; });
   const loop = 'until grep -q x f; do sleep 5; done';
   for (const command of [
     'pilot wait-for --file out.log --match "^ok" --timeout 30',
@@ -83,7 +86,10 @@ test('bounded shapes run', () => {
     'while read -r line; do echo "$line"; done < f',
     'until git push; do git pull --rebase; done',
     'echo "until grep -q x f; do sleep 5; done"',
-  ]) assert.strictEqual(call(command), null, command);
+  ]) {
+    process.env = command.includes('git push') ? { ...env, ...pushCheckEnv(env) } : env; // a push runs only where git checks it
+    assert.strictEqual(call(command), null, command);
+  }
   assert.strictEqual(decisionOf(call(`timeout 7200 bash -c '${loop}'`)), 'deny', 'over 3000 s is no bound');
   assert.strictEqual(decisionOf(call(`timeout 1h bash -c '${loop}'`)), 'deny', 'an hour is over 3000 s');
   assert.strictEqual(decisionOf(call(loop, { timeout: 300000 })), 'deny', 'tool_input.timeout is never a bound');

@@ -6,7 +6,8 @@
  * themselves are the window's own prefs (A4), never the store's.
  */
 import { isQueued, noticesOf, pilotWrites } from '../items.mjs';
-import { tabFor, tabsOf } from '../tabs.mjs';
+import { tabFor } from '../tabs.mjs';
+import { tabsIn } from './derived.mjs';
 import { plainTitled } from './thread.mjs';
 
 const href = (item) => `/thread/${encodeURIComponent(item.id)}`;
@@ -21,7 +22,7 @@ export function notificationsView(reads) {
     href: href(item),
     at: Date.parse(item.resolvedAt) || 0,
   }));
-  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsIn(reads);
   const open = reads.items
     .filter(isQueued)
     .reverse()

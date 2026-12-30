@@ -44,7 +44,7 @@ import { sameRepo } from './runs.mjs';
 import { defaultAgentAtPost, ownerRefusal, passRefusal } from './items-pass.mjs';
 import { gateHolds } from './gate-holds.mjs';
 import { keptWorktree, landingReply } from './landing-replies.mjs';
-import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
+import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed, questionLength } from './blocked-shape.mjs';
 import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.mjs';
 import { reportAskGaps } from './report-shape.mjs';
 import { findingsOn } from './closing-report.mjs';
@@ -66,7 +66,7 @@ import {
   readDeck,
   refuseCredentials,
   refuseOverOpenQuestions,
-  refuseUnmerged,
+  refuseUnmerged, releaseIn,
   requireText,
   seqOf,
   touchRuns,
@@ -108,7 +108,7 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
   requireText('body', body);
   ({ kind, title, body, author, longer, ...given } = blockedStepFields({ kind, title, body, author, longer, ...given })); // a debt step loses Skip it (stuck-stash A2)
   // A question is read and answered on one screen (L7); the rest belongs in a file.
-  if (kind === KIND_QUESTION && body.length > MAX_QUESTION_CHARS) {
+  if (kind === KIND_QUESTION && questionLength(title, body) > MAX_QUESTION_CHARS) {
     throw new DeckRefusal(
       `a question's body is at most ${MAX_QUESTION_CHARS} characters, one screen; ` +
         'put the rest in a file and name its path',
@@ -131,7 +131,7 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
   const unbarred = barGaps(body, { kind, blocking: given.blocking, title, author });
   if (unbarred.length > 0) throw new DeckRefusal(`a blocking question states its bar; missing: ${unbarred.join(', ')}`);
   // A ticketed blocked step holds its gate2 only as a blocking item (A1), never upgraded silently; its title is the command, so the refusal echoes no field.
-  const unflagged = blockedShapeGaps({ kind, title, ticket: given.ticket, blocking: given.blocking, recommended: given.recommended });
+  const unflagged = blockedShapeGaps({ kind, title, ticket: given.ticket, blocking: given.blocking, recommended: given.recommended, body });
   if (unflagged.length > 0) throw new DeckRefusal(unflagged.join(', '));
   // A ticket given a `dir` is filed under that worktree's deck, not the poster's (S6).
   // A blank `longer` is no reason, so it counts as absent; a non-string is left for detailOf to refuse.
@@ -606,8 +606,8 @@ export function resolveItem(id, resolution, author, unwritten) {
     // A reopened thread's earlier notice does not outlive this close.
     if (!SILENT_KINDS.includes(item.kind) && !signed) item.notice = true;
     else delete item.notice;
-    // A ticket closed outright is no longer live (L9).
-    if (item.kind === KIND_TICKET) delete item.live;
+    // A ticket closed outright is no longer live (L9), and its co-pilot is released (waiting-on-you spec 6).
+    if (item.kind === KIND_TICKET) { delete item.live; if (typeof item.repo === 'string') releaseIn(deck, item.repo, id); }
     const ticket = item.ticket === undefined ? undefined : deck.items.find((candidate) => candidate.id === item.ticket);
     // Signing a gate1 turns its ticket yellow and writes its plan by reference, in this same write (ticket-states spec 1, 7; L3, L5, L7); a re-cut's mark goes with the plan it re-cut (never-stuck spec 6).
     if (item.kind === KIND_GATE1 && signed && ticket?.kind === KIND_TICKET && stateOf(ticket) === 'red') {
@@ -634,12 +634,12 @@ export function clearNotice(id) {
 }
 
 /**
- * Mark all seen (notifications-seen spec 4, L3): every notice on the deck goes in one write, and
- * a deck with none is not written at all.
+ * Mark all seen (notifications-seen spec 4, L3): the notices `ids` lists, or with no `ids` every one,
+ * go in one write, and a press that finds none writes nothing.
  */
-export function clearAllNotices() {
+export function clearAllNotices(ids) {
   const deck = readDeck();
-  const noticed = deck.items.filter((item) => item.notice !== undefined);
+  const noticed = deck.items.filter((item) => item.notice !== undefined && (ids?.includes(item.id) ?? true));
   for (const item of noticed) delete item.notice;
   if (noticed.length > 0) writeDeck(deck);
 }

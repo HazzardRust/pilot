@@ -56,6 +56,12 @@ test('the web page draws the steps before the first message, once (deck-media sp
   }
 });
 
+test('the login draws its code spans as a step does, and escapes the rest (standard-steps spec 1)', (t) => {
+  tempDeck(t);
+  const page = threadOf(post(KIND_WALKTHROUGH, { login: 'Paste `C:/x/deck-open.html` <b>now</b>' }));
+  assert.ok(page.includes('Paste <code>C:/x/deck-open.html</code> &lt;b&gt;now&lt;/b&gt;'));
+});
+
 test('a walkthrough with no steps draws the table alone', (t) => {
   tempDeck(t);
   const page = threadOf(post(KIND_WALKTHROUGH));

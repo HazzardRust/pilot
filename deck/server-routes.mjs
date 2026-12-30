@@ -69,6 +69,7 @@ import { exitRoute } from './exit-route.mjs';
 import { factRoute } from './facts.mjs';
 import { filesOfForm, mediaRoute } from './media-route.mjs';
 import { pauseRoute } from './pause-route.mjs';
+import { stepsRoute } from './steps-route.mjs';
 import { writeTurn } from './write-line.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
 import { failedReason, traceRows } from './trace.mjs';
@@ -469,13 +470,13 @@ async function route(request, response, open, start, land, exit, guard, summon) 
     return response.end();
   }
 
-  // A notice's × (spec 8, L6), and Mark all seen's every notice in one write (notifications-seen A2, L3): the page's press only, then back.
+  // A notice's × (spec 8, L6), and Mark all seen's listed ones in one write (notifications-seen A2, L3): the page's press only, then back.
   if (isWrite && (pathname === '/clear-notice' || pathname === '/clear-notices')) {
     if (!fromOwnPage(request)) {
       return send(response, 403, 'text/plain; charset=utf-8', "a notice is only cleared from the deck's own page\n");
     }
     const form = await readFormBody(request, 'that clearing');
-    if (pathname === '/clear-notices') clearAllNotices(); else clearNotice(form.get('id'));
+    if (pathname === '/clear-notices') clearAllNotices(form.get('ids')?.split(',')); else clearNotice(form.get('id'));
     announceChange('notice-clear');
     response.writeHead(303, { location: backPath(form.get('back')) ?? '/', 'cache-control': 'no-store' });
     return response.end();
@@ -582,6 +583,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
   if (isWrite && pathname === '/api/exit') return exitRoute(request, response, { exit });
   if (isWrite && pathname === '/step') return stepRoute(request, response); // a human step's tick, behind isTrustedOrigin above
   if (isWrite && (pathname === '/pause' || pathname === '/api/pause')) return pauseRoute(request, response, { api: pathname === '/api/pause', ownPage: fromOwnPage(request) });
+  if ((isWrite || request.method === 'GET') && pathname === '/api/steps') return stepsRoute(request, response, query);
 
   // Who is live, read-only, for `pilot status` (L6): not on health, which a starting client polls every 100 ms.
   if (request.method === 'GET' && pathname === '/api/agents') return sendJson(response, 200, { agents: listAgents() });
@@ -605,9 +607,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
    * and any page, the deck's own included, does; so no tab can raise how many agents a session spawns.
    */
   if (isWrite && pathname === '/api/budget') {
-    if (request.headers.origin !== undefined) {
-      return sendJson(response, 403, { error: 'the agent split is set from the terminal, with pilot budget' });
-    }
+    if (request.headers.origin !== undefined) return sendJson(response, 403, { error: 'the agent split is set from the terminal, with pilot budget' });
     const { repo, main, yellow } = (await readJsonBody(request)) ?? {};
     return sendJson(response, 200, setBudget(repo, { main, yellow }));
   }

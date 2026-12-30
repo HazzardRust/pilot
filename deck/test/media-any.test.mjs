@@ -1,5 +1,5 @@
 /**
- * paste-files S2 (spec 4, 5, 6; ADR NNNN): the deck takes any bytes, stores them as they came and only ever hands them
+ * paste-files S2 (spec 4, 5, 6; ADR 0318): the deck takes any bytes, stores them as they came and only ever hands them
  * back. Files go in through `ingest` or the real HTTP server, into a store of each test's own.
  */
 

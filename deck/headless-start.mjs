@@ -7,7 +7,8 @@
  *   `--bare`, so the subscription login is what runs.
  * - The brief reaches the child on stdin, never the command line.
  * - The settings file is written whole and renamed into place under `~/.claude/pilot/`; an unchanged file is not
- *   rewritten, so a start never renames over the file a live child is reading.
+ *   rewritten, so a start never renames over the file a live child is reading. Its `env` has git check each push for
+ *   personal text (push-check A4).
  * - The env is a started session's (`sessionEnv`) less the credential and routing variables, plus
  *   `PILOT_DECK_NO_RUN`, so the child bills the subscription and its deck client registers no run.
  * - It refuses under `PILOT_DECK_NO_START` and with no absolute `claude`: `cwd` is a repository, and a `claude.exe`
@@ -15,11 +16,12 @@
  */
 
 import { spawn as spawnChild } from 'node:child_process';
-import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 import { claudeBin, hostPlatform } from '../hooks/lib/platform.js';
+import { pushCheckEnv } from '../hooks/push-check.js';
+import { writeSettings } from './run-env.mjs';
 import { sessionEnv } from './session.mjs';
 
 /**
@@ -59,39 +61,16 @@ export function headlessEnv(env) {
   return { ...withoutKeys(sessionEnv(env)), PILOT_DECK_NO_RUN: '1' };
 }
 
-/** A file's text, or null when it cannot be read. */
-function readOr(file) {
-  try {
-    return fs.readFileSync(file, 'utf8');
-  } catch {
-    return null;
-  }
-}
-
-/** Write `settings` to `file` whole, renamed into place, unless the file already holds exactly that text. */
-function writeSettings(file, settings) {
-  const text = `${JSON.stringify(settings, null, 2)}\n`;
-  if (readOr(file) === text) return;
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const partial = `${file}.${process.pid}.tmp`;
-  try {
-    fs.writeFileSync(partial, text);
-    fs.renameSync(partial, file);
-  } finally {
-    fs.rmSync(partial, { force: true });
-  }
-}
-
 /**
  * The child's argv, after writing its settings: `spec.settingsFile` is a file name under `<home>/.claude/pilot/`.
  * Exported for a caller that pins its own argv; `startHeadless` is the one that spawns.
  */
-export function headlessArgs(spec, home = os.homedir()) {
+export function headlessArgs(spec, home = os.homedir(), env = process.env) {
   const refusal = specRefusal(spec);
   if (refusal) throw new Error(`cannot start ${spec?.agent}: ${refusal}`);
   const { agent, tools, allowedTools, settings, settingsFile, restricted = false, addDirs = [] } = spec;
   const file = path.join(home, '.claude', 'pilot', settingsFile);
-  writeSettings(file, settings);
+  writeSettings(file, { ...settings, env: { ...settings?.env, ...pushCheckEnv(env) } });
   // `--add-dir` takes a list: each dir its own pair, and `--agent`, a one-value flag, closes the last (A11).
   return [
     '-p', ...(restricted ? ['--restricted'] : []), ...addDirs.flatMap((dir) => ['--add-dir', dir]), '--agent', agent, '--settings', file, '--tools', tools,
@@ -112,7 +91,7 @@ export function startHeadless(spec, deps = {}) {
   const { spawn = spawnChild, home = os.homedir() } = deps;
   let args;
   try {
-    args = headlessArgs(spec, home);
+    args = headlessArgs(spec, home, env);
   } catch (err) {
     return { started: false, why: err.message };
   }

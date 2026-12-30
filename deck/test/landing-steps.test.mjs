@@ -23,7 +23,7 @@ import { tempDeck, withTicket } from '../testUtils.mjs';
 
 const MAIN = 'test run starting: the merge of main into your pilot branch';
 const FEATURE = 'test run starting: this feature on your pilot branch';
-const WAITING = 'waiting for a turn to test: other test runs are using every place';
+const WAITING = 'waiting for a turn to test: another test run has it';
 const TURN = 'its turn came: testing now';
 const LANDED = 'landed feat/x on pilot at 1a2b3c4';
 

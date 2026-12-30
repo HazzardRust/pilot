@@ -422,9 +422,9 @@ function withLane(result, lane) {
  */
 const PLANNING_LINE = /^planning: (empty( → next itm_\w{1,40}( \(re-cut\))?)?|itm_\w{1,40})$/;
 const CONCLUDING_LINE = /^concluding: (empty( → next itm_\w{1,40})?|itm_\w{1,40})$/;
-// One skipped ticket and its reason, a fixed word or a question id (never-stuck spec 9); the list is bounded at five,
+// One skipped ticket and its reason, a fixed word, a question id (never-stuck spec 9) or the ticket it starts after; the list is bounded at five,
 // `deck/lanes.mjs`'s MAX_BLOCKED.
-const SKIPPED = 'itm_\\w{1,40} (blocked on itm_\\w{1,40}|orphaned|draining)';
+const SKIPPED = 'itm_\\w{1,40} (blocked on itm_\\w{1,40}|after itm_\\w{1,40}|orphaned|draining)';
 // A released ticket owed a successor co-pilot is named ahead of the next planned one.
 const NEXT = 'next itm_\\w{1,40}';
 const CO_PILOT_LINE = new RegExp(

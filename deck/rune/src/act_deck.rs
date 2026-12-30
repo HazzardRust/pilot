@@ -20,7 +20,7 @@ pub enum DeckAction {
     Alerts { weekly: bool },
     Pause { on: bool },
     ClearNotice { id: String },
-    ClearNotices,
+    ClearNotices { ids: Vec<String> },
 }
 
 impl Form for DeckAction {
@@ -36,7 +36,7 @@ impl Form for DeckAction {
             DeckAction::Alerts { .. } => "/alerts",
             DeckAction::Pause { .. } => "/pause",
             DeckAction::ClearNotice { .. } => "/clear-notice",
-            DeckAction::ClearNotices => "/clear-notices",
+            DeckAction::ClearNotices { .. } => "/clear-notices",
         }
     }
 
@@ -66,7 +66,7 @@ impl Form for DeckAction {
                 vec![("pause", pause.into()), back]
             }
             DeckAction::ClearNotice { id } => vec![("id", id.clone()), back],
-            DeckAction::ClearNotices => vec![back],
+            DeckAction::ClearNotices { ids } => vec![("ids", ids.join(",")), back],
         }
     }
 }

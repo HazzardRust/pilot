@@ -887,7 +887,7 @@ pub fn retry(s: &mut State, key: u64) {
         (&mut reply.chips, at, &mut reply.note)
     } else if let Some(at) = chat.chips.iter().position(is_it) {
         let note = chat.notes.entry(chat.chips[at].item.clone()).or_default();
-        (&mut chat.chips, at, note)
+        (&mut *chat.chips, at, note)
     } else {
         return;
     };
@@ -909,7 +909,7 @@ fn chip_mut(regions: &mut Locals, key: u64) -> Option<&mut Chip> {
     std::iter::once(&mut regions.reply)
         .chain(regions.drafts.locals_mut())
         .map(|local| &mut local.chips)
-        .chain(std::iter::once(&mut regions.chat.chips))
+        .chain(std::iter::once_with(|| &mut *regions.chat.chips))
         .flatten()
         .find(|chip| chip.key == key)
 }
@@ -976,7 +976,10 @@ pub fn poll(s: &mut State) -> bool {
     let front = cache.front.as_ref().map(|file| file.id.clone());
     let listed =
         |id: &String| front.as_ref() == Some(id) || shown.iter().any(|file| &file.id == id);
-    cache.images.retain(|id, _| listed(id));
+    // Borrowed for writing only with something to write: each such borrow builds the kept chat again (rune-memory L7).
+    if !cache.images.keys().all(listed) {
+        cache.images.retain(|id, _| listed(id));
+    }
     for file in &shown {
         if file.kind.starts_with("image/") && !cache.images.contains_key(&file.id) {
             fetch(cache, file.clone(), deck.clone(), wake.clone());
@@ -1004,7 +1007,12 @@ pub fn poll(s: &mut State) -> bool {
         changed = true;
     }
     let now = Instant::now();
-    for clip in cache.clips.values_mut() {
+    // A clip that stands still, and did at the last poll, has nothing to write.
+    let moving = cache.clips.values().any(|clip| {
+        matches!(clip, Clip::Ready(played)
+            if played.player().is_playing() || played.black.is_some() || played.time != 0.0)
+    });
+    for clip in (moving.then(|| cache.clips.values_mut()).into_iter()).flatten() {
         if let Clip::Ready(played) = clip {
             let player = played.player();
             let black = !player.is_audio()
@@ -1047,13 +1055,14 @@ pub fn poll(s: &mut State) -> bool {
     }
     // A clip plays while its thread is open or the chat shows it; leaving it pauses the clip, which keeps its place.
     let mut playing = false;
-    for (id, clip) in &mut cache.clips {
+    let unseen = cache.unseen;
+    for (id, clip) in (moving.then(|| &mut cache.clips).into_iter()).flatten() {
         if let Clip::Ready(played) = clip
             && played.player().is_playing()
         {
             let player = played.player();
             if shown.iter().any(|file| &file.id == id && is_clip(file)) {
-                if cache.unseen && !player.is_audio() {
+                if unseen && !player.is_audio() {
                     player.pause();
                     played.held = true;
                     changed = true;
@@ -1067,8 +1076,14 @@ pub fn poll(s: &mut State) -> bool {
         }
     }
     tick(cache, playing, &wake);
-    changed |= playing | std::mem::replace(&mut cache.played, playing);
-    for shown in cache.images.values_mut() {
+    changed |= playing | cache.played;
+    if cache.played != playing {
+        cache.played = playing;
+    }
+    let decoded = cache.images.values().any(
+        |shown| matches!(shown, Shown::Picture { image, seen_ready: false } if image.is_ready()),
+    );
+    for shown in (decoded.then(|| cache.images.values_mut()).into_iter()).flatten() {
         if let Shown::Picture { image, seen_ready } = shown
             && !*seen_ready
             && image.is_ready()

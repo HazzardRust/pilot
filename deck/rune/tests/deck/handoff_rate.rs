@@ -13,7 +13,11 @@ fn frame(regions: Value) -> Runtime<State> {
     let view = View {
         screen: "home".into(),
         seq: 1,
-        regions: regions.as_object().expect("an object of regions").clone(),
+        regions: regions
+            .as_object()
+            .expect("an object of regions")
+            .clone()
+            .into(),
     };
     let mut rt = Runtime::new(
         State {

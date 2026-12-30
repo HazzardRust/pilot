@@ -53,7 +53,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `explorer-summons.mjs` | the summons: a page reply on a steps thread starts one headless `pilot-explorer` in its repo, the reply on stdin as its ask; it may run any command, common slips denied (ADR 0278, ADR 0300) |
 | `exported.mjs` | reads `exported.json`, never writes it: the deck start's one notice per export (remembered in `exported-noticed.json`) and `pilot doctor`'s `exported` row (portable-store spec 10) |
 | `gc.mjs` | `pilot gc`: stops each orphan `procs.mjs` names and nothing else, a test root as a tree; one line per stop, and `pilot land` runs it once landed (process-gc L11, L14) |
-| `gate-holds.mjs` | `gateHolds`: which open questions hold a gated kind's post and which its Sign-off press and signed close, read by both (gate1-over-plain-questions L4) |
+| `gate-holds.mjs` | `gateHolds`: which open questions hold a gated kind's post and which its Sign-off press and signed close, read by both (gate1-over-plain-questions L4); the deck's message about a stop, which holds neither |
 | `gate-reads.mjs` | the git a gate or a closing report waits on, and the list a `Land again` reads: run off main before the post, or in place for a caller that gives `callTool` none; a post whose ticket moved meanwhile is refused (deck-never-blocks L10, L11) |
 | `gate2-answer.mjs` | the gate2 plain answer: a planned gate2 opens with `ANSWER_PARTS` at line start, in order, before any table or `Security:` line, and the answer holds no jargon token (plain-words spec 1, 2) |
 | `gate2-base.mjs` | the gate2 base check: refuses a gate2 whose sha does not merge clean onto pilot, local git only |
@@ -88,10 +88,10 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `machine.mjs` | `machine.json`: the store's machine-bound state (sessions, leases, switches, live tickets, landing pids) and root overrides |
 | `media-attach.mjs` | `attachPaths`: an agent's `files` paths, realpath'd, allowed only under the repository's worktrees or a Claude scratchpad, secret names refused, copied in through `ingest` all or nothing; `withFiles` wraps `deck_post` and `deck_reply` in `runTool` (deck-media S3) |
 | `media-lines.mjs` | `mediaLines`: a message's files as an agent reads them, an absolute path, name, type and size each, a text whole up to 4 KB or its first 20 lines in 1,500 chars, read from disk when handed over (deck-media S4) |
-| `media-limits.mjs` | what the deck takes: `sniff` a kind from its first bytes, `LIMITS` per kind, owner and folder, `limitRefusal` and `recordingRefusal` sentences (§2a), `mp4Ms` from the `mvhd` box (deck-media S2); bytes the deck cannot show are the `file` kind, stored as `.pdf`, `.zip` or `.bin` (ADR NNNN) |
-| `media-route.mjs` | `mediaRoute`: `POST /api/media` takes an upload's bytes and `GET /media/<owner>/<file>` serves a file found from the URL alone; `filesOfForm` reads a reply's `files` ids (deck-media S1); a download-only file is always sent as an attachment (ADR NNNN) |
+| `media-limits.mjs` | what the deck takes: `sniff` a kind from its first bytes, `LIMITS` per kind, owner and folder, `limitRefusal` and `recordingRefusal` sentences (§2a), `mp4Ms` from the `mvhd` box (deck-media S2); bytes the deck cannot show are the `file` kind, stored as `.pdf`, `.zip` or `.bin` (ADR 0318) |
+| `media-route.mjs` | `mediaRoute`: `POST /api/media` takes an upload's bytes and `GET /media/<owner>/<file>` serves a file found from the URL alone; `filesOfForm` reads a reply's `files` ids (deck-media S1); a download-only file is always sent as an attachment (ADR 0318) |
 | `media-sweep.mjs` | the media sweep in the archive pass: a closed owner keeps only its gate2's files, in `kept.json`, for 90 days; an unsent upload goes after 24 h (deck-media L5, A3, A4) |
-| `media-store.mjs` | the media store: `ingest` into `<store>/media/<owner>/` through a `.part`, `openMedia` by fixed patterns, `descriptorsFor` a reply's ids, `mediaUrl` and `parseMediaUrl`, the layout's one owner (deck-media L2, L3); a download-only file is taken from the user alone (ADR NNNN) |
+| `media-store.mjs` | the media store: `ingest` into `<store>/media/<owner>/` through a `.part`, `openMedia` by fixed patterns, `descriptorsFor` a reply's ids, `mediaUrl` and `parseMediaUrl`, the layout's one owner (deck-media L2, L3); a download-only file is taken from the user alone (ADR 0318) |
 | `memory.mjs` | each deck process's memory readings, one JSON line each |
 | `notice-tally.mjs` | `noteNotice`, `noticeTally`: each change notice counted by its source, sent and unwritten (no store write since the notice before), in memory and served on `/api/health` |
 | `off-main-worker.mjs` | `offMain`'s worker entry: one named function run once, its answer or refusal posted back |
@@ -140,8 +140,12 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `small.mjs` | what a small job is: its numbers (`SMALL`), the file names that are never small, and what its gate2 owes |
 | `spawn-root.mjs` | which root a client spawns the daemon from and its version: the installed plugin for a checkout on 4321, else its own root (ADR 0165) |
 | `speed-summary.mjs` | `pilot speed`: reads Rune's speed log (`rune-speed.1.jsonl` then `rune-speed.jsonl`) and prints nearest-rank p50, p95 and max per timing, numbers only |
+| `standard-steps.mjs` | the machine's one list of steps the user is often given: the shipped five with the store's changes on top, a named step written out as it is posted, a free-worded one refused (standard-steps L3) |
+| `steps-command.mjs` | `pilot steps [--recent]` prints the list, `pilot steps set` changes one step from a JSON object on stdin |
+| `steps-route.mjs` | `/api/steps`: GET the list and a repository's recent steps, POST one change, refused with an `Origin` |
 | `step-route.mjs` | `POST /step`: the user's tick on one human step, behind the trusted-origin check; a 303 back to `back` or the thread (fewest-user-steps L5) |
 | `step-shell.mjs` | where a wizard's or a report's command steps run: a command step without a `dir` is refused, and a missing `shell` is the daemon's platform default (walkthrough-surface spec 9) |
+| `stop-message.mjs` | the one message when every queued ticket waits on the user: posted 20 minutes into the stop, closed once a co-pilot is granted |
 | `stopper-kinds.mjs` | the stopper kinds C1-C9 and `ledgerRows`: each kind's events, filtered on one event time in the window, with summed minutes, per-ticket union minutes and the last-24h count |
 | `stopper-logs.mjs` | the log stopper kinds C4-C8 and `readLogs`, which `stoppers.mjs` calls once to read each log in the store dir with its rotation (`classifier.log`, `tests/ledger.jsonl`, `handoff-trace.jsonl(.old)`, `wrapper.log(.old)`), names a missing file, and counts the lines it could not read; times, verdicts, minutes and ids only |
 | `stoppers.mjs` | `pilot stoppers --from <iso> --to <iso> [--blocking]`: the stopper ledger recounted read-only over `storeItems` (deck.json and the month archives), numbers and fixed labels only |
@@ -192,7 +196,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `ui/markdown.mjs` | escaping, link schemes and the whitelisted markdown renderer |
 | `ui/render-cards.mjs` | the cards, previews and run list |
 | `ui/render-parts.mjs` | the thread parts, forms and per-kind renderers |
-| `ui/render-media.mjs` | `renderFiles`: a message's files from their descriptors, an image inline and lazy, opened in front of the page (deck-media S1, S16); a text file's source in a tab with a download beside it; a download-only file as a download (ADR NNNN) |
+| `ui/render-media.mjs` | `renderFiles`: a message's files from their descriptors, an image inline and lazy, opened in front of the page (deck-media S1, S16); a text file's source in a tab with a download beside it; a download-only file as a download (ADR 0318) |
 | `ui/render-strip.mjs` | the status table, git graph and tab strip with its forms |
 | `ui/render-rail.mjs` | the ticket rows and queue, reports, agents, notices, chat and usage |
 | `ui/render-pages.mjs` | the day sections, the queue, and the home, deck and thread pages |
@@ -204,6 +208,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `view-worker.mjs` | the view pool's worker entry: a view request in, the view as JSON text out |
 | `wait-for.mjs` | `pilot wait-for`: a wait on a file for a matching line that ends by itself at a required deadline |
 | `wait.mjs` | `pilot wait`: what wakes an idle agent |
+| `waiting.mjs` | which tickets wait on the user and on which thread, what a ticket starts after, and when a stop is due its message |
 | `walkthrough-shape.mjs` | checks a QA walkthrough is a look, not a script |
 | `work.mjs` | the gates the pilot has signed in a directory since its last hand-off, for the guard's advice; served on `/api/record` |
 | `write-line.mjs` | `writeTurn`, `startTurns`, `tellPagesOf`: every request with a body, `deck_read` and `deck_wait` included, each write and each step of a landing takes a pass of the loop of its own, in the order asked, and the start's own writes come behind the requests in line; pages go on, and are told once of what a line of writes changed, within 250 ms (deck-never-blocks S15, S17, S18) |

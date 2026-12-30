@@ -76,7 +76,9 @@ test('one seam starts both agents', async (t) => {
     '-p', '--restricted', '--agent', 'pilot:pilot-lander', '--settings', settingsFile, '--tools', 'Read,Grep,Glob,Edit,Bash,Skill',
     '--allowedTools', 'mcp__plugin_pilot_deck__deck_reply', 'Bash(pilot landing *)', '--permission-mode', 'dontAsk',
   ]);
-  assert.deepEqual(JSON.parse(fs.readFileSync(settingsFile, 'utf8')), spec.settings, 'the settings written whole');
+  const { env, ...settings } = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+  assert.deepEqual(settings, spec.settings, 'the settings written whole');
+  assert.deepEqual([env.GIT_CONFIG_COUNT, env.GIT_CONFIG_KEY_0, env.GIT_CONFIG_VALUE_0], ['3', 'hook.pilot-personal.event', 'pre-push'], 'and git runs the push check (push-check S1)');
   assert.equal(options.shell, false, 'no shell');
   assert.equal(options.cwd, home);
   assert.equal(stdin, BRIEF, 'the brief on stdin');

@@ -53,6 +53,7 @@ import { gateHolds } from '../gate-holds.mjs';
 import { escapeHtml, renderMarkdown, renderMarkdownLine, renderUrl } from './markdown.mjs';
 import { renderFiles } from './render-media.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
+import { holdsUpWords } from '../waiting.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -204,7 +205,7 @@ function renderWalkthroughDetail(item) {
   const rows = [
     item.dir === undefined ? '' : renderRow('working directory:', code(item.dir)),
     item.url === undefined ? '' : renderRow('URL', renderUrl(item.url)),
-    item.login === undefined ? '' : renderRow('Login', escapeHtml(item.login)),
+    item.login === undefined ? '' : renderRow('Login', renderMarkdownLine(item.login)),
     item.screens === undefined ? '' : renderRow('Steps', renderStepsFold(item)),
   ].join('');
   return rows ? `<dl class="detail">${rows}</dl>` : '';
@@ -254,7 +255,8 @@ function renderTicketStanding(item, items, lanes = { coPilots: {}, switches: {} 
   // A ticket stored without a repository has no co-pilot entry; `repoKey` would throw on it.
   const coPilot = typeof ticket.repo === 'string' ? lanes.coPilots[repoKey(ticket.repo)] ?? null : null;
   const standing = standingOf(ticket, items, coPilot);
-  return ` · ${ticketLink(ticket, 'ticket')} <span class="standing">${standing === 'paused' ? `paused on ${escapeHtml(waitingOn(ticket, items))}` : standing}</span>`;
+  const held = holdsUpWords(item, items);
+  return ` · ${ticketLink(ticket, 'ticket')} <span class="standing">${standing === 'paused' ? `paused on ${escapeHtml(waitingOn(ticket, items))}` : standing}</span>${held && ` · <span class="holds-up">${held}</span>`}`;
 }
 
 /**

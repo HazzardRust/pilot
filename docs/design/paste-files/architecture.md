@@ -120,7 +120,7 @@ Deletion test: every seam exists but the two paste functions. Without them the c
 - **L1** One upload path. A paste ends in the drop's own chips, `POST /api/media` and `ingest`. Rejected: a paste route of its own, a second place for every limit. The ticket and the brief.
 - **L2** Size, limits, storage and clean-up are deck-media's (ADR 0297), and only the kind table grows.
 - **L3** The deck-number and tab-name lines are itm_8514c4dbaa75's. The pilot.
-- **L4** The run's ADR is `docs/adr/NNNN-paste-files.md`, numbered at the landing. It extends ADR 0297's list of extensions.
+- **L4** The run's ADR is `docs/adr/0318-paste-files.md`, numbered at the landing. It extends ADR 0297's list of extensions.
 
 ## 6. Assumed decisions
 
@@ -179,7 +179,7 @@ Width 3; longest stem 2
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
 | S1 | Ctrl+V attaches in the web reply boxes | 1, 2, 3, 7, 8 | `deck/ui/js/media.mjs`, `deck/ui/js/inplace.mjs`, `deck/ui/js/reply.mjs`, `deck/ui/deck.css`, `deck/ui/render-parts.mjs`, `deck/test/media-paste.test.mjs` (new), and the tests S1.md names | – | `pilot:typescript-reviewer` | [S1](slices/S1.md) |
-| S2 | The deck takes any format and only ever hands it back | 4, 5, 6 | `deck/media-limits.mjs`, `deck/media-store.mjs`, `deck/media-route.mjs`, `deck/ui/render-media.mjs`, `docs/adr/NNNN-paste-files.md` (new), `deck/README.md`, `GLOSSARY.md`, `deck/test/media-any.test.mjs` (new), `deck/test/media-limits.test.mjs`, `deck/test/media-store.test.mjs` | – | `pilot:typescript-reviewer` | [S2](slices/S2.md) |
+| S2 | The deck takes any format and only ever hands it back | 4, 5, 6 | `deck/media-limits.mjs`, `deck/media-store.mjs`, `deck/media-route.mjs`, `deck/ui/render-media.mjs`, `docs/adr/0318-paste-files.md` (new), `deck/README.md`, `GLOSSARY.md`, `deck/test/media-any.test.mjs` (new), `deck/test/media-limits.test.mjs`, `deck/test/media-store.test.mjs` | – | `pilot:typescript-reviewer` | [S2](slices/S2.md) |
 | S3 | Ctrl+V attaches in Rune's reply box and chat | 1, 2, 3, 7 | `deck/rune/src/regions/media.rs`, `deck/rune/src/regions/reply.rs`, `deck/rune/src/regions/chat.rs`, `deck/rune/tests/deck/media_paste.rs` (new), `deck/rune/tests/deck/main.rs` | – | `pilot:rust-reviewer` | [S3](slices/S3.md) |
 | S4 | Rune shows and downloads the new formats | 4, 6 | `deck/rune/src/client.rs`, `deck/rune/src/regions/media.rs`, `deck/rune/tests/deck/media_any.rs` (new), `deck/rune/tests/deck/main.rs` | S2 (`KINDS`), S3 (`media.rs`) | `pilot:rust-reviewer` | [S4](slices/S4.md) |
 

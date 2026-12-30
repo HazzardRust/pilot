@@ -4,15 +4,16 @@
  * so an agent past it is not here at all.
  */
 import { authorKind } from '../items.mjs';
-import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
+import { landingFor, tabFor } from '../tabs.mjs';
 import { relative } from '../ui/js/time.mjs';
+import { tabsIn } from './derived.mjs';
 
 /** Seconds of silence from which a row dims (L11). */
 export const QUIET_S = 30;
 
 export function agentsView(reads, query = {}, now = Date.now()) {
   const { run = null } = query;
-  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsIn(reads);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   const row = (agent) => {
     const quietS = Math.max(Math.floor((now - Date.parse(agent.lastSeen)) / 1000), 0);
