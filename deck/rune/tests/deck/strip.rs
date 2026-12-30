@@ -329,6 +329,16 @@ fn start_and_close_ask_before_they_post() {
         press(&mut rt, tab);
         assert!(asked(&rt), "{tab} asks nothing: {:?}", texts(&rt));
         assert!(!rt.state.pending.is_sent(tab), "{tab} posts at once");
+        let boxed = drawn_at(&rt, "strip-box").rect;
+        let words = rt
+            .elements()
+            .into_iter()
+            .find(|e| e.text.as_deref().is_some_and(|t| t.starts_with(says)));
+        let words = words.expect("the question").rect;
+        assert!(
+            words[0] + words[2] <= boxed[0] + boxed[2],
+            "{words:?} runs out of {boxed:?}"
+        );
         key(&mut rt, Key::Escape);
         shut(&mut rt, "Escape");
         press(&mut rt, tab);

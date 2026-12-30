@@ -416,8 +416,8 @@ pub fn confirm_row(key: &str, ask: &str, yes: El, no: El, dark: bool) -> El {
                 .key(format!("{key}-ask"))
                 .font(type_::BODY)
                 .color(tokens(dark).text)
-                .wrap()
-                .shrink(),
+                .shrink()
+                .wrap(),
             dark,
         ))
         .child(yes)
