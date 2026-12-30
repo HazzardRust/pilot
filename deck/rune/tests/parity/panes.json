@@ -1,4 +1,5 @@
 [
+  { "what": "post: /create", "why": "S7" },
   { "what": "post: /reply", "why": "S7" },
   { "what": "post: /switch", "why": "S7" },
   { "what": "press: Clear this notice", "why": "S7" },

@@ -42,7 +42,6 @@ fn window(holding: &TcpListener, deck: &Scratch) -> Runtime<State> {
     state.pending.deck = Some(Arc::new(client_on(deck, port)));
     state.regions.tabs.adding = Some(TextEdit::new("C:/work/beta"));
     // The strip's controls are the ⋯ menu's (rune-polish S7); Alerts' post closes it again.
-    state.regions.strip.open = true;
     let mut rt = Runtime::new(state, app::view, (1280.0, 4000.0), Env::new(true, 1.0));
     rt.frame(0.0);
     rt
@@ -66,7 +65,7 @@ fn a_press_in_tickets_strip_and_tabs_is_sent_in_its_own_frame_while_the_deck_hol
     let holding = TcpListener::bind("127.0.0.1:0").expect("a socket");
     let mut rt = window(&holding, &deck);
 
-    for key in ["strip-alerts", "tickets-add", "add-deck-add"] {
+    for key in ["edge-alerts", "tickets-add", "add-deck-add"] {
         assert!(
             out_after_pressing(&mut rt, key),
             "{key} is out, not waited on"

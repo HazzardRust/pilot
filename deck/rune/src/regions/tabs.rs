@@ -1,24 +1,22 @@
-//! The header's tab strip: Overview, then one tab per deck, each its name, open count and
-//! ended mark as the view resolved them (`deck/view/tabs.mjs`), the chosen one in full ink. A press
+//! The header's tab strip: Overview, then one tab per deck, each its name, its ended and unacknowledged
+//! marks and its open count as the view resolved them (`deck/view/tabs.mjs`), the chosen one underlined. A press
 //! asks the deck for that tab's view. The last tab, `+`, opens a box for a directory path whose Add
 //! posts it as typed, trimmed, to `/add-deck`: the daemon alone checks it (deck-polish L4), and its
-//! refusal is drawn beside the box, which keeps the path. At the row's right end, ⋯ opens the menu
-//! (`strip::draw`). Spacing is `theme::space`.
+//! refusal is drawn beside the box, which keeps the path.
 
 use crate::theme::type_;
-use rune::tok;
-use rune::{Cx, El, TextEdit, col, row, text, text_input};
+use rune::{Cx, El, TextEdit, row, text, text_input};
 use serde::Deserialize;
 
 use crate::act::{self, Acted, Pending};
 use crate::act_deck::DeckAction;
 use crate::app::{State, go};
 use crate::client::{Query, Result};
-use crate::regions::strip::menu;
 use crate::theme::{self, space};
 
-/// A tab name of this many characters or fewer is never cut by a crowded strip.
-const KEPT_CH: usize = 8;
+/// The page's gap between two tabs, 1.25 rem, and its path box, 24 rem.
+const BETWEEN: f32 = 20.0;
+const PATH: f32 = 384.0;
 
 /// The `act::send` key of the add-deck box's Add, which is also its button's.
 const ADD: &str = "add-deck-add";
@@ -65,6 +63,8 @@ struct Tab {
     count: u64,
     #[serde(default)]
     ended: bool,
+    #[serde(default)]
+    unacknowledged: bool,
     #[serde(default)]
     selected: bool,
 }
@@ -125,83 +125,61 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
     // A region the view cannot be read as draws empty rather than taking the window down.
     let tabs = Tabs::deserialize(v).unwrap_or_default().tabs;
     let dark = cx.system_dark();
-    let (t, k) = (tok::theme(dark), theme::tokens(dark));
+    let k = theme::tokens(dark);
     // The page's `<nav>` of links, and buttons in it: rune's `tab` role takes no pointer press.
-    // deck.css's `.runs-strip a`: a line of words, uppercase, in the body size of the mono family,
-    // quiet but for the chosen tab, its count in the tab's own ink (the user's target, 2026-11-21).
-    let face = type_::BODY.mono();
-    // VS Code's tabs (rune-polish S8): the strip is a band of its own colour, the chosen tab is the
-    // page itself risen from it with rounded top corners, and the rest take no fill of their own.
-    let band = theme::roles(dark).tab_band;
-    // A strip too narrow for every tab at its least (kept name, count) wraps onto a next line
-    // rather than run a name over its neighbour (QA at 800 px, 2026-11-30). A tab moves down only
-    // whole, so a tab alone on a line too short for it is the one that cuts its name.
+    // deck.css's `.runs-strip`: a line of words in capitals, quiet but for the chosen tab, which is
+    // underlined; a line too short for the next tab whole wraps it onto the next one.
     let strip = row()
         .key("tabs")
-        // It grows into the row's room, which pushes ⋯ to the right end; it shrinks first, so ⋯
-        // stays whole beside many decks.
-        .grow(1.0)
-        .min_w(space::s0)
+        .w_full()
         .role("navigation")
         .items_end()
         .flex_wrap()
-        .fill(band)
-        .pt(space::s2)
-        .px(space::s2)
-        // Tabs abut, as VS Code's do, and a wrapped line sits straight under the one above.
-        .gap(space::s0);
+        .gaps(space::s0, BETWEEN);
     let strip = tabs.into_iter().enumerate().fold(strip, |strip, (i, tab)| {
-        let ink = if tab.selected {
-            t.text
-        } else {
-            t.text_secondary
-        };
+        let ink = if tab.selected { k.text } else { k.quiet };
+        // A tab too long for a whole line is cut in its name, so its marks and its count stay.
+        let name = theme::capitals(&tab.name, type_::BODY)
+            .key(format!("tab-{i}-name"))
+            .color(ink)
+            .truncate()
+            .min_w(space::s0);
         let mut one = theme::control(row(), dark)
             .key(format!("tab-{i}"))
             .role("button")
-            .items_center()
-            .gap(space::within)
-            .px(space::s4)
-            .py(space::s3);
-        let words = tab.name.to_uppercase();
-        if tab.repo.is_none() {
-            // The overview's own word is never cut.
-            one = one.child(text(words).font(face).color(ink));
-        } else {
-            // The strip shrinks a tab by its share; a short name keeps its room, a long one gives up
-            // the rest of its width as "…" (DESIGN.md §3 "One line, cut with an ellipsis").
-            let head: String = words.chars().take(KEPT_CH).collect();
-            let kept = rune::text::measure(&head, &[], face, None).0;
-            one = one.shrink().child(
-                text(words)
-                    .font(face)
-                    .color(ink)
-                    .key(format!("tab-{i}-name"))
-                    .truncate()
-                    .min_w(kept),
-            );
-        }
+            .shrink()
+            .min_w(space::s0)
+            .gap(space::s3)
+            .child(name);
         // `.ended` keeps its case: a word about the deck, not a second name for it.
         if tab.ended {
-            one = one.child(text("ended").font(face).color(t.text_secondary));
+            one = one.child(text("ended").font(type_::BODY).color(k.quiet));
         }
-        if tab.selected {
-            // The chosen tab is the page under the strip, open at its foot, not underlined.
-            let r = theme::radius::button;
-            one = one.fill(t.bg).corners([r, r, 0.0, 0.0]);
+        if tab.unacknowledged {
+            let said = text("unacknowledged").font(type_::BODY);
+            one = one.child(said.color(k.state.unacknowledged));
         }
+        // The page's `inset 0 -1px`: a line on the tab's own foot, which moves nothing.
+        let edge = Some(space::s0);
+        let line = tab.selected.then(|| {
+            theme::separator(dark)
+                .key(format!("tab-{i}-line"))
+                .pin(edge, None, edge, edge)
+                .fill(ink)
+        });
         let run = tab.repo;
         strip.child(
-            one.child(text(tab.count.to_string()).font(face).color(ink))
+            one.child(theme::capitals(&tab.count.to_string(), type_::BODY).color(ink))
+                .children(line)
                 .on_press(move |s: &mut State| select(s, run.clone())),
         )
     });
+    let open = local.adding.is_some();
     let plus = theme::control(row(), dark)
         .key("tab-add")
         .role("button")
         .label("Add a deck by path")
-        .px(space::s4)
-        .py(space::s3)
+        .expanded(open)
         .on_press(|s: &mut State| {
             let local = &mut s.regions.tabs;
             local.adding = match local.adding.take() {
@@ -210,68 +188,49 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
             };
             local.refused = None;
         })
-        .child(text("+").font(face).color(t.text_secondary));
-    // The ⋯ menu's toggle (rune-polish S7, A3): at the row's right end, its popover `strip::draw`.
-    let more = theme::control(row(), dark)
-        .key("menu-toggle")
-        .role("button")
-        .label("More")
-        // A glyph this small needs room round it to be a fair target and to show its ring.
-        .px(space::within)
-        // On the first line of tabs, level with their words.
-        .mt(space::s2)
-        .py(space::s3)
-        .on_press(menu)
-        .child(text("⋯").font(face).color(t.text_secondary));
-    // The band's foot is the header's: no gap and no rule under it, so the chosen tab runs on into the
-    // body as VS Code's does (spec 9, QA-L2).
-    let header = col().key("tabs-header").child(
-        // The band runs on under ⋯ to the header's end, as VS Code's runs past its last tab.
-        row()
-            .w_full()
-            .items_start()
-            .fill(band)
-            .pr(space::s2)
-            .gap(space::between)
-            .child(strip.child(plus))
-            .child(more),
-    );
+        .child(
+            text("+")
+                .font(type_::BODY)
+                .color(if open { k.text } else { k.quiet }),
+        );
+    let strip = strip.child(plus);
     let Some(edit) = &local.adding else {
-        return header;
+        return strip;
     };
     let path = text_input(edit, type_::BODY)
         .key("add-deck-path")
         .label("Directory path")
-        .grow(1.0)
+        .w(PATH)
         .placeholder("Absolute path of a directory", k.quiet)
         .on_edit(|s: &mut State| s.regions.tabs.adding.get_or_insert_with(TextEdit::default))
-        .on_submit(|s: &mut State, _| add(s));
+        .on_submit(|s: &mut State, _| add(s))
+        .color(k.text)
+        .px(space::s2)
+        .border(1.0, k.rule);
     let mut add_button = theme::control(row(), dark)
         .key(ADD)
         .role("button")
-        .child(text("Add").font(type_::BODY).color(t.text));
+        .px(space::s4)
+        .border(1.0, k.rule)
+        .child(text("Add").font(type_::BODY).color(k.text));
     add_button = if pending.is_sent(ADD) {
         add_button.disabled(true)
     } else {
         add_button.on_press(add)
     };
-    let add_box = row()
-        .key("add-deck")
-        .gap(space::within)
-        .child(path.color(t.text))
-        .child(add_button);
-    // The add box sits under the band, 12 px clear of it and of what it adds (deck.css's `header`
-    // padding), with the header's hairline under it.
-    let mut adding = col().gap(space::s4).pt(space::s4).child(add_box);
-    if let Some(reason) = &local.refused {
-        adding = adding.child(theme::content(
-            text(reason)
-                .key("add-deck-refused")
-                .role("alert")
-                .font(type_::CAPTION)
-                .color(k.state.unacknowledged),
-            dark,
-        ));
-    }
-    header.child(adding.child(theme::separator(dark)))
+    // On the tabs' own line after `+`, as the page opens it, with a refusal's reason after them.
+    let refused = local.refused.as_ref().map(|reason| {
+        let said = text(reason).key("add-deck-refused").role("alert");
+        let said = said.font(type_::BODY).color(k.state.waiting).wrap();
+        theme::content(said, dark)
+    });
+    strip
+        .child(
+            row()
+                .key("add-deck")
+                .gap(space::within)
+                .child(path)
+                .child(add_button),
+        )
+        .children(refused)
 }

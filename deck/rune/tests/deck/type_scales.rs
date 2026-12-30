@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use pilot_deck::app::{self, State};
 use pilot_deck::client::Query;
+use pilot_deck::regions::edge_tab;
 use rune::{Env, Runtime};
 
 /// The line heights of 16, 13 and 11 px text on the page's 1.6.
@@ -24,9 +25,12 @@ fn stray_texts(rt: &Runtime<State>) -> Vec<String> {
         .into_iter()
         .filter(|e| !e.exiting)
         .filter(|e| e.text.as_deref().is_some_and(|t| !t.trim().is_empty()))
-        // An edge's word is turned a quarter, so its line's height runs across.
-        .filter(|e| !on_a_scale(e.rect[if e.path.contains("/edge-") { 2 } else { 3 }]))
-        .map(|e| format!("{:?} is {} tall", e.text.unwrap_or_default(), e.rect[3]))
+        // An edge's word is turned a quarter, so its line's height runs across, on a whole 20 px that keeps it sharp.
+        .filter(|e| match e.path.contains("/edge-") {
+            true => (e.rect[2] - edge_tab::LINE).abs() > 0.06,
+            false => !on_a_scale(e.rect[3]),
+        })
+        .map(|e| format!("{:?} is drawn {:?}", e.text.unwrap_or_default(), e.rect))
         .collect()
 }
 

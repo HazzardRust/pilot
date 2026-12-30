@@ -1,7 +1,6 @@
 //! The screen's layout (spec 2, 5, 6d, 6e, 19): the left side as VS Code's side bar (DESIGN.md §4b),
 //! the page's sideways word tabs, one per panel, beside one side area, where the open panels stack as boxes
-//! of one width; then the centre column, which runs to the window's right edge (the strip is the
-//! ⋯ menu's, rune-polish S7). Which panes are open, the side area's
+//! of one width; then the centre column and the page's right edge (`regions::strip`). Which panes are open, the side area's
 //! width and whether it is hidden are the window's prefs (A4), saved on a press and on a drag's
 //! release, never once a frame.
 
@@ -338,8 +337,6 @@ fn border_drag(s: &mut State, panes: [&'static str; 2], d: &Drag, tx: &mut Tx) {
 
 /// The left edge's last entry, a page and no panel.
 const ARCHIVE_LABEL: &str = "Archive";
-/// Where the edge starts under the content row's top, so that it is 4 rem down the window.
-const EDGE_TOP: f32 = 64.0 - size::titlebar - 1.0 - space::pad;
 
 /// Whether the page in hand is a deck's: one is chosen, or the view landed on the only live one.
 fn on_deck(s: &State) -> bool {
@@ -411,8 +408,7 @@ fn pane(
                 .color(t.quiet),
         )
         .child(
-            text(label.to_uppercase())
-                .font(edge_tab::words())
+            theme::capitals(label, type_::BODY)
                 .color(t.quiet)
                 .truncate()
                 .grow(1.0),
@@ -507,7 +503,10 @@ fn stack(s: &State, cx: &mut Cx<State>) -> El {
         .children(below.map(|all| all.grow(1.0).min_h(floors)))
 }
 
-/// The left side: the word tabs, then the side area of one width with the open panes stacked in it. The
+/// The room for the page's name, from the title bar down to the edge's first tab.
+const NAME: f32 = edge_tab::TOP + space::pad - theme::RING_ROOM;
+
+/// The left side: the page's name, then the word tabs, then the side area of one width with the open panes stacked in it. The
 /// handle on the area's inner edge shows only on hover and stays when the area hides, so the area can be
 /// dragged back out.
 fn left_side(s: &State, cx: &mut Cx<State>) -> El {
@@ -518,15 +517,13 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
     } else {
         space::s0
     };
-    // The page's rail starts 4 rem down the window (deck.css `--strip-top`), a multiple of 4 that keeps
-    // the turned words on whole pixels (`edge_tab`).
     let mut edge = col()
         .key("edge-left")
         .w(EDGE)
         .h_full()
         .min_h(space::s0)
         .px(theme::RING_ROOM)
-        .pt(EDGE_TOP)
+        .pt(edge_tab::TOP)
         .scroll(ScrollSpec {
             stick_bottom: false,
         })
@@ -564,7 +561,7 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
         .h_full()
         .min_h(space::s0)
         // Level with the first tab, as the page's panels are.
-        .pt(EDGE_TOP)
+        .pt(edge_tab::TOP)
         .scroll(ScrollSpec {
             stick_bottom: false,
         })
@@ -591,79 +588,82 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
         .transition(Transition::none())
         .drag_threshold(space::s0)
         .on_drag(|s: &mut State, d: &mut Drag, tx: &mut Tx| drag(s, d, tx));
+    // The page's name over the edge and its panels, the way to the Overview from any page (deck.css `h1`).
+    let name = theme::control(row(), dark)
+        .key("brand")
+        .role("link")
+        .label("Pilot deck")
+        .pin(Some(theme::RING_ROOM), Some(-space::pad), None, None)
+        .h(NAME)
+        .min_w(EDGE + width - 2.0 * theme::RING_ROOM)
+        .px(space::s3)
+        .center_y()
+        .justify_center()
+        .on_press(|s: &mut State| regions::tabs::select(s, None))
+        .child(
+            text("PILOT DECK")
+                .font(type_::TITLE.tracking(0.06 * type_::TITLE.size))
+                .color(theme::tokens(dark).text),
+        );
     row()
         .key("strip-left")
         .h_full()
+        .child(name)
         .child(edge)
         .child(side)
         .child(handle)
 }
 
-/// The window: the title bar, then under it the left side and the centre column; the ⋯ menu, or a
-/// file in front (deck-media S17), over them while it is open.
+/// The window: the title bar, then under it the left side, the centre column and the right edge; a file in
+/// front (deck-media S17) over them while it is open.
 pub fn strips(s: &State, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
     let surface = theme::roles(dark);
     // The caption buttons Rune draws over the band's trailing edge take the text colour.
     cx.caption_color(surface.on_surface);
     let left = left_side(s, cx);
-    let none = Value::Null;
-    let strip = s.view.regions.get("strip").unwrap_or(&none);
-    // The title bar (`app::app`): a press anywhere on it but the caption buttons moves the window,
-    // a double press maximises it, and a right press opens the window menu. It carries a small
-    // wordmark and the usage readout (the user, 2026-11-21), neither of which takes a press.
-    let mut titlebar = row()
+    // A thread's page has the toggle alone (`deck/ui/render-pages.mjs`).
+    let alone = serde_json::json!({ "all": s.query.all });
+    let strip = match s.view.regions.get("strip") {
+        Some(_) if s.query.screen == "thread" => &alone,
+        Some(strip) => strip,
+        None => &Value::Null,
+    };
+    let right = regions::strip::draw(strip, &s.regions.strip, &s.pending, cx);
+    // The window's own buttons and the place to drag it by, no more (rune-web-parity A11): a press anywhere on
+    // it but the caption buttons moves the window, a double press maximises it, and a right press opens the
+    // window menu.
+    let titlebar = el()
         .key("titlebar")
         .w_full()
         .h(size::titlebar)
-        .items_center()
-        .gap(space::between)
-        .pl(space::pad)
         .fill(surface.surface)
-        .window_drag()
-        .child(
-            rune::text("PILOT DECK")
-                .key("brand")
-                .font(type_::CAPTION)
-                .color(theme::tokens(dark).quiet),
-        );
-    if !s.blind() {
-        let usage = s.view.regions.get("usage").unwrap_or(&none);
-        titlebar = titlebar.child(regions::usage::draw(usage, &s.regions.usage, cx));
-    }
+        .window_drag();
     let content = row()
         .key("content")
         .w_full()
         .grow(1.0)
         .min_h(space::s0)
-        .padding(space::between)
+        // The word tabs meet the window's two edges.
         .pt(space::pad)
-        // The word tabs meet the window's left edge.
-        .pl(space::s0)
-        .gap(space::panels)
+        .pb(space::between)
         .child(left)
-        // The centre is held to the window (min_h 0) and its body is the one viewport
-        // (`app::center`), holding thread and reply, so Reply stays reachable under a tall thread
-        // or a reply holding a table (QA at 1280 × 800, reply-markdown). An outer scroll here
-        // would unbound that viewport and lose its stick-to-bottom.
+        // The centre is held to the window (min_h 0): its one viewport (`app::center`) scrolls between the
+        // page's header and a thread's reply box. An outer scroll here would unbound that viewport.
         .child(
             app::center(s, cx)
                 .key("centre")
+                .ml(space::panels)
+                // With no panel beside the edge, the page's name reaches over the centre: it starts under it.
+                .pt(if shown(s) { space::s0 } else { edge_tab::TOP })
                 .grow(1.0)
                 .min_w(space::s0)
                 .min_h(space::s0),
-        );
-    let root = app::mouse_nav(col().w_full().h_full())
+        )
+        .child(right);
+    app::mouse_nav(col().w_full().h_full())
         .fill(surface.surface)
         .child(titlebar)
-        .child(theme::separator(dark))
-        .child(content);
-    // The ⋯ menu (rune-polish S7) is no column: an overlay at the root, after ⋯, over the centre.
-    root.children(regions::strip::draw(
-        strip,
-        &s.regions.strip,
-        &s.pending,
-        cx,
-    ))
-    .children(regions::viewer::draw(s, cx))
+        .child(content)
+        .children(regions::viewer::draw(s, cx))
 }
