@@ -35,7 +35,7 @@
     "quiet": 0.58
   },
   "roles": {
-    "surface": { "light": "#ffffff", "dark": "#000000" },
+    "surface": { "light": "#ffffff", "dark": "#121212" },
     "tab_band": { "light": "#e3e4e7", "dark": "#202124" },
     "primary": "blue",
     "accent": "yellow",

@@ -79,7 +79,7 @@ post('audit', 'audit', 'What makes this repository slow', 11, { options: ['none'
 const lesson = post('lesson', 'lesson', 'Why the harbour clock', 12, { options: ['I see'], author: 'pilot:pilot-teacher' });
 lesson.body = `Teaches ${made.find((each) => each.name === 'question').item.id}: whose clock a tide follows.`;
 post('steps', 'steps', 'Human steps: seed swaps', 13, { repo: SEEDS, ticket: swaps.id, steps: [{ text: 'Turn on email in the dashboard' }, { text: 'Run `npm run seed`', done: ago(12) }] });
-post('crew-handoff', 'crew-handoff', 'Implementer handing off', 14, { ticket: offline.id, options: ['Handoff failed'], author: 'pilot:pilot-implementer' });
+post('crew-handoff', 'crew-handoff', 'Implementer handing off', 14, { ticket: tide.id, crewWaitNoted: ago(13), options: ['Handoff failed'], author: 'pilot:pilot-implementer' });
 post('handoff', 'handoff', 'Next run: Offline maps', 15, { next: offline.id, options: ['Handoff failed'] });
 post('handoff-failed', 'handoff', 'Next run: Seed swaps', 16, { repo: SEEDS, next: swaps.id, options: ['Handoff failed'], replies: [said('user', 'Handoff failed', 15, { choice: 'Handoff failed', pickedUpAt: ago(14) })] });
 post('user', 'user', 'Can the chart show wrecks?', 17, { author: undefined });
@@ -113,8 +113,10 @@ archiveOld();
 const run = registerRun({ repo: MAPS, pid: process.ppid, session: 'parity-maps' });
 setSlices(run.id, [{ slice: 'S1 one harbour', state: 'merged' }, { slice: 'S2 every harbour', state: 'building', after: ['S1 one harbour'] }], 'tide times', { slug: 'tide-times', ticket: tide.id, note: 'S2 is being built' });
 registerRun({ repo: SEEDS, pid: process.ppid, session: 'parity-seeds' });
+// What the deck stamped itself, moved off "now", which Rune would soon read as a minute.
 const begun = readDeck();
 for (const each of begun.runs) each.startedAt = ago(1);
+for (const each of begun.items) if (each.kind === items.KIND_CHAT) each.postedAt = ago(20);
 writeDeck(begun);
 
 const kinds = Object.entries(items).filter(([name]) => name.startsWith('KIND_')).map(([, kind]) => kind);
