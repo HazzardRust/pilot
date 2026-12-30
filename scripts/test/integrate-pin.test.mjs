@@ -51,7 +51,8 @@ test('integrate prints what it printed on the base and leaves the same merge on 
 const BASE_GIT = 24;
 // 21 with the check for personal text before the merge (private-run-files S6): every branch, the slice's included, the
 // two settings and the range, one read each.
-const BAR_GIT = 21;
+// 22 with the one read of the repository's settings (repo-tools S1): `pilot.install` counts with no package.json too.
+const BAR_GIT = 22;
 
 // The lines the base printed on a detached HEAD (S9): `-q` answers it with no error text of its own.
 test('integrate and its trial on a detached HEAD refuse as on the base', (t) => {
@@ -65,7 +66,7 @@ test('integrate and its trial on a detached HEAD refuse as on the base', (t) => 
   assert.equal(git(origin, 'rev-parse', 'feat/x'), tip);
 });
 
-test('one integrate spawns at most 21 git, 24 on the base', (t) => {
+test('one integrate spawns at most 22 git, 24 on the base', (t) => {
   const { x } = seeded(t);
   const { value, git: spawned } = countGit(() => integrate('slice/x-s1', options(x)));
   assert.equal(value.ok, true);

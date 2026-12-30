@@ -79,7 +79,7 @@ test('a waiting selection names the holder at once', async (t) => {
 process.exitCode = runGate(process.argv.slice(2), { cwd: ${JSON.stringify(cwd)}, read: () => [], spawn: () => ({ status: 0 }) });
 `);
   fs.mkdirSync(path.join(cwd, 'test'));
-  fs.writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({ scripts: { test: 'exit 1', 'test:changed': `node "${suite}"` } }));
+  fs.writeFileSync(path.join(cwd, 'package.json'), JSON.stringify({ scripts: { test: 'exit 1', 'pilot:test-since': `node "${suite}"` } }));
   fs.writeFileSync(path.join(cwd, 'x.mjs'), '');
   for (let i = 0; i <= TURN_FILES; i += 1) fs.writeFileSync(path.join(cwd, 'test', `${i}.test.mjs`), "import '../x.mjs';\n");
   for (const args of [['init', '-q'], ['add', '.'], ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'one']]) execFileSync('git', args, { cwd, stdio: 'ignore', windowsHide: true });

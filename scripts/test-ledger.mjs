@@ -117,18 +117,18 @@ const partialFor = (scope) => (scope.endsWith(`; deferred: ${MERGE_DEFERRED}`) ?
 const complete = (row, scope) =>
   (!deferred(row.scope) || scope === partialFor(row.scope)) && (scope === 'slice' || row.cargo === null || (scope === 'integrate' && row.cargo === 'skipped'));
 
-/** Whether `row` ran every test: `npm test`, the asked `command` run in full, or a selection that fell back to the full suite. */
-const ranFull = (row, command) => (row.since === null ? row.command === 'npm test' || row.command === command : /^full suite: /.test(row.scope ?? ''));
+/** Whether `row` ran every test by the `full` command asked about: that command itself, or a selection of its own that fell back to the full suite. */
+const ranFull = (row, full) => (row.since === null ? row.command === full : row.full === full && /^full suite: /.test(row.scope ?? ''));
 
 /**
  * The one answer to "do the tests run?" (landing-fixes spec 18): `{ reused, since, line }`, `line` saying which and
  * why, `since` what a run selects since, null for the full suite. The code asked about is `tree`; a run speaks for it
  * when its tree is the same, or differs by the run record of `slug` alone (`recordAlone`). The newest run that speaks decides: a red one of any size runs the tests, a green one is reused when it
- * was a full run, or ran `command`'s own selection since the same code, with nothing left out that `scope` needs.
+ * was a full run of `full`, the command that runs every test, or ran `command`'s own selection since the same code, with nothing left out that `scope` needs.
  * With no such run, `proof()`, `provenTree`'s answer, stands for a full one; for other code, the tests run since its tree.
  * A row of an injected command, another platform, another node or an `unfinished` run (test-turns spec 8) says nothing. With no `slug`, only the exact tree counts.
  */
-export function testsFor({ cwd, tree, since = null, command, home, scope = null, slug = null, proof }) {
+export function testsFor({ cwd, tree, since = null, command, full, home, scope = null, slug = null, proof }) {
   const answers = new Map();
   // Each comparison starts git, so each pair is asked once.
   const alike = (from, to) => {
@@ -140,7 +140,7 @@ export function testsFor({ cwd, tree, since = null, command, home, scope = null,
   const reuse = (what, how) => ({ reused: true, since, line: `tests reused: ${what} (${how})` });
   const selected = (row) => typeof row.since === 'string' && since !== null &&
     String(row.command).replaceAll(row.since, since) === command && (row.since === since || (row.slug === slug && alike(row.since, since) !== null));
-  const rows = typeof tree === 'string' && tree && command && home ? rowsIn(home) : [];
+  const rows = typeof tree === 'string' && tree && command && full && home ? rowsIn(home) : [];
   const named = (row) => `${row.where} ${String(row.sha ?? row.tree).slice(0, 7)}`;
   const reds = [];
   // The newest of those that ran the code asked about.
@@ -154,7 +154,7 @@ export function testsFor({ cwd, tree, since = null, command, home, scope = null,
       if (!green && slug !== null) reds.push(row);
       continue;
     }
-    if (green && !(complete(row, scope) && (ranFull(row, command) || selected(row)))) continue;
+    if (green && !(complete(row, scope) && (ranFull(row, full) || selected(row)))) continue;
     const how = alike(row.tree, tree);
     if (how === null) continue;
     const red = green ? redElsewhere() : row;

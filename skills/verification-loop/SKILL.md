@@ -8,13 +8,13 @@ license: MIT
 upstream: ECC 2.2.0 - skills/verification-loop/SKILL.md
 copyright: Copyright (c) 2026 Affaan Mustafa
 licence: MIT - see THIRD-PARTY-NOTICES.md
-adapted: the `/verify` command and the ECC-hooks section dropped (neither ships, L9); the phase-gate order named so the checklist matches the loop it backs; `When to Use` and `Output Format` dropped as restatements of the description and of the implementer's gate table, and `Continuous Mode` for contradicting that gate's one run on the final state (independence L8); the phases run the project's own commands, with Cargo, Make, Terraform and CMake rows beside npm and tsc
+adapted: the `/verify` command and the ECC-hooks section dropped (neither ships, L9); the phase-gate order named so the checklist matches the loop it backs; `When to Use` and `Output Format` dropped as restatements of the description and of the implementer's gate table, and `Continuous Mode` for contradicting that gate's one run on the final state (independence L8); the phases run the project's own commands, with Cargo, Make, Terraform and CMake rows beside npm and tsc; the test phase by `pilot tools` (repo-tools S2)
 ledger: vendor/toolbox.md
 -->
 
 # Verification Loop Skill
 
-Run the project's own commands; the rows below show npm and tsc, with Cargo, Make, Terraform and CMake beside them.
+Run the project's own commands; the rows below are examples for npm and tsc, with Cargo, Make, Terraform and CMake beside them.
 
 A comprehensive verification system for Claude Code sessions.
 
@@ -58,8 +58,8 @@ ruff check . 2>&1 | head -30
 
 ### Phase 4: Test Suite
 ```bash
-# Run tests with coverage
-npm run test -- --coverage 2>&1 | tail -50
+# Run the command on the `test:` line of `pilot tools`, with the runner's coverage option where it has one
+pilot tools
 
 # Check coverage threshold
 # Target: 80% minimum
