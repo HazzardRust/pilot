@@ -14,7 +14,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::process::{ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::{Arc, LazyLock, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use pilot_deck::app::{self, State};
 use pilot_deck::client::{Client, Query, View};
@@ -359,6 +359,10 @@ impl Drawn {
         });
         self.texts
             .insert(plain(&shown.collect::<Vec<_>>().join(" ")));
+        // An empty field shows its hint, which only the accessibility tree holds.
+        let tree = rt.accessibility_tree();
+        let hints = tree.nodes.iter().filter_map(|(_, n)| n.placeholder());
+        self.texts.extend(hints.map(plain));
         let mut keys = BTreeMap::new();
         for (at, e) in all.iter().enumerate() {
             let field = matches!(e.role, "textbox" | "textfield" | "textarea");
@@ -386,6 +390,8 @@ impl Drawn {
 
 /// Past any view's own number of presses: one that makes a new key on every press would never end.
 const PRESSES: usize = 2000;
+/// Past any answer of the `Recorder`'s: one still on its way then never comes, and the test says so.
+const ANSWERED: Duration = Duration::from_secs(60);
 
 /// Every control of one view pressed, each from the window as it was when the control came up.
 struct Pressing<'a> {
@@ -442,6 +448,15 @@ impl Pressing<'_> {
                 app::poll(s, 0.0, tx);
             });
         }
+        // What Rune then draws follows the deck's answer, which comes on a thread of its own for a file or a post.
+        let asked = Instant::now();
+        while rt.state.regions.media.is_waiting() || rt.state.pending.is_waiting() {
+            assert!(asked.elapsed() < ANSWERED, "no answer after {key}");
+            std::thread::sleep(Duration::from_millis(5));
+            rt.update(|s, tx| {
+                app::poll(s, 0.0, tx);
+            });
+        }
         rt.frame(1.0);
         self.filled(rt, before)
     }
@@ -477,7 +492,7 @@ fn drawn(view: &View, query: &Query, posts: &Recorder) -> Drawn {
     };
     pressing.under(&[], &BTreeSet::new());
     let mut drawn = pressing.drawn;
-    drawn.posts = posts.settled();
+    drawn.posts = posts.routes.lock().expect("the routes").clone();
     drawn
 }
 
@@ -499,9 +514,7 @@ impl Recorder {
         std::thread::spawn(move || {
             for stream in server.incoming() {
                 // A client that hangs up mid-request has posted nothing.
-                if let Ok(Some(route)) = stream.and_then(answered) {
-                    kept.lock().expect("the routes").insert(route);
-                }
+                let _ = stream.and_then(|stream| answer(stream, &kept));
             }
         });
         Recorder {
@@ -509,23 +522,10 @@ impl Recorder {
             routes,
         }
     }
-
-    /// The routes posted, once none has been added for a while: each post runs on a thread of its own.
-    fn settled(&self) -> BTreeSet<String> {
-        let mut last = self.routes.lock().expect("the routes").clone();
-        loop {
-            std::thread::sleep(Duration::from_millis(400));
-            let now = self.routes.lock().expect("the routes").clone();
-            if now == last {
-                return now;
-            }
-            last = now;
-        }
-    }
 }
 
-/// Reads one request and answers it; the route when it was a post.
-fn answered(mut stream: TcpStream) -> std::io::Result<Option<String>> {
+/// Reads one request and answers it, a post's route kept first: a window that has its answer finds the route there.
+fn answer(mut stream: TcpStream, routes: &Mutex<BTreeSet<String>>) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut first = String::new();
     reader.read_line(&mut first)?;
@@ -543,16 +543,21 @@ fn answered(mut stream: TcpStream) -> std::io::Result<Option<String>> {
     }
     std::io::copy(&mut reader.take(length), &mut std::io::sink())?;
     let post = first.strip_prefix("POST ");
+    if let Some(route) = post.and_then(|p| p.split([' ', '?']).next()) {
+        let mut routes = routes.lock().expect("the routes");
+        routes.insert(route.to_string());
+    }
     let status = if post.is_some() {
         "303 See Other\r\nLocation: /"
     } else {
+        // Later than a window is read, so a reading that does not wait for its files is always caught.
+        std::thread::sleep(Duration::from_millis(250));
         "404 Not Found"
     };
     write!(
         stream,
         "HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-    )?;
-    Ok(post.and_then(|p| Some(p.split([' ', '?']).next()?.to_string())))
+    )
 }
 
 struct Seeded {

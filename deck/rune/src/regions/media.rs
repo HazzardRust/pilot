@@ -375,6 +375,13 @@ impl MediaCache {
         }
     }
 
+    /// Whether a file asked for is still on its way: a picture, a clip or a download.
+    pub fn is_waiting(&self) -> bool {
+        self.images.values().any(|p| matches!(p, Shown::Fetching))
+            || self.clips.values().any(|c| matches!(c, Clip::Fetching))
+            || self.downloads.values().any(|d| *d == Download::Saving)
+    }
+
     /// Why `file` is not shown, or none while it is or may yet be.
     fn gone(&self, file: &Descriptor) -> Option<Gone> {
         match (self.clips.get(&file.id), self.images.get(&file.id)) {

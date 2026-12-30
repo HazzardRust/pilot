@@ -1,16 +1,9 @@
 [
   { "what": "press: Confirm", "why": "Behind a press the page has disabled: this hand-off is already marked failed, and Rune's is locked too." },
-  { "what": "press: Open in browser", "why": "Hidden on the page until the file fails to load, and here it loads." },
+  { "what": "press: Open in browser", "why": "Hidden on the page until a file that is there will not load; here the deck says each was removed, and Rune says that." },
   { "what": "press: chart.png (5 KB): open full size", "why": "Rune opens the picture in its own viewer, and its hover holds the name and size." },
-  { "what": "words: - step 1 worked - step 2 did nothing - step 3 showed the wrong output", "why": "Drawn in the empty box, where this test cannot read: it fills every field first and a field tells it no hint." },
-  { "what": "words: Answer the teacher, or press an option to try it.", "why": "Drawn in the empty box, where this test cannot read: it fills every field first and a field tells it no hint." },
-  { "what": "words: Pick one above, or say what none of them covers.", "why": "Drawn in the empty box, where this test cannot read: it fills every field first and a field tells it no hint." },
-  { "what": "words: Satisfied, or what is still wrong.", "why": "Drawn in the empty box, where this test cannot read: it fills every field first and a field tells it no hint." },
-  { "what": "words: Stuck on a step? Ask here; a read-only helper answers on this thread.", "why": "Drawn in the empty box, where this test cannot read: it fills every field first and a field tells it no hint." },
   { "what": "words: Teaches itm_000000000005: whose clock a tide follows.", "why": "Rune reads an id in a body as its thread's title, a link to it." },
-  { "what": "words: The ids to post as tickets, for example F1, F3.", "why": "Drawn in the empty box, where this test cannot read: it fills every field first and a field tells it no hint." },
   { "what": "words: Treat the session this went to as lost, and brief a fresh one from this hand-off?", "why": "Behind a press the page has disabled: this hand-off is already marked failed, and Rune's is locked too." },
-  { "what": "words: Whatever you want the pilot to know.", "why": "Drawn in the empty box, where this test cannot read: it fills every field first and a field tells it no hint." },
-  { "what": "words: chart.png could not be shown.", "why": "Hidden on the page until the file fails to load, and here it loads." },
-  { "what": "words: foghorn.wav could not be shown.", "why": "Hidden on the page until the file fails to load, and here it loads." }
+  { "what": "words: chart.png could not be shown.", "why": "Hidden on the page until a file that is there will not load; here the deck says each was removed, and Rune says that." },
+  { "what": "words: foghorn.wav could not be shown.", "why": "Hidden on the page until a file that is there will not load; here the deck says each was removed, and Rune says that." }
 ]
