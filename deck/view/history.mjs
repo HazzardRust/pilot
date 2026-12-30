@@ -3,7 +3,7 @@ import { isOpen, newestSaidFirst } from '../items.mjs';
 import { liveRuns } from '../runs.mjs';
 import { queueOf } from '../status.mjs';
 import { landingFor, tabFor } from '../tabs.mjs';
-import { hrefFor } from '../ui/render-cards.mjs';
+import { DISMISS_RUN, hrefFor, runCount } from '../ui/render-cards.mjs';
 import { daySections } from '../ui/render-pages.mjs';
 import { tabsIn } from './derived.mjs';
 import { cardOf } from './queue.mjs';
@@ -11,7 +11,7 @@ import { cardOf } from './queue.mjs';
 /**
  * `query` is `{ run, all, screen }`. Home: with `all`, the scope's settled cards in `daySections`' sections, today open
  * (nothing is shipped without it). `items`: one section of every item, the open queue then the rest newest first, and
- * the live runs, each with the dismiss the page offers.
+ * the live runs, with the page's `words` for their count and for the dismiss each offers.
  */
 export function historyView(reads, query = {}, now = Date.now()) {
   const { run = null, all = false, screen = 'home' } = query;
@@ -20,8 +20,8 @@ export function historyView(reads, query = {}, now = Date.now()) {
     const queue = queueOf(items);
     const ordered = [...queue, ...items.filter((item) => !queue.includes(item)).sort(newestSaidFirst)];
     const cards = ordered.map((item) => cardOf(item, { items, lanes: reads.lanes, tab: null, back: '/items', all: false }));
-    const runs = liveRuns(reads.runs).map(({ id, name }) => ({ id, name, dismissable: true }));
-    return { days: cards.length ? [{ key: 'items', heading: 'Everything', open: true, cards }] : [], runs };
+    const runs = liveRuns(reads.runs).map(({ id, name, repo, startedAt }) => ({ id, name, repo, startedAt }));
+    return { days: cards.length ? [{ key: 'items', heading: 'Everything', open: true, cards }] : [], runs, words: { count: runCount(runs.length), ...DISMISS_RUN } };
   }
   // Settled cards are the home page's under Everything; the thread page lists none.
   if (!all || screen !== 'home') return { days: [] };

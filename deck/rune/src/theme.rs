@@ -412,7 +412,11 @@ pub fn confirm_row(key: &str, ask: &str, yes: El, no: El, dark: bool) -> El {
         .items_center()
         .flex_wrap()
         .child(content(
-            rune::text(ask).font(type_::BODY).color(tokens(dark).text),
+            rune::text(ask)
+                .key(format!("{key}-ask"))
+                .font(type_::BODY)
+                .color(tokens(dark).text)
+                .wrap(),
             dark,
         ))
         .child(yes)
@@ -494,18 +498,28 @@ pub fn empty(sentence: &str, key: &str, dark: bool) -> El {
 /// Built once and kept while its source and `dark` are the same: a view run draws every message.
 /// Anything else the drawing comes to depend on must join the memo's version, or it draws stale.
 pub fn markdown(source: impl Into<String>, dark: bool) -> El {
+    markdown_kept(source.into(), false, dark)
+}
+
+/// A card's cut of a body: each line typed on its own, a table as wide as the card with hairlines and no
+/// box, as the page's, and no Copy on a fence, since the cut may have ended it.
+pub fn markdown_preview(source: &str, dark: bool) -> El {
+    markdown_kept(crate::thread_table::typed_breaks(source), true, dark)
+}
+
+fn markdown_kept(source: String, preview: bool, dark: bool) -> El {
     use std::hash::{DefaultHasher, Hash, Hasher};
-    let source: std::rc::Rc<str> = source.into().into();
+    let source: std::rc::Rc<str> = source.into();
     let mut hash = DefaultHasher::new();
     source.hash(&mut hash);
     let hash = hash.finish();
     // The source is in the version too, since a caller may key the element itself.
-    rune::memo(format!("markdown-{hash:x}"), (hash, dark), || {
-        markdown_built(source, dark)
+    rune::memo(format!("markdown-{hash:x}"), (hash, preview, dark), || {
+        markdown_built(source, preview, dark)
     })
 }
 
-fn markdown_built(source: std::rc::Rc<str>, dark: bool) -> El {
+fn markdown_built(source: std::rc::Rc<str>, preview: bool, dark: bool) -> El {
     #[cfg(test)]
     tests::BUILT.with(|n| n.set(n.get() + 1));
     let drawn = crate::thread_table::draws_breaks(&source);
@@ -514,7 +528,7 @@ fn markdown_built(source: std::rc::Rc<str>, dark: bool) -> El {
         md = md.on_link_tx(open_link);
     }
     // A body with no fence marker pays one scan and no parse.
-    let fences = match source.contains("```") || source.contains("~~~") {
+    let fences = match !preview && (source.contains("```") || source.contains("~~~")) {
         true => crate::thread_table::fences(&source),
         false => Vec::new(),
     };
@@ -536,7 +550,15 @@ fn markdown_built(source: std::rc::Rc<str>, dark: bool) -> El {
             }
         });
     }
-    md.render(&markdown_style(dark))
+    let mut style = markdown_style(dark);
+    if preview {
+        style = style
+            .table_full_width(true)
+            .table_outline(None)
+            .table_header_fill(Color::TRANSPARENT)
+            .table_rules(tokens(dark).rule);
+    }
+    md.render(&style)
         .selection_copy(move |sel| crate::thread_table::copy(&source, sel))
 }
 

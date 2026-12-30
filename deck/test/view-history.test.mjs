@@ -65,7 +65,8 @@ test('the items screen lists everything', (t) => {
   assert.deepEqual(ids, page);
   assert.equal(ids[0], open.id, 'the open queue first');
   assert.deepEqual(ids.filter((id) => id === 'itm_a' || id === 'itm_b'), ['itm_b', 'itm_a'], 'then the rest newest first');
-  assert.deepEqual(view.runs.map(({ name, dismissable }) => ({ name, dismissable })), [{ name: 'alpha', dismissable: true }]);
+  assert.deepEqual(view.runs.map(({ name }) => name), ['alpha']);
+  assert.equal(view.words.count, '1 run');
   assert.match(view.runs[0].id, /^run_/);
 });
 

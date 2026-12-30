@@ -183,7 +183,7 @@ fn every_control() -> State {
         ),
         (
             "queue",
-            json!({ "cards": [{ "id": THREAD, "title": "Steps", "done": true }] }),
+            json!({ "cards": [{ "id": THREAD, "title": "Steps", "doneLabel": "Done" }] }),
         ),
         (
             "reply",
