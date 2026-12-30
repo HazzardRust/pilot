@@ -40,6 +40,7 @@ mod media_viewer;
 mod nav;
 mod no_wait;
 mod notifications;
+mod parity;
 mod preview;
 mod queue;
 mod queue_card;

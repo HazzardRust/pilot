@@ -422,7 +422,7 @@ fn recut_and_blocking_are_red_badges() {
         assert!(find(&plain, &key).is_none(), "no {part} badge unasked");
         let badge = find(&rt, &key).unwrap_or_else(|| panic!("no {part} badge"));
         assert_eq!(badge.text_color, Some(red), "{part} in red");
-        assert_eq!(badge.radius, 4.0, "{part} with the button's corner");
+        assert_eq!(badge.radius, 0.0, "{part} with the button's corner");
     }
 }
 

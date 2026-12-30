@@ -35,7 +35,7 @@
     "quiet": 0.58
   },
   "roles": {
-    "surface": { "light": "#ffffff", "dark": "#000000" },
+    "surface": { "light": "#ffffff", "dark": "#121212" },
     "tab_band": { "light": "#e3e4e7", "dark": "#202124" },
     "primary": "blue",
     "accent": "yellow",
@@ -48,13 +48,11 @@
     "picked": 0.14
   },
   "radius": {
-    "button": 4.0,
+    "button": 0.0,
     "chip": 2.0
   },
   "size": {
     "titlebar": 32.0,
-    "icon_bar": 48.0,
-    "icon": 24.0,
     "pane_head": 22.0,
     "row": 22.0,
     "side_min": 170.0,
@@ -64,13 +62,13 @@
     "ribbon": 2.0
   },
   "type": {
-    "ui": "Inter",
-    "mono": "JetBrains Mono",
-    "header": { "size": 13.0, "weight": 700.0 },
+    "ui": "ui-monospace, \"Cascadia Mono\", \"SF Mono\", Menlo, Consolas, monospace, \"JetBrains Mono\"",
+    "mono": "ui-monospace, \"Cascadia Mono\", \"SF Mono\", Menlo, Consolas, monospace, \"JetBrains Mono\"",
+    "line": 1.6,
+    "title": { "size": 16.0, "weight": 600.0 },
+    "header": { "size": 13.0, "weight": 600.0 },
     "body": { "size": 13.0, "weight": 400.0 },
-    "caption": { "size": 11.0, "weight": 500.0 },
-    "h1": { "size": 17.0, "weight": 700.0 },
-    "h2": { "size": 15.0, "weight": 700.0 }
+    "caption": { "size": 11.0, "weight": 400.0 }
   },
   "motion": {
     "panel": [0.12, 0.0],

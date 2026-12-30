@@ -1,4 +1,4 @@
-//! rune-deck-ui S33: the deck draws in three type scales and no other (header 13, body 13, caption 11).
+//! rune-web-parity spec 10: the deck draws in the web page's type sizes and no other (16, 13 and 11 px).
 
 use crate::support;
 
@@ -9,9 +9,11 @@ use pilot_deck::app::{self, State};
 use pilot_deck::client::Query;
 use rune::{Env, Runtime};
 
-/// The line heights of the three scales (Rune's default is 1.25 x the size), the markdown's 20, and
-/// the 24 of a markdown H1 or H2 (reply-markdown S6: the one exception to the three scales).
-const LINES: [f32; 4] = [16.25, 13.75, 20.0, 24.0];
+/// The line heights of 16, 13 and 11 px text on the page's 1.6.
+const LINES: [f32; 3] = [25.6, 20.8, 17.6];
+
+/// A word tab's line and its panel's heading (`edge_tab::words`): 13 px on a whole line, so the turned words are sharp.
+const TAB_LINE: f32 = 20.0;
 
 fn on_a_scale(height: f32) -> bool {
     LINES.iter().any(|line| {
@@ -25,8 +27,14 @@ fn stray_texts(rt: &Runtime<State>) -> Vec<String> {
         .into_iter()
         .filter(|e| !e.exiting)
         .filter(|e| e.text.as_deref().is_some_and(|t| !t.trim().is_empty()))
-        // An edge's word is turned a quarter, so its line's height runs across.
-        .filter(|e| !on_a_scale(e.rect[if e.path.contains("/edge-") { 2 } else { 3 }]))
+        .filter(|e| {
+            // An edge's word is turned a quarter, so its line's height runs across.
+            if e.path.contains("/edge-") {
+                return (e.rect[2] - TAB_LINE).abs() > 0.06;
+            }
+            let heading = e.path.contains("-head/") && (e.rect[3] - TAB_LINE).abs() < 0.06;
+            !heading && !on_a_scale(e.rect[3])
+        })
         .map(|e| format!("{:?} is {} tall", e.text.unwrap_or_default(), e.rect[3]))
         .collect()
 }

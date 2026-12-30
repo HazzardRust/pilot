@@ -191,6 +191,10 @@ fn an_older_day_opens_by_asking_and_show_more_widens_it() {
         rt.frame(1.0);
     }
     assert_eq!(words(&rt, &more).as_deref(), Some("Show more (50 left)"));
+    // Built just before it is in sight: one more turn brings it there.
+    rt.wheel(640.0, 400.0, -2000.0);
+    rt.frame(0.0);
+    rt.frame(1.0);
     press(&mut rt, &more);
     assert_eq!(
         rt.state.query.archive.more.get(older),

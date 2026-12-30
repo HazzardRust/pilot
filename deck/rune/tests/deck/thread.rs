@@ -403,21 +403,18 @@ fn the_back_arrow_leaves_the_thread_as_the_html_deck_does() {
     );
 }
 
-/// The user, 2026-11-21: the "not picked up yet" status line "needs to be as big as what is above
-/// it", with the rest of that line kept centred. Since rune-polish S11 a status too long for the
+/// The status is body text under the 16 px title, as on the page (rune-web-parity spec 10, in place of the
+/// user's 2026-11-21 "as big as what is above it"), with the rest of that line kept centred. Since rune-polish S11 a status too long for the
 /// header stays on its one line, cut with "…" and whole on hover, rather than wrapping.
 #[test]
-fn the_kind_line_is_as_big_as_the_title_and_holds_one_line_with_the_nav_centred() {
+fn the_kind_line_is_body_text_and_holds_one_line_with_the_nav_centred() {
     let rt = drawn("not picked up yet", "pilot", 1280.0);
-    let (state, title) = (
-        rect_of(&rt, "not picked up yet"),
-        rect_of(&rt, "Which port?"),
-    );
+    let state = rect_of(&rt, "not picked up yet");
+    let line = pilot_deck::theme::type_::BODY.line_height;
     assert!(
-        (state[3] - title[3]).abs() < 0.5,
-        "the status is {} tall, the title {}",
-        state[3],
-        title[3]
+        (state[3] - line).abs() < 0.5,
+        "the status is {} tall, body text {line}",
+        state[3]
     );
 
     let long = "not picked up yet by anyone on the crew, this long status runs past its line";
@@ -429,7 +426,7 @@ fn the_kind_line_is_as_big_as_the_title_and_holds_one_line_with_the_nav_centred(
         .expect("the kind line")
         .rect;
     assert!(
-        kind[3] < 1.5 * title[3],
+        kind[3] < 1.5 * line,
         "a long kind line holds one line: {} tall",
         kind[3]
     );
@@ -656,8 +653,7 @@ fn the_kind_line_holds_in_the_real_window() {
     );
     // The code's whole width in the fonts these windows draw with, `Runtime::new`'s own text system.
     // A bare `measure` takes the fonts of whichever window was opened last in the process, and a test
-    // on another thread opening the app's (JetBrains Mono for mono) makes it 202.8 against the
-    // window's 155.3 in Inter.
+    // on another thread opening the app's could measure it in another face.
     let full = rune::text::lend(&mut rune::text::TextSystem::default(), || {
         rune::text::measure(code, &[], pilot_deck::theme::type_::BODY.mono(), None).0
     });

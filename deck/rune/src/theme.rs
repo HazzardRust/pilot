@@ -350,25 +350,19 @@ pub mod opacity {
     include!(concat!(env!("OUT_DIR"), "/opacity.rs"));
 }
 
-/// The deck's three type scales and no others (spec 22): `HEADER` 13 bold, `BODY` 13 and `CAPTION` 11,
-/// in Inter (`UI`); ids and times take `.mono()`, JetBrains Mono (`MONO`). Both families are bundled
-/// (`app::spec`). Rune's own `type_::LABEL` and `TITLE` are the caption and the header here.
-///
-/// The one exception is a markdown body (the thread's and the reply box's preview), where a heading
-/// takes its real size by level (reply-markdown S6): `H1` 17 and `H2` 15 bold, `HEADER` for 3 and
-/// deeper; `heading` picks one. Nothing else in the deck uses `H1` or `H2`.
+/// The web page's type and no other (rune-web-parity spec 10): `TITLE` 16 semibold for a thread's title
+/// and a markdown heading, `HEADER` 13 semibold, `BODY` 13 and `CAPTION` 11, each on a line 1.6 times
+/// its size. `UI` and `MONO` are both deck.css's own font list, found on the computer by name, then
+/// JetBrains Mono, which is bundled (`app::spec`) for a computer with none of them.
 pub mod type_ {
     use rune::TextStyle;
 
     include!(concat!(env!("OUT_DIR"), "/type.rs"));
 
-    /// A markdown heading of `level` (1 to 6): `H1`, `H2`, then `HEADER` for 3 and deeper.
-    pub fn heading(level: u8) -> TextStyle {
-        match level {
-            1 => H1,
-            2 => H2,
-            _ => HEADER,
-        }
+    /// Words the page sets in capitals (`text-transform: uppercase; letter-spacing: 0.08em`): `style`
+    /// with that spacing. `theme::capitals` draws them.
+    pub const fn spaced(style: TextStyle) -> TextStyle {
+        style.tracking(0.08 * style.size)
     }
 }
 
@@ -404,28 +398,45 @@ pub fn control(el: El, dark: bool) -> El {
         .focus_ring(2.0, 1.0, r.primary)
 }
 
+/// Words the page draws in capitals: a card's kind line, a panel's heading.
+pub fn capitals(words: &str, style: TextStyle) -> El {
+    rune::text(words.to_uppercase()).font(type_::spaced(style))
+}
+
+/// A press that asks first, in its own place: the question, then the button that does it and the one
+/// that does not, in the row `key` names. The buttons are the caller's, so each keeps its own key and press.
+pub fn confirm_row(key: &str, ask: &str, yes: El, no: El, dark: bool) -> El {
+    rune::row()
+        .key(key)
+        .gap(space::within)
+        .items_center()
+        .flex_wrap()
+        .child(content(
+            rune::text(ask).font(type_::BODY).color(tokens(dark).text),
+            dark,
+        ))
+        .child(yes)
+        .child(no)
+}
+
 /// A hairline: 1 px, in the rule colour, as wide as its parent.
 pub fn separator(dark: bool) -> El {
     el().w_full().h(1.0).fill(tokens(dark).rule)
 }
 
-/// The side area's three line levels (the user, 2026-11-20): a pane's line spans the content
-/// column, one between groups (Red / Yellow / Green) is shorter, one between items shorter still.
+/// The side area's two line levels (the user, 2026-11-20): one between groups (Red / Yellow / Green),
+/// and a shorter one between items.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Rule {
-    /// Over a pane (Tickets, Closing reports…), across the content: 8 px in from each edge.
-    Pane,
     /// Between groups in a pane (Red / Yellow / Green): 24 px in from the content's edges.
     Group,
     /// Between items (tickets, reports, notices): 48 px in.
     Item,
 }
 
-/// A hairline of `level`, centred in the column it is a child of. A pane's line sits in the pane,
-/// outside its padded body, so it comes in by the body's padding to span the same content.
+/// A hairline of `level`, centred in the column it is a child of.
 pub fn rule(level: Rule, dark: bool) -> El {
     let inset = match level {
-        Rule::Pane => space::pad,
         Rule::Group => space::s6,
         Rule::Item => space::s8,
     };
@@ -587,27 +598,18 @@ fn open_link(s: &mut crate::app::State, url: &str, tx: &mut rune::Tx) {
     }
 }
 
-/// Rune's neutral markdown style on the deck's scales: headings by level (`type_::heading`; the reply
-/// box's preview draws the same), the body and inline code the body (code at scale 1.0), a code block
-/// the body in the mono family. A heading larger than the body takes the 24 px line Rune's own 17 and
-/// 15 take; the rest take 20.
+/// Rune's neutral markdown style on the deck's scales: every heading the page's one heading size (the
+/// reply box's preview draws the same), the body and inline code the body (code at scale 1.0), a code
+/// block the body in the mono family.
 pub fn markdown_style(dark: bool) -> MarkdownStyle {
-    let on = |scale: TextStyle| TextStyle {
-        line_height: if scale.size > type_::BODY.size {
-            24.0
-        } else {
-            20.0
-        },
-        ..scale
-    };
     MarkdownStyle::neutral(dark)
         .selection(roles(dark).selection)
         .link(roles(dark).primary)
-        .body_font(on(type_::BODY))
-        .heading_font(1, on(type_::heading(1)))
-        .heading_font(2, on(type_::heading(2)))
-        .heading_font(3, on(type_::heading(3)))
-        .code_block_font(on(type_::BODY.mono()))
+        .body_font(type_::BODY)
+        .heading_font(1, type_::TITLE)
+        .heading_font(2, type_::TITLE)
+        .heading_font(3, type_::TITLE)
+        .code_block_font(type_::BODY.mono())
         .inline_code_font(1.0, type_::BODY.weight)
 }
 

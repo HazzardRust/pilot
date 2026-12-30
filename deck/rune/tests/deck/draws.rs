@@ -246,7 +246,7 @@ fn a_drag_runs_the_view_once_a_move() {
             ("ticket-b-grip", 0.0, 2.0),
             ("side-handle", 4.0, 0.0),
         ] {
-            let mut rt = window(home.clone(), &["notifications", "chat", "tickets"], 1000.0);
+            let mut rt = window(home.clone(), &["notifications", "chat", "tickets"], 1300.0);
             rt.update(|s, _| {
                 s.view.screen = screen.into();
                 s.query.screen = screen.into();
