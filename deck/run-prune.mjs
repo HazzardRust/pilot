@@ -7,12 +7,12 @@
  * child's lines, removed and kept, become one note on the ticket.
  */
 
-import { spawn as spawnChild } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { landingSpawnOptions, stopTree, watch } from './landing.mjs';
+import { startProgram } from './starter.mjs';
 import { findCredential } from './store.mjs';
 import { noteDeck } from './store-items.mjs';
 
@@ -41,7 +41,7 @@ export function pruneStageOf(finished) {
  * Never throws. `spawn`, `env`, `clock` and `note` are seams for the tests; `PILOT_DECK_NO_LAND` stops it.
  */
 export function startRunPrune(ticket, repo, slug, stage, deps = {}) {
-  const { spawn = spawnChild, env = process.env, clock = { setTimeout, clearTimeout }, note = noteDeck } = deps;
+  const { spawn = startProgram, env = process.env, clock = { setTimeout, clearTimeout }, note = noteDeck } = deps;
   if (env.PILOT_DECK_NO_LAND) return;
   if (typeof ticket !== 'string' || !TICKET.test(ticket) || typeof repo !== 'string' || !path.isAbsolute(repo)) return;
   if (typeof slug !== 'string' || !SLUG.test(slug) || !STAGES.includes(stage)) return;

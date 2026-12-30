@@ -218,7 +218,7 @@ function sleeper() {
 
 /** The longest hold `log` names, as `{ ms, name }`, or null. */
 function longestHold(log) {
-  const holds = [...log.matchAll(/^\[deck\] held (\d+) ms by (.+)$/gm)].map(([, ms, name]) => ({ ms: Number(ms), name }));
+  const holds = [...log.matchAll(/^\[deck\] \S+ held (\d+) ms by ([^,]+), /gm)].map(([, ms, name]) => ({ ms: Number(ms), name }));
   return holds.reduce((longest, hold) => (longest === null || hold.ms > longest.ms ? hold : longest), null);
 }
 

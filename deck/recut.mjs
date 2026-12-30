@@ -2,9 +2,8 @@
  * Plan drift (never-stuck spec 13, L2-L4, L10): whether a signed plan still stands on what is on `origin`.
  * `gone` when the plan's sha is no longer on `origin/<plan.branch>`; `moved` when a file one of its slices owns
  * changed on `origin/pilot` since the plan's base; `unchecked` with the reason when git cannot answer, which the
- * caller grants on (L10). Git runs through `execFile`, never a shell, and fetches nothing but `origin`.
+ * caller grants on (L10). Git runs through `runProgram`, never a shell, and fetches nothing but `origin`.
  */
-import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import os from 'node:os';
@@ -13,6 +12,7 @@ import path from 'node:path';
 import { git as gitSync, pilotBranch } from '../scripts/pilot-branch.mjs';
 import { isPrivate, planRef } from '../scripts/plan-home.mjs';
 import { offMain } from './off-main.mjs';
+import { runProgram } from './run-program.mjs';
 
 export { neverGranted } from './store-read-as.mjs';
 
@@ -53,10 +53,10 @@ function gitIn(repoDir) {
   return (args) => new Promise((resolve, reject) => {
     const left = until - Date.now();
     if (left <= 0) return reject(new GitError(`git ${args[0]}: timed out after ${GIT_TIMEOUT_MS / 1000} s`));
-    execFile('git', [...HARDENED, ...args], { cwd: repoDir, env, timeout: left, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
+    runProgram('git', [...HARDENED, ...args], { cwd: repoDir, env, timeout: left, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
       const code = error ? error.code : 0;
-      if (code === 0 || code === 1) return resolve({ code, stdout: String(stdout) });
-      const why = error.killed ? `timed out after ${GIT_TIMEOUT_MS / 1000} s` : String(stderr).trim().split(/\r?\n/)[0] || error.message;
+      if (code === 0 || code === 1) return resolve({ code, stdout });
+      const why = error.killed ? `timed out after ${GIT_TIMEOUT_MS / 1000} s` : stderr.trim().split(/\r?\n/)[0] || error.message;
       reject(new GitError(`git ${args[0]}: ${why}`));
     });
   });

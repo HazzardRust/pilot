@@ -18,7 +18,6 @@
  * so rather than serving half a feature.
  */
 
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -54,6 +53,7 @@ import { noticeExported } from './exported.mjs';
 import { defaultsDue } from './store-defaults.mjs';
 import { startMemoryLog } from './memory.mjs';
 import { startLoopSampler } from './slow-read.mjs';
+import { startProgram } from './starter.mjs';
 import { startCallLog } from './call-log.mjs';
 import { startUsageLog } from './telemetry.mjs';
 import { readUsageSwitch } from './usage-switch.mjs';
@@ -394,7 +394,7 @@ export async function main() {
       shutdown();
     });
     // Only the user's deck keeps the machine awake while work is in flight (stay-awake L2); its holder dies with it.
-    const awake = holdAwake({ facts: () => held('timer:awake', awakeFacts), spawn, platform: hostPlatform(), pid: process.pid });
+    const awake = holdAwake({ facts: () => held('timer:awake', awakeFacts), spawn: startProgram, platform: hostPlatform(), pid: process.pid });
     process.on('exit', () => awake.stop());
   }
   // Last, once `shutdown` exists: a crash closes the deck the way a signal does, and exits 1 (L1).

@@ -3,11 +3,11 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import diagnostics from 'node:diagnostics_channel';
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { startBackups } from '../backups.mjs';
+import { runProgram } from '../run-program.mjs';
 import { backUpStore, writeBack } from '../store-back.mjs';
 import { readMachine, writeMachine } from '../machine.mjs';
 import { localDay } from '../store-recovery.mjs';
@@ -83,13 +83,11 @@ test('the backup follows the changes', async (t) => {
   const backups = () => (fs.existsSync(backup) ? read(dir, 'deck.json.bak') : '');
   let started = 0;
   let live = 0;
-  const count = ({ process: child }) => {
+  const start = (...args) => {
     started += 1;
     live += 1;
-    child.once('close', () => { live -= 1; });
+    return runProgram(...args).once('close', () => { live -= 1; });
   };
-  diagnostics.subscribe('child_process', count);
-  t.after(() => diagnostics.unsubscribe('child_process', count));
   /** An hour on the clock, and every backup it began over. */
   const anHour = async () => {
     t.mock.timers.tick(HOUR);
@@ -97,7 +95,7 @@ test('the backup follows the changes', async (t) => {
     await until(() => live === 0);
   };
   t.mock.timers.enable({ apis: ['setInterval'] });
-  const stop = startBackups();
+  const stop = startBackups({ start });
   t.after(stop);
 
   await until(() => started === 1 && live === 0);
