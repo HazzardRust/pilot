@@ -41,7 +41,7 @@ const repo = (t) => gitFixture(t, 'ledger-repo', (cwd) => {
 const CMD = 'npm test';
 
 /** Whether the tests of `asked` are reused; on the exact tree no repository is read, so any folder does. */
-const reuses = (asked) => testsFor({ cwd: os.tmpdir(), ...asked }).reused;
+const reuses = (asked) => testsFor({ cwd: os.tmpdir(), full: CMD, ...asked }).reused;
 
 const ledgerOf = (home) => path.join(home, '.claude', 'pilot', 'tests', 'ledger.jsonl');
 const rowsOf = (home) => fs.readFileSync(ledgerOf(home), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
@@ -182,7 +182,7 @@ test('a later red run cancels an older green one, and an injected one says nothi
   const { cwd, sha } = repo(t);
   const home = tmp(t, 'home');
   const tree = worktreeTree(cwd);
-  const asked = () => testsFor({ cwd, tree, home, command: CMD, slug: 'demo' });
+  const asked = () => testsFor({ cwd, tree, home, command: CMD, full: CMD, slug: 'demo' });
   assert.deepEqual(asked(), { reused: false, since: null, line: 'tests run: no green run of this code' });
   recordRun(row({ sha, tree }), { home });
   recordRun(row({ sha, tree }, { exit: 1, since: 'injected' }), { home });
@@ -201,7 +201,7 @@ test('a complete full run stands for any request, a partial one never', (t) => {
   const tree = worktreeTree(cwd);
   const since = 'c'.repeat(40);
   const FULL = scopeLine({ files: null, reason: 'scripts/gate.mjs changed' });
-  const ran = { since, command: `npm run test:changed -- --since=${since}` };
+  const ran = { since, command: `npm run pilot:test-since -- --since=${since}`, full: CMD };
   for (const [name, over, stands] of [
     ['the selection fell back to the full suite', { ...ran, scope: FULL }, true],
     ['it left something out', { ...ran, scope: scopeLine({ files: null, reason: 'scripts/gate.mjs changed', deferred: ['x'] }) }, false],
@@ -212,10 +212,21 @@ test('a complete full run stands for any request, a partial one never', (t) => {
   ]) {
     const home = tmp(t, 'home');
     recordRun(row({ sha, tree }, over), { home });
-    for (const asked of [{ command: CMD }, { command: `npm run test:changed -- --since=${sha}`, since: sha }]) {
-      assert.equal(testsFor({ cwd, tree, home, slug: 'demo', ...asked }).reused, stands, `${name}, asked ${asked.command}`);
+    for (const asked of [{ command: CMD }, { command: `npm run pilot:test-since -- --since=${sha}`, since: sha }]) {
+      assert.equal(testsFor({ cwd, tree, home, full: CMD, slug: 'demo', ...asked }).reused, stands, `${name}, asked ${asked.command}`);
     }
   }
+});
+
+test('a green run speaks only for its own command', (t) => {
+  const { cwd, sha } = repo(t);
+  const home = tmp(t, 'home');
+  const tree = worktreeTree(cwd);
+  const since = 'c'.repeat(40);
+  recordRun(row({ sha, tree }), { home });
+  recordRun(row({ sha, tree }, { since, command: `npm run pilot:test-since -- --since=${since}`, full: CMD, scope: 'full suite: package.json changed' }), { home });
+  assert.equal(testsFor({ cwd, tree, home, command: 'python -m unittest', full: 'python -m unittest' }).line, 'tests run: no green run of this code');
+  assert.equal(testsFor({ cwd, tree, home, command: CMD, full: CMD }).reused, true, 'and still for that one');
 });
 
 test('a later red run past a new record cancels the green one, whatever branch it ran on', (t) => {
@@ -227,14 +238,14 @@ test('a later red run past a new record cancels the green one, whatever branch i
   fs.writeFileSync(path.join(cwd, 'docs', 'design', 'demo', 'run.json'), '{}\n');
   git(cwd, 'add', '.');
   git(cwd, 'commit', '-q', '-m', 'run record');
-  const asked = () => testsFor({ cwd, tree, home, command: CMD, slug: 'demo' });
+  const asked = () => testsFor({ cwd, tree, home, command: CMD, full: CMD, slug: 'demo' });
   fs.writeFileSync(path.join(cwd, 'a.txt'), 'other code\n');
   recordRun(row({ sha, tree: worktreeTree(cwd) }, { exit: 1, branch: null }), { home });
   assert.equal(asked().reused, true, 'red on other code says nothing');
   git(cwd, 'checkout', '-q', '--', 'a.txt');
   // Asked for the record's tree, so the red one before it differs by the record alone.
   recordRun(row({ sha, tree }, { exit: 1, branch: null }), { home });
-  assert.equal(testsFor({ cwd, tree: worktreeTree(cwd), home, command: CMD, slug: 'demo' }).line, `tests run: the last run of this code was red (implementer ${sha.slice(0, 7)})`);
+  assert.equal(testsFor({ cwd, tree: worktreeTree(cwd), home, command: CMD, full: CMD, slug: 'demo' }).line, `tests run: the last run of this code was red (implementer ${sha.slice(0, 7)})`);
 });
 
 test('a red run past a new record cancels CI proof too', (t) => {
@@ -246,7 +257,7 @@ test('a red run past a new record cancels CI proof too', (t) => {
   fs.writeFileSync(path.join(cwd, 'docs', 'design', 'demo', 'run.json'), '{}\n');
   git(cwd, 'add', '.');
   git(cwd, 'commit', '-q', '-m', 'run record');
-  const answer = testsFor({ cwd, tree: worktreeTree(cwd), home, command: CMD, slug: 'demo', proof: () => ({ tree, line: 'ci proved x' }) });
+  const answer = testsFor({ cwd, tree: worktreeTree(cwd), home, command: CMD, full: CMD, slug: 'demo', proof: () => ({ tree, line: 'ci proved x' }) });
   assert.equal(answer.line, `tests run: the last run of this code was red (implementer ${sha.slice(0, 7)})`);
   assert.equal(answer.since, null);
 });
@@ -256,7 +267,7 @@ test('a stopped landing says nothing of the code, unless a test failed, it was q
   const tree = worktreeTree(cwd);
   const hang = path.join(tmp(t, 'hang'), 'hang.mjs');
   fs.writeFileSync(hang, "console.log(process.argv[2]);\nsetTimeout(() => {}, 30_000);\n");
-  const asked = (home) => testsFor({ cwd, tree, home, command: CMD, slug: 'demo', proof: () => ({ tree, line: 'ci proved x' }) });
+  const asked = (home) => testsFor({ cwd, tree, home, command: CMD, full: CMD, slug: 'demo', proof: () => ({ tree, line: 'ci proved x' }) });
   const land = (home, says, limits) => runTests(cwd, `node "${hang}" "${says}"`, { label: 'stopped', where: 'land', home, slot: false, ...limits });
   const red = `tests run: the last run of this code was red (land ${sha.slice(0, 7)})`;
   const total = { limitMs: 3000 };

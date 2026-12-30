@@ -14,13 +14,14 @@ import { identifierOf } from './status.mjs';
 import { readRun } from './transcripts.mjs';
 import { git, storedRecords, storedRun } from '../scripts/plan-home.mjs';
 import { expectedSize } from '../scripts/plan-size.mjs';
+import { LOCK_FILES } from '../scripts/repo-tools.mjs';
 import { CALLS_FILE, reviewRow } from '../scripts/review-stats.mjs';
 
 /** The most past features read, the newest: each takes `readRun` 8 to 25 s. */
 const MOST_PAST = 5;
 /** The layer-built features whose reports the user decides on slices from (spec 8). */
 const LAYERS_COUNTED = 5;
-const NOT_COUNTED = ['docs/design', 'vendor', 'package-lock.json'];
+const NOT_COUNTED = ['docs/design', 'vendor', ...LOCK_FILES];
 
 const count = (n) => n.toLocaleString('en-US');
 const hours = (ms) => {

@@ -1,7 +1,7 @@
 /**
  * `pilot test [--as <role>] [--scope slice] [--since <ref>]`, the one way an agent runs the tests
  * (tested-once spec 4; L5, A2, A6): `testsFor` says whether they run, in one line with the reason;
- * a run is `testCommand` through `runTests`, which writes its ledger row.
+ * a run is the repository's own command (`repo-tools.mjs`) through `runTests`, which writes its ledger row.
  * `--scope slice` sets `PILOT_TEST_SCOPE=slice` for the run. Exit 0 green, the run's status red, 2 usage.
  */
 
@@ -9,7 +9,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 
 import { hostFor } from '../deck/host.mjs';
 import { provenTree } from './checks.mjs';
-import { NO_TEST, runTests, testCommand } from './integrate.mjs';
+import { runTests } from './integrate.mjs';
+import { toolsIn } from './repo-tools.mjs';
 import { sendFact } from './send-fact.mjs';
 import { failingPart } from './test-failures.mjs';
 import { headOf, ledgerHome, slugOf, testsFor, worktreeTree } from './test-ledger.mjs';
@@ -70,28 +71,28 @@ export function testCli(argv, { cwd = process.cwd(), home, host, print = console
       return 2;
     }
   }
-  let chosen = testCommand(cwd, since === undefined ? {} : { since });
-  if (chosen === undefined) {
-    print(NO_TEST);
+  let chosen = toolsIn(cwd).test({ since });
+  if (chosen.missing) {
+    print(chosen.missing);
     return 2;
   }
   const tree = worktreeTree(cwd);
   const asked = testsFor({
-    cwd, tree, since: since ?? null, home: ledgerHome(home), scope: opts.scope, command: chosen.command, slug: slugOf(headOf(cwd).branch),
+    cwd, tree, since: since ?? null, home: ledgerHome(home), scope: opts.scope, command: chosen.command, full: chosen.full, slug: slugOf(headOf(cwd).branch),
     ...(CI_REUSE && opts.as === 'qa' && since !== undefined && { proof: () => ciProof(cwd, host, since) }),
   });
   print(asked.line);
   if (asked.reused) return 0;
   if (asked.since !== null && asked.since !== since) {
     since = asked.since;
-    chosen = testCommand(cwd, { since });
+    chosen = toolsIn(cwd).test({ since });
   }
   const saved = process.env.PILOT_TEST_SCOPE;
   if (opts.scope === 'slice') process.env.PILOT_TEST_SCOPE = 'slice';
   let run;
   try {
     run = runTests(cwd, chosen.command, {
-      label: `test-${opts.as}`, where: opts.as, since: chosen.selected ? since : null, home, tree, slot: !chosen.selected,
+      full: chosen.full, label: `test-${opts.as}`, where: opts.as, since: chosen.selected ? since : null, home, tree, slot: !chosen.selected,
     });
   } finally {
     if (saved === undefined) delete process.env.PILOT_TEST_SCOPE;

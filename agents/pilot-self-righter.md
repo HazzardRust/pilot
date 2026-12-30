@@ -22,7 +22,7 @@ One command, always from your working directory, one call at a time, with no `cd
 
 - `pilot self-right work diff`: every change since the commit you started from.
 - `pilot self-right work log [path]`: the last 20 commits, of one path if you name it.
-- `pilot self-right work test [file]`: the project's tests for what you changed, or one node test file. It can take many
+- `pilot self-right work test [file]`: the project's tests for what you changed, or one test file. It can take many
   minutes: set no timeout.
 - `pilot self-right work save "<message>"`: commits everything you changed.
 - `pilot self-right work done`: hands the fix on. It is refused with unsaved changes, no commit, or red tests.
