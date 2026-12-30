@@ -80,13 +80,13 @@ fn inside(rt: &Runtime<State>, key: &str, within: &str) -> bool {
     y >= top - 1.0 && y + h <= top + tall + 1.0
 }
 
-/// How far `key` moves up for five wheel notches over the draft box.
-fn wheeled(rt: &mut Runtime<State>, key: &str) -> f32 {
+/// How far `key` moves up for five wheel notches of `dy` over `over`.
+fn wheeled(rt: &mut Runtime<State>, over: &str, dy: f32, key: &str) -> f32 {
     let before = span(rt, key).0;
-    let (x, y) = rt.find("chat-draft").expect("the draft box");
+    let (x, y) = rt.find(over).expect("what the wheel turns over");
     rt.pointer_move(x, y);
     for _ in 0..5 {
-        rt.wheel_event(WheelEvent::new(0.0, -100.0).at(x, y).notch(true));
+        rt.wheel_event(WheelEvent::new(0.0, dy).at(x, y).notch(true));
         for _ in 0..4 {
             rt.frame(FRAME);
         }
@@ -123,7 +123,7 @@ fn a_chat_pane_undragged_or_short_keeps_twelve_lines() {
         !inside(&rt, "chat-send", "panel-chat-body"),
         "nothing to scroll to"
     );
-    wheeled(&mut rt, "chat-send");
+    wheeled(&mut rt, "chat-draft", -100.0, "chat-send");
     assert!(
         inside(&rt, "chat-send", "panel-chat-body"),
         "the pane's body did not scroll to Send"
@@ -150,5 +150,16 @@ fn the_messages_stay_at_the_newest_while_the_pane_is_dragged() {
             inside(&rt, LAST, "chat-messages"),
             "dragged {by}, the newest message left the view"
         );
+    }
+}
+
+/// Chat at its contents' height or taller: its body has nothing to scroll, and the wheel still turns the
+/// messages, whatever fraction a drag saved.
+#[test]
+fn a_wheel_over_a_tall_chat_scrolls_its_messages() {
+    for taller in [0.0, 91.37, 300.003] {
+        let mut rt = window(Some(natural() + taller));
+        let moved = wheeled(&mut rt, "chat-messages", 100.0, LAST);
+        assert!(moved < -100.0, "{taller} taller, it moved {moved}");
     }
 }
