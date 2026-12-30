@@ -7,17 +7,17 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 import { KIND_GATE2, SIGN_OFF } from '../items.mjs';
-import { ensureLander, landerArgs } from '../lander.mjs';
+import { ensureLander as askLander, landerArgs } from '../lander.mjs';
 import { landerDue } from '../landing-replies.mjs';
 import { callTool } from '../server-tools.mjs';
 import { addReply, listItems, postItem } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
+import { agentSpawn, begun } from './lib/agent-spawn.mjs';
 
 const CLAUDE = path.resolve(os.tmpdir(), 'no-such-claude', process.platform === 'win32' ? 'claude.exe' : 'claude');
 
@@ -48,26 +48,12 @@ function tick() {
   while (Date.now() === at);
 }
 
-/**
- * A stub spawn: each call is recorded with the brief its stdin took, and returns a child whose pid stays live until
- * the test ends it with `exit`. `alive` answers for those pids alone.
- */
+/** `ensureLander`, its start answered before the test goes on. */
+const ensureLander = (...given) => begun(askLander(...given));
+
 function aSpawn(t, env = { PATH: '' }) {
-  const calls = [];
-  const live = new Set();
-  let next = 40_000;
-  const spawn = (command, args, options) => {
-    const child = new EventEmitter();
-    child.pid = (next += 1);
-    live.add(child.pid);
-    const call = { command, args, options, brief: '', child };
-    child.stdin = { on() {}, end(text) { call.brief = text; } };
-    child.exit = () => { live.delete(child.pid); child.emit('exit', 0, null); };
-    calls.push(call);
-    return child;
-  };
-  const deps = { spawn, env, claude: CLAUDE, home: aHome(t), alive: (pid) => live.has(pid) };
-  return { calls, deps };
+  const { calls, spawn, alive } = agentSpawn();
+  return { calls, deps: { spawn, env, claude: CLAUDE, home: aHome(t), alive } };
 }
 
 const seqLines = (repo) => listItems()
@@ -144,7 +130,7 @@ test('a second press starts none while the lander lives; its exit starts the nex
   assert.deepEqual(ensureLander(repo, deps), { started: false, why: `lander ${calls[0].child.pid} is live` });
   assert.equal(calls.length, 1, 'no second spawn');
 
-  calls[0].child.exit();
+  calls[0].exit();
   assert.equal(calls.length, 2, 'the exit starts the next');
   assert.equal(calls[1].brief, `Land these signed gate2s, oldest first: ${first.id}, ${second.id}.`);
 });
@@ -170,7 +156,7 @@ test('a crash loop stops at 3 with one Needs attention line, and the next Sign o
   const { calls, deps } = aSpawn(t);
 
   ensureLander(repo, deps);
-  for (let n = 0; n < 3; n += 1) calls.at(-1).child.exit();
+  for (let n = 0; n < 3; n += 1) calls.at(-1).exit();
   assert.equal(calls.length, 3, 'no 4th spawn after 3 moveless exits');
   assert.equal(ensureLander(repo, deps).started, false, 'nor on the next call');
   const attention = seqLines(repo).filter((line) => /^Needs attention:/.test(line.text));
@@ -201,9 +187,9 @@ test('a start the record cannot hold is killed, and nothing is claimed', (t) => 
   aGate2(repo);
   const { calls, deps } = aSpawn(t);
   let killed = 0;
-  const spawn = (...args) => Object.assign(deps.spawn(...args), { pid: undefined, kill: () => { killed += 1; } });
+  const spawn = (...args) => Object.assign(deps.spawn(...args), { kill: () => { killed += 1; } });
 
-  ensureLander(repo, { ...deps, spawn });
+  askLander(repo, { ...deps, spawn });
   calls[0].child.emit('spawn'); // the pid is due by now, and there is none to record
   assert.equal(killed, 1, 'no unrecorded lander is left running');
   assert.equal(ensureLander(repo, deps).started, true, 'the next call starts one');
@@ -217,10 +203,10 @@ test('an exit after a move is no crash: the count starts over', (t) => {
   const { calls, deps } = aSpawn(t);
 
   ensureLander(repo, deps);
-  calls[0].child.exit();
-  calls[1].child.exit();
+  calls[0].exit();
+  calls[1].exit();
   callTool('deck_reply', { id: gate.id, text: 'Resolving', author: 'pilot:pilot-lander' }, { spawn: () => { throw new Error('nothing spawns'); }, env: {} });
-  calls[2].child.exit();
-  calls[3].child.exit();
+  calls[2].exit();
+  calls[3].exit();
   assert.equal(calls.length, 5, 'a move between the second and third exit resets the count');
 });

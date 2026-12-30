@@ -229,25 +229,21 @@ export function ensureLander(repo, deps = {}) {
     // Dated by the ask, so a reply that comes before the pid is still news to it.
     const startedAt = now().toISOString();
     const handoffs = handoffsOf(items, repo); // the ones its brief names
-    const store = () => recordLander(repo, child, { startedAt, lastMoveAt: startedAt, moveless, ending, handoffs }, deps);
     // Before anything that can throw: an unheard `error` (a `claude` gone since the PATH read) would end the daemon.
     child.on('error', (err) => {
       starting.delete(key);
       console.error(`[deck] the lander in ${repo} failed:`, err.message);
     });
-    if (child.pid !== undefined) store();
-    else {
-      starting.add(key);
-      child.once('spawn', () => {
-        starting.delete(key);
-        try {
-          store();
-          deps.announce?.('lander');
-        } catch (err) {
-          console.error(`[deck] no lander started in ${repo}:`, err.message);
-        }
-      });
-    }
+    starting.add(key);
+    child.once('spawn', () => {
+      starting.delete(key);
+      try {
+        recordLander(repo, child, { startedAt, lastMoveAt: startedAt, moveless, ending, handoffs }, deps);
+        deps.announce?.('lander');
+      } catch (err) {
+        console.error(`[deck] no lander started in ${repo}:`, err.message);
+      }
+    });
     return { started: true };
   } catch (err) {
     console.error(`[deck] no lander started in ${repo}:`, err.message);

@@ -8,7 +8,6 @@ import './no-open.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -16,7 +15,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 import { limitHold } from '../agent-ending.mjs';
-import { summonExplorer, withLiveExplorers } from '../explorer-summons.mjs';
+import { retryExplorers, summonExplorer, withLiveExplorers } from '../explorer-summons.mjs';
 import { KIND_GATE2, SIGN_OFF } from '../items.mjs';
 import { ensureLander, reconcileLanders } from '../lander.mjs';
 import { eventsOf, noteRight, openRight, rightsOf } from '../rights.mjs';
@@ -25,6 +24,7 @@ import { tickRights } from '../self-righter.mjs';
 import { readLander } from '../store-landers.mjs';
 import { addReply, closeItem, fallbackDue, listItems, postItem, postSteps } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
+import { agentSpawn } from './lib/agent-spawn.mjs';
 
 const MINUTE = 60_000;
 const CLAUDE = path.resolve(os.tmpdir(), 'no-such-claude', process.platform === 'win32' ? 'claude.exe' : 'claude');
@@ -40,19 +40,14 @@ const tempDir = (t, name) => {
 
 /**
  * Stub agents. Each call's `ends(text)` prints `text` where the agent's output goes, `at` a time, and exits; `clock.shift` moves the
- * deck's time on. With `late`, a child has no pid until `answers()`, as one started off the main thread.
+ * deck's time on. With `late`, one begins only when told.
  */
-function agents(t, { late = false } = {}) {
-  const calls = [];
-  const live = new Set();
+function agents(t, given) {
+  const { calls, spawn: start, alive } = agentSpawn(given);
   const clock = { shift: 0 };
-  const spawn = (command, args, options) => {
-    const child = new EventEmitter();
-    const call = { args, options, brief: '', child };
-    const pid = 40_000 + calls.length;
-    const answers = () => { child.pid = pid; live.add(pid); };
-    if (!late) answers();
-    call.answers = () => { answers(); child.emit('spawn'); };
+  const spawn = (command, args, options, brief) => {
+    const child = start(command, args, options, brief);
+    const call = calls.at(-1);
     call.ends = (text, at = Date.now()) => {
       const [, out] = options.stdio;
       if (Number.isInteger(out)) {
@@ -60,15 +55,11 @@ function agents(t, { late = false } = {}) {
         fs.futimesSync(out, new Date(at), new Date(at));
         fs.closeSync(out);
       }
-      live.delete(pid);
-      child.emit('exit', 1, null);
+      call.exit(1);
     };
-    child.stdin = { on() {}, end(text) { call.brief = text; } };
-    child.kill = () => {};
-    calls.push(call);
     return child;
   };
-  const deps = { spawn, env: { PATH: '' }, claude: CLAUDE, home: tempDir(t, 'pilot-limit-home-'), alive: (pid) => live.has(pid), now: () => Date.now() + clock.shift };
+  const deps = { spawn, env: { PATH: '' }, claude: CLAUDE, home: tempDir(t, 'pilot-limit-home-'), alive, now: () => Date.now() + clock.shift };
   return { calls, clock, deps };
 }
 
@@ -245,36 +236,45 @@ function aStepsThread(t) {
   };
 }
 
+/** What the ask fence of `brief` holds. */
+const askIn = (brief) => brief.split('````ask\n')[1].split('\n````')[0];
+
+/** Turns the test's clock, with the deck's look at each minute. */
+function aClock(t, deps) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+  return (minutes) => {
+    for (let i = 0; i < minutes; i += 1) {
+      t.mock.timers.tick(MINUTE);
+      retryExplorers(deps);
+    }
+  };
+}
+
 test('a refused explorer keeps the replies, says so once, and answers them all after the wait', (t) => {
   tempDeck(t);
   const { id, overdue, lines } = aStepsThread(t);
   const { calls, deps } = agents(t);
-  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
-  const refused = (call) => {
-    call.child.emit('spawn');
-    call.ends(REFUSED);
-  };
+  const pass = aClock(t, deps);
 
   assert.equal(summonExplorer(id, deps).started, true);
-  refused(calls[0]);
-  t.mock.timers.tick(6 * MINUTE); // past the 5 minutes after which a dead explorer's reply is the pilot's
+  calls[0].ends(REFUSED);
+  pass(6); // past the 5 minutes after which a dead explorer's reply is the pilot's
   assert.deepEqual(overdue(), []);
   addReply(id, 'And which region?');
   assert.equal(summonExplorer(id, deps).started, false, 'a second reply starts none');
-  t.mock.timers.tick(8 * MINUTE);
+  pass(8);
   assert.deepEqual([calls.length, overdue().length], [1, 0]);
 
-  t.mock.timers.tick(2 * MINUTE);
+  pass(2);
   assert.equal(calls.length, 2, 'it tries again by itself');
-  refused(calls[1]);
+  calls[1].ends(REFUSED);
   assert.equal(lines().length, 1, 'one line over two refusals');
   assert.match(lines()[0].text, /5-hour limit/);
   assert.deepEqual(overdue(), []);
 
-  t.mock.timers.tick(16 * MINUTE);
+  pass(16);
   assert.equal(calls.length, 3);
-  for (const text of ['Which project?', 'And which region?']) assert.ok(calls[2].brief.split('ask\n')[1].includes(text), `the ask holds ${text}`);
-  calls[2].child.emit('spawn');
+  for (const text of ['Which project?', 'And which region?']) assert.ok(askIn(calls[2].brief).includes(text), `the ask holds ${text}`);
   calls[2].ends(FAILED);
   assert.equal(overdue().length, 2, 'one that fails another way leaves them to the pilot, as today');
 });
@@ -283,34 +283,49 @@ test('a waiting thread that finds both explorers busy keeps its reply and gets t
   tempDeck(t);
   const threads = [aStepsThread(t), aStepsThread(t), aStepsThread(t)];
   const { calls, deps } = agents(t);
-  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+  const pass = aClock(t, deps);
   summonExplorer(threads[0].id, deps);
-  calls[0].child.emit('spawn');
   calls[0].ends(REFUSED);
   for (const { id } of threads.slice(1)) assert.equal(summonExplorer(id, deps).limited, true);
 
-  t.mock.timers.tick(16 * MINUTE);
+  pass(16);
   assert.equal(calls.length, 3, 'two at once after the wait');
-  t.mock.timers.tick(2 * MINUTE);
+  pass(2);
   assert.deepEqual(threads[2].overdue(), [], 'the third is not handed to the pilot');
-  calls[1].child.emit('spawn');
   calls[1].ends(recorded('success'));
-  t.mock.timers.tick(MINUTE);
+  pass(1);
   assert.equal(calls.length, 4);
   assert.ok(calls[3].brief.includes(threads[2].id));
   for (const call of calls.slice(2)) call.ends(recorded('success'));
+});
+
+test('a retry that cannot start lets go', (t) => {
+  tempDeck(t);
+  const { id, overdue } = aStepsThread(t);
+  const { calls, deps } = agents(t);
+  const pass = aClock(t, deps);
+  summonExplorer(id, deps);
+  calls[0].ends(REFUSED);
+  pass(16);
+  calls[1].fail(new Error('spawn ENOENT'));
+  assert.deepEqual(overdue().map(({ text }) => text), ['Which project?'], 'the pilot has it');
+
+  addReply(id, 'And which region?');
+  assert.equal(summonExplorer(id, deps).started, true);
+  const ask = askIn(calls[2].brief);
+  assert.ok(ask.includes('And which region?') && !ask.includes('Which project?'), 'and no later explorer is asked again');
+  calls[2].ends(recorded('success'));
 });
 
 test('a thread closed while its explorer waits starts nothing', (t) => {
   tempDeck(t);
   const { id } = aStepsThread(t);
   const { calls, deps } = agents(t);
-  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+  const pass = aClock(t, deps);
   summonExplorer(id, deps);
-  calls[0].child.emit('spawn');
   calls[0].ends(REFUSED);
   closeItem(id);
-  t.mock.timers.tick(20 * MINUTE);
+  pass(20);
   assert.equal(calls.length, 1);
 });
 
@@ -327,7 +342,7 @@ test('nothing is started twice between the ask and the pid', async (t) => {
   await both();
   await both();
   assert.equal(calls.length, 2, 'one self-right agent and one lander');
-  for (const call of calls) call.answers();
+  for (const call of calls) call.begin();
   await both();
   assert.equal(calls.length, 2);
   assert.equal(eventsOf(id).find(({ type }) => type === 'started').pid, calls[0].child.pid);

@@ -47,7 +47,7 @@ const short = (sha) => sha.slice(0, 7);
  * The closing line of a right that ended, and its `case` where another agent must take it on. A reported problem that ends
  * unfixed always carries one: no scan finds it again, as it would a red check.
  */
-function endingOf({ cause: { kind, branch, check, text }, round }, events) {
+function closingOf({ cause: { kind, branch, check, text }, round }, events) {
   const { type, why, case: given, sha, change, to, check: red } = events.find((event) => ENDS.has(event.type));
   const stopped = `Self-right stopped on ${branch}: `;
   switch (type) {
@@ -113,7 +113,7 @@ function closeRight(right, { log, announce }) {
   if (events.some((event) => event.type === 'posted')) return;
   let ended = events.find((event) => event.type === 'ended');
   if (!ended) {
-    ended = { type: 'ended', ...endingOf(right, events) };
+    ended = { type: 'ended', ...closingOf(right, events) };
     noteRight(right.id, ended);
   }
   const isCase = ended.case !== undefined;

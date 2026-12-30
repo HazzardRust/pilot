@@ -30,6 +30,7 @@ import { dropOldEndings, limitHold, limitWaiting } from './agent-ending.mjs';
 import { lastHeardAt } from './agents.mjs';
 import { holdAwake } from './awake.mjs';
 import { healthOf } from './health.mjs';
+import { retryExplorers } from './explorer-summons.mjs';
 import { writeOpenFile } from './launch.mjs';
 import { createDeckHttpServer, DECK_HOST, deckPort, deckUrl } from './server.mjs';
 import { held, mark } from './hold-log.mjs';
@@ -317,9 +318,12 @@ export async function main() {
   // the queued ones start after it. A press while its list is read lands as any other (deck-never-blocks L8).
   void adoptLandings({ announce: announceChange, table: readTable, turn });
   // The recorded lander is adopted, never doubled, and a hung one killed by its pid; each minute after, the same pass
-  // hears an exit this daemon has no listener for (standing-lander spec 10, A4).
+  // hears an exit this daemon has no listener for (standing-lander spec 10, A4), after a try for each explorer the usage limit held back.
   const tellWait = waitTeller(announceChange);
-  const landers = () => reconcileLanders({ announce: announceChange }).then(tellWait);
+  const landers = () => {
+    retryExplorers({ announce: announceChange });
+    return reconcileLanders({ announce: announceChange }).then(tellWait);
+  };
   void turn('landers').then(landers);
   timed('landers', setInterval)(landers, LANDER_RECONCILE_MS).unref();
   // A reported break gets its agent on the same clock; every deck but the user's is leashed, and off by default (self-right L4, L9).

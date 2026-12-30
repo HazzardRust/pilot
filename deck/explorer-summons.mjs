@@ -21,7 +21,7 @@
  * every command it started, and one deck line on the thread says so.
  *
  * One the usage limit refused, or whose start the deck's wait holds back, keeps its replies: one quiet line on the thread
- * says so, the fallback leaves them alone, and the deck tries again when the wait is over (usage-limit-wait spec 5).
+ * says so, the fallback leaves them alone, and the deck's look each minute tries again once the wait is over (usage-limit-wait spec 5).
  */
 
 import { randomUUID } from 'node:crypto';
@@ -76,22 +76,21 @@ const live = new Map();
 const endsBy = new WeakMap();
 
 /**
- * The threads whose explorer waits for the usage limit, each until one ends without a refusal: `until`, when the fallback
- * may have its replies, `seqs`, those an explorer was handed and could not answer, and the `timer` of the next try. In
- * memory only: after a restart the pilot has them (usage-limit-wait A7).
+ * The threads whose explorer waits for the usage limit, each until one ends without a refusal, by the `seq` of the replies
+ * an explorer took and could not answer. In memory only: after a restart the pilot has them (usage-limit-wait A7).
  */
 const waits = new Map();
-/** How long past the next try the fallback still holds off, so a late timer does not lose to it. */
-const LATE_MS = 30_000;
-/** How soon a thread whose next try found the deck's explorers all busy tries again. */
-const BUSY_MS = 10_000;
+/** How soon the fallback asks again about a thread that waits. */
+const ASK_AGAIN_MS = 60_000;
 
 /**
- * The fallback's `quietAt` with a live explorer counted busy until it is ended (A4), and one that waits until its next try: a reply typed while its thread's child
+ * The fallback's `quietAt` with a live explorer counted busy until it is ended (A4), and a thread that waits never due: a reply typed while its thread's child
  * lives waits for that child's exit, which summons again, and never falls to the pilot at reply + 30 s meanwhile.
  */
-export const withLiveExplorers = (quietAt) => (kind, itemId, reply) =>
-  (kind === 'explorer' ? endsBy.get(live.get(itemId)) ?? waits.get(itemId)?.until : undefined) ?? quietAt(kind, itemId, reply);
+export const withLiveExplorers = (quietAt) => (kind, itemId, reply) => {
+  if (kind !== 'explorer') return quietAt(kind, itemId, reply);
+  return endsBy.get(live.get(itemId)) ?? (waits.has(itemId) ? Date.now() + ASK_AGAIN_MS : quietAt(kind, itemId, reply));
+};
 
 /**
  * The explorer's start (L5) without the brief: the plugin enabled, and a deny rule for every deck tool but
@@ -175,7 +174,7 @@ export function explorerPrompt(item, asks) {
 
 /** The user replies on `item` this summons will hand to the explorer: those never handed to anybody, and those a refused one could not answer. */
 const unanswered = (item) => messagesOf(item)
-  .filter((reply) => reply?.from === 'user' && Number.isInteger(reply.seq) && (!reply.deliveredAt || waits.get(item.id)?.seqs.has(reply.seq)));
+  .filter((reply) => reply?.from === 'user' && Number.isInteger(reply.seq) && (!reply.deliveredAt || waits.get(item.id)?.has(reply.seq)));
 
 /** A summons on the same thread once a child exits, for a reply typed while it lived; a failure is the daemon's log line, never a crash. */
 function summonAgain(itemId, deps) {
@@ -187,30 +186,20 @@ function summonAgain(itemId, deps) {
   }
 }
 
-/** `itemId` waits no more: what it kept is the fallback's. */
-function stopWaiting(itemId) {
-  clearTimeout(waits.get(itemId)?.timer);
-  waits.delete(itemId);
-}
-
-/** Hold `itemId`'s replies until `at`, then try again; while every explorer is busy, a little later. */
-function tryAt(itemId, at, seqs, deps) {
-  clearTimeout(waits.get(itemId)?.timer);
-  const timer = setTimeout(() => {
+/** The deck's look each minute: a try on every thread that waits. One that can start nothing waits no more, and its replies are the fallback's. */
+export function retryExplorers(deps) {
+  for (const itemId of [...waits.keys()].filter((id) => !live.has(id))) {
     const { started, limited, busy } = summonAgain(itemId, deps);
-    if (busy) tryAt(itemId, Date.now() + BUSY_MS, seqs, deps);
-    else if (!started && !limited) stopWaiting(itemId);
-  }, Math.max(0, at - Date.now()));
-  timer.unref?.();
-  waits.set(itemId, { until: at + LATE_MS, seqs, timer });
+    if (!started && !limited && !busy) waits.delete(itemId);
+  }
 }
 
-/** Keep `replies` on `itemId` until the deck's wait is over, then try again; the thread is told once, however many tries that takes. */
+/** Keep `replies` on `itemId` for `retryExplorers`; the thread is told once, however many tries that takes. */
 function keepWaiting(itemId, replies, deps) {
   const hold = limitHold();
-  if (hold === null) return stopWaiting(itemId);
   const isTold = waits.has(itemId);
-  tryAt(itemId, hold.retryAt, new Set(replies.map(({ seq }) => seq)), deps);
+  if (hold === null && !isTold) return; // it ended between the refusal and here
+  waits.set(itemId, new Set(replies.map(({ seq }) => seq)));
   if (isTold) return;
   noteDeck(itemId, EVENT.limitWait, `The explorer is waiting for the usage limit${hold.words === '' ? '' : ` (${hold.words})`}. It tries again every 15 minutes and answers here once it can.`);
   deps.announce?.('limit-wait');
@@ -265,7 +254,6 @@ export function summonExplorer(itemId, deps = {}) {
   const { child, ending } = start;
   const { stop = stopStart, limitMs = OWNER_ANSWER_MS } = deps;
   live.set(itemId, child);
-  clearTimeout(waits.get(itemId)?.timer); // a reply may have started it before the next try did
   endsBy.set(child, Date.now() + limitMs);
   let spawned = false;
   // A child still running when its reply falls back to the pilot is ended, so a hung one never holds its thread or a deck slot.
@@ -285,6 +273,7 @@ export function summonExplorer(itemId, deps = {}) {
   });
   child.on('error', (err) => {
     release();
+    waits.delete(itemId);
     console.error(`[deck] could not start an explorer on ${itemId}:`, err.message);
   });
   child.on('exit', (code) => {
@@ -295,7 +284,7 @@ export function summonExplorer(itemId, deps = {}) {
     } catch (err) {
       console.error(`[deck] the explorer's wait on ${itemId} could not be kept:`, err.message);
     }
-    stopWaiting(itemId);
+    waits.delete(itemId);
     summonAgain(itemId, deps);
   });
   return { started: true };
