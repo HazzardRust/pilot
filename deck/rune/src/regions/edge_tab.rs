@@ -1,10 +1,13 @@
 //! One word tab of a window edge, as the page's rail draws it (`deck.css` `.tab > summary`): the words in
 //! capitals, turned a quarter to read downward, in a box sized to them. The box itself is upright, so the
 //! press, the hover tint and the focus ring are the box's and only the words are turned.
+//! The keyboard's half of the box stands `RING_ROOM` in from the window's edge, where its ring draws whole;
+//! the pointer's half, the ground, reaches the edge.
 
 use std::f32::consts::FRAC_PI_2;
+use std::rc::Rc;
 
-use rune::{Align, El, Span, TextStyle, col, el, rich};
+use rune::{Align, Color, El, Span, TextStyle, col, el, rich};
 
 use crate::app::State;
 use crate::theme::{self, RING_ROOM, space, type_};
@@ -36,7 +39,7 @@ const DOT: f32 = 6.0;
 pub const EDGE: f32 = WIDTH + RING_ROOM;
 
 /// The page's label: its body size, letters 0.08 em apart.
-fn words() -> TextStyle {
+pub fn words() -> TextStyle {
     let mono = type_::BODY.mono();
     TextStyle {
         tracking: 0.08 * mono.size,
@@ -75,7 +78,12 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
     let (line, bold) = said(tab.label, shown.as_deref());
     let key = tab.key;
     let edge = Some(space::s0);
-    let ground = el()
+    let press = Rc::new(on_press);
+    let pressed = press.clone();
+    let ground = theme::control(el(), dark)
+        .focusable(false)
+        .radius(0.0)
+        .on_press(move |s: &mut State| pressed(s))
         .key(format!("{key}-ground"))
         .pin(Some(-RING_ROOM), edge, edge, edge)
         .border_sides([1.0, 1.0, 1.0, 0.0], t.rule);
@@ -89,7 +97,7 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
     let turned = col()
         .key(format!("{key}-words"))
         .size(long, LINE)
-        .pin(Some(RING_ROOM + LINE), edge, None, None)
+        .pin(Some(2.0 * RING_ROOM + LINE), edge, None, None)
         .origin(0.0, 0.0)
         .rotate(FRAC_PI_2)
         .child(
@@ -100,7 +108,7 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
                 .w_full(),
         );
     let dot = tab.news.then(|| {
-        let left = (WIDTH - DOT) / 2.0 - RING_ROOM;
+        let left = (WIDTH - DOT) / 2.0;
         el().key(format!("{key}-news"))
             .size(DOT, DOT)
             .radius(DOT / 2.0)
@@ -108,14 +116,13 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
             .pin(Some(left), Some(space::s2), None, None)
     });
     theme::control(el(), dark)
+        .hover(Color::TRANSPARENT)
         .key(key)
         .size(WIDTH - RING_ROOM, long)
         .radius(0.0)
         .role("button")
         .label(label)
         .expanded(tab.on)
-        .on_press(on_press)
-        .child(ground)
-        .child(turned)
-        .children(dot)
+        .on_press(move |s: &mut State| press(s))
+        .child(ground.child(turned).children(dot))
 }
