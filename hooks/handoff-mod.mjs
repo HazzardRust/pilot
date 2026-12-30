@@ -83,14 +83,15 @@ async function transcriptFlag($) {
 }
 
 /**
- * Act on a due outcome: a well-formed `clear` or `compact` hands off, and an `uncompacted` left by a compaction that
- * failed under a turn is asked now; anything else, a failed look among them, does nothing.
+ * Act on a due outcome: a well-formed `clear` or `compact` hands off, and an `uncompacted` one that a turn overtook is
+ * asked now; anything else, a failed look among them, does nothing.
  */
 async function decide($, mod, due) {
   if (!ITEM_ID.test(due?.id ?? '') || !['clear', 'compact', 'uncompacted'].includes(due.act)) return;
-  // The claim is taken: a clear answered to a look that a turn overtook waits for that turn's end. A turn that
+  // The claim is taken: a reset answered to a look that a turn overtook waits for that turn's end, and is asked again
+  // there, because the turn may have closed the hand-off (a first prompt queued behind a typed one does). A turn that
   // never ends (the session closed) loses it, failing closed like a refused clear.
-  if (mod.busy) mod.due = due;
+  if (mod.busy) mod.due = { act: 'uncompacted', id: due.id, why: due.why ?? 'overtaken' };
   else if (due.act === 'compact') await compact($, mod, due.id);
   else if (due.act === 'uncompacted') await uncompacted($, mod, due.id, due.why);
   else await handOff($, mod, due.id);

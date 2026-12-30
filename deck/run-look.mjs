@@ -88,8 +88,8 @@ const CAUSES = {
 };
 const UNSTARTED_WHY = ['refused', 'no turn'];
 
-/** What `uncompacted` may be told, each as its log line says it: a hook refused the compaction, the call threw, or no lane handed the record over. */
-const UNCOMPACTED = { skipped: 'not compacted (skipped)', threw: 'not compacted (threw)', unhanded: 'compacted, nothing handed over' };
+/** What `uncompacted` may be told, each as its log line says it: a hook refused the compaction, the call threw, no lane handed the record over, or a turn overtook the reset. */
+const UNCOMPACTED = { skipped: 'not compacted (skipped)', threw: 'not compacted (threw)', unhanded: 'compacted, nothing handed over', overtaken: 'waited for a turn' };
 const UNCOMPACTED_WHY = Object.keys(UNCOMPACTED);
 
 /** What `failed` may be told (handoff-mod-reasons L1, L2): the one-shot look the mod got back as null, and how. */

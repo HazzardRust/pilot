@@ -4,9 +4,10 @@
  *
  * `$` records each call. The look answers `outcomes[op]` as its one stdout line; an array answers its items in
  * turn, the last one standing, and an op with no outcome exits 1. `$.clock` runs only when the test calls
- * `advance(ms)`.
+ * `advance(ms)`. `$.session` is there when `session` is given: `{ transcriptPath, compact }`, `compact` a function that
+ * answers or throws as the host's does.
  */
-export function host(outcomes) {
+export function host(outcomes, session) {
   const calls = [];
   const timers = new Set();
   let now = 0;
@@ -28,6 +29,12 @@ export function host(outcomes) {
       },
     },
     command: { run: async (input) => { calls.push({ call: 'command.run', input, at: now }); return {}; } },
+    ...(session && {
+      session: {
+        info: async () => ({ transcriptPath: session.transcriptPath }),
+        compact: async (input) => { calls.push({ call: 'session.compact', input, at: now }); return session.compact(input); },
+      },
+    }),
     prompt: { submit: async (input) => { calls.push({ call: 'prompt.submit', input, at: now }); return {}; } },
     clock: {
       now: async () => now,

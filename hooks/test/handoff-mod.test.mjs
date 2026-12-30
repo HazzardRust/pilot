@@ -161,7 +161,7 @@ test('no timer is armed but the 60 s started check, whatever the turn look answe
 });
 
 test('a clear answered to a look a turn overtook waits for that turn to end', async () => {
-  const { $, calls } = host({ turn: { act: 'clear', id: ID }, cleared: { act: 'submit', id: ID, prompt: PROMPT } });
+  const { $, calls } = host({ turn: { act: 'clear', id: ID }, uncompacted: { act: 'clear', id: ID }, cleared: { act: 'submit', id: ID, prompt: PROMPT } });
   const hooks = hooksOf();
   const run = $.process.run;
   $.process.run = async (argv) => {
@@ -175,7 +175,7 @@ test('a clear answered to a look a turn overtook waits for that turn to end', as
   $.process.run = run;
   await hooks['turn.complete']($, turnEnd, next);
 
-  assert.deepEqual(calls.map(({ call, argv }) => argv?.[2] ?? call), ['turn', 'command.run', 'cleared', 'prompt.submit']);
+  assert.deepEqual(calls.map(({ call, argv }) => argv?.[2] ?? call), ['turn', 'uncompacted', 'command.run', 'cleared', 'prompt.submit'], 'asked again, since the turn may have closed it');
 });
 
 test('session.start runs start once', async () => {
@@ -219,3 +219,61 @@ test('no turn.start within 60 s is said; one inside it is not', async () => {
   }
 });
 
+
+// --- compaction-trial S1: compact in place of a clear ------------------------------------------------------
+
+const TRANSCRIPT = '/home/u/.claude/projects/p/3cab93a1-875a-4fce-8a23-a5ac6d2368cc.jsonl';
+/** What the host answered a real compaction with (Claude Code 2.1.358), less its messages. */
+const COMPACTED = { messages: [], tokensBefore: 106843, tokensAfter: 7071 };
+
+/** The mod on a host whose look says `compact` and whose compaction does what `compact` does. */
+function compacting(compact, outcomes = {}) {
+  const hooks = hooksOf();
+  const kit = host(
+    { turn: { act: 'compact', id: ID }, uncompacted: { act: 'clear', id: ID }, cleared: { act: 'submit', id: ID, prompt: PROMPT }, ...outcomes },
+    { transcriptPath: TRANSCRIPT, compact: () => compact(kit, hooks) },
+  );
+  const steps = () => kit.calls.map(({ call, argv }) => argv?.[2] ?? call);
+  return { ...kit, hooks, steps, end: () => hooks['turn.complete'](kit.$, turnEnd, next) };
+}
+
+test('a compaction keeps the session, then submits the first prompt', async () => {
+  const { calls, looks, steps, end } = compacting(async () => COMPACTED);
+  await end();
+
+  assert.deepEqual(steps(), ['turn', 'session.compact', 'cleared', 'prompt.submit'], 'and no clear');
+  assert.deepEqual(looks('turn')[0].argv.slice(3), ['--transcript', TRANSCRIPT]);
+  assert.deepEqual(looks('cleared')[0].argv.slice(3), ['--id', ID, '--before', '106843', '--after', '7071']);
+  assert.equal(calls.at(-1).input.text, PROMPT);
+});
+
+test('a compaction that throws or is skipped clears once, on the same hand-off', async () => {
+  const fails = { threw: async () => { throw new Error('no'); }, skipped: async () => ({ skip: 'Compaction blocked by PreCompact hook' }) };
+  for (const [why, fail] of Object.entries(fails)) {
+    const { looks, steps, end } = compacting(fail);
+    await end();
+    assert.deepEqual(steps(), ['turn', 'session.compact', 'uncompacted', 'command.run', 'cleared', 'prompt.submit'], why);
+    assert.deepEqual(looks('uncompacted')[0].argv.slice(3), ['--id', ID, '--why', why]);
+  }
+});
+
+test('a compaction that failed under a turn clears only at its end, and not once the hand-off is closed', async () => {
+  for (const [outcome, after] of [[{ act: 'clear', id: ID }, ['uncompacted', 'command.run', 'cleared', 'prompt.submit']], [{ act: 'none', why: 'closed' }, ['uncompacted']]]) {
+    const { looks, steps, end } = compacting(async ({ $ }, hooks) => {
+      await hooks['turn.start']($, turnStart, next);
+      throw new Error('a turn is running');
+    }, { uncompacted: outcome });
+
+    await end();
+    assert.deepEqual(steps(), ['turn', 'session.compact'], 'nothing while the turn runs');
+    await end();
+    assert.deepEqual(steps().slice(2), after);
+    assert.equal(looks('uncompacted')[0].argv.at(-1), 'threw');
+  }
+});
+
+test('a compaction that handed nothing over clears', async () => {
+  const { steps, end } = compacting(async () => COMPACTED, { cleared: [{ act: 'clear', id: ID }, { act: 'submit', id: ID, prompt: PROMPT }] });
+  await end();
+  assert.deepEqual(steps(), ['turn', 'session.compact', 'cleared', 'command.run', 'cleared', 'prompt.submit']);
+});
