@@ -644,6 +644,12 @@ fn seeded() -> Seeded {
     node.wait().expect("fixture.mjs ends");
     let next = Mutex::new(views.into_iter());
     let done = Mutex::new(Vec::new());
+    // A press may save the window's prefs where the environment says, and every test shares that.
+    let held = support::ENV
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    // SAFETY: every test that touches the environment holds `support::ENV`.
+    unsafe { std::env::set_var("PILOT_DECK_DIR", &deck.dir) };
     std::thread::scope(|threads| {
         for _ in 0..std::thread::available_parallelism().map_or(4, |n| n.get().min(8)) {
             threads.spawn(|| {
@@ -667,6 +673,8 @@ fn seeded() -> Seeded {
             });
         }
     });
+    support::reset_deck_env();
+    drop(held);
     Seeded {
         missing: list("missing").iter().map(words).collect(),
         views: done.into_inner().expect("the drawings"),
