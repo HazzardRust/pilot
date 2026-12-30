@@ -103,19 +103,16 @@ deck.css's colours). The values live in `deck/rune/theme.json`; `theme.rs` only 
 The user asked for this on 2026-11-20, with no snap. Values are VS Code main's (Dark Modern),
 fetched on 2026-11-20 from microsoft/vscode.
 
-- **Icon bar.** 48 px wide with 48x48 items and 24 px icons. The active icon carries a 2 px
-  bar on its left edge in the primary colour. Each icon shows its label on hover (agents,
-  tickets, status as a stemmed graph, ...). The badge is a pill: 9 px, weight 600, 16 px
-  tall, radius 20.
+- **Word tabs.** They replace VS Code's icon bar, to match the web page's rail: each panel's name in
+  capitals, turned a quarter to read downward, in an upright box sized to it, 36 px wide. The tab
+  of an open panel is filled, and a dot marks news on a shut Notifications.
 - **Side area.** One width shared by every panel, so their inner edges always line up.
   Minimum 170 px, preferred about 300 px. Dragging it below the minimum hides it. The resize
   handle is 4 px, invisible until hovered, then highlighted with a 0.1 s fade.
-- **Panes.** Stacked with no gap, cut by 1 px lines in the rule colour. A section header is
-  22 px tall: an 11 px bold uppercase title, a chevron first, and actions on the right shown
-  only on hover or focus. The header background is the side bar's own background, so the
-  panes read as one surface rather than as boxes.
+- **Panes.** Stacked boxes with a 1 px border in the rule colour, each as tall as its contents until
+  only 64 px is left for each open one below, then scrolling inside. A heading is 22 px tall: a
+  chevron, then the panel's name in the tabs' type.
 - **Rows.** 22 px tall, 8 px indent, 12 px right padding.
-- **Border to the main body.** 1 px on the side area's inner edge, in the rule colour.
 - **Corners.** Buttons radius 4, with 4x8 padding and a 12 px label. Count badges are 11 px
   pills. Small chips radius 2. The workbench text is 13 px.
 - **Title bar.** A custom bar 30 to 35 px tall in the surface colour, with a 1 px rule below
