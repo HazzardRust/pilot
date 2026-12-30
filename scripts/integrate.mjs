@@ -60,6 +60,7 @@ import { remoteOf, runRef, runRemote, shortRef } from './remotes.mjs';
 import { CARGO_DEFERRED, CARGO_MISSING, scopeOf } from './select-tests.mjs';
 import { integrationFact, sendFact } from './send-fact.mjs';
 import { signedGaps } from './signed-parts.mjs';
+import { failingPart, failuresOf, NAMED, showsFailure } from './test-failures.mjs';
 import { headOf, ledgerHome, RECORDS, recordRun, slugOf, testsFor, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, recordIn } from './worktrees.mjs';
 
@@ -126,19 +127,21 @@ function recordedOf(found, slice) {
 
 /**
  * `pass` and `fail` from a `node --test` summary, spec (ℹ) or TAP (#); null when absent. The
- * last of each: the run's own summary closes the output, after any a test printed.
+ * last of each: the run's own summary closes the output, after any a test printed. A test out of time is
+ * `cancelled` there, which counts as a fail.
  */
 function countsOf(output) {
   const last = (re) => [...output.matchAll(re)].at(-1)?.[1];
   const pass = last(/^\s*[#ℹ]\s*pass\s+(\d+)/gm);
   const fail = last(/^\s*[#ℹ]\s*fail\s+(\d+)/gm);
-  return pass === undefined || fail === undefined ? null : `${pass} pass, ${fail} fail`;
+  const cancelled = last(/^\s*[#ℹ]\s*cancelled\s+(\d+)/gm) ?? 0;
+  return pass === undefined || fail === undefined ? null : `${pass} pass, ${Number(fail) + Number(cancelled)} fail`;
 }
 
 /**
  * Runs the shell command `test` in `cwd` with its stdout and stderr to
  * `<home>/.claude/pilot/logs/<stamp>-<label>.log`, read back once it exits (clean-landing L8):
- * `{ status, counts, failing, log, scope }`, `counts` null without a summary, `scope` the last
+ * `{ status, counts, failures, log, scope }`, `failures` `failuresOf`'s, `counts` null without a summary, `scope` the last
  * scope line the run printed (`scopeOf`) or null. The log is kept on red,
  * for the red line to name, and removed on green. `label` is reduced to `[\w.@-]`, so it names
  * a file in the logs directory and nothing else. The suite runs inside a gate slot (process-gc
@@ -151,9 +154,10 @@ function countsOf(output) {
  * the gate printed `CARGO_DEFERRED` or `CARGO_MISSING` (else null), and the tree taken before it started; a
  * throw before the exit writes none. `testScope` is the command's `PILOT_TEST_SCOPE`, default the caller's own. Inside the suite (`PILOT_GATE_HOME_STORE` set) no row is
  * written unless `home` is passed (L8). `minutes` is the run's wall time. The slot and the run hold the crew seen (`hold`, idle-nag-wait A1).
- * Given `limitMs`, a run past it is stopped (`limitedRun`) and `late` says so, else undefined; the wait for the slot is outside it.
+ * Given `limitMs` or `quietMs`, a run past it is stopped (`limitedRun`) and `late` says so, else undefined; the wait for
+ * the slot is outside both. One stopped at `limitMs` with no failed test in its output is recorded `unfinished` (test-turns spec 8).
  */
-export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, since = null, home, tree, testScope, slots = {}, slot: inSlot = true, hold = holdCrew, limitMs } = {}) {
+export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, since = null, home, tree, testScope, slots = {}, slot: inSlot = true, hold = holdCrew, limitMs, quietMs } = {}) {
   const ledger = ledgerHome(home);
   home ??= os.homedir();
   // The tree, sha and branch the run starts on, read before it can move them; `tree` is a caller's that just read it.
@@ -177,7 +181,7 @@ export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, 
   try {
     if (inSlot) slot = takeSlot({ cwd, env: process.env, ...slots });
     const env = { ...process.env, ...(slot ? { PILOT_GATE_SLOT: String(slot.slot) } : {}), ...(testScope ? { PILOT_TEST_SCOPE: testScope } : {}) };
-    run = limitedRun(test, { cwd, env, fd, limitMs });
+    run = limitedRun(test, { cwd, env, fd, limitMs, quietMs });
   } finally {
     release();
     slot?.release();
@@ -187,26 +191,22 @@ export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, 
   const output = fs.readFileSync(log, 'utf8');
   const status = run.status ?? run.error?.code ?? run.signal;
   const scope = scopeOf(output);
+  const failures = failuresOf(output);
   if (start !== null) {
     recordRun({
       where, branch: branch ?? start.branch, sha: start.sha, tree: start.tree, since, scope,
       command: test, cargo: output.split(/\r?\n/).some((line) => line.endsWith(CARGO_DEFERRED) || line === CARGO_MISSING) ? 'skipped' : null, exit: status, minutes,
+      ...(run.error?.limit === 'total' && !showsFailure(output) && { unfinished: true }),
     }, { home: ledger });
   }
   if (status === 0) fs.rmSync(log, { force: true });
-  const late = limitMs !== undefined && run.error?.code === 'ETIMEDOUT' ? run.error.message : undefined;
-  return { status, counts: countsOf(output), failing: failingNames(output), log, scope, minutes, late };
+  const late = run.error?.limit === undefined ? undefined : run.error.message;
+  return { status, counts: countsOf(output), failures, log, scope, minutes, late };
 }
 
-/** How many failing tests a red line names before it counts the rest. */
-const NAMED = 3;
-
-/** `<label> merged red: <counts>; failing: <name>, <name> (+n more); log <path>`, from a `runTests` answer. */
+/** `<label> merged red: <counts>; failing: <name> (<kind>) (+n more); log <path>`, from a `runTests` answer. */
 export function redLine(label, run) {
-  const names = run.failing.slice(0, NAMED).join(', ');
-  const more = run.failing.length > NAMED ? ` (+${run.failing.length - NAMED} more)` : '';
-  const failing = run.failing.length ? `; failing: ${names}${more}` : '';
-  return `${label} merged red: ${run.counts ?? `exit ${run.status}`}${failing}; log ${run.log}`;
+  return `${label} merged red: ${run.counts ?? `exit ${run.status}`}${failingPart(run.failures)}; log ${run.log}`;
 }
 
 /**
@@ -269,21 +269,6 @@ function askTests(cwd, test, since, home, head) {
 
 /** A green run's `<counts>`, then `; <scope>` when it printed one. */
 const summaryOf = (run) => `${run.counts ?? `exit ${run.status}`}${run.scope ? `; ${run.scope}` : ''}`;
-
-/**
- * The failing tests' names, from the spec reporter's ✖ lines or TAP's `not ok`, at the start
- * of a line only: an indented one is a subtest's, or a line inside another test's failure dump.
- */
-export function failingNames(output) {
-  const names = new Set();
-  for (const line of output.split(/\r?\n/)) {
-    const spec = /^✖\s+(.+?)(?:\s+\([\d.]+m?s\))?\s*$/.exec(line);
-    const tap = /^not ok \d+ - (.+?)\s*$/.exec(line);
-    const name = spec?.[1] ?? tap?.[1];
-    if (name && name !== 'failing tests:') names.add(name);
-  }
-  return [...names];
-}
 
 const hasPackage = (cwd) => fs.existsSync(path.join(cwd, 'package.json'));
 
@@ -568,7 +553,7 @@ export function integrate(branch, options = {}) {
     return fail(`${not}: the tests could not run (${firstLine(err)}); not pushed`);
   }
   if (run && run.status !== 0) {
-    return fail(`${not}: ${redLine(merged, run)}; not pushed`, run.failing);
+    return fail(`${not}: ${redLine(merged, run)}; not pushed`, run.failures.map(({ name }) => name));
   }
   const counts = [run && summaryOf(run), asked.line].filter(Boolean).join('; ');
 

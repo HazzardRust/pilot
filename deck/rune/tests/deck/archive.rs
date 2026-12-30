@@ -149,7 +149,8 @@ fn an_older_day_opens_by_asking_and_show_more_widens_it() {
             regions: json!({ "archive": first.clone() })
                 .as_object()
                 .unwrap()
-                .clone(),
+                .clone()
+                .into(),
         },
         ..State::default()
     };

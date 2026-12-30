@@ -227,7 +227,7 @@ fn clear_notice_and_clear_notices_land() {
     );
     assert_eq!(item(&deck, &ids[1])["notice"], true, "and only that one");
 
-    act(&client, DeckAction::ClearNotices);
+    act(&client, DeckAction::ClearNotices { ids: ids.to_vec() });
     for id in &ids {
         assert!(
             item(&deck, id)["notice"].is_null(),

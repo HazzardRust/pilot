@@ -1006,7 +1006,7 @@ fn a_user_reply_draws_its_line_breaks() {
 
 /// An ISO stamp `secs_before` seconds before the epoch second `base`, worked from the civil
 /// calendar (Hinnant's `civil_from_days`), not from the code under test.
-fn iso_at(base: u64, secs_before: u64) -> String {
+pub(crate) fn iso_at(base: u64, secs_before: u64) -> String {
     let t = base - secs_before;
     let (days, rem) = ((t / 86_400) as i64, t % 86_400);
     let z = days + 719_468;

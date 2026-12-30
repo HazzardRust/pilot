@@ -94,6 +94,10 @@ _Avoid_: Release, ship, land
 A run of this directory whose feature PR is open, draft or ready.
 _Avoid_: Active run, live run
 
+**Turn**:
+The one place a big test run holds on a machine while it runs: a full suite, a landing's tests, or a selection of over 200 test files.
+_Avoid_: Slot, lock, queue place
+
 **Fix round**:
 The pilot's verdict on a principles review, and QA, already the branch's writer, landing the kept findings on it.
 _Avoid_: Rework, follow-up, patch
@@ -460,6 +464,26 @@ _Avoid_: Why, message, cause text
 **Held row**:
 A `held` trace step: a turn end that declined to clear this session's posted hand-off, with its reason code. It does not advance the hand-off.
 _Avoid_: Decline step, skip row
+
+**Held**:
+Of a thread or a deck's home: in the Rune window's memory, ready to draw on a press without the daemon. Not a Held row, a turn end's trace step, nor a Held lane, a lane with a live ticket.
+_Avoid_: Cached, preloaded
+
+**Load**:
+One pass of a Rune window over every open thread, in parts, that brings it only what changed since its Mark; it makes a thread Held.
+_Avoid_: Sync, refresh, prefetch
+
+**Mark**:
+The view worker's own count, given to a window with each Load, that says which threads the window already has. Not a read mark, nor a Stamp, which is Rune's.
+_Avoid_: Cursor, version
+
+**Kept pane**:
+A side pane Rune draws again without building it again, until something it reads changes. Kept is of what is drawn, Held of the data behind a press.
+_Avoid_: Cached pane, held pane
+
+**Stamp**:
+A region's number in Rune, raised only when its data differs, that tells a Kept pane when to be built again. Not a Mark, which is the worker's.
+_Avoid_: Version, hash
 
 **One-shot read**:
 The look's `turn` or `cleared` deck read, as against the 30 s wake poll.
