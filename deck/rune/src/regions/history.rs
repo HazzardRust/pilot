@@ -90,6 +90,7 @@ fn run_row(r: &RunRow, words: &Words, local: &Local, dark: bool) -> El {
     let t = theme::tokens(dark);
     let key = |part: &str| format!("run-{}-{part}", r.id);
     let sent = local.dismissed.contains(&r.id);
+    let mut out = col().w_full().gap(space::s2);
     let mut line = row().key(key("row")).gap(space::s4).flex_wrap().center_y();
     // The page's order: the question stands where its row was, then the run it is about.
     if local.confirming.as_deref() == Some(r.id.as_str()) {
@@ -100,13 +101,11 @@ fn run_row(r: &RunRow, words: &Words, local: &Local, dark: bool) -> El {
                 dismiss(s, &id);
             },
         );
-        line = line.child(queue::confirm(
-            &key("confirm"),
-            &words.ask,
-            yes,
-            dark,
-            |s| s.regions.history.confirming = None,
-        ));
+        let ask = queue::confirm(&key("confirm"), &words.ask, yes, dark, |s| {
+            s.regions.history.confirming = None
+        });
+        // A line of its own, so its long sentence wraps inside the column.
+        out = out.child(ask.w_full());
     }
     let said = format!(
         "{} · started {}",
@@ -136,7 +135,7 @@ fn run_row(r: &RunRow, words: &Words, local: &Local, dark: bool) -> El {
         }
         line = line.child(button);
     }
-    let out = col().w_full().gap(space::s2).child(line);
+    out = out.child(line);
     match local.refused.get(&r.id) {
         Some(reason) => out.child(theme::content(
             text(reason)
