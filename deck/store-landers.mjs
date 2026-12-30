@@ -3,7 +3,7 @@
  * by the repository, `{ pid, startedAt, lastMoveAt, moveless, toldAt?, heardAt?, idleAt?, ending?, counted? }`. Persisted, so a restarted daemon
  * finds the lander it started; the live record is the claim, so no reply on a gate2 holds the queue. `toldAt` is the
  * newest landing settle a wait has told it (QA-F1), `heardAt` the newest reply (landing-fixes A4); `idleAt` marks a lander that ended at its idle clock (QA-F2);
- * `ending` names the file its output went to, for `endingOf` (usage-limit-wait L1), and `counted` marks one whose exit is in `moveless`, so it is never counted again.
+ * `ending` names the file its output went to, for `endingOf` (usage-limit-wait L1), and `counted` marks one whose exit was judged and `moveless` settled by it, so it is never counted again and its pid never asked about.
  */
 
 import { repoKey } from './items.mjs';
