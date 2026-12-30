@@ -75,23 +75,26 @@ thread_local! {
     /// This test's live decks: its second deck rides its first slot, so a test holding two never
     /// waits on itself.
     static MINE: Cell<usize> = const { Cell::new(0) };
+    /// The places under the ceiling this test holds, given back with its last slot.
+    static TOOK: Cell<usize> = const { Cell::new(0) };
 }
 
-/// One test's claim on the deck ceiling, taken before its first deck starts. Not `Send`: `MINE` counts
+/// One test's claim on the deck ceiling, taken before its first deck starts, or on all of it (`alone`). Not `Send`: `MINE` counts
 /// per thread, so a deck must be dropped on the thread that started it.
 struct Slot(PhantomData<*const ()>);
 
 impl Slot {
-    fn take() -> Slot {
+    fn take(places: usize) -> Slot {
         if MINE.get() == 0 {
             let (held, freed) = &HELD;
             let mut n = held.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-            while *n >= DECKS {
+            while *n + places > DECKS {
                 n = freed
                     .wait(n)
                     .unwrap_or_else(|poisoned| poisoned.into_inner());
             }
-            *n += 1;
+            *n += places;
+            TOOK.set(places);
         }
         MINE.set(MINE.get() + 1);
         Slot(PhantomData)
@@ -103,10 +106,17 @@ impl Drop for Slot {
         MINE.set(MINE.get() - 1);
         if MINE.get() == 0 {
             let (held, freed) = &HELD;
-            *held.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) -= 1;
-            freed.notify_one();
+            *held.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) -= TOOK.get();
+            // All, since the one woken may want more places than are free.
+            freed.notify_all();
         }
     }
+}
+
+/// Waits until no other test holds a deck, and keeps it so until dropped: for a test that times the deck, which
+/// the others' decks would slow. Taken before the test's own deck, which rides it.
+pub fn alone() -> impl Drop {
+    Slot::take(DECKS)
 }
 
 /// `deck/rune` in the worktree running this test, read when it runs, never baked in with `env!`: the gate's
@@ -151,7 +161,7 @@ impl Scratch {
         if let Some(port) = &port {
             args.extend(["--port", port]);
         }
-        let slot = Slot::take();
+        let slot = Slot::take(1);
         let out = pilot(&args);
         let field = |name: &str| {
             out.lines()
@@ -181,7 +191,7 @@ impl Scratch {
             port: 0,
             pid: u32::MAX,
             dir: PathBuf::new(),
-            _slot: Slot::take(),
+            _slot: Slot::take(1),
         }
     }
 

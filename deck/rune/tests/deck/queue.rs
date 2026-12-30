@@ -685,6 +685,8 @@ fn the_fold_is_drawn_shut_and_counted_and_opens() {
 
 #[test]
 fn a_post_shows_its_card_within_a_second() {
+    // The bar is the deck's, not that of a machine starting other tests' decks meanwhile.
+    let _alone = support::alone();
     let deck = Scratch::start();
     let mut rt = with_deck(&deck, || {
         App::new(app::spec()).headless_runtime((1280.0, 800.0), Env::new(true, 1.0))
