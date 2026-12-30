@@ -130,7 +130,7 @@ useful and honest. A fabricated citation is neither.
 ```markdown
 ## Review 2026-08-22
 
-**Scope**: pre-push, `git diff origin/main...HEAD` (14 files)
+**Scope**: pre-push, `git diff <base>...HEAD` (14 files)
 **Regime**: [jurisdiction] / [sector], per the note's regime section
 **Agents**: database-reviewer, security-reviewer, python-reviewer
 **Research**: WebSearch fallback - firecrawl and exa MCPs not configured

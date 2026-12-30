@@ -1,7 +1,7 @@
 /**
  * The deck refuses a gate1 whose sha's tree has no green test run since its base (red-tip-fix spec 5;
  * L8, L9): the ledger row is the one `pilot test` itself writes, in a real clone of a local bare origin,
- * and the test command is read off the sha's own package.json. Nothing reaches GitHub or fetches.
+ * and the test command is read off the sha's own files. Nothing reaches GitHub or fetches.
  */
 
 import './no-open.mjs';
@@ -26,10 +26,10 @@ const { callTool } = await import('../server.mjs');
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const ARTEFACT = 'docs/design/x/architecture.md';
 // The selection `pilot test --since` runs: green, and quick; `--` hands npm's `--since=<sha>` to the script, not to node.
-const PACKAGE = `${JSON.stringify({ name: 'x', private: true, scripts: { test: 'node -e 0', 'test:changed': 'node -e 0 --' } })}\n`;
+const PACKAGE = `${JSON.stringify({ name: 'x', private: true, scripts: { test: 'node -e 0', 'pilot:test-since': 'node -e 0 --' } })}\n`;
 const FULL_PACKAGE = `${JSON.stringify({ name: 'x', private: true, scripts: { test: 'node -e 0' } })}\n`;
 
-/** A clone on `design/x`, one docs commit off `pilot`, which holds a package.json unless `npm` is false; `full`, one with no `test:changed`. */
+/** A clone on `design/x`, one docs commit off `pilot`, which holds a package.json unless `npm` is false; `full`, one with no `pilot:test-since`; `none`, one with no script at all. */
 function scratch(t, { npm = true } = {}) {
   return gitFixture(t, `gate1-tested:scratch:${npm}`, (root) => {
     const origin = path.join(root, 'origin.git');
@@ -42,7 +42,7 @@ function scratch(t, { npm = true } = {}) {
       git(work, 'add', file);
       git(work, 'commit', '-q', '-m', file);
     };
-    commit(npm ? 'package.json' : 'a.txt', npm === 'full' ? FULL_PACKAGE : npm ? PACKAGE : 'base\n');
+    commit(npm ? 'package.json' : 'a.txt', npm === 'none' ? '{"name":"x","private":true}\n' : npm === 'full' ? FULL_PACKAGE : npm ? PACKAGE : 'base\n');
     git(work, 'push', '-q', 'origin', 'HEAD:pilot');
     git(work, 'checkout', '-q', '-b', 'design/x');
     commit(ARTEFACT, plan());
@@ -104,6 +104,13 @@ test('a repo with no test command posts', (t) => {
   const ledger = home(t);
   assert.equal(assertTested(work, sha, { base: 'pilot', home: ledger, timeout: GIT_SLOW_MS }), undefined);
   assert.match(postGate1(work, sha, ledger).content[0].text, /^Posted itm_/);
+});
+
+test('a package.json with no test script posts, whatever the folder holds since', (t) => {
+  tempDeck(t);
+  const { work, sha } = scratch(t, { npm: 'none' });
+  fs.writeFileSync(path.join(work, 'package.json'), PACKAGE);
+  assert.match(postGate1(work, sha, home(t)).content[0].text, /^Posted itm_/);
 });
 
 test('a full run proves a repo whose package.json has no selection', (t) => {

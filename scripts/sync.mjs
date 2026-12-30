@@ -5,7 +5,7 @@
  *
  *   fetch --prune origin and the run remote; when the run remote's pilot (`runRef`) already
  *   contains origin/<default>, say so and stop; otherwise, in a temporary detached worktree at
- *   that pilot, merge --no-ff origin/<default>, the lockfile's install when there is a package.json, the
+ *   that pilot, merge --no-ff origin/<default>, the repository's install when it has one, the
  *   repository's test command, and on green push the merge's SHA to the run remote's
  *   refs/heads/<pilot branch> (`pilotBranch`), never forced, or under `pilot.remote none` move the
  *   local one with `git update-ref` from its old tip (pilot-fork spec 4; L1, L3).
@@ -27,7 +27,8 @@ import { assertPushable, firstLine, holds, namePilotBranch, pilotBranch, remoteD
 import { runRef, runRemote, shortRef } from './remotes.mjs';
 import { gitView, holdsIn, tipOf } from './git-view.mjs';
 import { installPackages } from './install-packages.mjs';
-import { git as gitAt, NO_TEST, redLine, runTests, testCommand } from './integrate.mjs';
+import { git as gitAt, redLine, runTests } from './integrate.mjs';
+import { toolsIn } from './repo-tools.mjs';
 import { ledgerHome, slugOf, testsFor } from './test-ledger.mjs';
 import { landingStep, QUIET_LIMIT_MS, RUN_LIMIT_MS } from './limited-run.mjs';
 import { conflictLine, conflictPaths, mergeResolved } from './merge-generated.mjs';
@@ -49,7 +50,7 @@ const short = (sha) => sha.slice(0, 7);
  * (the local `pilot` in local mode), and pushes it, or moves the local `pilot` from the tip it
  * merged onto, so a pilot that moved meanwhile is never overwritten: the seam `sync` and `land` share (red-lands-on-pilot L2, L3).
  * `git` is `(args) => string` run in `cwd`; `message` is the merge commit's; `test` the
- * shell command, the merged tree's own (`testCommand`) when empty: selected since `since`
+ * shell command, the merged tree's own (`toolsIn`) when empty: selected since `since`
  * (a full sha, pilot's tip before the merge) when given, full when not (land); `label` names the
  * source in `line` and in errors. `keep` is the merge worktree's path, kept on a conflict
  * (red-lands-on-pilot L5); with `reuse` it already holds the merge (`land` checks it), which
@@ -130,21 +131,22 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
       throw fail(firstLine(err));
     }
     // Given `since`, the selection since it (suite-at-landing L4); absent, the full command. Either takes a turn, before any other waiter (test-turns A8).
-    let chosen = test ? { command: test, selected: false } : testCommand(dir, { since });
-    if (chosen === undefined) throw fail(NO_TEST);
+    const tools = toolsIn(dir);
+    let chosen = test ? { command: test, selected: false } : tools.test({ since });
+    if (chosen.missing) throw fail(chosen.missing);
     let asked = { reused: false };
     if (!test) {
       try {
-        asked = testsFor({ cwd: dir, tree, since, command: chosen.command, home: ledgerHome(home), slug: slugOf(taken), ...(proof && { proof: () => proof }) });
+        asked = testsFor({ cwd: dir, tree, since, command: chosen.command, full: chosen.full, home: ledgerHome(home), slug: slugOf(taken), ...(proof && { proof: () => proof }) });
       } catch (err) {
         throw fail(`the tests could not be decided (${firstLine(err)})`);
       }
       if (asked.since !== (since ?? null)) {
         since = asked.since;
-        chosen = testCommand(dir, { since });
+        chosen = tools.test({ since });
       }
     }
-    if (!asked.reused && fs.existsSync(path.join(dir, 'package.json'))) {
+    if (!asked.reused && tools.install !== null) {
       try {
         installPackages(dir);
       } catch (err) {
@@ -155,7 +157,7 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
     let run = { status: 0, counts: null };
     try {
       if (!asked.reused) run = runTests(dir, chosen.command, {
-        label: taken, where: side === 'ours' ? 'sync' : 'land', branch: side === 'ours' ? pilot : taken,
+        full: chosen.full, label: taken, where: side === 'ours' ? 'sync' : 'land', branch: side === 'ours' ? pilot : taken,
         since: test ? 'injected' : chosen.selected ? since : null, slots: { first: true }, limitMs, quietMs, home,
       });
     } catch (err) {

@@ -214,8 +214,14 @@ Auto mode's classifier reads only the command text, so without them it refuses a
 user has already signed off. They are allow rules where the
 main-branch rules are ask rules because those commands push only the pilot's own branches:
 `pilot sync`, `pilot integrate` and `pilot land` refuse the default branch in code,
-whatever a rule says. They do run the repository's test command (`npm test`, or
-`git config pilot.test`) unprompted, so the rules trust whatever that test script is.
+whatever a rule says. They do run the repository's own install and test commands unprompted,
+so the rules trust whatever those are. Pilot reads them from the lock file and the project
+file; three settings, each made once per clone, name them where that is wrong or not known:
+
+- `git config pilot.install "<command>"` installs the packages.
+- `git config pilot.test "<command>"` runs every test. It wins over `package.json`.
+- `git config pilot.test-file "<command>"` runs one test file, whose path is added at its end.
+
 One their deny or ask list covers is named and not added, since theirs wins anyway.
 No deny rule is written. They cannot catch every
 push: Bash rules match the command as written, so a push with an upstream set (`git push`
