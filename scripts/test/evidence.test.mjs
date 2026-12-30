@@ -84,6 +84,9 @@ test('what is missing is named, not a figure', async (t) => {
   assert.match(await why({ pack: { scripts: {} } }), /how to run one test file here.*pilot\.test-file/);
   assert.match(await why({ red: 'test/$id.test.mjs' }), /will not put the file name "test\/\$id\.test\.mjs"/);
   assert.match(await why({}, (dir) => git(dir, 'config', 'pilot.install', 'node -e "process.exit(4)"')), /^install failed \(node -e "process\.exit\(4\)" exit 4\)/);
+  const token = `ghp_${'a1'.repeat(18)}`;
+  const leaky = await why({}, (dir) => git(dir, 'config', 'pilot.install', `node -e "console.log('ghp_'+'a1'.repeat(18));process.exit(4)"`));
+  assert.ok(!leaky.includes(token) && leaky.endsWith('exit 4): its output was withheld'), 'a token the install prints is withheld');
   assert.match(await why({}, (dir) => {
     git(dir, 'tag', '-f', 'base', 'HEAD');
     fs.writeFileSync(path.join(dir, 'app.py'), '');

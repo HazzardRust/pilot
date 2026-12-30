@@ -24,6 +24,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import platform from '../hooks/lib/platform.js';
+import { findCredential } from '../deck/credential.mjs';
 import { BASE, diffCoverage, formatDiffCoverage } from './diff-coverage.mjs';
 import { lineMutant } from './mutants.mjs';
 import { toolsIn } from './repo-tools.mjs';
@@ -214,7 +215,8 @@ async function measure({ tree, tmp, home, base, deadline, signal }) {
   if (install?.missing) return { coverage: { notRun: install.missing } };
   if (install) {
     const { code, timedOut, output } = await run(scriptless(install), { cwd: tree, env, ms: deadline - Date.now(), signal });
-    if (code !== 0) return { coverage: { notRun: `install failed (${shownCommand(install)} exit ${code}${timedOut ? ', timed out' : ''}): ${lastLine(output)}` } };
+    const why = lastLine(output);
+    if (code !== 0) return { coverage: { notRun: `install failed (${shownCommand(install)} exit ${code}${timedOut ? ', timed out' : ''}): ${findCredential(why) ? 'its output was withheld' : why}` } };
   }
   const v8Dirs = new Map();
   const baselineRed = [];
