@@ -52,7 +52,8 @@ const PLAIN_NAME = /^(?!-)[\p{L}\p{M}\p{N} ._/()[\]@+,=~#-]+$/u;
 
 /**
  * A setting's text as this system starts it: `cmd` takes no `./`, so there a command's `./gradlew` reads `.\gradlew`, at
- * the start and after `&` or `|`, never inside quotes, which another shell may read.
+ * the start and after `&` or `|`, never inside quotes, which another shell may read. `pilot tools` prints it unspelled:
+ * Git Bash takes no `.\`, and PowerShell takes `./`.
  */
 const spelled = (text) =>
   isWindows() ? text.replace(/"[^"]*"|((?:^|[&|])\s*)(\.\/[^\s"&|]*)/g, (all, before, program) => (program ? before + program.replaceAll('/', '\\') : all)) : text;
@@ -61,8 +62,8 @@ const refusal = (what, setting, extra = '') => ({ missing: `pilot does not know 
 
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 
-/** The tools `read` shows: `has(name)` and `text(name)` for a file at the root, null when there is none, `settings()` for what git printed for `SETTINGS`, null for none, asked once. */
-function toolsFrom({ has, text, settings }) {
+/** The tools `read` shows: `has(name)` and `text(name)` for a file at the root, null when there is none, `settings()` for what git printed for `SETTINGS`, null for none, asked once. `spell` writes a setting's text for the shell that starts it. */
+function toolsFrom({ has, text, settings, spell = spelled }) {
   let set;
   const settingOf = (key) => {
     // Each entry is `key\nvalue`, or the key alone where the file gives it no value; of a key set twice the last wins, as git has it.
@@ -71,7 +72,7 @@ function toolsFrom({ has, text, settings }) {
       return [name, value.join('\n')];
     }));
     const value = set.get(key)?.trim();
-    return value ? { command: spelled(value), from: key } : null;
+    return value ? { command: spell(value), from: key } : null;
   };
 
   /** package.json as an object; null when there is none, undefined when it cannot be read as one. */
@@ -162,9 +163,10 @@ function toolsFrom({ has, text, settings }) {
 /** The three settings, from the repository's own `.git/config` alone: no include, no environment and no other file names a command. */
 const SETTINGS = ['config', '--local', '--no-includes', '-z', '--get-regexp', '^pilot\\.(install|test|test-file)$'];
 
-/** The tools of the repository in `cwd`: its files as they are at each question, its settings as they were at the first. */
-export function toolsIn(cwd, env = process.env) {
+/** The tools of the repository in `cwd`: its files as they are at each question, its settings as they were at the first, `asWritten` for a reader who picks the shell. */
+export function toolsIn(cwd, env = process.env, { asWritten = false } = {}) {
   return toolsFrom({
+    ...(asWritten && { spell: (value) => value }),
     has: (name) => fs.existsSync(path.join(cwd, name)),
     text(name) {
       try {

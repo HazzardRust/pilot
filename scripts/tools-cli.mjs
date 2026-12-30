@@ -26,7 +26,7 @@ export function toolRows(cwd) {
   } catch {
     return [];
   }
-  const tools = toolsIn(root);
+  const tools = toolsIn(root, process.env, { asWritten: true });
   return [row('install', tools.install), row('test', tools.test()), row('one test file', tools.testFile('FILE'))];
 }
 

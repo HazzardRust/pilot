@@ -46,6 +46,11 @@ test('an unknown repository is told the setting to make', (t) => {
   ]);
 });
 
+test('a setting is printed as it is written, for the shell of whoever runs it', (t) => {
+  const dir = repository(t, {}, { 'pilot.install': './gradlew deps', 'pilot.test': './gradlew test', 'pilot.test-file': './one' });
+  assert.deepEqual(lines(dir), ['install: ./gradlew deps (pilot.install)', 'test: ./gradlew test (pilot.test)', 'one test file: ./one "<file>" (pilot.test-file)']);
+});
+
 test("a setting's token is withheld", (t) => {
   const token = `ghp_${'a1'.repeat(18)}`;
   const settings = Object.fromEntries(['install', 'test', 'test-file'].map((key) => [`pilot.${key}`, `run --with ${token}`]));
