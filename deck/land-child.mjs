@@ -81,10 +81,10 @@ export function landChildOf(landing, { table = processTable, now = Date.now(), a
   return Math.abs(now - row.ageS * 1000 - Date.parse(landing.startedAt)) <= START_SLACK_MS;
 }
 
-/** The spawned child's pid on a landing `beginLanding` stored running a moment before, so a restarted deck finds it; on `held` where the caller just wrote it. */
-export function holdLanding(gate2Id, pid, held) {
+/** The spawned child's pid on a landing `beginLanding` stored running a moment before, so a restarted deck finds it. */
+export function holdLanding(gate2Id, pid) {
   if (!Number.isInteger(pid)) return;
-  const deck = held ?? readDeck();
+  const deck = readDeck();
   const landing = deck.items.find((item) => item.id === gate2Id)?.landing;
   if (landing?.state !== 'running') return;
   landing.pid = pid;

@@ -10,7 +10,7 @@
  * asynchronously instead. Every outcome is a line on the gate2's thread, written by the store.
  */
 
-import { execFileSync, spawn as spawnChild } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +23,7 @@ import { ensureLander } from './lander.mjs';
 import { clockOf, holdLanding, landChildOf, landDir, pidAlive, postSteps, readClock } from './land-child.mjs';
 import { offMain } from './off-main.mjs';
 import { processTable } from './procs.mjs';
+import { startProgram } from './starter.mjs';
 import { held } from './hold-log.mjs';
 import { writeTurn } from './write-line.mjs';
 import { driftLine, neverGranted, planDrift } from './recut.mjs';
@@ -403,7 +404,7 @@ function signedArgs(gate, deck) {
 
 /** Spawn `pilot land` in `cwd` for a landing stored running, and watch it to its settle through `write`. `held` is the deck that stored it, in the same turn. */
 function spawnLand(gate, cwd, write, deps, held) {
-  const { spawn = spawnChild, env = process.env, announce = () => {}, clock = { setTimeout, clearTimeout, setInterval, clearInterval }, kill = (child) => stopTree(child.pid) } = deps;
+  const { spawn = startProgram, env = process.env, announce = () => {}, clock = { setTimeout, clearTimeout, setInterval, clearInterval }, kill = (child) => stopTree(child.pid) } = deps;
   const couldNotStart = (err) => ({ ok: false, line: `NOT landed: pilot land could not start (${err?.message ?? err})` });
   // Land writes to its land dir, not to a pipe of this daemon, so it outlives a restart and its line is still read (never-stuck spec 21).
   // Detached on Windows too, where Node ends any other child with its parent (landing-fixes spec 15); only a landing is adopted, so only it.
@@ -416,15 +417,15 @@ function spawnLand(gate, cwd, write, deps, held) {
     // One an earlier landing left holds its steps, which are not this one's, and is no older than this start.
     logged(() => fs.writeFileSync(clockOf(gate.id), '', { mode: 0o600 }));
     touchClock(clockOf(gate.id));
-    child = spawn(process.execPath, [PILOT_BIN, 'land', ...signedArgs(gate, held ?? deckSnapshot())], { ...landingSpawnOptions(cwd, { ...env, PILOT_CLOCK: clockOf(gate.id) }), detached: true, stdio: ['ignore', ...fds], windowsHide: true });
+    child = spawn(process.execPath, [PILOT_BIN, 'land', ...signedArgs(gate, held ?? deckSnapshot())], { ...landingSpawnOptions(cwd, { ...env, PILOT_CLOCK: clockOf(gate.id) }), detached: true, stdio: ['ignore', ...fds.splice(0)], windowsHide: true }); // the files are the starter's to close from here
   } catch (err) {
     write(couldNotStart(err));
     return logged(() => announce('landing-settled')); // after a recreate, no request is left to repaint
   } finally {
     for (const fd of fds) fs.closeSync(fd);
   }
-  // Its pid on the landing, so a restarted deck finds it; a write that fails leaves the landing to read interrupted then.
-  logged(() => holdLanding(gate.id, child.pid, held));
+  // Its pid on the landing once it has one, so a restarted deck finds it; until then, or when the write fails, the landing reads interrupted there.
+  child.once('spawn', () => logged(() => holdLanding(gate.id, child.pid)));
   const steps = looksAt(gate.id, announce);
   const looking = clock.setInterval?.(steps.look, LOOK_MS); // a test's clock may have none
   looking?.unref?.();

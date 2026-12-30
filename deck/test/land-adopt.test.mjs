@@ -65,7 +65,7 @@ function aDeadDaemonSpawn(t, stub) {
       real.on('exit', resolve);
       t.after(() => real.exitCode === null && real.kill());
       held.pid = real.pid;
-      return Object.assign(new EventEmitter(), { pid: real.pid, stdout: null, stderr: null });
+      return (held.child = Object.assign(new EventEmitter(), { pid: real.pid, stdout: null, stderr: null }));
     };
   });
   return held;
@@ -80,6 +80,7 @@ test('a restart re-adopts a live child and reads its line', async (t) => {
   const stub = aStubLand(t);
   const old = aDeadDaemonSpawn(t, stub.file);
   startLanding(gate.id, { spawn: old.spawn, env: landing, clock: never });
+  old.child.emit('spawn');
   const { pid } = itemOf(gate.id).landing;
   const dir = landDir(gate.id);
   assert.equal(pid, old.pid, 'the pid is on the landing');
@@ -99,11 +100,12 @@ test('a landing outlives the deck that started it, and the next deck settles it 
   const { gate } = aGate2(t);
   const stub = aStubLand(t);
   const deck = path.join(scratch(t, 'deck'), 'deck.mjs');
-  fs.writeFileSync(deck, `import { spawn } from 'node:child_process';
-import { startLanding } from ${JSON.stringify(new URL('../landing.mjs', import.meta.url).href)};
+  fs.writeFileSync(deck, `import { startLanding } from ${JSON.stringify(new URL('../landing.mjs', import.meta.url).href)};
+import { startProgram } from ${JSON.stringify(new URL('../starter.mjs', import.meta.url).href)};
 const { PILOT_DECK_NO_LAND: _off, ...env } = process.env;
-startLanding(${JSON.stringify(gate.id)}, { env, spawn: (command, _args, options) => spawn(command, [${JSON.stringify(stub.file)}, 'land'], options) });
-process.exit();`);
+let land;
+startLanding(${JSON.stringify(gate.id)}, { env, spawn: (command, _args, options) => (land = startProgram(command, [${JSON.stringify(stub.file)}, 'land'], options)) });
+land.on('spawn', () => process.exit());`);
 
   const { status, stderr } = spawnSync(process.execPath, [deck], { encoding: 'utf8', windowsHide: true });
   assert.equal(status, 0, stderr);
@@ -251,6 +253,7 @@ test('Land again is refused while the child lives', async (t) => {
   const stub = aStubLand(t);
   const old = aDeadDaemonSpawn(t, stub.file);
   startLanding(gate.id, { spawn: old.spawn, env: landing, clock: never });
+  old.child.emit('spawn');
   const dir = landDir(gate.id);
   // The child outlived a restart that could not adopt it.
   interruptLandings(() => false);
