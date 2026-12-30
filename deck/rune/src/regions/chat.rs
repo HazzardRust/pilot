@@ -21,7 +21,7 @@ use crate::theme::{self, space};
 use std::collections::{HashMap, HashSet};
 use std::time::SystemTime;
 
-/// The messages' viewport, in lines, at least: it takes the room of a pane dragged taller.
+/// The messages' viewport, in lines, at least, once there are any: it takes the room of a pane dragged taller.
 const LINES: f32 = 12.0;
 /// An unbuilt message's height until it is measured: its stamp and a line or two in their padding.
 const ROW_ESTIMATE: f32 = 72.0;
@@ -327,7 +327,7 @@ pub fn draw(
     let messages = col()
         .w_full()
         .grow(1.0)
-        .min_h(LINES * theme::size::row)
+        .min_h(if said == 0 { 0.0 } else { LINES * theme::size::row })
         .child(messages);
     panel = panel.child(messages).child(draft.color(t.text));
     let chips = (!chips.is_empty()).then(|| media::chips_el(chips, note, dark));

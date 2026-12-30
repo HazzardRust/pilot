@@ -95,6 +95,16 @@ pub fn mark_seen(prefs: &mut Prefs, id: &str, writes: u32) {
     prefs.seen.insert(id.to_string(), writes);
 }
 
+/// Marks the open thread `id` seen at what the pilot has written on it, as the page does on its screen: it leaves
+/// the list until the pilot writes on it again. Called when a thread opens and on each view that lands on it.
+pub fn seen(s: &mut State, id: &str) {
+    let writes = find(s, "open", id).and_then(|one| Open::deserialize(one).ok());
+    if let Some(one) = writes.filter(|one| shown(&s.prefs, id, one.writes)) {
+        mark_seen(&mut s.prefs, id, one.writes);
+        keep(&s.prefs);
+    }
+}
+
 /// Keeps the prefs on disk; a write that fails says so and leaves the window's copy, which is still
 /// right for this session.
 pub(crate) fn keep(prefs: &Prefs) {

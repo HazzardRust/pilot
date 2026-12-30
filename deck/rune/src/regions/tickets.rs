@@ -1,9 +1,10 @@
 //! The Tickets panel as `deck/view/tickets.mjs` resolved it (spec 2, 3): Add, then the red, yellow and green
 //! queues, each a fold served shut whose open set is the window's prefs per deck (A4). A row's arrows move it
 //! one place, gated on the move in flight until a newer view lands (6c: two quick presses moved it twice);
-//! its play asks Confirm before it posts `Switch`, and a pending switch's Cancel posts `CancelSwitch`.
+//! its play asks Confirm before it posts `Switch`, and a pending switch's Cancel posts `CancelSwitch`. A press the
+//! deck refuses says why under its ticket until one that works.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::f32::consts::FRAC_PI_2;
 
 use crate::theme::type_;
@@ -35,6 +36,8 @@ pub struct Local {
     pub owed: Option<(String, bool, u32)>,
     /// The `threads` and `spec` folds open under a row, as `<id>-threads` / `<id>-spec`.
     pub shown: HashSet<String>,
+    /// The deck's refusals, each by its ticket's id, or `ADD_KEY` for Add's.
+    pub refused: BTreeMap<String, String>,
     /// Where each row is drawn, read when one is picked up (rune-memory L8).
     places: Places,
     /// The queue of the row in hand as it was then: each row and its middle's y, in order. Rows differ in
@@ -44,6 +47,8 @@ pub struct Local {
 
 /// What the page names a ticket-making thread (`TICKET_MAKING_TITLE`).
 const ADD: &str = "Add";
+/// The `act::send` key of Add.
+const ADD_KEY: &str = "tickets-add";
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -86,6 +91,20 @@ struct Thread {
     title: String,
 }
 
+/// What a ticket waits on (`deck/waiting.mjs` `waitOf`): the user's step, its mark's words, and the tickets it starts after.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct Waiting {
+    step: Option<Step>,
+    words: String,
+    after: Vec<Thread>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Step {
+    id: String,
+}
+
 /// A row as the page's `renderTicketRow` draws it: its title, state and arrows, and the further lines.
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -93,6 +112,7 @@ struct Row {
     id: String,
     name: String,
     state: String,
+    waiting: Option<Waiting>,
     can_move: CanMove,
     switch: Option<String>,
     /// `main` or `co-pilot`: the lane that takes it next.
@@ -141,19 +161,37 @@ fn send(s: &mut State, key: &str, action: DeckAction) {
     act::send(&mut s.pending, key, action);
 }
 
-/// The deck's answer to a write sent from here (`key` names the control): a refusal or a failure is
-/// said, and a move that was not taken lifts its gate at once.
+/// The deck's answer to a write sent from here (`key` names the control): a refusal or a failure is kept for
+/// its ticket's row until a press there works, and a move that was not taken lifts its gate at once.
 pub fn answered(local: &mut Tracked<Local>, key: &str, refused: Option<String>) {
-    if !key.starts_with("ticket") {
-        return;
-    }
-    if let Some(reason) = refused {
-        eprintln!("pilot-deck: {reason}");
-        if key.ends_with("-move") {
-            local.moving = None;
-            local.owed = None;
+    let ticket = key.strip_prefix("ticket-").and_then(|k| k.rsplit_once('-'));
+    let (of, part) = match ticket {
+        Some(named) => named,
+        None if key == ADD_KEY => (ADD_KEY, ""),
+        None => return,
+    };
+    match refused {
+        Some(reason) => {
+            local.refused.insert(of.into(), reason);
+            if part == "move" {
+                local.moving = None;
+                local.owed = None;
+            }
         }
+        // Looked up first: writing to `local` builds the pane again.
+        None if local.refused.contains_key(of) => {
+            local.refused.remove(of);
+        }
+        None => {}
     }
+}
+
+/// The deck's reason under what it refused, in the page's `.refused` ink.
+fn refusal(local: &Local, of: &str, dark: bool) -> Option<El> {
+    let reason = local.refused.get(of)?;
+    let ink = theme::tokens(dark).state.waiting;
+    let said = said(reason, ink).key(format!("ticket-{of}-refused"));
+    Some(theme::content(said, dark))
 }
 
 /// Sends the next move a drop owes, once the one before has been answered.
@@ -341,28 +379,24 @@ fn continue_of(
                 .color(t.text_secondary)
                 .disabled(true),
         ),
-        _ if local.confirming.as_deref() == Some(r.id.as_str()) => Some(
-            row()
-                .key(key("sure"))
-                .gap(space::within)
-                .child(
-                    text(format!("Switch to {}?", r.name))
-                        .font(type_::CAPTION)
-                        .color(t.text),
-                )
-                .child(pressing(
-                    button(confirm.clone(), "Confirm", t, dark),
-                    pending.is_sent(&confirm),
-                    move |s: &mut State| {
-                        s.regions.tickets.confirming = None;
-                        let (repo, to) = (repo.clone(), to.clone());
-                        if names(s, "tickets", &to) {
-                            send(s, &confirm, DeckAction::Switch { repo, to });
-                        }
-                    },
-                ))
-                .modal(true, |s: &mut State| s.regions.tickets.confirming = None),
-        ),
+        _ if local.confirming.as_deref() == Some(r.id.as_str()) => {
+            let back = |s: &mut State| s.regions.tickets.confirming = None;
+            let yes = pressing(
+                button(confirm.clone(), "Confirm", t, dark),
+                pending.is_sent(&confirm),
+                move |s: &mut State| {
+                    s.regions.tickets.confirming = None;
+                    let (repo, to) = (repo.clone(), to.clone());
+                    if names(s, "tickets", &to) {
+                        send(s, &confirm, DeckAction::Switch { repo, to });
+                    }
+                },
+            );
+            let no = button(key("keep"), "Cancel", t, dark).on_press(back);
+            let ask = format!("Switch to {}?", r.name);
+            let sure = theme::confirm_row(&key("sure"), &ask, yes, no, dark);
+            Some(sure.min_w(0.0).modal(true, back))
+        }
         _ => Some(
             button(key("play"), "▶", t, dark).on_press(move |s: &mut State| {
                 if names(s, "tickets", &to) {
@@ -476,6 +510,11 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
         said(&r.state, accent(&tk, colour)).key(format!("ticket-{}-state", r.id)),
         dark,
     ));
+    let waiting = r.waiting.as_ref();
+    if let Some((step, words)) = waiting.and_then(|w| Some((w.step.as_ref()?, &w.words))) {
+        let key = format!("ticket-{}-waiting", r.id);
+        state = state.child(link(words, &step.id, tk.state.waiting, dark).key(key));
+    }
     if let Some(why) = &r.recut {
         let key = format!("ticket-{}-recut", r.id);
         state = state.child(badge("re-cut", dark).key(key).help(why.as_str()));
@@ -483,13 +522,28 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
     let q = &r.questions;
     if q.count > 0 {
         let plural = if q.count == 1 { "" } else { "s" };
-        state = state.child(said(format!("{} question{plural}", q.count), t.text));
+        let blocking = match q.blocking {
+            0 => String::new(),
+            n => format!(" ({n} blocking)"),
+        };
+        let words = format!("{} question{plural}{blocking}", q.count);
+        state = state.child(said(words, tk.state.waiting));
     }
     if q.blocking > 0 {
         let key = format!("ticket-{}-blocking", r.id);
         state = state.child(badge("blocking", dark).key(key));
     }
     body = body.child(state);
+    let after = waiting.map_or(&[][..], |w| &w.after);
+    if !after.is_empty() {
+        let mut line = row().gap(space::s2).flex_wrap();
+        line = line.child(said("after", t.text_secondary));
+        for one in after {
+            let key = format!("ticket-{}-after-{}", r.id, one.id);
+            line = line.child(link(&one.title, &one.id, t.text_secondary, dark).key(key));
+        }
+        body = body.child(line);
+    }
     if let Some(parts) = &r.parts {
         let key = format!("ticket-{}-parts", r.id);
         body = body.child(said(parts, t.text_secondary).key(key));
@@ -519,7 +573,7 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
     if open {
         body = body.child(theme::markdown(r.spec.as_str(), dark));
     }
-    body
+    body.children(refusal(local, &r.id, dark))
 }
 
 /// The row in hand's tint and its edge's width (deck.css: `14%`, `inset 3px`).
@@ -647,7 +701,7 @@ pub fn draw(
     };
     let add = repo.clone();
     // Add as a plain + centred above Red (the user, 2026-11-20); its name is its label and hover.
-    let plus = button("tickets-add".into(), "+", &t, dark)
+    let plus = button(ADD_KEY.into(), "+", &t, dark)
         .font(type_::HEADER)
         .px(space::s3)
         .label(ADD)
@@ -655,14 +709,15 @@ pub fn draw(
     let mut panel = col().key("tickets").gap(space::between).child(
         pressing(
             plus,
-            pending.is_sent("tickets-add"),
+            pending.is_sent(ADD_KEY),
             move |s: &mut State| {
                 let (name, repo) = (ADD.to_string(), add.clone());
-                send(s, "tickets-add", DeckAction::Create { name, repo });
+                send(s, ADD_KEY, DeckAction::Create { name, repo });
             },
         )
         .self_center(),
     );
+    panel = panel.children(refusal(local, ADD_KEY, dark));
     for right in &view.running {
         let key = format!("tickets-right-{}", right.id);
         panel = panel.child(said(&right.line, t.text_secondary).key(key));

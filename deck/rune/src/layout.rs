@@ -186,7 +186,7 @@ fn writes(one: &Value) -> u32 {
 }
 
 /// What a panel counts, as the page's rail does: the unseen notices and threads, the tickets, and
-/// the closing reports not hidden.
+/// the closing reports still open and not hidden.
 fn count(s: &State, panel: &str) -> usize {
     match panel {
         "notifications" => {
@@ -202,10 +202,18 @@ fn count(s: &State, panel: &str) -> usize {
             .sum(),
         "reports" => list(s, "reports", "reports")
             .iter()
-            .filter(|one| regions::reports::shown(&s.prefs, id(one)))
+            .filter(|one| one["open"] == true && regions::reports::shown(&s.prefs, id(one)))
             .count(),
         _ => 0,
     }
+}
+
+/// How many tickets wait on a step of the user's own (`waitingCount`, `deck/waiting.mjs`); one held only through
+/// another ticket is not counted.
+fn waiting(s: &State) -> usize {
+    let groups = list(s, "tickets", "groups").iter();
+    let rows = groups.filter_map(|g| g["rows"].as_array()).flatten();
+    rows.filter(|row| row["waiting"]["own"] == true).count()
 }
 
 /// Whether a thread the user has seen was written on since.
@@ -538,6 +546,7 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
             key: &format!("edge-{name}"),
             label,
             count: (n > 0 || notifications).then_some(n),
+            waiting: (name == "tickets").then(|| waiting(s)),
             news: notifications && !on && written_since_seen(s),
             on,
         };
@@ -550,6 +559,7 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
         key: "edge-archive",
         label: ARCHIVE_LABEL,
         count: None,
+        waiting: None,
         news: false,
         on: s.query.screen == "archive",
     };

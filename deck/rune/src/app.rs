@@ -130,6 +130,14 @@ fn visit(s: &mut State, query: Query) {
     s.resume = s.places.get(&centre_key(&query)).copied();
     s.centre_y.set(s.resume.unwrap_or(0.0));
     s.query = query;
+    see_open(s);
+}
+
+/// The open thread is one the user has seen (rune-web-parity F68).
+fn see_open(s: &mut State) {
+    if let ("thread", Some(id)) = (s.query.screen.as_str(), s.query.id.clone()) {
+        regions::notifications::seen(s, &id);
+    }
 }
 
 /// The window's keys: Alt+Left and Alt+Right walk the history, Escape and Left are the thread's,
@@ -472,6 +480,7 @@ pub fn poll(s: &mut State, clock: f64, tx: &mut Tx) -> bool {
             (s.view.screen, s.view.seq) = (view.screen, view.seq);
             s.view.regions.land(view.regions);
             s.regions.archive.new_view();
+            see_open(s);
             s.down = false;
             true
         }

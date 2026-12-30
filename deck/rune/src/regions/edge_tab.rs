@@ -18,6 +18,8 @@ pub struct EdgeTab<'a> {
     pub label: &'a str,
     /// After the word, with room kept for two digits; `99+` past those, and the room alone at zero.
     pub count: Option<usize>,
+    /// How many of them wait on the user, said after the count; none at zero.
+    pub waiting: Option<usize>,
     /// A dot at the tab's head.
     pub news: bool,
     /// Filled: its panel is open, or its page is up.
