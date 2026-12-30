@@ -177,7 +177,7 @@ fn each_tab_names_its_pane_and_toggles_it() {
     let mut rt = window(json!({}), Prefs::default());
 
     let labels = [
-        ("notifications", "Notifications, 0"),
+        ("notifications", "Notifications"),
         ("chat", "Chat"),
         ("status", "Status"),
         ("agents", "Agents"),
@@ -553,10 +553,14 @@ fn side_rules_come_in_levels_each_centred() {
 
 /// S28 behaviour 3 (6e): a count gaining a digit moves no pane and no tab.
 #[test]
-fn a_three_digit_count_moves_nothing() {
+fn a_count_gaining_a_digit_moves_nothing() {
     let draw = |n: usize| window(notices(n), all_open(size::side_default));
     let (at_99, at_100) = (draw(99), draw(100));
 
+    for n in [0, 1] {
+        let tab = |rt: &Runtime<State>| rects(rt, "edge-notifications").1;
+        assert_eq!(tab(&draw(n)), tab(&at_99), "{n} notices");
+    }
     assert_eq!(panel_bounds(&at_99), panel_bounds(&at_100));
     let at_1000 = draw(1000);
     let texts: Vec<String> = at_1000

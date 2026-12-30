@@ -15,7 +15,7 @@ use crate::theme::{self, RING_ROOM, space, type_};
 pub struct EdgeTab<'a> {
     pub key: &'a str,
     pub label: &'a str,
-    /// After the word, with room kept for two digits; `99+` past those.
+    /// After the word, with room kept for two digits; `99+` past those, and the room alone at zero.
     pub count: Option<usize>,
     /// A dot at the tab's head.
     pub news: bool,
@@ -65,7 +65,7 @@ pub fn draw(tab: &EdgeTab, on_press: impl Fn(&mut State) + 'static, dark: bool) 
     let (widest, bold) = said(tab.label, tab.count.map(|_| "99"));
     let long = rune::text::measure(&widest, &bold, words(), None).0 + 2.0 * ENDS;
     let long = (long / STEP).ceil() * STEP;
-    let shown = tab.count.map(|n| match n {
+    let shown = tab.count.filter(|&n| n > 0).map(|n| match n {
         0..=99 => n.to_string(),
         _ => "99+".to_string(),
     });
