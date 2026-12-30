@@ -49,7 +49,11 @@ fn window(screen: &str, regions: Value, prefs: Prefs) -> Runtime<State> {
         view: View {
             screen: screen.into(),
             seq: 1,
-            regions: regions.as_object().expect("an object of regions").clone(),
+            regions: regions
+                .as_object()
+                .expect("an object of regions")
+                .clone()
+                .into(),
         },
         prefs,
         ..State::default()

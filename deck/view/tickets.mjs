@@ -18,8 +18,9 @@ import {
 } from '../items.mjs';
 import { laneOf, runnableYellowOf } from '../lanes.mjs';
 import { partsWords } from '../../scripts/plan-size.mjs';
-import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
+import { landingFor, tabFor } from '../tabs.mjs';
 import { ticketLabelOf } from '../ui/render-rail.mjs';
+import { tabsIn } from './derived.mjs';
 import { ticketMarks } from './ticket-marks.mjs';
 
 /** The page's three queues, in its order and under its headings (ticket-states spec 3), and the small jobs while there are any. */
@@ -32,7 +33,7 @@ const QUEUES = [
 
 export function ticketsView(reads, query = {}) {
   const { run = null } = query;
-  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsIn(reads);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   if (!tab) return { repo: null, groups: [], running: [] };
   const { items } = reads;

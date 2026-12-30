@@ -4,12 +4,13 @@
  * is the window's own pref (A4), never the store's.
  */
 import { isOpen, lastSaidAt } from '../items.mjs';
-import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
+import { landingFor, tabFor } from '../tabs.mjs';
 import { reportsOf } from '../ui/render-rail.mjs';
+import { tabsIn } from './derived.mjs';
 
 export function reportsView(reads, query = {}) {
   const { run = null } = query;
-  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsIn(reads);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   const reports = tab ? reportsOf(reads.items, tab.repo) : [];
   // `open` is the page's "open" mark (`renderReportRow`): the pilot has not closed the report yet.
