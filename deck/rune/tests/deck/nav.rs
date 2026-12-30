@@ -214,6 +214,16 @@ fn every_control() -> State {
     state
 }
 
+/// `every_control` on a thread's page, where the reply box is.
+fn on_a_thread() -> State {
+    let mut state = every_control();
+    state.view.screen = "thread".into();
+    state.query.screen = "thread".into();
+    let thread = json!({ "title": "Which port?", "body": "Fixture." });
+    state.view.regions.insert("thread".into(), thread);
+    state
+}
+
 fn drawn(state: State) -> Runtime<State> {
     let mut rt = Runtime::new(state, app::view, (1280.0, 800.0), Env::new(true, 1.0));
     rt.frame(0.0);
@@ -234,14 +244,6 @@ fn focus(rt: &mut Runtime<State>, key: &str) {
     rt.frame(0.0);
 }
 
-fn rect_of(rt: &Runtime<State>, key: &str) -> [f32; 4] {
-    rt.elements()
-        .into_iter()
-        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
-        .unwrap_or_else(|| panic!("no {key} drawn"))
-        .rect
-}
-
 #[test]
 fn enter_presses_each_focused_control() {
     // Every post goes to a scratch deck, never the user's on 4321; the prefs Mark all seen keeps go
@@ -256,28 +258,30 @@ fn enter_presses_each_focused_control() {
 
     let mut state = every_control();
     state.pending.deck = Some(std::sync::Arc::new(client));
-    state.regions.reply.draft = rune::TextEdit::new("a reply");
+    let mut thread = on_a_thread();
+    thread.pending.deck = state.pending.deck.clone();
+    thread.regions.reply.draft = rune::TextEdit::new("a reply");
     let mut rt = drawn(state);
     let done_key = format!("card-{THREAD}-done");
 
     let mut pressed = Vec::new();
+    let mut thread = drawn(thread);
     for key in [
         "send",
         &done_key,
         "tab-1",
         "notifications-mark-all",
-        // The strip's controls are the ⋯ menu's (rune-polish S7), which holds focus while open.
-        "menu-toggle",
-        "strip-create",
+        // Last: its box holds focus while open.
+        "edge-create",
     ] {
-        focus(&mut rt, key);
-        key_down(&mut rt, Key::Enter);
+        let rt = if key == "send" { &mut thread } else { &mut rt };
+        focus(rt, key);
+        key_down(rt, Key::Enter);
         let s = &rt.state;
         let ran = match key {
             "send" => s.regions.reply.sent.as_deref() == Some("Reply"),
             "tab-1" => s.query.run.as_deref() == Some("C:/work/two"),
-            "menu-toggle" => s.regions.strip.open,
-            "strip-create" => s.regions.strip.naming.is_some(),
+            "edge-create" => s.regions.strip.naming.is_some(),
             "notifications-mark-all" => s.pending.is_sent("clear-notices"),
             _ => s.pending.is_sent(&format!("reply-card-{THREAD}")),
         };
@@ -287,12 +291,12 @@ fn enter_presses_each_focused_control() {
     }
     support::reset_deck_env();
     drop(held);
-    assert_eq!(pressed.len(), 6, "Return pressed only {pressed:?}");
+    assert_eq!(pressed.len(), 5, "Return pressed only {pressed:?}");
 }
 
 #[test]
 fn enter_in_the_reply_box_adds_a_line() {
-    let mut state = every_control();
+    let mut state = on_a_thread();
     state.regions.reply.draft = rune::TextEdit::new("one");
     let mut rt = drawn(state);
     focus(&mut rt, "reply-text");
@@ -309,7 +313,7 @@ fn enter_in_the_reply_box_adds_a_line() {
 #[test]
 fn focus_after_a_press_stays_usable() {
     let deck = support::Scratch::start();
-    let mut state = every_control();
+    let mut state = on_a_thread();
     state.pending.deck = Some(std::sync::Arc::new(support::client_for(&deck)));
     state.regions.reply.draft = rune::TextEdit::new("a reply");
     let mut rt = drawn(state);
@@ -323,26 +327,6 @@ fn focus_after_a_press_stays_usable() {
         focused.and_then(|e| e.key).as_deref(),
         Some("tab-0"),
         "not the window's start"
-    );
-}
-
-#[test]
-fn replys_ring_is_inside_the_bodys_clip() {
-    let rt = drawn(every_control());
-    let body = rt
-        .elements()
-        .into_iter()
-        .find(|e| e.key.as_deref().is_some_and(|k| k.starts_with(app::CENTRE)))
-        .expect("the centre body")
-        .rect;
-    let reply = rect_of(&rt, "send");
-    let ring = REACH;
-    assert!(
-        reply[0] - ring >= body[0]
-            && reply[1] - ring >= body[1]
-            && reply[0] + reply[2] + ring <= body[0] + body[2]
-            && reply[1] + reply[3] + ring <= body[1] + body[3],
-        "Reply {reply:?} grown by {ring} leaves the body {body:?}"
     );
 }
 
@@ -399,20 +383,10 @@ fn thread_screen(messages: usize, width: f32) -> Runtime<State> {
         ..State::default()
     };
     let mut rt = Runtime::new(state, app::view, (width, 800.0), Env::new(true, 1.0));
-    // Long enough for the bottom-stuck viewport to settle at the thread's end.
     rt.frame(0.0);
     rt.frame(1.0);
     rt.frame(2.0);
     rt
-}
-
-/// What the centre viewport leaves visible: the clip every centre control is drawn in.
-fn centre_clip(rt: &Runtime<State>) -> [f32; 4] {
-    rt.elements()
-        .into_iter()
-        .find(|e| e.key.as_deref().is_some_and(|k| k.starts_with(app::CENTRE)) && !e.exiting)
-        .expect("the centre body")
-        .visible
 }
 
 fn inside(r: [f32; 4], grown: f32, clip: [f32; 4]) -> bool {
@@ -420,17 +394,6 @@ fn inside(r: [f32; 4], grown: f32, clip: [f32; 4]) -> bool {
         && r[1] - grown >= clip[1]
         && r[0] + r[2] + grown <= clip[0] + clip[2]
         && r[1] + r[3] + grown <= clip[1] + clip[3]
-}
-
-#[test]
-fn tables_ring_is_whole_at_the_bottom() {
-    let rt = thread_screen(60, 1280.0);
-    let clip = centre_clip(&rt);
-    let table = rect_of(&rt, "table");
-    assert!(
-        table[1] + table[3] + REACH <= clip[1] + clip[3],
-        "Table {table:?} at the thread's end: its ring leaves the centre's clip {clip:?}"
-    );
 }
 
 /// Whether the element keyed `key` clips what it holds: the centre viewport, the side area, a

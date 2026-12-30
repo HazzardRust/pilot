@@ -5,6 +5,7 @@
  * posts; a refused Start's reason is said only where the page says it, beside a Start.
  */
 import { isWindows } from '../../hooks/lib/platform.js';
+import { CHECKOUT, ROOT } from '../health.mjs';
 import { deckChoices, landingFor, tabFor } from '../tabs.mjs';
 import { tabsIn } from './derived.mjs';
 
@@ -29,4 +30,5 @@ export function stripView(reads, query = {}) {
   return view;
 }
 
-export default ({ reads, query }) => stripView(reads, query);
+/** `checkout` is the folder this deck serves from when that is a checkout, which the page's banner names (`deck/ui/js/deck.mjs`). */
+export default ({ reads, query }) => ({ ...stripView(reads, query), ...(CHECKOUT && { checkout: ROOT }) });

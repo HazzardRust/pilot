@@ -1,5 +1,5 @@
-//! rune-panes S1: the centre column scrolls (spec 8, 8a). A thread opens at its last message and
-//! the wheel, the page keys and Home and End reach both of its ends; a key the reply box holds
+//! rune-panes S1, rune-web-parity S3: the centre column scrolls between its header and a thread's reply box,
+//! which never leaves the window. A thread opens at its top or where it was left and the wheel, the page keys and Home and End reach both of its ends; a key the reply box holds
 //! never scrolls it; home opens at the top; a live refetch leaves a reader scrolled up in place.
 //! Every view here is a real scratch deck's, seeded through its own tools.
 
@@ -7,7 +7,7 @@ use crate::support::{Scratch, client_for, id_in, secret, tool};
 
 use pilot_deck::app::{self, State};
 use pilot_deck::client::{Client, Query, View};
-use rune::{Env, Key, KeyEvent, Mods, Runtime};
+use rune::{Env, Key, KeyEvent, Mods, Runtime, TextEdit};
 use serde_json::json;
 use std::sync::Arc;
 
@@ -97,11 +97,24 @@ fn focused(rt: &Runtime<State>) -> Option<String> {
         .and_then(|e| e.key)
 }
 
-/// Whether `r` shows between the fixed tabs header and the window's bottom edge: an element
-/// scrolled under the header is not in view.
+/// Whether `r` shows between the fixed header and the reply box, or the window's bottom edge with no box: an
+/// element scrolled under either is not in view.
 fn in_window(rt: &Runtime<State>, r: [f32; 4]) -> bool {
     let ([_, top, _, height], _) = rt.presented("header").expect("the header is drawn");
-    r[1] >= top + height && r[1] + r[3] <= HEIGHT
+    let foot = rt.presented("reply").map_or(HEIGHT, |([_, y, ..], _)| y);
+    r[1] >= top + height && r[1] + r[3] <= foot
+}
+
+/// Whether the element `key` is drawn whole inside the window.
+fn whole(rt: &Runtime<State>, key: &str) -> bool {
+    let all = rt.elements();
+    let e = all.iter().find(|e| e.key.as_deref() == Some(key));
+    let e = e.unwrap_or_else(|| panic!("no {key}"));
+    e.visible == e.rect && e.rect[1] >= 0.0 && e.rect[1] + e.rect[3] <= HEIGHT
+}
+
+fn offset(rt: &Runtime<State>) -> f32 {
+    rt.state.centre_y.get()
 }
 
 fn last(rt: &Runtime<State>) -> [f32; 4] {
@@ -124,15 +137,84 @@ fn wheel(rt: &mut Runtime<State>, dy: f32, times: usize) {
     settle(rt);
 }
 
+/// Spec 3: the box and its buttons are inside the window wherever the reader is.
 #[test]
-fn a_thread_opens_at_its_last_message() {
+fn the_reply_box_stays_in_view() {
     let (deck, id) = long_thread();
-    let rt = window(&deck, &thread_query(&id));
-    let r = last(&rt);
+    let mut rt = window(&deck, &thread_query(&id));
+    let boxed = |rt: &Runtime<State>, at: &str| {
+        for key in ["reply", "reply-text", "send", "close", "table"] {
+            assert!(whole(rt, key), "{key} is out of the window at the {at}");
+        }
+    };
+    boxed(&rt, "top");
+    wheel(&mut rt, -1000.0, 1);
     assert!(
-        in_window(&rt, r),
-        "the last message is in the window: {r:?}"
+        offset(&rt) > 0.0 && !in_window(&rt, last(&rt)),
+        "the middle"
     );
+    boxed(&rt, "middle");
+    press(&mut rt, Key::End);
+    assert!(in_window(&rt, last(&rt)), "the end");
+    boxed(&rt, "end");
+}
+
+/// E3: a long reply and a table scroll inside a box of at most half the window, its buttons in view.
+#[test]
+fn a_tall_reply_takes_at_most_half_the_window() {
+    let (deck, id) = long_thread();
+    let mut rt = window(&deck, &thread_query(&id));
+    rt.update(|s, _| {
+        s.regions.reply.draft = TextEdit::new("a line\n".repeat(30).as_str());
+        s.regions.reply.insert_table();
+    });
+    settle(&mut rt);
+    let ([_, _, _, height], _) = rt.presented("reply").expect("the box");
+    assert!(height <= HEIGHT / 2.0, "the box is {height} tall");
+    for key in ["reply", "send", "close", "table"] {
+        assert!(whole(&rt, key), "{key} is out of view");
+    }
+}
+
+/// Spec 3, E4, E5: a first visit starts at the top, a message arriving moves nothing, and a second visit is where
+/// the first was left.
+#[test]
+fn a_thread_opens_at_its_top_and_stays_put() {
+    let (deck, id) = long_thread();
+    let query = thread_query(&id);
+    let mut rt = window(&deck, &query);
+    assert_eq!(offset(&rt), 0.0, "a first visit");
+    assert!(in_window(&rt, rect_with(&rt, "Which port?")), "its title");
+
+    let arrives = |rt: &mut Runtime<State>, n: usize| {
+        say(&deck, &id, n);
+        let view = view_of(&client_for(&deck), &query);
+        rt.update(|s, _| s.view = view);
+        settle(rt);
+    };
+    arrives(&mut rt, MESSAGES + 1);
+    assert_eq!(offset(&rt), 0.0, "a message arrives at the top");
+    wheel(&mut rt, -1000.0, 1);
+    let left = offset(&rt);
+    assert!(left > 0.0, "scrolled");
+    arrives(&mut rt, MESSAGES + 2);
+    assert_eq!(offset(&rt), left, "a message arrives while reading");
+
+    // Away and back: the thread's view lands some frames after the press.
+    let home = Query::default();
+    let away = view_of(&client_for(&deck), &home);
+    rt.update(|s, _| {
+        app::go(s, home);
+        s.view = away;
+    });
+    settle(&mut rt);
+    assert_eq!(offset(&rt), 0.0, "home is at its top");
+    rt.update(|s, _| app::back(s));
+    settle(&mut rt);
+    let back = view_of(&client_for(&deck), &query);
+    rt.update(|s, _| s.view = back);
+    settle(&mut rt);
+    assert_eq!(offset(&rt), left, "a second visit");
 }
 
 #[test]
@@ -159,6 +241,7 @@ fn keys_scroll_the_centre() {
     let (deck, id) = long_thread();
     let mut rt = window(&deck, &thread_query(&id));
     assert!(!rt.has_focus(), "a thread just opened holds no focus");
+    press(&mut rt, Key::End);
     press(&mut rt, Key::PageUp);
     assert!(
         !in_window(&rt, last(&rt)),
@@ -184,7 +267,7 @@ fn keys_scroll_the_centre() {
 fn the_head_stays_at_a_long_threads_end() {
     let (deck, id) = long_thread();
     let mut rt = window(&deck, &thread_query(&id));
-    settle(&mut rt);
+    press(&mut rt, Key::End);
     assert!(in_window(&rt, last(&rt)), "at the thread's end");
     assert!(
         !in_window(&rt, rect_with(&rt, "Which port?")),
@@ -220,8 +303,8 @@ fn a_key_in_the_reply_box_is_not_a_scroll() {
         Some("reply-text"),
         "the box holds focus"
     );
-    // At the bottom, where the box shows: Home, Up and PageUp would move the centre were they a
-    // scroll. Scrolled up, the box is off screen and a key's caret reveal moves the centre.
+    // Off both ends, so any of them would move the centre were it a scroll.
+    wheel(&mut rt, -1000.0, 1);
     for key in [
         Key::Home,
         Key::End,
@@ -271,31 +354,4 @@ fn home_opens_at_the_top_and_the_wheel_reaches_the_last_card() {
     wheel(&mut rt, -2000.0, 40);
     let r = titles(&rt)[39];
     assert!(in_window(&rt, r), "the wheel reaches the last card: {r:?}");
-}
-
-#[test]
-fn a_live_refetch_keeps_a_scrolled_up_thread_in_place() {
-    let (deck, id) = long_thread();
-    let query = thread_query(&id);
-    let mut rt = window(&deck, &query);
-    press(&mut rt, Key::PageUp);
-    let visible = (1..=MESSAGES)
-        .map(|n| format!("Message number {n}"))
-        .find(|words| in_window(&rt, rect_with(&rt, words)))
-        .expect("a message in the window");
-    let before = rect_with(&rt, &visible)[1];
-    assert!(!in_window(&rt, last(&rt)), "scrolled up off the bottom");
-    assert!(
-        !in_window(&rt, rect_with(&rt, "Which port?")),
-        "and not to the top: the thread opened at its bottom"
-    );
-
-    say(&deck, &id, MESSAGES + 1);
-    rt.state.view = view_of(&client_for(&deck), &query);
-    settle(&mut rt);
-    let after = rect_with(&rt, &visible)[1];
-    assert!(
-        (after - before).abs() <= 1.0,
-        "the first visible message stays put: {before} then {after}"
-    );
 }

@@ -412,7 +412,11 @@ pub fn confirm_row(key: &str, ask: &str, yes: El, no: El, dark: bool) -> El {
         .items_center()
         .flex_wrap()
         .child(content(
-            rune::text(ask).font(type_::BODY).color(tokens(dark).text),
+            rune::text(ask)
+                .font(type_::BODY)
+                .color(tokens(dark).text)
+                .shrink()
+                .wrap(),
             dark,
         ))
         .child(yes)

@@ -428,7 +428,7 @@ fn dashes(text: &str, ink: Color) -> El {
     )
 }
 
-/// The thread's head, the way back, its kind line, `‹ code ›` and X/N over a rule: drawn above the
+/// The thread's head, the way back, its kind line, `‹ code ›` and X/N: drawn above the
 /// centre's viewport, so it stays put while the thread scrolls under it (spec 7, L5).
 pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
     // No thread on this screen, or one the view cannot be read as: nothing, never a dead window.
@@ -597,7 +597,6 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
                 .child(nav)
                 .child(right),
         )
-        .child(theme::separator(dark))
 }
 
 /// The rest of the thread under its `head`, in the centre's viewport: title, type note, body, a

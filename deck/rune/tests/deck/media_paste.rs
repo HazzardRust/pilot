@@ -93,12 +93,13 @@ fn every_box_takes_a_paste_as_its_own_chip() {
     let reply = json!({ "mode": "reply", "id": ITEM, "options": [], "dismiss": false });
     let chat = json!({ "id": CHAT, "messages": [], "threads": [] });
     state.view = View {
-        screen: "home".into(),
+        screen: "thread".into(),
         seq: 1,
         regions: [("reply".to_string(), reply), ("chat".to_string(), chat)]
             .into_iter()
             .collect(),
     };
+    state.query.screen = "thread".into();
     state.query.run = Some("C:/work/alpha".into());
     state.regions.reply.insert_table();
     let mut rt = Runtime::new(state, app::view, (1280.0, 1600.0), Env::new(true, 1.0));

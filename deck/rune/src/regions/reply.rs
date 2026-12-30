@@ -6,7 +6,7 @@
 
 use crate::theme::type_;
 use rune::tok;
-use rune::{Color, Cx, El, Key, TextEdit, Tx, col, el, row, text, text_input};
+use rune::{Color, Cx, El, Key, ScrollSpec, TextEdit, Tx, col, el, row, text, text_input};
 use serde::Deserialize;
 
 use crate::act::{self, Acted, Action};
@@ -828,7 +828,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         .child(el().grow(1.0).min_w(space::s0))
         .child(options);
 
-    let mut box_ = col()
+    let box_ = col()
         .key("reply")
         .gap(space::within)
         .on_key(|s: &mut State, ev: &rune::KeyEvent, _: &mut Tx| {
@@ -843,7 +843,19 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             },
         )
         // The page's hairline above the box (deck.css:225).
-        .child(theme::separator(dark))
+        .child(theme::separator(dark));
+    // What is typed, which alone scrolls once the box is as tall as `app::center` lets it be (E3); inset by
+    // the ring's room, which its clip would cut, and out by as much, so it lines up with the rest.
+    let mut fields = col()
+        .key("reply-fields")
+        .shrink()
+        .min_h(space::s0)
+        .mx(-theme::RING_ROOM)
+        .padding(theme::RING_ROOM)
+        .gap(space::within)
+        .scroll(ScrollSpec {
+            stick_bottom: false,
+        })
         .child(
             field(&local.draft, type_::BODY, dark)
                 .key(prose_key(0))
@@ -990,7 +1002,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             }
             grid = grid.child(line);
         }
-        box_ = box_.child(grid).child(
+        fields = fields.child(grid).child(
             field(prose, type_::BODY, dark)
                 .key(prose_key(t + 1))
                 .label("Reply, after the table")
@@ -1017,6 +1029,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                 .color(k.accent.red),
         );
     }
-    box_.child(media::chips_over(chips, below.child(send)))
+    box_.child(fields)
+        .child(media::chips_over(chips, below.child(send)))
         .child(insert)
 }
