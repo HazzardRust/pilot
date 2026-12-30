@@ -681,7 +681,8 @@ pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
         .key(key("title"))
         .label(c.title.as_str())
         .role("link")
-        .gap(space::s3)
+        // The page's gap over a title, 0.35rem, where a rem is the title's own size (A7).
+        .gap(type_::TITLE.size * 0.35)
         // The tint reaches a step past the words, and the margin takes the step back, so the words
         // stay level with the excerpt (the walkthrough of 2026-11-21).
         .py(space::s2)
