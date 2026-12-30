@@ -402,10 +402,18 @@ fn a_sent_answer_holds_the_row_until_the_view_carries_it() {
             .focusable
     };
 
-    press_on(&mut rt, &id, "opt-0");
+    // Two fast presses, the second before the window draws again, send one request.
+    let at = find(&rt, &format!("card-{id}-opt-0")).expect("A").rect;
+    for _ in 0..2 {
+        rt.pointer_move(at[0] + 4.0, at[1] + 4.0);
+        rt.pointer_down(at[0] + 4.0, at[1] + 4.0);
+        rt.pointer_up(at[0] + 4.0, at[1] + 4.0);
+    }
+    rt.frame(1.0 / 60.0);
     assert!(!live(&rt, 0) && !live(&rt, 1), "the whole row is spent");
     let sent = format!("reply-card-{id}");
     until(&mut rt, "the answer", |rt| !rt.state.pending.is_sent(&sent));
+    assert_eq!(item(&deck, &id)["replies"].as_array().map(Vec::len), Some(1));
     assert!(!live(&rt, 1), "taken, and the old view still up");
 
     card["at"] = json!("2026-11-19T22:49:00.000Z");
