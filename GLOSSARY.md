@@ -604,6 +604,10 @@ _Avoid_: Passive item, note
 The one deck-started `pilot-lander` process live in a repository: it lands every due gate2 there in turn, ends 55 minutes after its last move, and speaks to the pilot only by `Needs attention:` (ADR 0285).
 _Avoid_: Landing session, lander subagent, per-press lander
 
+**Helper thread**:
+The one long-lived thread of the deck that starts its programs, so no start holds a page; the main thread asks it and is told the pid, the exit and any error.
+_Avoid_: Spawner, worker pool
+
 **Limit wait**:
 The 15 minutes after the Claude usage limit refused an agent the deck started, in which the deck starts none of its own; a refusal is not a failed try, and the Tickets list says when the next one is.
 _Avoid_: Backoff, cooldown
