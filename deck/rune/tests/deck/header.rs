@@ -310,6 +310,7 @@ fn it_fits_at_800() {
             "{key} runs out"
         );
     }
+    apart(&rt);
     // No segment is broken inside, and none is cut.
     let one = rect(&rt, "usage-ses")[3];
     assert!(
@@ -324,6 +325,15 @@ fn it_fits_at_800() {
         {
             assert_eq!(element.visible, element.rect, "cut: {:?}", element.key);
         }
+    }
+}
+
+/// No segment of the usage line stands on the next: it ends left of it, or on a line above.
+fn apart(rt: &Runtime<State>) {
+    let segments = ["usage-ctx", "usage-ses", "usage-wk"].map(|key| rect(rt, key));
+    for pair in segments.windows(2) {
+        let ([x, y, w, h], next) = (pair[0], pair[1]);
+        assert!(x + w <= next[0] || y + h <= next[1], "{pair:?} overlap");
     }
 }
 
@@ -348,6 +358,7 @@ fn the_header_is_the_pages() {
     let (usage, tabs) = (rect(&rt, "usage"), rect(&rt, "tabs"));
     assert_eq!(usage[1], 40.0);
     assert!(usage[1] + usage[3] <= tabs[1], "{usage:?} over {tabs:?}");
+    apart(&rt);
     let lined = |rt: &Runtime<State>, i| rt.find(&format!("tab-{i}-line")).is_some();
     assert_eq!([0, 1, 2].map(|i| lined(&rt, i)), [true, false, false]);
     let said: Vec<String> = inks(&rt, "tab-2")
