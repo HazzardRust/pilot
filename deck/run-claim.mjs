@@ -16,9 +16,6 @@ import { privateDir } from '../hooks/lib/atomic-write.js';
 /** Where the hooks keep their claims. Read when asked, so a test's home works. */
 export const claimDir = (home = os.homedir()) => path.join(home, '.claude', 'pilot-inbox', 'claims');
 
-/** An item id as the deck mints it; nothing else reaches a file name or the mod's argv (A4). */
-export const ITEM_ID = /^itm_[0-9a-f]{1,40}$/;
-
 /** An id made safe to put in a file name, `sessionKey`'s rule spelled again. */
 const safeName = (id) => (typeof id === 'string' ? id.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'x' : 'x');
 
@@ -63,7 +60,14 @@ export function takeClaim(name) {
  * reason.
  */
 export const laneClaim = (itemId) => `handoff-${safeName(itemId)}`;
-export const laneMarked = (itemId) => fs.existsSync(path.join(claimDir(), `${laneClaim(itemId)}.claim`));
+export const laneMarked = (itemId) => claimed(laneClaim(itemId)) || claimed(typedClaim(itemId));
+const claimed = (name) => fs.existsSync(path.join(claimDir(), `${name}.claim`));
+
+/**
+ * The lane's claim for a `/clear` typed by hand while its session is compacted: a name of its own, since Claude Code
+ * runs that clear as the compaction ends, when the look may already hold `handoff-<id>` for the session it emptied.
+ */
+const typedClaim = (itemId) => `typed-${safeName(itemId)}`;
 
 // --- the session stamps -----------------------------------------------------
 
@@ -75,16 +79,6 @@ export function sessionPid(env, ppid) {
 
 /** Posted: the id of the hand-off this session posted, so its mod, and no other session's, clears for it (A6). */
 export const postedFile = (pid, home) => path.join(claimDir(home), `posted-${pid}.stamp`);
-
-/** The id the hand-off session `pid` posted, or null. */
-export function postedBy(pid) {
-  try {
-    const id = fs.readFileSync(postedFile(pid), 'utf8').trim();
-    return ITEM_ID.test(id) ? id : null;
-  } catch {
-    return null;
-  }
-}
 
 /** Reported in: the mod ran the look's `start` in this session (`pilot handoff` reads it). */
 export const reportedFile = (pid) => path.join(claimDir(), `mod-${pid}.stamp`);
@@ -139,12 +133,12 @@ export function unmarkIdleHandoff(id) {
 /** The compaction mark: hand-off `id`'s session is being compacted, not cleared. */
 const compactFile = (id) => path.join(claimDir(), `compact-${safeName(id)}.stamp`);
 
-/** Mark hand-off `id` as the `nth` compaction of `session`; false when the mark could not be written, so it must clear. */
-export function markCompact(id, { session, nth }) {
+/** Mark hand-off `id` as the `nth` compaction of `session`, in process `pid`; false when it could not be written, so it must clear. */
+export function markCompact(id, { session, nth, pid }) {
   try {
     privateDir(path.dirname(claimDir()));
     privateDir(claimDir());
-    fs.writeFileSync(compactFile(id), JSON.stringify({ session, nth }));
+    fs.writeFileSync(compactFile(id), JSON.stringify({ session, nth, pid }));
     return true;
   } catch {
     return false;
@@ -154,8 +148,8 @@ export function markCompact(id, { session, nth }) {
 /** Hand-off `id`'s compaction mark, or null for none that can be read. */
 export function compactMark(id) {
   try {
-    const { session, nth } = JSON.parse(fs.readFileSync(compactFile(id), 'utf8'));
-    return typeof session === 'string' && Number.isSafeInteger(nth) ? { session, nth } : null;
+    const { session, nth, pid } = JSON.parse(fs.readFileSync(compactFile(id), 'utf8'));
+    return typeof session === 'string' && Number.isSafeInteger(nth) ? { session, nth, pid } : null;
   } catch {
     return null;
   }
@@ -185,15 +179,17 @@ function markFresh(id) {
 /**
  * The claim a start of session `session_id`, in Claude Code process `pid`, takes on hand-off `id`, or null when it may
  * take none. While the mark is fresh: the compaction's own for the marked session's `compact` start, unless another
- * start has the hand-off; the lane's for a `/clear` typed in the process that posted it; none for any other. Under a
- * stale mark: none for the marked session's `compact` start, whose hand-off is old news (A8); else the lane's.
+ * start has the hand-off; the typed clear's for a `/clear` in the marked process, whose session is then gone, even if
+ * its compaction was handed the record; none for any other. Under a stale mark: none for the marked session's
+ * `compact` start, whose hand-off is old news (A8); else the lane's.
  */
 export function startClaim(id, { source, session_id: session }, pid) {
   const mark = compactMark(id);
   if (!mark) return laneClaim(id);
   const fresh = markFresh(id);
   if (source === 'compact' && mark.session === session) return fresh && !laneMarked(id) ? compactClaim(id) : null;
-  return !fresh || (source === 'clear' && postedBy(pid) === id) ? laneClaim(id) : null;
+  if (!fresh) return laneClaim(id);
+  return source === 'clear' && mark.pid === pid && (compactHanded(id) || !laneMarked(id)) ? typedClaim(id) : null;
 }
 
 /** Drop hand-off `id`'s compaction mark. One that stays goes stale. */

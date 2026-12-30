@@ -88,12 +88,34 @@ test('while a session is compacted, no other start is handed its hand-off', asyn
   assert.ok((await run.starts('compact')).includes(NEXT), 'the compacted session is');
 });
 
-test("a /clear typed while the session is compacted is handed the run, in that session's process alone", async function (t) {
-  const run = await handedOff(t);
+/** Put `CLAUDE_PID` back after the test. */
+function keepPid(t) {
   const before = process.env.CLAUDE_PID;
   t.after(function () { if (before === undefined) delete process.env.CLAUDE_PID; else process.env.CLAUDE_PID = before; });
-  run.claims.markCompact(run.item.id, { session: SESSION, nth: 1 });
-  run.claims.notePosted(4242, run.item.id);
+}
+
+test('a /clear typed as the compaction ends is handed the run too, once and in the words of a clear', async function (t) {
+  const run = await handedOff(t);
+  keepPid(t);
+  const { look } = await import('../../deck/run-look.mjs');
+  run.claims.markCompact(run.item.id, { session: SESSION, nth: 1, pid: 4242 });
+  await run.starts('compact');
+  const taken = await look('cleared', { repo: path.join(run.home, 'repo'), id: run.item.id }, { ppid: 4242 });
+  assert.strictEqual(taken.act, 'submit');
+
+  process.env.CLAUDE_PID = '4343';
+  assert.strictEqual(await run.starts('clear', crypto.randomUUID()), null, 'another process');
+  process.env.CLAUDE_PID = '4242';
+  const cleared = await run.starts('clear', crypto.randomUUID());
+  assert.ok(cleared && cleared.includes(NEXT), 'the cleared session');
+  assert.doesNotMatch(cleared, /wins over the summary/);
+  assert.strictEqual(await run.starts('clear', crypto.randomUUID()), null, 'once');
+});
+
+test("a /clear typed while the session is compacted is handed the run, in that session's process alone", async function (t) {
+  const run = await handedOff(t);
+  keepPid(t);
+  run.claims.markCompact(run.item.id, { session: SESSION, nth: 1, pid: 4242 });
 
   process.env.CLAUDE_PID = '4343';
   assert.strictEqual(await run.starts('clear', crypto.randomUUID()), null, 'another process');

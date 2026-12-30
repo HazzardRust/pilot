@@ -33,7 +33,7 @@ import { pathToFileURL } from 'node:url';
 import { resetFor } from './compact-policy.mjs';
 import { isOpen, repoKey, sameRepo } from './items.mjs';
 import {
-  ITEM_ID, claimDir, claimNameFor, compactHanded, compactMark, isIdleHandoff, laneClaim, laneMarked, markCompact, postedBy, postedFile, renewCompact, reportedFile, takeClaim, unmarkCompact, unmarkIdleHandoff,
+  claimDir, claimNameFor, compactHanded, compactMark, isIdleHandoff, laneClaim, laneMarked, markCompact, postedFile, renewCompact, reportedFile, takeClaim, unmarkCompact, unmarkIdleHandoff,
 } from './run-claim.mjs';
 import { deckUrl } from './tools.mjs';
 import { listeningRepo } from './wait.mjs';
@@ -43,6 +43,9 @@ import { whileRefused } from '../hooks/lib/deck-wait.js';
 import { log, step } from '../hooks/lib/wrapper-log.js';
 
 const OPS = ['start', 'turn', 'open', 'cleared', 'uncompacted', 'unstarted', 'wake', 'failed'];
+
+/** An item id as the deck mints it; nothing else reaches a file name or the mod's argv (A4). */
+const ITEM_ID = /^itm_[0-9a-f]{1,40}$/;
 
 /** A main session's transcript, absolute and named by the session's uuid (compaction-trial A10); no other path is read. */
 const TRANSCRIPT = /^(?:[A-Za-z]:[\\/]|\/)(?:.*[\\/])?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.jsonl$/;
@@ -193,6 +196,16 @@ async function reply(id, text) {
   if (!response.ok) throw new Error(`the deck answered deck_reply with ${response.status}`);
 }
 
+/** The id this session's `pilot handoff` posted, or null. */
+function postedBy(pid) {
+  try {
+    const id = fs.readFileSync(postedFile(pid), 'utf8').trim();
+    return ITEM_ID.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 const none = (why) => ({ act: 'none', why });
 
 /** When this directory last cleared: -Infinity for never, +Infinity (held) for a stamp that cannot be read. */
@@ -288,11 +301,11 @@ async function turn(repo, pid, transcript, { read, now, clock }) {
   if (laneMarked(handoff.id)) return noClear(pid, `${handoff.id} is already picked up`, held('picked up'));
   if (!takeClaim(claimNameFor(handoff.id))) return noClear(pid, `${handoff.id} is already cleared`, held('claimed'));
   stampCleared(repo, at);
-  return { act: resetOf(handoff, transcript, repo), id: handoff.id };
+  return { act: resetOf(handoff, transcript, repo, pid), id: handoff.id };
 }
 
 /** `compact` or `clear` for a claimed hand-off, a clear's reason said in one line. The mark comes first: without it the lane cannot tell. */
-function resetOf(handoff, transcript, repo) {
+function resetOf(handoff, transcript, repo, pid) {
   const session = TRANSCRIPT.exec(transcript ?? '')?.[1];
   let reset = { act: 'clear', why: 'no transcript passed' };
   if (session) {
@@ -302,7 +315,7 @@ function resetOf(handoff, transcript, repo) {
       reset = { act: 'clear', why: `the policy threw: ${err?.message ?? err}` }; // the claim is taken: it must still clear
     }
   }
-  if (reset.act === 'compact' && !markCompact(handoff.id, { session, nth: reset.nth })) reset = { act: 'clear', why: 'the compaction mark was not written' };
+  if (reset.act === 'compact' && !markCompact(handoff.id, { session, nth: reset.nth, pid })) reset = { act: 'clear', why: 'the compaction mark was not written' };
   if (reset.act === 'clear') log(`mod: clears ${handoff.id} (${reset.why})`);
   else log(`mod: compacts ${handoff.id} (number ${reset.nth}${reset.left === null ? '' : `, the last left ${reset.left}`})`);
   return reset.act;
@@ -367,13 +380,14 @@ function submit(id) {
 /**
  * `cleared` after a compaction: its one log line and trace row, then the first prompt. One whose lane handed nothing
  * over is answered with a clear (E6), which gives the lane its second try, unless another session has the hand-off. One
- * that did takes the lane's claim before the mark ends, so no later start is handed it too. The size
+ * that did takes the lane's claim, so no later start is handed it too but a `/clear` typed meanwhile, which runs next:
+ * the mark is left to go stale, so the lane knows that clear for this process's. The size
  * after is Claude Code's own figure, which leaves out the fixed part (A13); the left size is logged at the next fill.
  */
 async function compacted(pid, id, { session, nth }, { before, after }, settleMs) {
   const handed = await markedWithin(id, settleMs, compactHanded);
   const lost = !(handed && takeClaim(laneClaim(id))) && laneMarked(id);
-  unmarkCompact(id);
+  if (lost || !handed) unmarkCompact(id);
   const end = lost ? `, ${TAKEN}: left` : handed ? '' : ', nothing handed over: clears';
   log(`mod: compacted ${id} (number ${nth}, before ${before ?? 'unread'}, after ${after ?? 'unread'} by Claude Code's count${end})`);
   if (lost) return none(TAKEN);

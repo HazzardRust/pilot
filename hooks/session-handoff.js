@@ -643,7 +643,7 @@ async function run(input) {
   }
 
   const record = stored && Object.assign({}, stored, openThreadKeys(items, cwd, open));
-  const result = { claimed: [name], payload: payloadFor(pickedUp(item), withDue(notice(item, record, name === claimFor(item.id) ? undefined : 'compact'))) };
+  const result = { claimed: [name], payload: payloadFor(pickedUp(item), withDue(notice(item, record, source === 'compact' && name !== claimFor(item.id) ? 'compact' : undefined))) };
   // Who is picking this up is unknown here (no `agent_type` at SessionStart): say so to post-tool (S5).
   if (typeof input.session_id === 'string' && input.session_id !== '') {
     result.pickup = { session: input.session_id, claim: name, item: item.id };
