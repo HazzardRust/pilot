@@ -118,17 +118,14 @@ fn a_rule_sets_the_bar_apart() {
 }
 
 #[test]
-fn the_bar_sits_under_the_tabs_as_homes_first_region_does() {
-    let home = window("home", json!({}), Prefs::default());
-    let header = rect(&home, "header");
-    let home_gap = rect(&home, "queue")[1] - (header[1] + header[3]);
-
+fn the_bar_stands_clear_of_the_tabs() {
     let rt = archive(&two(), Prefs::default());
     let header = rect(&rt, "header");
-    let archive_gap = rect(&rt, "archive-bar")[1] - (header[1] + header[3]);
+    let gap = rect(&rt, "archive-bar")[1] - (header[1] + header[3]);
+    // 24 px between groups and the focus ring's 4, under a hairline.
     assert!(
-        (archive_gap - home_gap).abs() <= 1.0,
-        "the bar starts {archive_gap} px under the tabs, home's first region {home_gap} px"
+        (gap - 29.0).abs() <= 1.0,
+        "the bar starts {gap} px under the tabs"
     );
 }
 
