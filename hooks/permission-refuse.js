@@ -34,7 +34,7 @@
 const { readStdin } = require('./lib/stdin.js');
 const client = require('./lib/deck.js');
 const { postBlocked } = require('./lib/blocked.js');
-const { isPilotLane, commandOf, isFileTool } = require('./permission-denied.js');
+const { isPilotLane, commandOf, shellFields, isFileTool } = require('./permission-denied.js');
 
 const MESSAGE =
   'Refused: a crew agent never waits on a permission prompt, so this call was not run. ' +
@@ -95,6 +95,7 @@ async function decide(payload, deps) {
         {
           repo: repo,
           command: commandOf(payload),
+          ...shellFields(payload),
           reason: REASON,
           agent: payload.agent_type,
           session: payload.session_id,

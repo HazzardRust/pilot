@@ -29,6 +29,7 @@ import { main as uninstall } from '../scripts/uninstall.mjs';
 import { main as update } from '../scripts/update.mjs';
 import { main as reach } from '../scripts/apply-reach.mjs';
 import { budget } from '../deck/budget.mjs';
+import { steps } from '../deck/steps-command.mjs';
 import { ready } from '../deck/schedule.mjs';
 import { state } from '../deck/state-command.mjs';
 import { trace } from '../deck/trace.mjs';
@@ -80,6 +81,7 @@ import { runSettings, startArgs } from '../deck/run-env.mjs';
 import { readReach } from '../scripts/reach.mjs';
 import { bearer } from '../hooks/lib/deck-secret.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
+import { pushCheckEnv, pushCheckGap } from '../hooks/push-check.js';
 
 // Before any git runs: no git this CLI spawns in a repository is one planted there (spec 7).
 searchPathOnly();
@@ -278,6 +280,12 @@ const usage = () => `pilot — the deck for piloted runs
                  in the main deck's directory: set how many agents the main session and
                  the yellow lane hold, each itself included (default main 5, yellow 8),
                  or print it; warns above 13
+  pilot steps [--recent]
+                 print this machine's standard steps: each name, wording, parts and fixed part;
+                 --recent: then the newest 200 steps given in this repository
+  pilot steps set
+                 add or change one step from a JSON object on stdin, {"name", "do", "see", "fixed"}:
+                 a field left out keeps its value; {"name", "drop": true} brings back the shipped wording
   pilot ready --ticket <id> --slots <n>
                  print the slices the ticket's record lets start now, one per line as
                  S<n> from <feat|branch>, at most n, or none; reads the deck, writes nothing
@@ -399,7 +407,7 @@ const shellWord = (word) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.rep
  * line to run instead. `deps` is `openPilot`'s, for a test's recorder and scratch home.
  *
  * First it prints the `slugs` row when it is not `pass` (two-devices spec 4): a warning on stderr, never a refusal
- * and never an exit code (A2, A4). `readView`, `git`, `hostFor` and `openPilot` are a test's stubs.
+ * and never an exit code (A2, A4). So is a reason git would not check an agent's push here (push-check spec 11). `readView`, `git`, `hostFor` and `openPilot` are a test's stubs.
  * Then, only when stderr is a terminal (where the user typed it), the bypass hint once per repository
  * (bypass-discoverable spec 2, L3): printed, then marked told. `isTTY` is a test's stand-in for that terminal.
  */
@@ -412,6 +420,8 @@ async function start(args, { platform = hostPlatform(), home, readView, git, hos
   const cwd = process.cwd();
   const warning = await slugsWarning({ cwd, readView, git, hostFor });
   if (warning !== null) process.stderr.write(`${warning}\n`);
+  const gap = pushCheckGap(cwd, { ...process.env, ...pushCheckEnv(process.env) });
+  if (gap !== null) process.stderr.write(`pilot start: agents cannot push here: ${gap}\n`);
   const hint = isTTY ? bypassHint(cwd, 'start', { home }) : null;
   if (hint !== null) {
     process.stderr.write(`pilot start: ${hint}\n`);
@@ -767,6 +777,11 @@ export async function run(argv, deps) {
 
   if (command === 'tickets') {
     process.exitCode = await listTickets(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'steps') {
+    process.exitCode = await steps(argv.slice(1));
     return undefined;
   }
 

@@ -28,9 +28,15 @@ const os = require('os');
 const path = require('path');
 
 const client = require('./deck.js');
+// Loaded at the call: at the top it is an ESM require cycle on Node 22.13. A load that fails throws: nothing posts.
+const findCredential = (text) => require('../../deck/credential.mjs').findCredential(text);
 
 const TITLE_MOST = 80;
-const COMMAND_MOST = 600;
+const FIELD_MOST = 600; // a description or a reason
+const FOLDER_MOST = 260;
+const PROSE_MOST = 1200; // the deck's `MAX_QUESTION_CHARS`, which leaves the fenced command out
+const KEPT_BYTES = 64 * 1024; // the deck's `MAX_TEXT_BYTES`
+const SHELL_NAMES = { bash: 'Git Bash', powershell: 'PowerShell' };
 const RAN = 'I ran it';
 const SKIP = 'Skip it';
 const WINDOW_MS = 10 * 60 * 1000; // how long one claim holds its step
@@ -128,22 +134,96 @@ async function recordTold(step, deps) {
   }
 }
 
-function itemFor(step, ticket, hint) {
-  const item = {
-    kind: 'question',
-    title: 'Blocked: ' + step.command.slice(0, TITLE_MOST),
-    body:
-      LEAD[step.source] +
-      '; it is not retried and not routed around.\n\n' +
-      'Command: ' + step.command.slice(0, COMMAND_MOST) + '\n\n' +
-      'Reason: ' + (step.reason || 'none given').slice(0, COMMAND_MOST) + '\n\n' +
-      'Agent: ' + step.agent + '\n\n' +
-      'Run it yourself and press ' + RAN + '.' +
-      (hint ? '\n\n' + hint : ''),
-    options: [RAN, SKIP],
-    recommended: SKIP,
-    repo: step.repo,
+/** `command` in a fence longer than any run of backticks it holds, so nothing in it closes the fence. */
+function fenced(command, shell) {
+  const longest = (command.match(/`+/g) || []).reduce(function (most, run) { return Math.max(most, run.length); }, 0);
+  const fence = '`'.repeat(Math.max(3, longest + 1));
+  return fence + shell + '\n' + command + '\n' + fence;
+}
+
+/**
+ * `text` on one line of at most `most` characters: the agent writes these fields, and a line of their own could
+ * open a fence or a `Command:` line and change how the body reads back (`deck/blocked-shape.mjs`).
+ */
+function oneLine(text, most) {
+  const line = String(text).replace(/\s+/g, ' ').trim();
+  return line.length > most ? line.slice(0, Math.max(0, most - 1)) + '…' : line;
+}
+
+const GIT = 'git(?:\\.exe)?(?:\\s{1,20}-(?:[Cc]\\s{1,20}(?:"[^"\\n]{0,300}"|\'[^\'\\n]{0,300}\'|\\S+)|\\S+)){0,5}\\s{1,20}';
+const DELETES = new RegExp(
+  '(?<![\\w.-])(?:' +
+    '(?:rm|rmdir|rd|del|erase|Remove-Item|ri|unlink)(?:\\.exe)?(?![\\w.=:/-])' +
+    '|' + GIT + '(?:clean(?![\\w-])|reset\\s[^\\n;|&]{0,200}?--hard|branch(?:\\s[^\\n;|&]{0,200}?)?\\s-[a-z]{0,5}D(?![\\w-])|worktree\\s{1,20}remove(?![\\w-]))' +
+    '|drop\\s{1,20}table\\b|delete\\s{1,20}from\\b|truncate\\b' +
+  ')|(?<!\\S)--?delete(?![\\w])[\\w-]*',
+  'i',
+);
+
+/** The first delete command it recognises in `command`, as written, or null. Not a guarantee, and the box says so. */
+function deletesIn(command) {
+  const found = DELETES.exec(command);
+  return found ? found[0] : null;
+}
+
+/** The lines naming what was blocked: a shell's command whole in its fence, with where it runs and what it does. */
+function commandLines(step, description) {
+  if (!SHELL_NAMES[step.shell]) return ['Command: ' + step.command];
+  const deletes = deletesIn(step.command);
+  return [
+    '**Runs in:** ' + SHELL_NAMES[step.shell] + (step.cwd ? ', in `' + oneLine(step.cwd, FOLDER_MOST) + '`' : ''),
+    "**What it does, in the agent's words:** " + (description || 'The agent gave no description'),
+    '**Deletes:** ' + (deletes ? 'yes, it contains `' + oneLine(deletes, 80) + '`' : 'none recognised; this is not a guarantee'),
+    fenced(step.command, step.shell),
+  ];
+}
+
+/** The item's body; the description and the reason share what the deck's length leaves them, the command uncounted. */
+function bodyFor(step, hint) {
+  const build = function (description, reason) {
+    return [
+      LEAD[step.source] + '; it is not retried and not routed around.',
+      ...commandLines(step, description),
+      'Reason: ' + reason,
+      'Agent: ' + step.agent,
+      'Run it yourself and press ' + RAN + '.',
+      ...(hint ? [hint] : []),
+    ].join('\n\n');
   };
+  const command = SHELL_NAMES[step.shell] ? step.command.length : 0;
+  const room = PROSE_MOST - (build('', '').length - command);
+  const description = oneLine(step.description || '', Math.min(FIELD_MOST, Math.floor(room / 2)));
+  return build(description, oneLine(step.reason || 'none given', Math.min(FIELD_MOST, room - description.length)));
+}
+
+/** The body when the deck cannot keep the command: never a cut or masked one, which would fail when run (A10). */
+function withheldBody(step, why, ask, hint) {
+  const reason = oneLine(step.reason || 'none given', FIELD_MOST / 2);
+  return [
+    LEAD[step.source] + '; it is not retried and not routed around.',
+    '**The command is not shown:** ' + why,
+    'Reason: ' + (findCredential(String(step.reason) + '\n' + reason) ? 'not shown, it holds a credential' : reason),
+    'Agent: ' + step.agent,
+    ask + ', then press ' + RAN + '.',
+    ...(hint ? [hint] : []),
+  ].join('\n\n');
+}
+
+function itemFor(step, ticket, hint) {
+  let title = 'Blocked: ' + step.command.slice(0, TITLE_MOST);
+  let body = bodyFor(step, hint);
+  // The fields as given and as posted: a clip must not hide half a credential, nor a joined line make one the deck refuses.
+  const said = [step.command, step.description, step.reason, step.cwd, title, body].filter(Boolean).join('\n');
+  const why = findCredential(said)
+    ? ['the call holds what looks like a credential, so the deck does not keep it.', 'Ask the agent how to run it']
+    : Buffer.byteLength(body, 'utf8') > KEPT_BYTES
+      ? ['it is ' + step.command.length + ' characters long, too long for the deck to keep.', 'Ask the agent for it']
+      : null;
+  if (why) {
+    title = 'Blocked: a command was withheld';
+    body = withheldBody(step, why[0], why[1], hint);
+  }
+  const item = { kind: 'question', title: title, body: body, options: [RAN, SKIP], recommended: SKIP, repo: step.repo };
   if (ticket) {
     item[client.STORED.field] = ticket.id;
     item.blocking = true;
@@ -201,10 +281,11 @@ async function postBlocked(step, deps) {
     if (id === null) throw new Error('the deck named no item');
     if (hint !== null) await recordTold(step, deps);
     return id;
-  } catch (_err) {
+  } catch (err) {
+    process.stderr.write('pilot: blocked step not posted (' + ((err && (err.code || err.name)) || 'error') + ')\n');
     release(file); // not posted, so not claimed: the next denial of this command may post
     return null;
   }
 }
 
-module.exports = { postBlocked: postBlocked, itemFor: itemFor, COMMAND_MOST: COMMAND_MOST };
+module.exports = { postBlocked: postBlocked, itemFor: itemFor, deletesIn: deletesIn };

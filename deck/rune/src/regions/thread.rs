@@ -659,11 +659,15 @@ pub fn draw(
                                 "walkthrough-{}",
                                 label.to_lowercase().replace(' ', "-")
                             ))
-                            .items_center()
+                            .items_start()
                             .gap(space::within)
                             .child(line(label))
                             .child(theme::content(
-                                text(said).font(type_::BODY).color(t.text).wrap(),
+                                text(said)
+                                    .font(type_::BODY)
+                                    .color(t.text)
+                                    .wrap_anywhere()
+                                    .shrink(),
                                 dark,
                             )),
                     )

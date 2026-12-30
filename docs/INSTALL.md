@@ -99,6 +99,9 @@ as `<root>` for step 3 only — whichever the harness runs, the dependency has t
 
 ## 3. Install the deck's one dependency
 
+Check `git --version` first: agents need git 2.54 or newer to push, since git itself then runs pilot's check for
+personal text just before each push. On an older git their pushes are refused, and `pilot start` says so.
+
 ```bash
 npm install --omit=dev
 ```
