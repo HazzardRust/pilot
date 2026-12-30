@@ -33,7 +33,7 @@ import { pathToFileURL } from 'node:url';
 import { resetFor } from './compact-policy.mjs';
 import { isOpen, repoKey, sameRepo } from './items.mjs';
 import {
-  claimDir, claimNameFor, compactHanded, compactMark, isIdleHandoff, laneClaim, laneMarked, markCompact, postedFile, renewCompact, reportedFile, takeClaim, unmarkCompact, unmarkIdleHandoff,
+  ITEM_ID, claimDir, claimNameFor, compactHanded, compactMark, isIdleHandoff, laneClaim, laneMarked, markCompact, postedBy, postedFile, renewCompact, reportedFile, takeClaim, unmarkCompact, unmarkIdleHandoff,
 } from './run-claim.mjs';
 import { deckUrl } from './tools.mjs';
 import { listeningRepo } from './wait.mjs';
@@ -43,9 +43,6 @@ import { whileRefused } from '../hooks/lib/deck-wait.js';
 import { log, step } from '../hooks/lib/wrapper-log.js';
 
 const OPS = ['start', 'turn', 'open', 'cleared', 'uncompacted', 'unstarted', 'wake', 'failed'];
-
-/** An item id as the deck mints it; nothing else reaches a file name or the mod's argv (A4). */
-const ITEM_ID = /^itm_[0-9a-f]{1,40}$/;
 
 /** A main session's transcript, absolute and named by the session's uuid (compaction-trial A10); no other path is read. */
 const TRANSCRIPT = /^(?:[A-Za-z]:[\\/]|\/)(?:.*[\\/])?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.jsonl$/;
@@ -194,16 +191,6 @@ async function reply(id, text) {
   });
   await response.body?.cancel();
   if (!response.ok) throw new Error(`the deck answered deck_reply with ${response.status}`);
-}
-
-/** The id this session's `pilot handoff` posted, or null. */
-function postedBy(pid) {
-  try {
-    const id = fs.readFileSync(postedFile(pid), 'utf8').trim();
-    return ITEM_ID.test(id) ? id : null;
-  } catch {
-    return null;
-  }
 }
 
 const none = (why) => ({ act: 'none', why });

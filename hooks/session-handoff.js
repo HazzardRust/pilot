@@ -87,7 +87,7 @@ async function runClaims() {
     return await import(RUN_CLAIM_URL);
   } catch (err) {
     deck.log('lane: stamps not read (' + (err && err.message ? err.message : String(err)) + ')');
-    return { isIdleHandoff: function () { return false; }, compactMark: function () { return null; }, startClaim: claimFor };
+    return { isIdleHandoff: function () { return false; }, compactMark: function () { return null; }, startClaim: claimFor, sessionPid: function () { return null; } };
   }
 }
 
@@ -615,7 +615,7 @@ async function run(input) {
     deck.log('lane: left ' + item.id + ' (idle)');
     return null;
   }
-  const name = claims.startClaim(item.id, input);
+  const name = claims.startClaim(item.id, input, claims.sessionPid(process.env, process.ppid));
   if (name === null || !deck.claim(name)) {
     deck.log('lane: skipped ' + item.id + (name === null ? ' (another session holds it)' : ' (already claimed)'));
     // Another start has the hand-off; what this directory is owed is still said, claiming nothing (resume-handed-needs spec 1).

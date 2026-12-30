@@ -88,6 +88,31 @@ test('while a session is compacted, no other start is handed its hand-off', asyn
   assert.ok((await run.starts('compact')).includes(NEXT), 'the compacted session is');
 });
 
+test("a /clear typed while the session is compacted is handed the run, in that session's process alone", async function (t) {
+  const run = await handedOff(t);
+  const before = process.env.CLAUDE_PID;
+  t.after(function () { if (before === undefined) delete process.env.CLAUDE_PID; else process.env.CLAUDE_PID = before; });
+  run.claims.markCompact(run.item.id, { session: SESSION, nth: 1 });
+  run.claims.notePosted(4242, run.item.id);
+
+  process.env.CLAUDE_PID = '4343';
+  assert.strictEqual(await run.starts('clear', crypto.randomUUID()), null, 'another process');
+  process.env.CLAUDE_PID = '4242';
+  assert.strictEqual(await run.starts('compact', crypto.randomUUID()), null, 'a compaction of another session');
+  assert.ok((await run.starts('clear', crypto.randomUUID())).includes(NEXT), 'the cleared session');
+  assert.strictEqual(await run.starts('compact'), null, 'the compaction it overtook is handed nothing');
+});
+
+test('a stale mark hands nothing over to a later compaction of its own session, and a clear still gets the run', async function (t) {
+  const run = await handedOff(t);
+  run.claims.markCompact(run.item.id, { session: SESSION, nth: 1 });
+  const old = new Date(Date.now() - 6 * 60_000);
+  fs.utimesSync(path.join(run.claims.claimDir(), 'compact-' + run.item.id + '.stamp'), old, old);
+
+  assert.strictEqual(await run.starts('compact'), null);
+  assert.ok((await run.starts('clear', crypto.randomUUID())).includes(NEXT));
+});
+
 test('a mark whose session died goes stale: the next start is handed the run, and that session no more', async function (t) {
   const run = await handedOff(t);
   run.claims.markCompact(run.item.id, { session: SESSION, nth: 1 });
