@@ -19,6 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { syntaxErrors } from './check-syntax.mjs';
+import { withoutPushCheck } from '../hooks/push-check.js';
 import { spawnCount } from './count-spawns.mjs';
 import { hostPlatform, onSearchPath } from '../hooks/lib/platform.js';
 import { deckPidNow, stopper } from '../deck/gc.mjs';
@@ -283,8 +284,9 @@ export function gateArgv(args, cores, root, { short = false } = {}) {
  */
 export function gateEnv(given, slot, spawns, guard) {
   // The scope is this gate's own; a gate the suite starts under test runs wide (tested-once S1).
+  // A push inside the suite goes to a throwaway remote, so it is not read for personal text (push-check A8).
   // The clock is the landing's (landing-fixes A13): a test that waits for a slot of its own never touches it.
-  const { PILOT_TEST_SCOPE: _scope, PILOT_CLOCK: _clock, ...env } = given;
+  const { PILOT_TEST_SCOPE: _scope, PILOT_CLOCK: _clock, ...env } = withoutPushCheck(given);
   const cap = `--max-old-space-size=${CHILD_HEAP_MB}`;
   const options = [];
   const inherited = (env.NODE_OPTIONS ?? '').split(/\s+/).filter(Boolean);

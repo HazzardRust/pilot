@@ -16,6 +16,8 @@ import path from 'node:path';
 import { githubHost } from '../../deck/host-github.mjs';
 import { ensureSecret } from '../../hooks/lib/deck-secret.js';
 
+import { pushCheckEnv, withoutPushCheck } from '../../hooks/push-check.js';
+
 const { integrate, trial } = await import('../integrate.mjs');
 const { handoff } = await import('../handoff.mjs');
 const { sync } = await import('../sync.mjs');
@@ -120,12 +122,33 @@ test('integrate takes a clean slice where the feature branch and its base alread
   assert.equal(git(origin, 'rev-parse', 'feat/x'), git(work, 'rev-parse', 'HEAD'));
 });
 
+test('each push is scanned once: an integrate in a pilot session, and a plain push', (t) => {
+  const { work } = sliced(t, 'nothing');
+  const trace = path.join(path.dirname(work), 'trace');
+  const plain = withoutPushCheck(process.env);
+  t.after(() => {
+    for (const name of Object.keys(process.env)) if (!(name in plain)) delete process.env[name];
+    Object.assign(process.env, plain);
+  });
+  /** How many scans `run` makes in a pilot session: each is one `git log` with the scan's own mark. */
+  const scans = (run) => {
+    fs.rmSync(trace, { force: true });
+    Object.assign(process.env, pushCheckEnv(process.env), { GIT_TRACE: trace });
+    run();
+    return fs.readFileSync(trace, 'utf8').split('\n').filter((line) => /built-in: git log .*--format=pilot-/.test(line)).length;
+  };
+  assert.equal(scans(() => assert.equal(integrate('slice/a', { cwd: work, ...quiet }).ok, true)), 1);
+  assert.equal(Object.keys(process.env).some((name) => /^GIT_CONFIG_(?:COUNT|KEY)/.test(name)), false, 'no check setting left once clean');
+  commitFile(work, 'c.md', 'c\n', 'c');
+  assert.equal(scans(() => git(work, 'push', '-q', 'origin', 'HEAD')), 1);
+});
+
 test('land refuses before anything is pushed, main into pilot included', (t) => {
   const { origin, seed: other, gitIn, a: work } = repos(t, 'a');
   commitFile(other, 'm2.txt', 'm2\n', 'main moves');
   git(other, 'push', '-q', 'origin', 'main');
   commitFile(work, 'b.md', `${FOLDER}\n`, 'personal');
-  git(work, 'push', '-q', 'origin', 'feat/a'); // pushed from a shell the guard does not read
+  git(work, 'push', '-q', 'origin', 'feat/a'); // pushed from the user's own terminal
   const before = refs(origin);
   assert.throws(() => land({ cwd: work, git: gitIn(work), host: fakeGh().host, test: passing }), (err) => {
     named(err.message, 'b.md:1 user folder');

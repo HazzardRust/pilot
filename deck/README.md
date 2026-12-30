@@ -140,6 +140,9 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `small.mjs` | what a small job is: its numbers (`SMALL`), the file names that are never small, and what its gate2 owes |
 | `spawn-root.mjs` | which root a client spawns the daemon from and its version: the installed plugin for a checkout on 4321, else its own root (ADR 0165) |
 | `speed-summary.mjs` | `pilot speed`: reads Rune's speed log (`rune-speed.1.jsonl` then `rune-speed.jsonl`) and prints nearest-rank p50, p95 and max per timing, numbers only |
+| `standard-steps.mjs` | the machine's one list of steps the user is often given: the shipped five with the store's changes on top, a named step written out as it is posted, a free-worded one refused (standard-steps L3) |
+| `steps-command.mjs` | `pilot steps [--recent]` prints the list, `pilot steps set` changes one step from a JSON object on stdin |
+| `steps-route.mjs` | `/api/steps`: GET the list and a repository's recent steps, POST one change, refused with an `Origin` |
 | `step-route.mjs` | `POST /step`: the user's tick on one human step, behind the trusted-origin check; a 303 back to `back` or the thread (fewest-user-steps L5) |
 | `step-shell.mjs` | where a wizard's or a report's command steps run: a command step without a `dir` is refused, and a missing `shell` is the daemon's platform default (walkthrough-surface spec 9) |
 | `stop-message.mjs` | the one message when every queued ticket waits on the user: posted 20 minutes into the stop, closed once a co-pilot is granted |

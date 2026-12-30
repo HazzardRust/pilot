@@ -23,7 +23,7 @@ export function gateHolds(items, { kind, repo, ticket }) {
   const held = items
     // The deck's own message about a stop asks nothing (waiting-on-you spec 6).
     .filter((item) => holdsGates(item) && sameRepo(item.repo, repo) && !isStopMessage(item, repo))
-    // Another ticket's question never holds a gate1 (ticket-states spec 17); one naming no ticket still does.
-    .filter((item) => kind !== KIND_GATE1 || item.ticket === undefined || item.ticket === ticket);
+    // A gate1 waits only for its own ticket's questions (ticket-states spec 17; standard-steps A3): one naming no ticket holds none.
+    .filter((item) => kind !== KIND_GATE1 || (item.ticket !== undefined && item.ticket === ticket));
   return { post: held.filter(isBlocking).map((item) => item.id), press: held.map((item) => item.id) };
 }

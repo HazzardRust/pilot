@@ -178,6 +178,10 @@ _Avoid_: Legacy run, committed run
 A user folder, a temp folder or a real email address, in a file, a commit message or PR text.
 _Avoid_: PII, secret, sensitive data
 
+**Push check**:
+Git's run of the personal text scan just before a push, in a pilot session.
+_Avoid_: Pre-push hook, push guard
+
 **Slice file**:
 One slice's fields in a file of their own in the run's design folder, beside the artefact, which keeps the slice list; a brief passes its path.
 _Avoid_: Slice section, ticket
@@ -396,6 +400,10 @@ _Avoid_: Bar tag, cost label
 **Stamped poster**:
 A post whose `author` the deck-author hook set; hooks over HTTP, the deck itself and tests are unstamped.
 _Avoid_: Agent post, signed post
+
+**Standard step**:
+A step the user is often given, kept once per machine as a name, one line of wording and the parts that may change; an agent names it and the deck writes it out.
+_Avoid_: Step template, canned step
 
 **Blocked step**:
 A `Blocked:` question on a ticket; it recommends `Skip it` only when every segment of its command is check-only, else it is a debt step.

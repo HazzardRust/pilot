@@ -47,11 +47,27 @@ function isPilotLane(payload) {
   return payload.agent_id ? type.startsWith(CREW_PREFIX) : PILOT_SESSION.indexOf(type) !== -1;
 }
 
-/** What was denied, as the item names it: a Bash call's command, else the tool's name. */
-function commandOf(payload) {
+/** The tools whose call is a command the user can run, by the shell it runs in. */
+const SHELLS = { Bash: 'bash', PowerShell: 'powershell' };
+
+/** The shell a call's command runs in, or undefined when the call is not a shell command. */
+function shellOf(payload) {
   const input = payload.tool_input;
-  if (payload.tool_name === 'Bash' && input && typeof input.command === 'string') return input.command;
+  return input && typeof input.command === 'string' && Object.hasOwn(SHELLS, payload.tool_name) ? SHELLS[payload.tool_name] : undefined;
+}
+
+/** What was denied, as the item names it: a shell call's command, else the tool's name. */
+function commandOf(payload) {
+  if (shellOf(payload)) return payload.tool_input.command;
   return typeof payload.tool_name === 'string' ? payload.tool_name : '';
+}
+
+/** What a blocked step says of the call beside its command: its shell, folder and the agent's description; {} for another tool. */
+function shellFields(payload) {
+  const shell = shellOf(payload);
+  if (!shell) return {};
+  const text = function (value) { return typeof value === 'string' ? value : undefined; };
+  return { shell: shell, cwd: text(payload.cwd), description: text(payload.tool_input.description) };
 }
 
 /**
@@ -99,14 +115,15 @@ async function laneDenied(payload, repo, reason, noVerdict, deps) {
   const step = {
     repo: repo,
     command: commandOf(payload),
+    ...shellFields(payload),
     reason: reason,
     agent: payload.agent_type,
     session: payload.session_id,
     source: noVerdict ? 'no-verdict' : 'denied',
   };
-  // Keyed by the call's input, so one SendMessage's no-verdict never marks the next's (L3); a Bash
+  // Keyed by the call's input, so one SendMessage's no-verdict never marks the next's (L3); a shell
   // call by its command alone, so a reissue with another description or timeout is the same call.
-  if (noVerdict && payload.tool_name !== 'Bash') {
+  if (noVerdict && !shellOf(payload)) {
     step.key = String(payload.tool_name) + '\0' + JSON.stringify(payload.tool_input === undefined ? null : payload.tool_input);
   }
   await postBlocked(step, deps);
@@ -121,7 +138,7 @@ async function main() {
   process.exitCode = 0;
 }
 
-module.exports = { onDenied: onDenied, isPilotLane: isPilotLane, commandOf: commandOf, isFileTool: isFileTool };
+module.exports = { onDenied: onDenied, isPilotLane: isPilotLane, commandOf: commandOf, shellFields: shellFields, isFileTool: isFileTool };
 
 if (require.main === module) {
   main();

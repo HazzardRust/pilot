@@ -24,6 +24,7 @@ import {
   KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_HANDOFF, KIND_TICKET, KIND_WALKTHROUGH, OWNER_KINDS, SIGN_OFF, authorKind, isChainHandoff, isGate, isOpen, isRecord, liveTicketOf, messagesOf, ownerOf, stateOf, waiterKind,
 } from './items.mjs';
 import { postFilled } from './closing-report.mjs';
+import { wordSteps } from './standard-steps.mjs';
 import { closeCrewHandoffs } from './crew-settle.mjs';
 import { withFiles } from './media-attach.mjs';
 import { openWindow, selectItems, withMediaLines } from './read.mjs';
@@ -702,8 +703,9 @@ function releaseWaits(body) {
 }
 
 /** Every tool, including the one that parks. `signal` is the client hanging up. */
-async function runTool(name, args, signal) {
+async function runTool(name, given, signal) {
   markTool(name, TOOLS);
+  const args = wordSteps(name, given); // before files and git, so a refused step costs neither (standard-steps A6)
   if (name === 'deck_read') {
     // A slow read leaves a line in deck.log (handoff-trace spec 5); the loop's max resets per read.
     const started = performance.now();
@@ -715,7 +717,7 @@ async function runTool(name, args, signal) {
   }
   // An agent's `files` paths are copied in first (deck-media S3), and a refused read or post removes them. A gate's git runs off
   // main, so no page waits on it; the store write after it is one synchronous pass (deck-never-blocks L10).
-  if (name !== 'deck_wait') return withFiles(name, args, async (given) => callTool(name, given, { reads: await gateReads(name, given) }));
+  if (name !== 'deck_wait') return withFiles(name, args, async (filed) => callTool(name, filed, { reads: await gateReads(name, filed) }));
 
   const timeoutMs = waitTimeout(args);
   const since = Number.isInteger(args?.since) ? args.since : 0;

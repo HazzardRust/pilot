@@ -134,9 +134,9 @@ Children are Sonnet, get one question each and do not spawn. At most five at onc
 ## Commit, push, report
 
 Commit with a one-line summary, a paragraph on why, and the brief's trailer, exactly. Push your branch to
-`<remote>`, its name written out, in a call of its own, since a check reads each push for personal text;
-under `local` push nothing. Commit messages and reported rows name paths relative to the repository. A push
-refused for a text that must stay goes to your addressee: `pilot.allow-text` is the user's to run.
+`<remote>`, its name written out; git reads each push for personal text first. Under `local` push nothing.
+Commit messages and reported rows name paths relative to the repository. A push refused for a text that must
+stay goes to your addressee: `pilot.allow-text` is the user's to run.
 
 When the pilot sends you a new base tip, merge it before you report:
 `git fetch <remote> && git merge <remote>/feat/<slug>`. Never rebase a pushed branch. Conflicts you cannot

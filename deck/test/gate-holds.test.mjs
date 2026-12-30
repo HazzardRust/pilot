@@ -39,16 +39,17 @@ test('a gate1 and a signoff post over a plain question, which holds only their p
   assert.equal(aSignoff().kind, KIND_SIGNOFF);
 });
 
-test('the deck\'s message about a stop holds no plan, and any other question with no ticket still does', (t) => {
+test("the deck's message about a stop holds no plan and no signoff, and any other question with no ticket holds the signoff", (t) => {
   tempDeck(t);
-  const ticket = redTicket();
-  const gate = aGate1(ticket);
+  const gates = [aGate1(redTicket()), aSignoff()];
   postItem({ kind: KIND_QUESTION, title: STOP_TITLE, body: 'All wait.', repo: REPO, options: ['Seen'] });
   const plain = postItem({ kind: KIND_QUESTION, title: 'Which port?', body: 'which?', repo: REPO, options: ['A', 'B'], recommended: 'A' });
-  assert.throws(() => addReply(gate.id, SIGN_OFF), refusedNaming('waits for 1 open question(s)', plain.id));
+  assert.throws(() => addReply(gates[1].id, SIGN_OFF), refusedNaming('waits for 1 open question(s)', plain.id));
   resolveItem(plain.id, 'A');
-  addReply(gate.id, SIGN_OFF);
-  assert.equal(reread(gate.id).replies.at(-1).text, SIGN_OFF);
+  for (const gate of gates) {
+    addReply(gate.id, SIGN_OFF);
+    assert.equal(reread(gate.id).replies.at(-1).text, SIGN_OFF, gate.kind);
+  }
 });
 
 test('a blocking question still refuses the gate1 and the signoff post, by name', (t) => {
@@ -68,6 +69,19 @@ test("a gate2's post and press are both its ticket's blocking items, and another
   assert.deepEqual(gateHolds(listItems(), { kind: KIND_GATE2, repo: REPO, ticket: ticket.id }), { post: [blocker.id], press: [blocker.id] });
   assert.deepEqual(gateHolds(listItems(), { kind: KIND_GATE2, repo: REPO }).press, [], 'a gate2 naming no ticket waits on no press, as before');
   assert.deepEqual(gateHolds(listItems(), { kind: KIND_WALKTHROUGH, repo: REPO, ticket: ticket.id }), { post: [], press: [] });
+});
+
+// standard-steps S2, spec 9 (A3): a gate1 waits only for its own ticket's questions.
+test("an analyst's question holds no plan", (t) => {
+  tempDeck(t);
+  const ticket = redTicket();
+  const loose = postItem({ kind: KIND_QUESTION, title: 'Which cause?', body: 'which?', repo: REPO, options: ['A', 'B'], recommended: 'A' });
+  assert.deepEqual(gateHolds(listItems(), { kind: KIND_GATE1, repo: REPO, ticket: ticket.id }), { post: [], press: [] });
+  assert.deepEqual(gateHolds(listItems(), { kind: KIND_SIGNOFF, repo: REPO }).press, [loose.id], 'a signoff still waits');
+  const gate1 = aGate1(ticket);
+  addReply(gate1.id, SIGN_OFF);
+  resolveItem(gate1.id, 'signed');
+  assert.equal(reread(ticket.id).state, 'yellow', 'the plan is signed over it');
 });
 
 test('the Sign off press waits for the open plain question, and is taken once it closes', (t) => {
