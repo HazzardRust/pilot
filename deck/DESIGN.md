@@ -69,7 +69,7 @@ the user changes them. Rune's live in `deck/rune/theme.json`; `theme.rs` only re
   colour of its own, and light or dark taken from the system.
 - **Surface and on-surface.** The browser's own page, white or `#121212`, with text in black (light) or white
   (dark).
-- **Quiet text.** Text at 58% in the Rune deck (`quiet`; deck.css `--quiet` is 55%, moved up 3 points in S34 because quiet text on the rule fill, an input's face, was 4.25:1 in light mode): secondary metadata and resolved threads.
+- **Quiet text.** Text at 58% in the Rune deck, the one colour kept apart from the page (2026-11-20, for contrast; `quiet`; deck.css `--quiet` is 55%, moved up 3 points in S34 because quiet text on the rule fill, an input's face, was 4.25:1 in light mode): secondary metadata and resolved threads.
 - **Rule.** Text at 18% (`--rule`, `rule`): the only border, always a hairline.
 - **Author colours.** Each is the text colour 35% mixed into a hue: pilot `#2563eb`,
   architect `#7c3aed`, implementer `#d97706`, fundamentalist `#e11d48`, qa `#059669`,

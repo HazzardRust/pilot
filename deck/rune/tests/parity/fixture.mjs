@@ -1,7 +1,7 @@
 /**
  * The test deck of `parity.rs`: seeds a running scratch deck's store with a thread of every kind and state, and prints
  * one line, `{ missing, views: [{ name, rune }] }`: `rune` the query of a view both clients are asked for, `missing`
- * each kind `deck/items.mjs` exports that no seeded thread has. Then, for each view's name on a line of stdin, that
+ * each kind and ticket state `deck/items.mjs` exports that no seeded thread has. Then, for each view's name on a line of stdin, that
  * page as the deck serves it now, as one line of json, with the times its own script writes. Those are read at the
  * moment of seeding, and ages sit half an hour from any change of words, so two runs draw the same page.
  * Never the user's store: `dir` and `url` are required.
@@ -87,6 +87,7 @@ post('unknown', 'postcard', 'A kind this deck does not know', 18);
 post('report', 'report', 'Closing report: Harbour search', 25, { ticket: tide.id });
 post('ended', 'question', 'Should the clock tick aloud?', 19, { repo: ENDED });
 post('archived', 'question', 'Should the chart name every rock?', 70 * 24, { replies: [said('user', 'No', 69 * 24)], resolvedAt: ago(69 * 24), resolution: 'Only the rocks a boat can hit.' });
+post('ticket-closed', 'ticket', 'Harbour search', 28, { state: 'closed', resolvedAt: ago(26), resolution: 'Landed.' });
 
 const wav = Buffer.alloc(44 + 8000, 128);
 wav.write('RIFF', 0, 'latin1');
@@ -121,7 +122,11 @@ writeDeck(begun);
 
 const kinds = Object.entries(items).filter(([name]) => name.startsWith('KIND_')).map(([, kind]) => kind);
 const held = readDeck().items;
-const missing = kinds.filter((kind) => !held.some((item) => item.kind === kind));
+const states = held.filter((item) => item.kind === items.KIND_TICKET).map(items.stateOf);
+const missing = [
+  ...kinds.filter((kind) => !held.some((item) => item.kind === kind)),
+  ...items.TICKET_STATES.filter((state) => !states.includes(state)).map((state) => `ticket, state ${state}`),
+];
 const chat = held.find((item) => item.kind === items.KIND_CHAT);
 const thread = (name, id) => ({ name, web: `/thread/${id}`, rune: { screen: 'thread', id } });
 const views = [
