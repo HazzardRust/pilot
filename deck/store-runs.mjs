@@ -566,10 +566,9 @@ export function setSlices(runId, slices, feature, given = {}) {
   try {
     if (feature !== undefined) name = featureName(feature);
     fields = recordFields(given);
-    // With a slug, the rows are laid over that slug's record table, because the record
-    // outlives the session: a fresh session's first partial call must not empty it. A
-    // slug with no record starts from nothing, never from another slug's rows still on
-    // the run, so the tab holds one run (thread-kinds L9).
+    // With a slug, the rows are laid over that slug's record table, because the record outlives the session: a fresh
+    // session's first partial call must not empty it. A slug with no record starts from nothing, never from another
+    // slug's rows still on the run, so the tab holds one run (thread-kinds L9).
     const previous = fields === null ? undefined : recordsOf(deck).find(recordOf(run, fields.slug))?.record;
     if (fields !== null) refuseTicketChange(deck, previous ?? {}, { ...fields, repo: run.repo });
     const under = fields === null ? run.slices : (previous?.slices ?? []);
