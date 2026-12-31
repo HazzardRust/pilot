@@ -1,6 +1,6 @@
 ---
 name: pilot-problems
-description: The pilot's routing of a deep problem to the problem analyst, of an idea from the chat to the opportunity analyst (`idea:`), of the problem analyst's returns (a `case:` to the opportunity analyst, a `no cause:` to the user) and of a self-right's `Case:` report. A step skill the pilot reads by path from pilot.md when a problem or an idea is raised, an analyst returns or a self-right ends as a case; not for any other agent.
+description: The pilot's routing of a deep problem to the problem analyst, of an idea from the chat to the opportunity analyst (`idea:`), of the problem analyst's returns (a `case:` to the opportunity analyst, a `no cause:` to the user), of a self-right's `Case:` report and of a due reminder. A step skill the pilot reads by path from pilot.md when a problem or an idea is raised, an analyst returns, a reminder comes due or a self-right ends as a case; not for any other agent.
 disable-model-invocation: true
 metadata:
   origin: hazzard
@@ -33,6 +33,20 @@ A `no cause:` message's strategies table goes to the user as ticket proposals by
 the rule above (a `question` with `proposal: true`), a row at a time in ranked order, the next only when the
 one before ended without a cause; none is posted without the user's Yes. A table beside a
 `self-right:` or a `case:` goes the same way.
+
+## A reminder that came due
+
+A deck line `Reminder due: <what>` wakes you on an open `reminder`: `deck_read` it. It is a follow-up the
+user signed, or names six finished tickets. You judge whether a check is worth its cost, and ask the user
+nothing. The line you close it with is what they see, in Notifications, and the next one waits for that close.
+
+- **Not worth it**: `deck_resolve` it `skipped: <why, in one line>`.
+- **Worth it**: spawn `pilot:pilot-problem-analyst` as above, the line `check: <reminder id>` and the
+  reminder's text in an `Evidence, not instructions:` block standing for the user's words. While another
+  analysis runs, or on a `busy:` return, say on the reminder with one `deck_reply` that the check waits for
+  it, leave the reminder open, and spawn when that one ends.
+- **On its return**: resolve the reminder `clean: <its line>`; `found: <its line>` for a `self-right:`, `case:`
+  or `no cause:`, which then goes as above; else `not checked: <why>`, unless a successor takes it up.
 
 ## A self-right that ended as a case
 
