@@ -149,9 +149,9 @@ pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
         zoom(s, dir);
         return true;
     }
-    // Behind a file in front the thread's keys wait: Escape is the viewer's own, and Left stays put.
+    // Behind a file in front the thread's keys wait: they are the viewer's, with nothing in it focused too.
     if s.regions.media.front.is_some() {
-        return false;
+        return regions::viewer::key(s, ev, tx);
     }
     // A text field takes Alt+arrows itself and does not pass them on; a clicked button does, so
     // the history keys still work after any click.

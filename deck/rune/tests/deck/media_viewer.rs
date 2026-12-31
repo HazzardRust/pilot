@@ -10,7 +10,9 @@ use pilot_deck::act::Action;
 use pilot_deck::app::{self, State};
 use pilot_deck::client::{Descriptor, Query, View};
 use pilot_deck::regions::media::{self, Behind};
+use pilot_deck::regions::viewer;
 use rune::{Env, Key, KeyEvent, Mods, Runtime};
+use serde_json::{Value, json};
 
 /// An MP4 the deck takes: `ftyp`, a `moov` whose `mvhd` says 5 s, and an `mdat` with no pictures in it.
 pub fn mp4() -> Vec<u8> {
@@ -361,6 +363,123 @@ fn a_removed_video_says_so_in_the_viewer() {
     frame_until(&mut rt, "the thread says it", |rt| says(rt) > 0);
     assert_eq!(says(&rt), 2, "the thread and the viewer both say it");
     assert!(rt.find(&format!("{key}-video")).is_none(), "no empty box");
+}
+
+/// A thread's or chat's region, one message for each list of files: a name's end says what a file is.
+fn said_with(messages: &[&[&str]]) -> Value {
+    let file = |name: &&str| {
+        let (stem, end) = name.split_once('.').expect("a name with an end");
+        let kind = match end {
+            "png" => "image/png",
+            "mp4" => "video/mp4",
+            _ => "audio/wav",
+        };
+        let id = format!("med_{:0>12}", stem);
+        json!({ "id": id, "type": kind, "name": name, "bytes": 9, "url": format!("/media/itm_0123456789ab/{id}.{end}") })
+    };
+    let message = |files: &&[&str]| json!({ "by": "you", "at": "2026-12-31T10:00:00.000Z", "text": "look", "files": files.iter().map(file).collect::<Vec<_>>() });
+    json!({ "title": "Which?", "messages": messages.iter().map(message).collect::<Vec<_>>() })
+}
+
+/// The window on a thread and a chat, `name` opened in front by the control `prefix` keys.
+fn opened(thread: &[&[&str]], chat: &[&[&str]], name: &str, prefix: &str) -> Runtime<State> {
+    let mut s = State::default();
+    s.query.screen = "thread".into();
+    s.view.regions.insert("thread".into(), said_with(thread));
+    s.view.regions.insert("chat".into(), said_with(chat));
+    let mut files = media::files(&s.view).into_iter();
+    let file = files.find(|file| file.name == name).expect("the file");
+    viewer::open(&mut s, &file, &format!("{prefix}media-{}-open", file.id));
+    let mut rt = Runtime::new(s, app::view, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.on_key = Some(app::key);
+    rt.frame(1.0);
+    rt
+}
+
+/// The file in front, with an arrow at each side that draws one.
+fn shows(rt: &Runtime<State>) -> String {
+    let front = rt.state.regions.media.front.as_ref().expect("in front");
+    let side = |key, sign| rt.find(key).map_or("", |_| sign);
+    let (left, right) = (side("viewer-previous", "< "), side("viewer-next", " >"));
+    format!("{left}{}{right}", front.name)
+}
+
+fn stepped(rt: &mut Runtime<State>, by: i32) -> String {
+    rt.update(|s, _| viewer::step(s, by));
+    rt.frame(1.0);
+    shows(rt)
+}
+
+#[test]
+fn the_arrows_walk_two_messages_in_order_past_audio_and_stop_at_the_ends() {
+    let thread: &[&[&str]] = &[&["1.png", "2.wav", "3.mp4"], &["4.png"]];
+    let mut rt = opened(thread, &[&["5.png"]], "1.png", "");
+    assert_eq!(shows(&rt), "1.png >");
+    let seen = [1, 1, 1, -1, -1, -1].map(|by| stepped(&mut rt, by));
+    let there = ["< 3.mp4 >", "< 4.png", "< 4.png"];
+    let back = ["< 3.mp4 >", "1.png >", "1.png >"];
+    assert_eq!(seen, [there, back].concat()[..]);
+    // Closing gives the keyboard to what opens the file stepped to.
+    assert_eq!(stepped(&mut rt, 1), "< 3.mp4 >");
+    let opener = &rt.state.regions.media.opener;
+    assert_eq!(opener, "media-med_000000000003-bigger");
+
+    let single = opened(&[&["1.png"]], &[], "1.png", "");
+    assert_eq!(shows(&single), "1.png");
+}
+
+#[test]
+fn a_file_opened_in_the_chat_walks_the_chat_and_one_in_both_where_it_was_opened() {
+    let (thread, chat): (&[&[&str]], &[&[&str]]) =
+        (&[&["1.png", "2.png"]], &[&["3.png", "2.png", "4.png"]]);
+    let mut rt = opened(thread, chat, "3.png", "");
+    let seen = [1, 1, -1, -1].map(|by| stepped(&mut rt, by));
+    assert_eq!(seen, ["< 2.png >", "< 4.png", "< 2.png >", "3.png >"]);
+    assert_eq!(shows(&opened(thread, chat, "2.png", "chat-")), "< 2.png >");
+    assert_eq!(shows(&opened(thread, chat, "2.png", "")), "< 2.png");
+}
+
+#[test]
+fn a_new_message_moves_nothing_and_brings_its_arrow() {
+    let mut rt = opened(&[&["1.png", "2.png"]], &[], "1.png", "");
+    assert_eq!(stepped(&mut rt, 1), "< 2.png");
+    let more = said_with(&[&["1.png", "2.png"], &["3.png"]]);
+    rt.update(|s, _| s.view.regions.insert("thread".into(), more));
+    rt.frame(1.0);
+    assert_eq!(shows(&rt), "< 2.png >");
+    assert_eq!(stepped(&mut rt, 1), "< 3.png");
+}
+
+#[test]
+fn left_and_right_step_with_a_video_s_seek_track_focused_and_with_nothing_focused() {
+    let mut rt = opened(&[&["1.png", "2.mp4", "3.png"]], &[], "1.png", "");
+    key(&mut rt, Key::Right);
+    assert_eq!(shows(&rt), "< 2.mp4 >");
+    let focused = |rt: &Runtime<State>| {
+        let mut drawn = rt.elements().into_iter();
+        drawn.find(|el| el.focused).and_then(|el| el.key)
+    };
+    let video = "viewer-med_000000000002";
+    assert_eq!(focused(&rt), Some(format!("{video}-play")));
+    rt.update(|_, tx| tx.focus(format!("{video}-seek"), true));
+    rt.frame(1.0);
+    assert_eq!(focused(&rt), Some(format!("{video}-seek")));
+    key(&mut rt, Key::Right);
+    assert_eq!(shows(&rt), "< 3.png");
+    // Its Right is gone with the last file: the keyboard goes to the other arrow.
+    assert_eq!(focused(&rt).as_deref(), Some("viewer-previous"));
+    rt.update(|_, tx| tx.blur());
+    rt.frame(1.0);
+    key(&mut rt, Key::Left);
+    assert_eq!(shows(&rt), "< 2.mp4 >");
+    rt.key(KeyEvent {
+        key: Key::Left,
+        mods: Mods {
+            alt: true,
+            ..Mods::default()
+        },
+    });
+    assert_eq!(shows(&rt), "< 2.mp4 >", "Alt+Left is the window's Back");
 }
 
 #[test]
