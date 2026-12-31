@@ -1,8 +1,20 @@
 # The Windows host of a command run from the deck (run-from-deck A6, A8). deck/run-host.mjs passes this text in its start
-# arguments with what was asked filled in, so no file is read at a press. The host joins a job that ends with it, connects to the
+# arguments, after `$program` and `$line` and with the rest of what was asked filled in, so no file is read at a press. The host joins a job that ends with it, connects to the
 # deck's pipe, starts the program and reports. The first byte it receives ends the command; so does the pipe closing.
 $ErrorActionPreference = 'Stop'
 $asked = '@ASKED@'.Split(',') | ForEach-Object { [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($_)) }
+$rights = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$temp = $env:TMP, $env:TEMP
+if ($rights) {
+  # The compiler reads back files it wrote, so they go to a new folder only administrators can write. Its place comes from
+  # Windows itself, and Add-Type from Windows' own modules: a program without rights can change the user's environment.
+  $env:PSModulePath = "$PSHOME\Modules"
+  $folder = [IO.Path]::Combine([IO.Path]::GetDirectoryName([Environment]::SystemDirectory), 'Temp', "pilot-run-$([guid]::NewGuid())")
+  $only = [Security.AccessControl.DirectorySecurity]::new()
+  $only.SetSecurityDescriptorSddlForm('O:BAD:PAI(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)')
+  [void][IO.Directory]::CreateDirectory($folder, $only)
+  $env:TMP = $env:TEMP = $folder
+}
 Add-Type -TypeDefinition @'
 using System;
 using System.Diagnostics;
@@ -139,4 +151,8 @@ public static class PilotHost {
   }
 }
 '@
-[PilotHost]::Run($asked[0], $asked[1], $asked[2], $asked[3], $asked[4], $asked[5])
+if ($rights) {
+  $env:TMP, $env:TEMP = $temp
+  try { [IO.Directory]::Delete($folder, $true) } catch { } # a file a virus scanner holds stays behind, writable by administrators alone
+}
+[PilotHost]::Run($asked[0], $asked[1], $program, $line, $asked[2], $asked[3])
