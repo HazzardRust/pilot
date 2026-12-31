@@ -48,11 +48,14 @@ function park(t, author, item) {
   return wait;
 }
 
+/** The home of the last `aDeck`, for `over`. */
+let home;
+
 /** A deck of the test's own, and the deps a helper starts on: a temp home, an absolute `claude`, a recorder. */
 function aDeck(t, over = {}) {
   tempDeck(t);
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-pictures-home-'));
-  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const own = home = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-pictures-home-'));
+  t.after(() => fs.rmSync(own, { recursive: true, force: true }));
   const { spawn, calls } = agentSpawn();
   const stopped = [];
   return { calls, stopped, deps: { spawn, env: { PATH: 'C:\\bin' }, claude: path.join(home, 'claude.exe'), home, stop: async (pid) => stopped.push(pid), ...over } };
@@ -66,7 +69,7 @@ function ends({ options, exit }, said = '', { code = 0, ...more } = {}) {
 
 /** Waits for the run on `id` to be over: the button back and its folder gone, a helper's or the testing agent's. */
 async function over(id) {
-  const folders = [path.join(process.env.PILOT_DECK_DIR, 'pictures', id), stored(id).pictures?.folder ?? ''];
+  const folders = [path.join(home, '.claude', 'pilot', 'pictures', id), stored(id).pictures?.folder ?? ''];
   const isOver = () => stored(id).pictures?.startedAt === undefined && !folders.some((folder) => fs.existsSync(folder));
   // The deck tells its waits last, once it has let the run go; a folder already gone may be a moment before that.
   let told = false;
@@ -75,7 +78,7 @@ async function over(id) {
   try {
     for (let tries = 0; tries < 400 && !told; tries += 1) {
       await sleep(10);
-      if (tries === 20) look(); // it was over before this began
+      if (tries >= 20) look(); // it was over before this began
     }
   } finally {
     changes.off(CHANGED_FOR_WAITER, look);
@@ -147,9 +150,10 @@ test("no other account can reach a run's folder", async (t) => {
   const { id } = walkthrough();
   startPictures(id, deps);
   const { cwd } = calls[0].options;
-  // `npx` looks for packages and an `.npmrc` in every folder above, so those up to this deck's store must be the user's alone.
-  assert.equal(path.relative(process.env.PILOT_DECK_DIR, cwd), path.join('pictures', id));
-  for (const folder of [cwd, path.dirname(cwd), process.env.PILOT_DECK_DIR]) assert.ok(isPrivate(folder), folder);
+  // `npx` runs what it finds in every folder above, and this deck's store is in the shared temp folder, as a scratch deck's is.
+  assert.equal(path.relative(deps.home, cwd), path.join('.claude', 'pilot', 'pictures', id));
+  assert.ok(path.relative(process.env.PILOT_DECK_DIR, cwd).startsWith('..'), 'not under the store');
+  for (const folder of [cwd, path.dirname(cwd)]) assert.ok(isPrivate(folder), folder);
   calls[0].exit(1);
   await over(id);
 

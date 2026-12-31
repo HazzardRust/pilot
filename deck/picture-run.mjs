@@ -26,7 +26,6 @@ import { oneLine } from './one-line.mjs';
 import { PICTURES_MS, picturesOf, takesPictures } from './pictures-state.mjs';
 import { CHANGED_FOR_WAITER, announceChange, changes, parkedOn } from './server-wait.mjs';
 import { DeckRefusal, readDeck, writeDeck } from './store-core.mjs';
-import { storeDir } from './store-dir.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
 import { deckLine } from './store-stage.mjs';
 import { DECK_PORT, deckPort } from './tools.mjs';
@@ -50,20 +49,22 @@ const itemNamed = (id) => deckSnapshot().items.find((item) => item?.id === id);
 const stepsOf = (item) => (Array.isArray(item.screens) ? item.screens : []);
 
 /**
- * A new, empty folder for a run, no other account's to read or write. The helper's is in the store: `npx` looks for
- * packages and an `.npmrc` in every folder above it, and above a temp folder anybody may put them. The testing agent
- * starts nothing there, so its own stands in the temp folder, where its browser may save, under a name nobody can take first.
+ * A new, empty folder for a helper, no other account's to read or write. `npx` runs what a `node_modules/.bin` in any
+ * folder above it holds, and above a temp folder anybody may put one, so it is in the user's home and never in the
+ * store: a scratch deck's store is in the temp folder.
  */
-function newFolder(id, by) {
-  if (by === 'qa') return fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-pictures-'));
+function helperFolder(id, home = os.homedir()) {
   if (!/^itm_[0-9a-f]{12}$/.test(id)) throw new Error('its thread has an id this deck did not make'); // from an imported store, `..` would empty the folder above
-  const folder = path.join(storeDir(), 'pictures', id);
+  const folder = path.join(home, '.claude', 'pilot', 'pictures', id);
   fs.rmSync(folder, { recursive: true, force: true });
   fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
   return folder;
 }
 
-/** The testing agent's folder stored on `item`, or undefined for none and for a path `newFolder` would not have made, which is never read or removed. */
+/** The testing agent's new, empty folder: nothing is started there, so it stands in the temp folder, where its browser may save, under a name nobody can take first. */
+const qaFolder = () => fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-pictures-'));
+
+/** The testing agent's folder stored on `item`, or undefined for none and for a path `qaFolder` would not have made, which is never read or removed. */
 function storedFolder(item) {
   const folder = item.pictures?.folder;
   return typeof folder === 'string' && path.dirname(folder) === path.resolve(os.tmpdir()) && /^pilot-pictures-\w{6}$/.test(path.basename(folder)) ? folder : undefined;
@@ -95,7 +96,7 @@ function browserServer(origin, folder) {
   return {
     command,
     args: [
-      '--prefix', folder, // or npm looks for packages and an `.npmrc` in every folder above: a scratch deck's is the shared temp folder
+      '--prefix', folder, // or npm takes the first folder above with a package or a `node_modules` for its project, and its `.npmrc`
       '-y', args.find((arg) => arg.startsWith('chrome-devtools-mcp@')),
       '--isolated', '--headless', '--no-usage-statistics', '--no-performance-crux', '--no-javascript-evaluation',
       '--allowedUrlPattern', `${origin}/*`,
@@ -253,11 +254,11 @@ async function finish(id, run, why, home) {
 
 // --- the press --------------------------------------------------------------
 
-/** A run set on `id`, its folder new and empty and the press stored with `more`, all before anybody is asked. The testing agent's folder is stored too, so its answer is read after a restart, and one a restart left behind goes here. */
-function begin(id, by, now, after, more = () => {}) {
+/** A run set on `id` in `folder`, new and empty, and the press stored with `more`, all before anybody is asked. The testing agent's folder is stored too, so its answer is read after a restart, and one a restart left behind goes here. */
+function begin(id, by, now, after, folder, more = () => {}) {
   const left = storedFolder(itemNamed(id));
   if (left) fs.rmSync(left, { recursive: true, force: true });
-  const run = { by, startedAt: new Date(now).toISOString(), folder: newFolder(id, by), after };
+  const run = { by, startedAt: new Date(now).toISOString(), folder, after };
   writeLines(id, [], (item, deck) => {
     item.pictures = { startedAt: run.startedAt, by, ...(by === 'qa' && { folder: run.folder }) };
     more(item, deck, run);
@@ -269,7 +270,7 @@ function begin(id, by, now, after, more = () => {}) {
 /** Hands the press to the testing agent parked on `item`; false, and no trace of it, when its wait did not take the line in the same pass (A13). */
 function askQa(item, origin, now, { limitMs = PICTURES_MS }) {
   let seq;
-  const run = begin(item.id, 'qa', now, { missed: true }, (stored, deck, { startedAt, folder }) => {
+  const run = begin(item.id, 'qa', now, { missed: true }, qaFolder(), (stored, deck, { startedAt, folder }) => {
     const text = `Screenshots asked for. Page: ${origin}. Folder: ${folder}. Answer before ${new Date(now + limitMs).toISOString()}.`;
     const line = { ...deckLine(deck, EVENT.screenshotsAsked, text, startedAt), to: 'qa' };
     seq = line.seq;
@@ -319,7 +320,7 @@ function startHelper(item, origin, now, after, deps) {
   let run;
   let start;
   try {
-    run = begin(id, 'helper', now, after);
+    run = begin(id, 'helper', now, after, helperFolder(id, home));
     start = startHeadless(helperSpec(item, run, origin, mark), { ...deps, now: () => now });
   } catch (err) {
     start = { started: false, why: err.message };
