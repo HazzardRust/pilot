@@ -13,7 +13,9 @@
  *   merged-clean worktrees from the main checkout (`clear`), except feat/<slug> and qa/<slug>,
  *   which stay as `kept concluding` for the agents still working in them.
  *
- * The feature never takes pilot, so it never carries a later feature; pilot grows by merge
+ * The feature takes pilot in one case, a conflict the lander resolved in the kept worktree: the landing puts that merge
+ * on feat/<slug> and stops, and a later landing lands it once the host's checks on it are green (`carryResolution`;
+ * honest-checks L4-L6). Pilot grows by merge
  * commits only. No PR is merged: the feature's PR against pilot reads merged from the push
  * and takes the landing comment, never a close, and main gets pilot through the one open PR `pilot → main`
  * (`releasePr`, one-integration-line A1, A5, A6), which the user merges. Every failure
@@ -25,11 +27,11 @@ import path from 'node:path';
 
 import { hostFor } from '../deck/host.mjs';
 import { deleteMerged } from './branches.mjs';
-import { checkedTip, provenTree, runRecordOnly } from './checks.mjs';
+import { checkedTip, ciConfigured, provenTree, runRecordOnly } from './checks.mjs';
 import { gitView, holdsIn, tipOf } from './git-view.mjs';
 import { assertPushable, firstLine, holds, isPilotBase, namePilotBranch, pilotBranch } from './pilot-branch.mjs';
 import { baseOf, chainLanded, commitRecords, git as gitAt, landingMessage } from './integrate.mjs';
-import { conflictLine, conflictPaths, keptDir, mainCheckout } from './merge-generated.mjs';
+import { conflictLine, conflictPaths, keptDir, mainCheckout, sourceConflicts } from './merge-generated.mjs';
 import { assertPushClean, MAIN } from './personal.mjs';
 import { afterGreen } from './land-adr.mjs';
 import { releasePr } from './release.mjs';
@@ -249,6 +251,79 @@ function collect(gc) {
   }
 }
 
+/** Where the landing keeps the last merge it carried for `slug`, which a small job's Sign off covers (honest-checks A4). */
+const carriedRef = (slug) => `refs/pilot/resolved/${slug}`;
+
+/** Whether a landing of `tip` is what the Sign off on `signed` covers: that commit, the merge the landing carried over it or the tip it carried that onto, or this run's record alone past the first two. */
+function isSigned({ git, signed, tip, slug }) {
+  if (tip === signed || runRecordOnly(git, signed, tip, slug)) return true;
+  const carried = tipOf(git, carriedRef(slug));
+  if (carried === null || !holdsIn(git, ['merge-base', '--is-ancestor', signed, carried])) return false;
+  // The commit it was carried over passed here too, and is the tip still where that push was refused.
+  return tip === carried || tip === git(['rev-parse', `${carried}^1`]) || runRecordOnly(git, carried, tip, slug);
+}
+
+/** Whether the kept merge `kept`, or one it was made over, joined pilot and `tip` where git and the generators could not: someone resolved it. Throws when git cannot say. */
+function wasResolved(run, kept, tip, pilot) {
+  const isBelow = (commit, of) => run(['rev-list', '-n', '1', commit, `^${of}`]) === '';
+  for (let at = kept; !isBelow(at, tip) && !isBelow(at, pilot); ) {
+    const [, onto, merged] = run(['rev-list', '--parents', '-n', '1', at]).split(' ');
+    if (merged === undefined) return false;
+    if (sourceConflicts(run, onto, tip).length > 0) return true;
+    at = merged;
+  }
+  return false;
+}
+
+/**
+ * Puts a conflict's resolution, committed in the kept worktree, on `head` at origin, so the host checks it before it
+ * lands (honest-checks spec 5; L4-L6): a commit with the resolution's tree, made ready on today's pilot (`resume`), and
+ * the parents (`tip`, pilot's tip), pushed by sha, never forced. Answers `{ sha }`, or null with nothing to carry: no
+ * host, pilot on no remote or another than origin's, no resolution kept, a kept merge nobody had to resolve, or no CI
+ * configured in it. Throws, exit 1, when git cannot say or the push is refused, the resolution kept; and as `resume` does.
+ */
+export function carryResolution({ cwd, git, host, head, name, runs, tip }) {
+  if (host === null || runs !== 'origin') return null;
+  const keep = keptDir(mainCheckout(git), head);
+  // What is no worktree of this repository is `resume`'s to refuse, in the landing's own words.
+  if (!fs.existsSync(keep) || !isWorktreeOf(cwd, keep)) return null;
+  const pilot = pilotTip(git, runRef(runs, name));
+  if (holdsIn(git, ['merge-base', '--is-ancestor', tip, pilot])) return null; // landed already
+  try {
+    const kept = gitAt(keep, 'rev-parse', 'HEAD');
+    // Outside the view: `merge-tree` writes objects only, and would count there as a write.
+    const run = (args) => gitAt(cwd, ...args);
+    if (!wasResolved(run, kept, tip, pilot) || !ciConfigured(run, kept)) return null;
+  } catch (err) {
+    throw fail(`the merge kept in ${keep} could not be read (${firstLine(err)}); nothing pushed`);
+  }
+  const slug = head.slice('feat/'.length);
+  const isReady = resume({
+    cwd, dir: keep, pilotTip: pilot, source: tip, message: landingMessage(head, name), side: 'theirs', refuse: fail,
+    conflict: (left, why) => conflict(head, name, left, keep, why), stale: (from) => runRecordOnly(git, from, tip, slug),
+  });
+  git.forget();
+  if (!isReady) return null;
+  let sha;
+  try {
+    sha = git(['commit-tree', gitAt(keep, 'rev-parse', 'HEAD^{tree}'), '-p', tip, '-p', pilot, '-m', `Merge ${name} into ${head}`]);
+    assertPushClean(cwd, { git, known: [runRef(runs, name), MAIN], tips: [sha] });
+    assertPushable(`${sha}:refs/heads/${head}`, { git });
+    // Before the push: a landing that dies after it still finds the commit it carried.
+    git(['update-ref', carriedRef(slug), sha]);
+  } catch (err) {
+    throw fail(`${firstLine(err)}; nothing pushed`);
+  }
+  try {
+    git(['push', '-q', 'origin', `${sha}:refs/heads/${head}`]);
+  } catch (err) {
+    throw fail(`the push of ${head} failed (${reason(err)}); the resolution is kept in ${keep}`);
+  }
+  removeWorktree(cwd, keep);
+  git.forget();
+  return { sha };
+}
+
 /** The landing once the worktree is caught up: push the feature, merge it into pilot. `step.synced` takes the main step's line once main is pushed. */
 function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step, home, signed }) {
   let runs;
@@ -263,9 +338,14 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step, hom
   const tip = tipOf(git, 'HEAD');
   const slug = head.slice('feat/'.length);
   // A small job's size and review are of the commit that was signed, so nothing later lands on that press (ADR small-jobs).
-  if (signed !== undefined && tip !== signed && !runRecordOnly(git, signed, tip, slug)) {
+  if (signed !== undefined && !isSigned({ git, signed, tip, slug })) {
     throw fail(`${head} has moved past ${signed.slice(0, 7)}, the commit that was signed; post a new gate2 for ${tip.slice(0, 7)}; nothing pushed`);
   }
+  const isCarried = tipOf(git, carriedRef(slug)) !== null;
+  const keep = keptDir(mainCheckout(git), head);
+  // After the guard, so nothing unsigned is carried and then taken for signed.
+  const carried = carryResolution({ cwd, git, host, head, name, runs, tip });
+  if (carried !== null) throw fail(`${head} now holds the resolved merge at ${carried.sha.slice(0, 7)}; it lands once its checks are green`);
   const checks = checkedTip({ host, git, sha: tip, slug });
   if (!checks.ok) throw fail(`${checks.line}; nothing pushed`);
   // The tree green CI proved on the checked commit (cheap-suite spec 5, A2; land-again-kept L7): the merge starts no test when it is that code, and else tests only what differs from it; no proof, the full suite.
@@ -303,7 +383,6 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step, hom
   const pushSkipped = pushFeature({ git, head, source, name });
   // Before pilot is pushed, never after (landed-pr-closed L2): the push onto the PR's new base is what GitHub reads as its merge.
   const own = runs === 'origin' && host !== null ? retargetOwn({ host, head, name }) : [];
-  const keep = keptDir(mainCheckout(git), head);
   const message = landingMessage(head, name);
   // The run remote's pilot as last fetched, or the local pilot under `none`.
   const pilotRef = runRef(runs, name);
@@ -328,6 +407,7 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step, hom
       if (retried) throw fail(`${name} moved again after one retry; ${head} is pushed, ${name} is not: run pilot land again`);
       continue;
     }
+    if (isCarried) holdsIn(git, ['update-ref', '-d', carriedRef(slug)]); // Landed: one left behind covers no later Sign off.
     // The merge's worktree, and `afterGreen`'s number on feat, wrote outside the view (L3).
     git.forget();
     // `featMoved`: `afterGreen` pushed the number onto a main-cut feature, so the local feat is behind origin's.

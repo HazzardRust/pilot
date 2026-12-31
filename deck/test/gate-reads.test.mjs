@@ -167,11 +167,12 @@ test('no reads is never no checks', async (t) => {
 test('a gate2 is judged on what was read', async (t) => {
   tempDeck(t);
   const { work, at } = scratch(t);
+  git(work, 'update-ref', '-d', 'refs/remotes/origin/pilot'); // the clone has no local pilot either, so the diff has no base to read
   const run = registerRun({ repo: work, pid: process.pid });
   const args = { ...gate2(work, at, 'feat/x', { plan: { artefact: ARTEFACT, sha: at['design/x'], sliceCount: 1, surface: false } }), author: 'pilot:pilot-qa', body: 'Security: not triggered' };
   recordBase(run, args.ticket, 'pilot');
   const reads = await gateReads('deck_post', args);
-  assert.deepEqual(reads.found, { namesError: `git diff pilot...${at['feat/x'].slice(0, 7)} failed`, plan: plan() }, 'no local pilot');
+  assert.deepEqual(reads.found, { namesError: `git diff pilot...${at['feat/x'].slice(0, 7)} failed`, plan: plan() }, 'no copy of pilot, remote or local');
   assert.deepEqual(gateAsk('deck_post', { ...args, ticket: ` ${args.ticket} ` }), reads.ask, 'a padded id, which the store trims, reads the same ticket');
   const inPlace = await refusalOf(() => callTool('deck_post', args));
   assert.match(inPlace, /no line for E1 of the plan's edge cases.*could not be read \(git diff pilot/);

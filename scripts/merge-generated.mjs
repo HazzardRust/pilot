@@ -51,6 +51,21 @@ function regenerate(dir) {
 export const autoResolves = (file) => file === INDEX || RUN_RECORD.test(file);
 
 /**
+ * The source files a merge of `commit` onto `onto` stops on: `[]` when git or the generators merge it. `run` is
+ * `(args) => string`, throwing with git's exit as `status` and its `stdout`; anything but a conflict is thrown on.
+ */
+export function sourceConflicts(run, onto, commit) {
+  try {
+    run(['merge-tree', '--write-tree', '--name-only', '--no-messages', '-z', onto, commit]);
+    return [];
+  } catch (err) {
+    if (err.status !== 1) throw err;
+    // Exit 1 is a conflict: the tree, then each path, NUL-separated.
+    return [...new Set(String(err.stdout).split('\0').slice(1).filter(Boolean))].filter((file) => !autoResolves(file));
+  }
+}
+
+/**
  * A landing conflict's line, less the caller's prefix: it names the lander that resolves the
  * stop and the kept worktree `dir`, as the tail `LANDER_LINE` parses.
  */
