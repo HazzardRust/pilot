@@ -90,6 +90,7 @@ post('archived', 'question', 'Should the chart name every rock?', 70 * 24, { rep
 post('ticket-closed', 'ticket', 'Harbour search', 28, { state: 'closed', resolvedAt: now, resolution: 'Landed.' });
 // A second in its queue, so both have an arrow to press.
 post('ticket-red-next', 'ticket', 'Rounder harbour dots', 61, { state: 'red' });
+post('reminder', 'reminder', 'Check that tide times still match the tables', 20, { author: undefined, body: 'Why: the tables change each year.', when: { days: 3 }, finished: [] });
 
 const wav = Buffer.alloc(44 + 8000, 128);
 wav.write('RIFF', 0, 'latin1');
