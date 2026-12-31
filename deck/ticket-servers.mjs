@@ -36,9 +36,7 @@ const MAX_LINE_CHARS = 4000;
 /** `ticket`'s latest stop moment, `{ how, at }`, or null while its work goes on: only four recorded states count (L6). */
 function stopOf(ticket, items) {
   if (ticket.mergedInto !== undefined) return null; // its work went on in another ticket
-  const naming = namingIn(items, ticket.id).filter((item) => item?.ticket === ticket.id);
-  if (naming.some((item) => item.kind === KIND_WALKTHROUGH && isOpen(item))) return null;
-  const landing = naming.findLast((item) => item.kind === KIND_GATE2)?.landing;
+  const landing = namingIn(items, ticket.id).findLast((item) => item?.ticket === ticket.id && item.kind === KIND_GATE2)?.landing;
   if (['queued', 'running'].includes(landing?.state) || (landing?.state !== 'landed' && isLanding(ticket, items))) return null;
   const parked = ['red', 'green'].includes(stateOf(ticket)) && ticket.live !== true;
   const stops = [
@@ -50,6 +48,19 @@ function stopOf(ticket, items) {
   return stops.filter(({ at }) => typeof at === 'string').sort((a, b) => a.at.localeCompare(b.at)).at(-1) ?? null;
 }
 
+/** Each ticket's walkthroughs: whether one is open, which keeps its servers, and when the last one closed, `''` for never. */
+function walksOf(items) {
+  const walks = new Map();
+  for (const item of items) {
+    if (item?.kind !== KIND_WALKTHROUGH) continue;
+    const { open, closed } = walks.get(item.ticket) ?? { open: false, closed: '' };
+    walks.set(item.ticket, isOpen(item) ? { open: true, closed } : { open, closed: later(closed, item.resolvedAt) });
+  }
+  return walks;
+}
+
+const later = (a, b) => (b > a ? b : a);
+
 const pathsOf = (record) => [record.worktree, record.qa?.worktree, ...(record.slices ?? []).map((row) => row.worktree)].filter((dir) => typeof dir === 'string');
 
 /** Whether any agent of `record` is at work, or the record cannot tell: no row a tool wrote, or one with no end. */
@@ -59,57 +70,123 @@ function atWork(record, heardSince) {
 }
 
 /**
- * The tickets whose servers are to stop at `now`: a stop moment not yet dealt with (`serversStopped`) and, for a parked
- * or paused one, its wait passed with no agent at work. `quietSince` is the caller's map, ticket id → `{ at, since }`,
- * which this keeps: when each was first seen quiet. A slug or a path that a newer record gives another ticket is that ticket's.
+ * The tickets whose servers are to stop at `now`: a stop moment, or a walkthrough closed after it, not yet dealt with
+ * (`serversStopped`), no walkthrough open and, for a parked or paused one, its wait passed with no agent at work.
+ * `quietSince` is the caller's map, ticket id → `{ at, since }`, which this keeps: when each was first seen quiet.
+ * A slug that a newer record gives another ticket is that ticket's, and so is a path any other ticket's record names.
  */
 export function dueTickets(deck, { now, quietSince, heardSince }) {
   const due = [];
   const records = (Array.isArray(deck.records) ? deck.records : []).filter((entry) => entry?.record);
+  const walks = walksOf(deck.items);
   for (const ticket of deck.items) {
     if (ticket?.kind !== KIND_TICKET || typeof ticket.repo !== 'string') continue;
+    const walk = walks.get(ticket.id) ?? { open: false, closed: '' };
     // Most tickets are closed and long dealt with: told by their own fields, before any thread is read.
-    if (!isOpen(ticket) && ticket.serversStopped >= ticket.resolvedAt) continue;
+    if (!isOpen(ticket) && ticket.serversStopped >= later(ticket.resolvedAt, walk.closed)) continue;
     const stop = stopOf(ticket, deck.items);
-    if (stop === null || ticket.serversStopped >= stop.at) {
+    if (stop === null) {
       quietSince.delete(ticket.id);
       continue;
     }
     const here = records.filter((entry) => entry.repo === repoKey(ticket.repo)).map(({ record }) => record);
     const mine = here.findLast((record) => record.ticket === ticket.id);
     if (!mine) continue;
-    if (STOPPED_WAIT_MS[stop.how] > 0) {
+    const wait = STOPPED_WAIT_MS[stop.how];
+    if (wait > 0) {
       if (atWork(mine, heardSince)) {
         quietSince.delete(ticket.id);
         continue;
       }
       if (quietSince.get(ticket.id)?.at !== stop.at) quietSince.set(ticket.id, { at: stop.at, since: now });
-      if (now - quietSince.get(ticket.id).since < STOPPED_WAIT_MS[stop.how]) continue;
     }
-    const newer = here.filter((record) => record.ticket !== ticket.id && record.updatedAt > mine.updatedAt);
-    if (newer.some((record) => record.slug === mine.slug)) continue;
-    const taken = new Set(newer.flatMap(pathsOf).map((dir) => pathKey(dir)));
+    // Counted above while a walkthrough is open too: its close then waits only for what is left.
+    const at = later(stop.at, walk.closed);
+    if (walk.open || ticket.serversStopped >= at || (wait > 0 && now - quietSince.get(ticket.id).since < wait)) continue;
+    if (here.some((record) => record.ticket !== ticket.id && record.slug === mine.slug && record.updatedAt > mine.updatedAt)) continue;
+    const taken = new Set(records.flatMap(({ record }) => (record.ticket === ticket.id ? [] : pathsOf(record))).map((dir) => pathKey(dir)));
     const paths = [...new Set(pathsOf(mine))].filter((dir) => !taken.has(pathKey(dir)));
-    due.push({ ticket: ticket.id, repo: ticket.repo, slug: mine.slug, paths, stop: stop.at });
+    due.push({ ticket: ticket.id, repo: ticket.repo, slug: mine.slug, paths, stop: at });
   }
   return due;
 }
 
 const within = (key, root) => key === root || key.startsWith(root.endsWith(path.sep) ? root : root + path.sep);
 
-/** `job`'s worktrees by key, and every worktree of its repository, the main checkout first; `git` is that repository's view, which asks git once for all its jobs. */
-function treesOf(job, git) {
-  const all = parseWorktrees(git(WORKTREE_LIST)).map((tree) => pathKey(tree.path));
-  // A path of the run record: a landing takes a worktree off git's list while a server still holds its folder (E2).
-  const recorded = job.paths.filter((dir) => path.isAbsolute(dir) && !fs.statSync(path.join(dir, '.git'), { throwIfNoEntry: false })?.isDirectory());
-  // Never the main checkout, nor a folder that holds it.
-  return { all, own: [...runWorktrees(job.repo, job.slug, git), ...recorded].map((dir) => pathKey(dir)).filter((key) => !within(all[0], key)) };
+/**
+ * The key of `dir`, a run record's path that git no longer lists, or null unless it is a leftover of the worktrees of
+ * the main checkout `main` (E2): beside it, named after it, and in no repository but by its own old `.git` file. The
+ * record alone proves nothing. Read with the links resolved; what cannot be read is no leftover.
+ */
+function leftoverOf(dir, main) {
+  const key = pathKey(dir);
+  if (!path.isAbsolute(dir) || path.dirname(key) !== path.dirname(main) || !key.startsWith(`${main}-`)) return null;
+  try {
+    const at = fs.realpathSync.native(dir);
+    for (let up = at; ; up = path.dirname(up)) {
+      const mark = fs.lstatSync(path.join(up, '.git'), { throwIfNoEntry: false });
+      if (mark && (up !== at || !mark.isFile() || !pointsInto(at, main))) return null;
+      if (up === path.dirname(up)) return key;
+    }
+  } catch {
+    return null;
+  }
+}
+
+/** Whether the `.git` file of worktree `at` names one of the worktrees of the checkout `main`; throws when it cannot be read. */
+function pointsInto(at, main) {
+  const [, named] = /^gitdir: (.+?)\s*$/.exec(fs.readFileSync(path.join(at, '.git'), 'utf8')) ?? [];
+  if (named === undefined) return false;
+  const worktrees = path.dirname(path.resolve(at, named));
+  // `.git/worktrees` itself goes with the last worktree, so its parent is what is compared.
+  return path.basename(worktrees) === 'worktrees' && pathKey(path.dirname(worktrees)) === pathKey(path.join(main, '.git'));
+}
+
+/**
+ * Whose folder each worktree of `jobs`' repositories is: worktree key → that job's answer, or null for one that is no
+ * job's here; and the answers, less the jobs whose worktrees could not be read. What git lists goes by git alone.
+ */
+function ownersOf(jobs, view) {
+  const views = new Map(); // repository → its view, or null once git could not read it
+  const answers = [];
+  const owners = new Map();
+  const mains = new Map(); // answer → its main checkout
+  for (const job of jobs) {
+    const answer = { job, stopped: [], left: [] };
+    try {
+      if (views.get(job.repo) === null) continue;
+      // With the repository itself gone, nothing says which folders were the ticket's.
+      if (fs.existsSync(job.repo)) {
+        if (!views.has(job.repo)) {
+          views.set(job.repo, null);
+          const git = view(job.repo);
+          git(WORKTREE_LIST);
+          views.set(job.repo, git);
+        }
+        const git = views.get(job.repo);
+        const all = parseWorktrees(git(WORKTREE_LIST)).map((tree) => pathKey(tree.path)); // the main checkout first
+        const own = runWorktrees(job.repo, job.slug, git).map((dir) => pathKey(dir)).filter((key) => !within(all[0], key)); // never one that holds the main checkout
+        for (const key of all) if (!owners.has(key)) owners.set(key, null);
+        for (const key of own) owners.set(key, owners.get(key) ?? answer);
+        mains.set(answer, all[0]);
+      }
+    } catch (err) {
+      console.error(`[deck] the worktrees of ${job.ticket} could not be read:`, err?.message ?? err);
+      continue;
+    }
+    answers.push(answer);
+  }
+  // After every list, so a leftover never takes what git gives, or gives to nobody here.
+  for (const [answer, main] of mains) {
+    for (const key of answer.job.paths.map((dir) => leftoverOf(dir, main))) if (key !== null && !owners.has(key)) owners.set(key, answer);
+  }
+  return { answers, owners };
 }
 
 /** Programs never stopped, nor crossed (A9): browsers, editors, the desktop. A name too many leaves a server on; one too few ends the user's window. */
 const APPS = new RegExp(`^(?:${[
   'chrome', 'google-chrome.*', 'chrom(?:e|ium)[-_].*', 'chromium', 'headless[-_]shell', 'msedge', 'msedgewebview2', 'microsoft-edge.*', 'firefox.*', 'brave.*',
-  'opera', 'vivaldi.*', 'safari', 'webkit.*', 'minibrowser', 'iexplore', 'explorer', 'electron', 'rune',
+  'opera', 'vivaldi.*', 'safari', 'webkit.*', 'minibrowser', 'iexplore', 'explorer', 'electron', 'rune', 'pilot-deck.*',
   'code', 'code-.*', 'codium', 'cursor', 'windsurf', 'zed', 'devenv', 'rider.*', 'idea.*', 'webstorm.*', 'phpstorm.*', 'pycharm.*', 'goland.*', 'clion.*', 'rubymine.*',
   'sublime_text', 'subl', 'notepad.*', 'atom', 'n?vim?', 'gvim', 'emacs.*', 'nano', 'helix', 'hx',
 ].join('|')})(?:\\.exe)?$`, 'i');
@@ -168,32 +245,7 @@ function lineOf({ job, stopped, left }) {
  */
 export function stopServers(jobs, deps = {}) {
   const { table: read = processTable, ports: listening = listeningPorts, facts: ask = processFacts, end = endProcesses, self = process.pid, view = gitView } = deps;
-  const views = new Map(); // repository → its view, or null once git could not read it
-  const answers = [];
-  const owners = new Map(); // worktree key → the answer it belongs to, or null for a worktree of no job here
-  for (const job of jobs) {
-    const answer = { job, stopped: [], left: [] };
-    // With the repository itself gone, nothing says which folders were the ticket's.
-    let found = { all: [], own: [] };
-    try {
-      if (views.get(job.repo) === null) continue;
-      if (fs.existsSync(job.repo)) {
-        if (!views.has(job.repo)) {
-          views.set(job.repo, null);
-          const git = view(job.repo);
-          git(WORKTREE_LIST);
-          views.set(job.repo, git);
-        }
-        found = treesOf(job, views.get(job.repo));
-      }
-    } catch (err) {
-      console.error(`[deck] the worktrees of ${job.ticket} could not be read:`, err?.message ?? err);
-      continue;
-    }
-    answers.push(answer);
-    for (const key of found.all) if (!owners.has(key)) owners.set(key, null);
-    for (const key of found.own) owners.set(key, owners.get(key) ?? answer);
-  }
+  const { answers, owners } = ownersOf(jobs, view);
   const roots = [...owners.keys()].sort((a, b) => b.length - a.length); // the innermost first
   if (![...owners.values()].some(Boolean)) return answers.map(lineOf);
 

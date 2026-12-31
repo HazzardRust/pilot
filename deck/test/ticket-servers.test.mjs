@@ -137,6 +137,35 @@ test('an agent at work keeps the server', (t) => {
   assert.deepEqual(dueAfterAll(), [], 'a record with no row a tool wrote cannot tell');
 });
 
+test('a walkthrough holds the servers, and its close waits only for what is left', (t) => {
+  tempDeck(t);
+  const { repo } = aRepo(t);
+  const id = aTicket(repo, 'x', { parkedAt: ago(5) });
+  const walk = postStored({ kind: 'walkthrough', title: 'Walk', body: 'Open it.', repo, ticket: id });
+  const close = (minutes) => store(walk.id, (item) => Object.assign(item, { resolvedAt: ago(-minutes), resolution: 'closed' }));
+  const reopen = () => store(walk.id, (item) => { delete item.resolvedAt; });
+  const quietSince = new Map();
+  const due = (minutes, heardSince = never) => dueTickets(deckSnapshot(), { now: NOW + minutes * MINUTE, quietSince, heardSince }).map((job) => job.stop);
+  assert.deepEqual([due(0), due(60)], [[], []], 'while it is open');
+  close(60);
+  assert.deepEqual(due(61), [ago(-60)], 'quiet for longer than the wait before the close');
+  store(id, (ticket) => (ticket.serversStopped = ago(-60)));
+  assert.deepEqual(due(62), [], 'dealt with');
+
+  reopen(); // QA starts its server again (E8)
+  assert.deepEqual(due(63), []);
+  assert.deepEqual(due(95, () => true), [], 'an agent at work while it is open');
+  assert.deepEqual(due(96), []);
+  close(100);
+  assert.deepEqual([due(100), due(105.9)], [[], []], 'heard 5 minutes before the close');
+  assert.deepEqual(due(106), [ago(-100)]);
+
+  store(id, (ticket) => Object.assign(ticket, { resolvedAt: ago(-107), resolution: 'done', serversStopped: ago(-107) }));
+  assert.deepEqual(due(108), []);
+  close(110);
+  assert.deepEqual(due(110), [ago(-110)], 'closed again after the ticket was');
+});
+
 test('a worktree a newer record names is not this ticket\'s', (t) => {
   tempDeck(t);
   const { repo, mine, off } = aRepo(t);
@@ -147,6 +176,9 @@ test('a worktree a newer record names is not this ticket\'s', (t) => {
   assert.deepEqual(jobs(), [{ ticket: old, repo: stored(old).repo, slug: 'x', paths: [], stop: ago(5) }]);
   store(old, (_, deck) => (deck.records[0].record.worktree = off));
   assert.deepEqual(jobs()[0].paths, [off]);
+  aTicket(repo, 'w', { live: true }, { worktree: off });
+  store(old, (_, deck) => (deck.records.find(({ record }) => record.slug === 'w').record.updatedAt = '2019-01-01T00:00:00.000Z'));
+  assert.deepEqual(jobs()[0].paths, [], 'nor one an older record names');
 });
 
 /**
@@ -195,6 +227,7 @@ test('whose server it is', (t) => {
     [34, 9, 'node', null, true, 3006, `node ${path.join(mine, 'server.js')}`],
     [35, 9, 'node', null, true, 3007, 'node server.js'],
     [36, 9, 'chrome', mine, true, 3008],
+    [41, 9, 'pilot-deck-17.exe', mine, true, 3012],
     [37, 9, 'node', mine, true, 3009, PILOT],
     [38, 9, 'node', `${mine}-other`, true, 3010],
     [39, 9, 'node', mine, true, 3011, `${PILOT} --leash 4 `],
@@ -209,6 +242,7 @@ test('whose server it is', (t) => {
     'left node on port 3005: you started it',
     'left node on port 3006: its folder could not be read',
     'left chrome on port 3008: it is a browser or an editor',
+    'left pilot-deck-17 on port 3012: it is a browser or an editor',
     'left node on port 3009: it is part of pilot',
   ]);
 });
@@ -225,6 +259,56 @@ test('a record path that is or holds the main checkout is no worktree', (t) => {
   const system = aSystem([[20, 9, 'node', at.repo, true, 3001], [21, 9, 'node', path.dirname(at.repo), true, 3002], [22, 9, 'node', path.join(at.repo, 'web'), true, 3003]]);
   assert.equal(stopServers([job(at, { slug: 'none', paths: [at.repo, path.dirname(at.repo), 'work'] })], system)[0].line, null);
   assert.deepEqual(system.ended, []);
+});
+
+test('a record path is the ticket\'s only as a leftover of its own repository', (t) => {
+  const at = aRepo(t);
+  const { repo, mine } = at;
+  const root = path.dirname(repo);
+  const run = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'pipe' });
+  const dir = (...parts) => {
+    const made = path.join(root, ...parts);
+    fs.mkdirSync(made, { recursive: true });
+    return made;
+  };
+  const link = (name, to) => {
+    fs.symlinkSync(to, path.join(root, name), 'junction');
+    return path.join(root, name);
+  };
+  const other = dir('other');
+  run(other, 'init', '-q');
+  run(other, 'commit', '-q', '--allow-empty', '-m', 'base');
+  run(other, 'worktree', 'add', '-q', path.join(root, 'work-theirs'));
+  run(repo, 'worktree', 'add', '-q', '-b', 'feat/z', path.join(root, 'work-listed'));
+  run(root, 'init', '-q', 'work-clone');
+  const pointing = (name, to) => {
+    fs.writeFileSync(path.join(dir(name), '.git'), to);
+    return path.join(root, name);
+  };
+  const removed = pointing('work-removed', `gitdir: ${repo}/.git/worktrees/gone\n`);
+  const never = [
+    dir('work', 'web'), path.join(root, 'work-listed'), path.join(root, 'work-theirs'), dir('other', 'sub'), dir('work-clone', 'sub'), path.join(root, 'work-clone'),
+    link('work-link', dir('work', 'src')), link('work-main', repo), dir('elsewhere'), dir('elsewhere', 'work-deep'), dir('work_x'),
+    pointing('work-odd', 'not a worktree'), pointing('work-far', `gitdir: ${repo}/.git/modules/gone`),
+  ];
+  const ends = (paths, folder = paths[0]) => {
+    const system = aSystem([[20, 9, 'node', folder, true, 3001]]);
+    stopServers([job(at, { slug: 'none', paths })], system);
+    return system.ended.length === 1;
+  };
+  assert.deepEqual(never.filter((folder) => ends([folder])), []);
+  assert.equal(ends([removed]), true, 'its own .git file is still there');
+  assert.equal(ends([link('elsewhere-link', at.off)], at.off), true, 'a link to a leftover is that leftover');
+  assert.equal(ends([mine]), false, 'git gives it to run x');
+
+  const cwd = process.cwd();
+  process.chdir(root);
+  t.after(() => process.chdir(cwd));
+  assert.equal(ends(['work-off'], at.off), false, 'a relative path could be anywhere');
+  process.chdir(cwd);
+
+  dir('.git');
+  for (const folder of [removed, at.off]) assert.equal(ends([folder]), false, 'inside another repository');
 });
 
 test('git is asked once for a repository, and only its jobs miss when it cannot answer', (t) => {

@@ -520,10 +520,7 @@ export function crewWaitsDue() {
 export function finishYieldIn(deck, ticket) {
   const { yielding } = ticket;
   if (!releaseIn(deck, ticket.repo, ticket.id)) return false;
-  if (yielding && isOpen(ticket) && stateOf(ticket) === 'yellow') {
-    Object.assign(ticket, { state: 'green', paused: yielding });
-    delete ticket.parkedAt;
-  }
+  if (yielding && isOpen(ticket) && stateOf(ticket) === 'yellow') Object.assign(ticket, { state: 'green', paused: yielding });
   return true;
 }
 
@@ -573,7 +570,7 @@ export function recutTicket(id, why, files) {
   const gate2 = deck.items.find((item) => item?.kind === KIND_GATE2 && item.ticket === id);
   if (gate2) throw new DeckRefusal(`gate2 ${gate2.id} was posted on ${id}; a part-built ticket is never re-cut`);
   enterStage(deck, ticket, 'red', 'head');
-  for (const field of ['live', 'parkedAt']) delete ticket[field];
+  delete ticket.live;
   ticket.recut = { from: ticket.plan?.sha ?? null, why, ...(files === undefined ? {} : { files }), at: new Date().toISOString() };
   touchRuns(deck, ticket.repo);
   writeDeck(deck);
