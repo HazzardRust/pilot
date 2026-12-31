@@ -1,6 +1,7 @@
 # The Windows host of a command run from the deck (run-from-deck A6, A8). deck/run-host.mjs passes this text in its start
-# arguments, after `$program` and `$line` and with the rest of what was asked filled in, so no file is read at a press. The host joins a job that ends with it, connects to the
-# deck's pipe, starts the program and reports. The first byte it receives ends the command; so does the pipe closing.
+# arguments, after `$program` and `$line` and with the rest of what was asked filled in, so no file is read at a press. The host
+# joins a job that ends with it, connects to the deck's pipe, starts the program and reports. The first byte it receives ends the
+# command; so does the pipe closing.
 $ErrorActionPreference = 'Stop'
 $asked = '@ASKED@'.Split(',') | ForEach-Object { [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($_)) }
 $rights = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
