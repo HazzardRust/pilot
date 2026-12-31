@@ -12,14 +12,15 @@ import { EVENT } from '../hooks/lib/deck-events.js';
 import { pathKey } from '../hooks/lib/platform.js';
 import { gitView } from '../scripts/git-view.mjs';
 import { parseWorktrees } from '../scripts/worktree-remove.mjs';
-import { WORKTREE_LIST, runWorktrees } from '../scripts/worktrees.mjs';
+import { WORKTREE_LIST, runTrees } from '../scripts/worktrees.mjs';
 import { heardSince as heardOnRoster } from './agents.mjs';
-import { namingIn } from './item-index.mjs';
+import { itemOfKind, namingIn } from './item-index.mjs';
 import { KIND_GATE2, KIND_TICKET, KIND_WALKTHROUGH, isLanding, isOpen, isPaused, repoKey, sameRepo, stateOf } from './items.mjs';
 import { offMain } from './off-main.mjs';
 import { oneLine } from './one-line.mjs';
 import { endProcesses, listeningPorts, processFacts } from './process-facts.mjs';
 import { isClaude, lineage, pilotProcesses, processTable } from './procs.mjs';
+import { goesOn } from './record-ticket.mjs';
 import { readDeck, writeDeck } from './store-core.mjs';
 import { noteDeck } from './store-items.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
@@ -75,12 +76,19 @@ function atWork(record, heardSince) {
  * `quietSince` is the caller's map, ticket id → `{ at, since }`, which this keeps: when each was first seen quiet.
  * A slug that a newer record gives another ticket is that ticket's. `claims` is every path a record names, one list
  * for all the jobs: `stopServers` compares those of every record but the job's own, `record`, with the folders it resolves.
+ * `rivals` is each directory where the job's slug is a live run of another ticket: `stopServers` tells whether it is in the same repository.
  */
 export function dueTickets(deck, { now, quietSince, heardSince }) {
   const due = [];
   const records = (Array.isArray(deck.records) ? deck.records : []).filter((entry) => entry?.record);
   const recordKey = (repo, slug) => `${repo} ${slug}`;
-  const claims = records.flatMap(({ repo, record }) => pathsOf(record).map((dir) => ({ record: recordKey(repo, record.slug), dir })));
+  /** Whether the work of a record's ticket goes on; with no ticket nothing can tell, so it may. */
+  const isLive = (id) => {
+    if (id === undefined) return true;
+    const ticket = itemOfKind(deck.items, id, KIND_TICKET);
+    return ticket !== undefined && goesOn(ticket, deck.items);
+  };
+  const claims = records.flatMap(({ repo, record }) => pathsOf(record).map((dir) => ({ record: recordKey(repo, record.slug), ticket: record.ticket, live: isLive(record.ticket), dir })));
   const walks = walksOf(deck.items);
   for (const ticket of deck.items) {
     if (ticket?.kind !== KIND_TICKET || typeof ticket.repo !== 'string') continue;
@@ -111,7 +119,11 @@ export function dueTickets(deck, { now, quietSince, heardSince }) {
     if (here.some((record) => record.ticket !== ticket.id && record.slug === mine.slug && record.updatedAt > mine.updatedAt)) continue;
     // With no signed plan on either side nothing here can tell whose run it is: `deck_status` is where a record's change of ticket is refused.
     if (deck.items.some((other) => other?.kind === KIND_TICKET && other.id !== ticket.id && other.plan?.slug === mine.slug && sameRepo(other.repo, ticket.repo) && (isOpen(other) || walks.get(other.id)?.open))) continue;
-    due.push({ ticket: ticket.id, repo: ticket.repo, slug: mine.slug, paths: [...new Set(pathsOf(mine))], claims, record: recordKey(repoKey(ticket.repo), mine.slug), stop: at });
+    const rivals = [
+      ...records.filter(({ record }) => record.slug === mine.slug && record.ticket !== ticket.id && isLive(record.ticket)).map(({ repo }) => repo),
+      ...deck.items.filter((other) => other?.kind === KIND_TICKET && other.id !== ticket.id && other.plan?.slug === mine.slug && goesOn(other, deck.items)).map((other) => repoKey(other.repo)),
+    ];
+    due.push({ ticket: ticket.id, repo: ticket.repo, slug: mine.slug, paths: [...new Set(pathsOf(mine))], claims, rivals, record: recordKey(repoKey(ticket.repo), mine.slug), stop: at });
   }
   return due;
 }
@@ -142,7 +154,7 @@ function listedAt(dir, entries) {
   try {
     const entry = entries.get(keyOf(dir));
     if (entry === undefined) return null;
-    if (!fs.existsSync(dir)) return pathKey(dir);
+    if (!fs.existsSync(dir)) return keyOf(dir);
     const at = fs.realpathSync.native(dir);
     const whole = fs.lstatSync(path.join(at, '.git'), { throwIfNoEntry: false });
     return (whole ? pathKey(entryOf(at)) === pathKey(entry) : keyOf(at) === keyOf(dir)) ? keyOf(at) : null;
@@ -210,12 +222,21 @@ function ownersOf(jobs, view) {
         }
         const git = views.get(job.repo);
         const all = parseWorktrees(git(WORKTREE_LIST)).map((tree) => pathKey(tree.path)); // the main checkout first
-        const entries = entriesOf(all[0]);
-        // Never one git lists twice, whose folder is another's, nor one that holds the main checkout.
-        const own = runWorktrees(job.repo, job.slug, git).map((dir) => listedAt(dir, entries)).filter((key) => key !== null && all.indexOf(key) === all.lastIndexOf(key) && !within(all[0], key));
         for (const key of all) if (!owners.has(key)) owners.set(key, null);
-        for (const key of own) owners.set(key, owners.get(key) ?? answer);
-        mains.set(answer, all[0]);
+        // A live run of another ticket has this slug in this repository, filed under whichever of its folders: every worktree is that run's.
+        const isRival = job.rivals.some((dir) => !fs.existsSync(dir) || all.some((root) => within(dir, root)));
+        if (!isRival) {
+          const entries = entriesOf(all[0]);
+          const paths = job.paths.map((dir) => pathKey(dir));
+          const own = runTrees(job.repo, job.slug, git)
+            .filter((tree) => tree.by !== 'name' || paths.includes(pathKey(tree.path))) // a branch's name alone may be the user's own
+            .map((tree) => listedAt(tree.path, entries))
+            // Never one git lists twice, whose folder is another's, nor one that holds the main checkout, nor a live ticket's by its record.
+            .filter((key) => key !== null && all.indexOf(key) === all.lastIndexOf(key) && !within(all[0], key))
+            .filter((key) => !job.claims.some((claim) => claim.live && claim.ticket !== job.ticket && pathKey(claim.dir) === key));
+          for (const key of own) owners.set(key, owners.get(key) ?? answer);
+          mains.set(answer, all[0]);
+        }
       }
     } catch (err) {
       console.error(`[deck] the worktrees of ${job.ticket} could not be read:`, err?.message ?? err);

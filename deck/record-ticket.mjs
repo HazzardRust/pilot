@@ -8,7 +8,7 @@ import { namingIn } from './item-index.mjs';
 import { KIND_GATE2, KIND_TICKET, KIND_WALKTHROUGH, isOpen, repoKey } from './items.mjs';
 
 /** Whether `ticket`'s work goes on; a ticket merged into another left its work there. */
-function goesOn(ticket, items) {
+export function goesOn(ticket, items) {
   if (ticket.mergedInto !== undefined) return false;
   const named = namingIn(items, ticket.id).filter((item) => item?.ticket === ticket.id);
   return isOpen(ticket)
