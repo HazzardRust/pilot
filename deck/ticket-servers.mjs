@@ -10,8 +10,9 @@ import path from 'node:path';
 
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { pathKey } from '../hooks/lib/platform.js';
-import { worktrees } from '../scripts/worktree-remove.mjs';
-import { runWorktrees } from '../scripts/worktrees.mjs';
+import { gitView } from '../scripts/git-view.mjs';
+import { parseWorktrees } from '../scripts/worktree-remove.mjs';
+import { WORKTREE_LIST, runWorktrees } from '../scripts/worktrees.mjs';
 import { heardSince as heardOnRoster } from './agents.mjs';
 import { namingIn } from './item-index.mjs';
 import { KIND_GATE2, KIND_TICKET, KIND_WALKTHROUGH, isLanding, isOpen, isPaused, repoKey, stateOf } from './items.mjs';
@@ -97,15 +98,13 @@ export function dueTickets(deck, { now, quietSince, heardSince }) {
 
 const within = (key, root) => key === root || key.startsWith(root.endsWith(path.sep) ? root : root + path.sep);
 
-/** `job`'s worktrees by key, and every worktree of its repository, the main checkout first; null when git cannot list them. */
-function treesOf(job, { list, trees }) {
-  const listed = list(job.repo);
-  if (!listed?.length) return null;
-  const all = listed.map((tree) => pathKey(tree.path));
+/** `job`'s worktrees by key, and every worktree of its repository, the main checkout first; `git` is that repository's view, which asks git once for all its jobs. */
+function treesOf(job, git) {
+  const all = parseWorktrees(git(WORKTREE_LIST)).map((tree) => pathKey(tree.path));
   // A path of the run record: a landing takes a worktree off git's list while a server still holds its folder (E2).
   const recorded = job.paths.filter((dir) => path.isAbsolute(dir) && !fs.statSync(path.join(dir, '.git'), { throwIfNoEntry: false })?.isDirectory());
   // Never the main checkout, nor a folder that holds it.
-  return { all, own: [...trees(job.repo, job.slug), ...recorded].map((dir) => pathKey(dir)).filter((key) => !within(all[0], key)) };
+  return { all, own: [...runWorktrees(job.repo, job.slug, git), ...recorded].map((dir) => pathKey(dir)).filter((key) => !within(all[0], key)) };
 }
 
 /** Programs never stopped, nor crossed (A9): browsers, editors, the desktop. A name too many leaves a server on; one too few ends the user's window. */
@@ -169,8 +168,8 @@ function lineOf({ job, stopped, left }) {
  * One job off the deck's main thread; throws when a list cannot be read, and leaves out a job whose worktrees cannot.
  */
 export function stopServers(jobs, deps = {}) {
-  const { table: read = processTable, ports: listening = listeningPorts, facts: ask = processFacts, end = endProcesses, self = process.pid } = deps;
-  const { list = worktrees, trees = runWorktrees } = deps;
+  const { table: read = processTable, ports: listening = listeningPorts, facts: ask = processFacts, end = endProcesses, self = process.pid, view = gitView } = deps;
+  const views = new Map(); // repository → its view, or null once git could not read it
   const answers = [];
   const owners = new Map(); // worktree key → the answer it belongs to, or null for a worktree of no job here
   for (const job of jobs) {
@@ -178,12 +177,20 @@ export function stopServers(jobs, deps = {}) {
     // With the repository itself gone, nothing says which folders were the ticket's.
     let found = { all: [], own: [] };
     try {
-      if (fs.existsSync(job.repo)) found = treesOf(job, { list, trees });
+      if (views.get(job.repo) === null) continue;
+      if (fs.existsSync(job.repo)) {
+        if (!views.has(job.repo)) {
+          views.set(job.repo, null);
+          const git = view(job.repo);
+          git(WORKTREE_LIST);
+          views.set(job.repo, git);
+        }
+        found = treesOf(job, views.get(job.repo));
+      }
     } catch (err) {
       console.error(`[deck] the worktrees of ${job.ticket} could not be read:`, err?.message ?? err);
-      found = null;
+      continue;
     }
-    if (found === null) continue;
     answers.push(answer);
     for (const key of found.all) if (!owners.has(key)) owners.set(key, null);
     for (const key of found.own) owners.set(key, owners.get(key) ?? answer);

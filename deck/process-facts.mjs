@@ -16,7 +16,7 @@ const SYSTEM32 = path.win32.join(process.env.SystemRoot ?? 'C:/Windows', 'System
 /** By absolute path, as `procs.mjs` does: a bare name is searched for in the current directory first. */
 const POWERSHELL = path.win32.join(SYSTEM32, 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const NETSTAT = path.win32.join(SYSTEM32, 'netstat.exe');
-const PS = '/bin/ps';
+const PERL = '/usr/bin/perl';
 const LSOF = '/usr/sbin/lsof';
 
 const defaultRun = (cmd, args, env = {}) =>
@@ -115,7 +115,7 @@ const linuxFacts = (pids) =>
     }
   });
 
-/** What `run` prints; `ps` and `lsof` exit 1 when a pid they were asked for is gone, with the others' rows printed. */
+/** What `lsof` prints: it exits 1 when a pid it was asked for is gone, with the others' rows printed. */
 function printed(run, cmd, args, env) {
   try {
     return run(cmd, args, env);
@@ -125,15 +125,45 @@ function printed(run, cmd, args, env) {
   }
 }
 
-/** macOS `ps` rows as pid → the rest of the line. */
-const psRows = (run, args) =>
-  new Map(printed(run, PS, args, { LC_ALL: 'C', TZ: 'UTC' }).split('\n').flatMap((line) => {
-    const row = /^\s*(\d+) (.*)$/.exec(line);
-    return row ? [[Number(row[1]), row[2]]] : [];
-  }));
+/**
+ * The macOS reader, by the system's own perl: `sysctl` (call 202) answers a process's start in microseconds
+ * (KERN_PROC_PID, a 648-byte row that opens with it) and its arguments and environment each ended by a NUL
+ * (KERN_PROCARGS2: how many arguments, the program's path, padding, the arguments, the environment, the system's own
+ * strings), so the mark's text inside an argument or a value is never the mark. Prints `<pid> <start>`, and with a
+ * mark given its `1` or `0`, or nothing for a process whose environment macOS hides.
+ */
+const DARWIN_CODE = String.raw`
+use strict; use warnings;
+my ($mark, @pids) = @ARGV;
+sub ask {
+  my ($size, @name) = @_;
+  my $name = pack('i*', @name); my $into = "\0" x $size; my $length = pack('Q', $size);
+  return syscall(202, $name, scalar(@name), $into, $length, 0, 0) == 0 ? substr($into, 0, unpack('Q', $length)) : '';
+}
+sub start {
+  my $row = ask(648, 1, 14, 1, $_[0]);
+  return length($row) == 648 ? sprintf('%d', unpack('q', $row) * 1000000 + unpack('x8 l', $row)) : '';
+}
+for my $pid (@pids) {
+  my $start = start($pid);
+  next if $start eq '';
+  if ($mark ne '') {
+    my $all = ask(1048576, 1, 49, $pid);
+    next if length($all) < 4;
+    my $count = unpack('i', $all);
+    my $text = substr($all, 4);
+    $text =~ s/^[^\0]*\0+//;
+    my @strings = split(/\0/, $text);
+    splice(@strings, 0, $count);
+    next if !grep { length } @strings or start($pid) ne $start;
+    $start .= (grep { $_ eq $mark } @strings) ? ' 1' : ' 0';
+  }
+  print "$pid $start\n";
+}`;
 
-/** `ps`'s start, whole seconds, as ms: the finest macOS prints. */
-const darwinStarts = (pids, run) => new Map([...psRows(run, ['-o', 'pid=,lstart=', '-p', pids.join(',')])].map(([pid, text]) => [pid, Date.parse(`${text.trim()} UTC`)]));
+/** `pids`' rows from `DARWIN_CODE`, numbers all: `[pid, start]`, and 1 or 0 for `mark` when one is given. */
+const darwinRows = (pids, run, mark = '') =>
+  run(PERL, ['-e', DARWIN_CODE, mark, ...pids.map(String)], { LC_ALL: 'C', PERL5OPT: '', PERL5LIB: '' }).split('\n').filter(Boolean).map((line) => line.split(' ').map(Number));
 
 /** `lsof -F` output as pid → its `n` lines. */
 function lsofNames(output) {
@@ -147,20 +177,12 @@ function lsofNames(output) {
 }
 
 function darwinFacts(pids, run) {
-  const list = pids.join(',');
-  const starts = darwinStarts(pids, run);
-  const dirs = lsofNames(printed(run, LSOF, ['-a', '-w', '-d', 'cwd', '-Fn', '-p', list], { LC_ALL: 'en_US.UTF-8' }));
-  // `-E` prints the environment after the arguments, so the arguments are read alone too and cut off: the mark among
-  // them is no proof. A process whose environment macOS hides prints none, and reads as unknown.
-  const args = psRows(run, ['-ww', '-o', 'pid=,command=', '-p', list]);
-  const both = psRows(run, ['-E', '-ww', '-o', 'pid=,command=', '-p', list]);
-  return pids.flatMap((pid) => {
-    const started = starts.get(pid);
+  // The starts first: a pid reused before its folder is read keeps the old start, and is then never ended.
+  const rows = darwinRows(pids, run, MARK);
+  const dirs = lsofNames(printed(run, LSOF, ['-a', '-w', '-d', 'cwd', '-Fn', '-p', pids.join(',')], { LC_ALL: 'en_US.UTF-8' }));
+  return rows.flatMap(([pid, started, marked]) => {
     const [dir] = dirs.get(pid) ?? [];
-    const command = args.get(pid)?.trimEnd();
-    const env = command && both.get(pid)?.startsWith(command) ? both.get(pid).slice(command.length).trim() : '';
-    if (!dir || env === '' || !Number.isFinite(started)) return [];
-    return [[pid, { dir, byAgent: env.split(' ').includes(MARK), started }]];
+    return dir ? [[pid, { dir, byAgent: marked === 1, started }]] : [];
   });
 }
 
@@ -228,7 +250,7 @@ export function listeningPorts({ platform = hostPlatform(), run = defaultRun } =
 function endPosix({ pid, started }, platform, run) {
   let now;
   try {
-    now = platform === 'darwin' ? darwinStarts([pid], run).get(pid) : linuxStart(pid);
+    now = platform === 'darwin' ? darwinRows([pid], run)[0]?.[1] : linuxStart(pid);
   } catch (err) {
     if (platform !== 'darwin' && err?.code === 'ENOENT') return 'gone';
     return String(err?.message ?? err).split('\n')[0];
