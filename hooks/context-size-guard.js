@@ -392,14 +392,14 @@ function advice(input, seen, marks, threshold, onDeck) {
         '2. Run `pilot handoff` once (Bash; `--trailer "<line>"` per commit trailer). It saves ' +
         'the `run.json` the deck wrote in the run folder (an old-style run\'s it commits in your ' +
         'worktree as `chore(<slug>): run record`), pushes the branch, posts the one `handoff` item for this repository from the record, and answers ' +
-        'in one line. Where the hand-off mod is loaded the `/clear` is typed for you: stop there. If the line ' +
-        'says the mod will not clear it, tell the user to type `/clear` — the fallback — and ' +
+        'in one line. Where the hand-off mod is loaded it compacts or clears this session for you: stop there. If the line ' +
+        'says the mod has not reported in, tell the user to type `/clear` — the fallback — and ' +
         'stop there; if it names a failure, nothing was posted, so fix that and run it again.\n' +
-        'No prose hand-off is written anywhere; the record is the hand-off. A session start ' +
-        'hands the next session that item, the run record and the open threads by itself, and ' +
+        'No prose hand-off is written anywhere; the record is the hand-off. Either way ' +
+        'you are handed that item, the run record and the open threads by themselves, and ' +
         'the user pastes nothing, so what `next` leaves out is lost; it is ' +
-        'handed over once — a second `/clear` is silent. The record is the only thing a fresh ' +
-        'pilot can be rebuilt from, and a pilot that reads past here starts losing the run it ' +
+        'handed over once — a second `/clear` is silent. The record is the only thing sure to ' +
+        'last: a clear keeps nothing else and a summary may lose the rest, and a pilot that reads past here starts losing the run it ' +
         'is holding. This is advice and never a block. Said once.',
     };
   }
@@ -631,11 +631,15 @@ async function run(input) {
   const key = agentKey(input);
   const marks = marksFor(seen.size);
 
-  if (seen.used < marks.rearm) {
+  // A compaction can leave more than the re-arm mark (compaction-trial A15). The lane only asks: until the reading is
+  // under the advisory it may still be the size from before, and warning on it would start a second hand-off.
+  const asked = !isSubagent(input) && deck.claimed(deck.rearmClaim(input.session_id));
+  if (seen.used < (asked ? marks.advisory : marks.rearm)) {
     // A14. Compacted, or a fresh agent on a reused id: arm it again and say
     // nothing, because being under the advisory is not news.
     deck.unclaim(claimFor(key, marks.advisory));
     deck.unclaim(claimFor(key, marks.hard));
+    if (asked) deck.unclaim(deck.rearmClaim(input.session_id));
   }
 
   const threshold = seen.used >= marks.hard ? marks.hard : (seen.used >= marks.advisory ? marks.advisory : 0);
