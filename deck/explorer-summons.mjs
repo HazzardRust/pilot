@@ -28,15 +28,13 @@ import { randomUUID } from 'node:crypto';
 
 import { endingOf, limitHold } from './agent-ending.mjs';
 import { held } from './hold-log.mjs';
-import { headlessArgs, startHeadless } from './headless-start.mjs';
+import { headlessArgs, startHeadless, stopHeadless } from './headless-start.mjs';
 import { KIND_STEPS, OWNER_ANSWER_MS, isOpen, messagesOf, ownerOf } from './items.mjs';
-import { offMain, readTable } from './off-main.mjs';
 import { readDeck } from './store-core.mjs';
 import { noteDeck } from './store-items.mjs';
 import { markDelivered } from './store-runs.mjs';
 import { TOOLS } from './tools.mjs';
 import { EVENT } from '../hooks/lib/deck-events.js';
-import { isWindows } from '../hooks/lib/platform.js';
 import { LEGACY_PILOT } from '../scripts/pilot-branch.mjs';
 import { PLUGIN_ID } from '../scripts/reach.mjs';
 
@@ -120,7 +118,7 @@ const explorerSpec = () => ({
 export const explorerArgs = ({ home } = {}) => headlessArgs(explorerSpec(), home);
 
 /** A backtick fence longer than any run of backticks in `text`, so nothing inside can close it. */
-function fenceFor(text) {
+export function fenceFor(text) {
   const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
   return '`'.repeat(Math.max(4, longest + 1));
 }
@@ -208,8 +206,7 @@ function keepWaiting(itemId, replies, deps) {
 /** The variable that marks a start (S2): everything an explorer runs inherits its value, a new one per start. */
 const START_MARK = 'PILOT_EXPLORER_START';
 
-/** End `pid` and everything it started, off main. Off Windows the tree is read from the process table; there `mark` finds what `taskkill` misses. */
-const stopStart = async (pid, mark, startedAt) => offMain('../hooks/lib/platform.js', 'killStart', pid, `${START_MARK}=${mark}`, { startedAt, table: isWindows() ? undefined : await readTable() });
+const stopStart = (pid, mark, startedAt) => stopHeadless(pid, `${START_MARK}=${mark}`, startedAt);
 
 /** At the limit: end the child's tree, then say on the thread which way that went. Never rejects, since it runs on a timer in the daemon. */
 async function endAtLimit(itemId, child, { mark, startedAt, stop }) {

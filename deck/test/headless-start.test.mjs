@@ -92,6 +92,32 @@ test('one seam starts both agents', (t) => {
   ]);
 });
 
+test('a start with no agent file has its own servers, no built-in tool, and its answer read back', (t) => {
+  tempDeck(t);
+  const answers = [];
+  const servers = { pictures: { command: 'npx', args: ['--flag=<-loopback>;127.0.0.1:3140'] } };
+  const over = { agent: undefined, model: 'sonnet', tools: '', allowedTools: ['mcp__pictures__click'], strictMcp: { file: 'pictures-x.json', servers }, onAnswer: (text) => answers.push(text) };
+  const { home, spec, deps, calls } = aStart(t, over);
+
+  startHeadless(spec, deps);
+  const [{ args, options, exit }] = calls;
+  const file = (name) => path.join(home, '.claude', 'pilot', name);
+  assert.deepEqual(args, [
+    '-p', '--restricted', '--strict-mcp-config', '--mcp-config', file('pictures-x.json'), '--model', 'sonnet', '--settings', file('lander-settings.json'), '--tools', '',
+    '--allowedTools', 'mcp__pictures__click', '--permission-mode', 'dontAsk', '--output-format', 'json',
+  ]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file('pictures-x.json'), 'utf8')), { mcpServers: servers });
+  const long = `1 picture\n${'x'.repeat(2000)}`;
+  fs.writeSync(options.stdio[1], JSON.stringify({ type: 'result', result: long }));
+  exit();
+  assert.deepEqual(answers, [long], 'whole, not the one short line an ending keeps');
+
+  for (const bad of [{ strictMcp: undefined }, { strictMcp: { file: '../x.json', servers } }, { model: '--dangerously-skip-permissions' }]) {
+    const refused = aStart(t, { ...over, ...bad });
+    assert.equal(startHeadless(refused.spec, refused.deps).started, false, JSON.stringify(bad));
+  }
+});
+
 test('the trust limits hold for every caller', (t) => {
   tempDeck(t);
   assert.deepEqual(headlessEnv({

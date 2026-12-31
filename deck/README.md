@@ -104,6 +104,9 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `owed.mjs` | the threads the pilot still owes a directory: unanswered, or promised with `deck_reply`'s `promise`; served on `/api/record` |
 | `part-tips.mjs` | `remoteTips`: the commit git holds for each of a run's pushed branches, read off the main thread by `facts.mjs` |
 | `pause-route.mjs` | `POST /pause` from the deck's own page and `POST /api/pause` behind the bearer: the two ways to pause or resume the deck (deck-message-events spec 7) |
+| `picture-run.mjs` | `startPictures`: "Get screenshots for me" on a walkthrough, taken by the testing agent waiting on it or a fresh helper with one allowed page, and the lines the deck writes from either's answer (walkthrough-pictures S1) |
+| `pictures-route.mjs` | `POST /pictures` from the deck's own page only: the press on "Get screenshots for me" (walkthrough-pictures S1) |
+| `pictures-state.mjs` | `picturesOf`: that button's state, read off the walkthrough alone; null for no button (walkthrough-pictures S1) |
 | `pilot-state.mjs` | `pilotStateOf`: the pilot's state for a repository, read at render time from items, runs and held waits and stored nowhere, in the precedence ADR 0149 records |
 | `plan-check.mjs` | `notePlanEdits`: one line on a ticket whose signed private plan changed or cannot be read, looked for at a grant, a status update and the gate2 (private-run-files L7) |
 | `png.mjs` | `pngSize` and `drawnShare`: a PNG's size, and how much of it is drawn, for `look.mjs` |

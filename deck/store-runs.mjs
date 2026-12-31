@@ -96,7 +96,7 @@ export function repliesSince(since = 0, limit = MAX_WAIT_REPLIES) {
   const fresh = [];
   for (const item of deck.items) {
     for (const reply of messagesOf(item)) {
-      if (!handsTo(reply, 'pilot') || (isRecord(item) && reply.from !== 'deck')) continue;
+      if (!handsTo(reply, reply.to ?? 'pilot') || (isRecord(item) && reply.from !== 'deck')) continue;
       const seq = Number.isInteger(reply.seq) ? reply.seq : 0;
       // The repository comes with it: a hook joins "this session's item" on it,
       // and asking the deck a second time for what it has just handed over would
@@ -132,8 +132,8 @@ export function ownerFilter(kind) {
     // A parked green ticket's walkthrough: its QA agent has ended, so the reply is the live pilot's.
     const parked = parkedTicketOf(items, reply) !== undefined;
     if (parked && kind !== 'pilot') return false;
-    // A short landing's line is the pilot's whoever owns the gate2 (three-lanes L7); a taken default is its owner's (never-stuck spec 10).
-    if (reply?.from === 'deck' && reply.default !== true) return kind === 'pilot';
+    // A deck line is its `to`'s, else the pilot's whoever owns the thread (three-lanes L7); a taken default is its owner's (never-stuck spec 10).
+    if (reply?.from === 'deck' && reply.default !== true) return kind === (reply.to ?? 'pilot');
     // The Sign off is the pilot's Gate 2 too, whoever owns the thread, and handing it to
     // one of the two hides it from neither (L2).
     if (isGateReply(item, reply)) return kind === 'pilot' || ownerOf(item) === kind;
