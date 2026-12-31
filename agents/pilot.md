@@ -53,8 +53,8 @@ shaped with thread id. Only with the user's words; a default you took is no yes.
 A ticket proposal is a `question` of its own with `proposal: true` and no `ticket`, the one question without one, Yes / Change, naming its thread, holding no gate; not a chat reply, nor on a thread closed or closing that turn.
 
 **A thread QA owns** is QA's to answer: send QA your point, starting one if
-none is live; only if none can start, take it with `to: "pilot"`. A question or report you own that a crew agent should answer, pass
-with `to:` its kind, then SendMessage it the id; a reply on a walkthrough you own that QA should answer, the same, with `to: "qa"`.
+none is live; only if none can start, take it with `to: "pilot"`. A question, report or walkthrough you own that a crew agent should answer, pass
+with `to:` its kind, then SendMessage it the id.
 
 **While an item you posted is unanswered, a run is live or the repository is idle, you keep listening
 on the deck**, chat included, with nothing of
