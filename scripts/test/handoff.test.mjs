@@ -135,7 +135,7 @@ test('reported in: the record is committed and pushed, one handoff item is poste
   assert.doesNotMatch(result.line, /\n/, 'one line');
   assert.match(result.line, /itm_0123456789ab/);
   assert.match(result.line, /pushed/);
-  assert.match(result.line, /the hand-off mod clears this session/);
+  assert.match(result.line, /the hand-off mod clears or compacts this session/);
 });
 
 test('pilot handoff is taken by a guarded deck', async (t) => {
@@ -171,7 +171,7 @@ test('a hand-off with a live co-pilot asks for no pause and names no hold', asyn
   assert.equal(result.ok, true, result.line);
   assert.equal(
     result.line,
-    'handed off: no worktree in the run record, so nothing committed; posted itm_0123456789ab; the hand-off mod clears this session and submits the first prompt; stop here',
+    'handed off: no worktree in the run record, so nothing committed; posted itm_0123456789ab; the hand-off mod clears or compacts this session and submits the first prompt; stop here',
   );
 });
 
@@ -183,7 +183,7 @@ test('a reported-in session gets the mod\'s line', async (t) => {
 
   assert.equal(
     result.line,
-    'handed off: no worktree in the run record, so nothing committed; posted itm_0123456789ab; the hand-off mod clears this session and submits the first prompt; stop here',
+    'handed off: no worktree in the run record, so nothing committed; posted itm_0123456789ab; the hand-off mod clears or compacts this session and submits the first prompt; stop here',
   );
 });
 

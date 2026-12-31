@@ -19,7 +19,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { freePort, tempDeck } from '../testUtils.mjs';
 import { spawnRoot } from '../spawn-root.mjs';
-import { DECK_PORT } from '../tools.mjs';
+import { DAEMON_FLAGS, DECK_PORT } from '../tools.mjs';
 import { PLUGIN_VERSION } from '../version.mjs';
 
 // --- harness ---------------------------------------------------------------
@@ -218,5 +218,5 @@ test('the daemon is spawned from <root>/deck/daemon.mjs', async (t) => {
   const result = await client.ensureDaemon({ resolve: () => ({ root, version: '1.2.3', args: ['--leash-dir', root] }), spawnProcess });
 
   assert.equal(result, true);
-  assert.deepEqual(calls, [{ command: process.execPath, args: [path.join(root, 'deck', 'daemon.mjs'), '--leash-dir', root] }]);
+  assert.deepEqual(calls, [{ command: process.execPath, args: [...DAEMON_FLAGS, path.join(root, 'deck', 'daemon.mjs'), '--leash-dir', root] }]);
 });

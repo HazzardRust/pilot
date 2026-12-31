@@ -59,7 +59,15 @@ export function takeClaim(name) {
  * `claimFor` in `hooks/session-handoff.js`, spelled here for this section's
  * reason.
  */
-export const laneMarked = (itemId) => fs.existsSync(path.join(claimDir(), `handoff-${safeName(itemId)}.claim`));
+export const laneClaim = (itemId) => `handoff-${safeName(itemId)}`;
+export const laneMarked = (itemId) => claimed(laneClaim(itemId)) || claimed(typedClaim(itemId));
+const claimed = (name) => fs.existsSync(path.join(claimDir(), `${name}.claim`));
+
+/**
+ * The lane's claim for a `/clear` typed by hand while its session is compacted: a name of its own, since Claude Code
+ * runs that clear as the compaction ends, when the look may already hold `handoff-<id>` for the session it emptied.
+ */
+const typedClaim = (itemId) => `typed-${safeName(itemId)}`;
 
 // --- the session stamps -----------------------------------------------------
 
@@ -119,3 +127,83 @@ export function unmarkIdleHandoff(id) {
     console.error('[pilot] the idle stamp was not removed:', err.message);
   }
 }
+
+// --- the compaction mark (compaction-trial L5) ------------------------------
+
+/** The compaction mark: hand-off `id`'s session is being compacted, not cleared. */
+const compactFile = (id) => path.join(claimDir(), `compact-${safeName(id)}.stamp`);
+
+/** Mark hand-off `id` as the `nth` compaction of `session`, in process `pid`; false when it could not be written, so it must clear. */
+export function markCompact(id, { session, nth, pid }) {
+  try {
+    privateDir(path.dirname(claimDir()));
+    privateDir(claimDir());
+    fs.writeFileSync(compactFile(id), JSON.stringify({ session, nth, pid }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Hand-off `id`'s compaction mark, or null for none that can be read. */
+export function compactMark(id) {
+  try {
+    const { session, nth, pid } = JSON.parse(fs.readFileSync(compactFile(id), 'utf8'));
+    return typeof session === 'string' && Number.isSafeInteger(nth) ? { session, nth, pid } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** How long a mark keeps other starts off its hand-off: past any compaction seen, and short enough for a session that died in one. */
+const MARK_FRESH_MS = 5 * 60_000;
+
+/** Count hand-off `id`'s mark, if it has one, from now: the reset it stands for waited for a turn. */
+export function renewCompact(id) {
+  try {
+    fs.utimesSync(compactFile(id), new Date(), new Date());
+  } catch {
+    // no mark: a clear was waiting
+  }
+}
+
+/** Whether hand-off `id`'s mark still counts; one dropped since it was read does not. */
+function markFresh(id) {
+  try {
+    return Date.now() - fs.statSync(compactFile(id)).mtimeMs < MARK_FRESH_MS;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The claim a start of session `session_id`, in Claude Code process `pid`, takes on hand-off `id`, or null when it may
+ * take none. While the mark is fresh: the compaction's own for the marked session's `compact` start, unless another
+ * start has the hand-off; the typed clear's for a `/clear` in the marked process, whose session is then gone, even if
+ * its compaction was handed the record; none for any other. Under a stale mark: none for the marked session's
+ * `compact` start, whose hand-off is old news (A8); else the lane's.
+ */
+export function startClaim(id, { source, session_id: session }, pid) {
+  if (claimed(typedClaim(id))) return null; // the typed clear has it, and `handoff-<id>` may still be free
+  const mark = compactMark(id);
+  if (!mark) return laneClaim(id);
+  const fresh = markFresh(id);
+  if (source === 'compact' && mark.session === session) return fresh && !laneMarked(id) ? compactClaim(id) : null;
+  if (!fresh) return laneClaim(id);
+  return source === 'clear' && mark.pid === pid && (compactHanded(id) || !laneMarked(id)) ? typedClaim(id) : null;
+}
+
+/** Drop hand-off `id`'s compaction mark. One that stays goes stale. */
+export function unmarkCompact(id) {
+  try {
+    fs.rmSync(compactFile(id), { force: true });
+  } catch (err) {
+    console.error('[pilot] the compaction mark was not removed:', err.message);
+  }
+}
+
+/** The lane's claim on a compaction: a name apart from `handoff-<id>`, which a clear after a failed one still needs. */
+export const compactClaim = (id) => `compacted-${safeName(id)}`;
+
+/** Whether the lane handed `id` to the session it compacted. */
+export const compactHanded = (id) => fs.existsSync(path.join(claimDir(), `${compactClaim(id)}.claim`));
