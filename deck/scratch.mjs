@@ -19,7 +19,7 @@ import { sessionPid } from './leash.mjs';
 import { isScratchDir, recordFields, recordTicket } from './runs.mjs';
 import { MAX_BUNDLE_BYTES, placePlans, unpackBundle } from './store-bundle.mjs';
 import { markGone, printable } from './store-gone.mjs';
-import { DECK_HOST, DECK_PORT } from './tools.mjs';
+import { DAEMON_FLAGS, DECK_HOST, DECK_PORT } from './tools.mjs';
 
 const DAEMON = fileURLToPath(new URL('./daemon.mjs', import.meta.url));
 // A real store (1464 items) took 6 s to answer on an idle machine and over 10 s under a test run (S3's live check),
@@ -171,7 +171,7 @@ async function startAt(chosen, seed) {
     throw err;
   }
 
-  const daemon = spawn(process.execPath, [DAEMON, ...leashArgs(process.env, process.ppid, process.cwd())], {
+  const daemon = spawn(process.execPath, [...DAEMON_FLAGS, DAEMON, ...leashArgs(process.env, process.ppid, process.cwd())], {
     cwd: os.tmpdir(),
     env: daemonEnv(dir, chosen),
     detached: true,
