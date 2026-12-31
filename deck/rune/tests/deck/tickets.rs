@@ -578,7 +578,7 @@ fn a_reminder_is_listed_and_opens_its_thread() {
     assert!(find(&none, "tickets-none").is_some(), "no ticket");
     assert!(find(&none, "tickets-reminders").is_none(), "no heading");
 
-    let waiting = json!([{ "id": "itm_1", "title": "Check the landings", "when": "on 4 January", "due": false }]);
+    let waiting = json!([{ "id": "itm_1", "title": "Check the landings", "when": "on 4 January" }]);
     let alone = drawn_with(&deck, Prefs::default(), |tickets| {
         tickets["reminders"] = waiting.clone();
     });

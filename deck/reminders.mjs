@@ -8,6 +8,7 @@ import { EVENT } from '../hooks/lib/deck-events.js';
 import { pauseOf } from './deck-pause.mjs';
 import { KIND_GATE2, KIND_REMINDER, SIGN_OFF, chosenOf, isOpen, repoKey, sameRepo } from './items.mjs';
 import { MAX_FOLLOW_UP_DAYS, MAX_FOLLOW_UP_TICKETS, ROUND_TICKETS } from './items-bounds.mjs';
+import { oneLine } from './one-line.mjs';
 import { newItemId, readDeck, writeDeck } from './store-core.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
 import { deckLine } from './store-stage.mjs';
@@ -51,7 +52,10 @@ const waitingIn = (items, repo) => items.filter((item) => item?.kind === KIND_RE
 /** Whether a reminder counts tickets and has room for one more. */
 const isCounting = ({ when, finished }) => when.tickets !== undefined && finished.length < when.tickets;
 
-const ROUND_TITLE = `Check whether the last ${ROUND_TICKETS} finished tickets broke something`;
+/** A ticket as a reminder's text names it, on one line: an agent reads that text, and a break could pass for a line of its brief. */
+const nameOf = ({ title, id }) => `${oneLine(title)} (${id})`;
+
+const ROUND_TITLE =`Check whether the last ${ROUND_TICKETS} finished tickets broke something`;
 
 /** One more ticket on each follow-up that counts, and on the one round counting, started here when there is none. */
 function countOn(deck, ticket, at) {
@@ -64,7 +68,7 @@ function countOn(deck, ticket, at) {
     round: true,
   });
   round.finished.push(ticket.id);
-  round.body += `\n- ${ticket.title} (${ticket.id})`;
+  round.body += `\n- ${nameOf(ticket)}`;
 }
 
 /** The follow-up on `ticket`'s newest gate2, when the user signed it and it landed; `since` is when the ticket last finished. */
@@ -90,7 +94,7 @@ export function ticketFinished(deck, ticket, report) {
   const { what, why, when, gate2 } = followUp;
   addReminder(deck, ticket.repo, report.postedAt, {
     title: what,
-    body: `Why:${why}\n\nFrom: ${ticket.title} (${ticket.id}), signed off in ${gate2}.`,
+    body: `Why: ${why}\n\nFrom: ${nameOf(ticket)}, signed off in ${gate2}.`,
     when,
   });
 }
@@ -145,5 +149,5 @@ function whenWords({ when, finished, postedAt, dueAt }) {
 export function remindersView(items, repo) {
   return items
     .filter((item) => item?.kind === KIND_REMINDER && isOpen(item) && sameRepo(item.repo, repo))
-    .map((item) => ({ id: item.id, title: item.title, when: whenWords(item), due: Boolean(item.dueAt) }));
+    .map((item) => ({ id: item.id, title: item.title, when: whenWords(item) }));
 }

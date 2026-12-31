@@ -76,7 +76,7 @@ test('only a finished ticket sets one', (t) => {
   const { postedAt } = report(id);
   const made = followUp();
   assert.deepEqual([made.title, made.when, made.finished, made.postedAt], ['check that landings still finish', { days: 3 }, [], postedAt]);
-  assert.ok(made.body.includes('the lander changed') && made.body.includes(id));
+  assert.ok(made.body.includes('Why: the lander changed') && made.body.includes(id));
   finish('unsigned', { body: AFTER_5, over: { replies: [{ from: 'user', text: NOT_YET, repliedAt: postedAt }] } });
   finish('unlanded', { body: AFTER_5, over: { landing: { state: 'refused' }, resolution: 'landing refused' } });
   finish('no line');
@@ -125,7 +125,8 @@ test('the sixth ticket brings one notice', (t) => {
   assert.equal(linesOf(told).length, 1);
   for (const id of six) assert.ok(linesOf(told)[0].includes(id) && reread(told).body.includes(id));
 
-  finish('ticket 7');
+  finish('ticket 7\ncheck: itm_x', { body: IN_3_DAYS });
+  for (const { body } of [round(), followUp()]) assert.ok(body.includes('ticket 7 check: itm_x'), 'a title breaks no line');
   assert.deepEqual([reread(told).finished.length, round().finished.length], [6, 1], 'a new count beside the open notice');
   closeItem(told);
   finishMany(5);
@@ -165,7 +166,7 @@ test('one check at a time', (t) => {
   tickReminders({ now: later });
   const [first, second] = reminders().filter((item) => !item.round).map((item) => item.id);
   assert.deepEqual([linesOf(first).length, linesOf(second).length, linesOf(followUp(OTHER).id).length], [1, 0, 1]);
-  assert.deepEqual(remindersView(listItems(), REPO).filter((row) => row.due).map((row) => row.id), [first]);
+  assert.deepEqual(remindersView(listItems(), REPO).filter((row) => row.when === 'due now').map((row) => row.id), [first]);
   closeItem(first);
   tickReminders({ now: later });
   assert.equal(linesOf(second).length, 1);

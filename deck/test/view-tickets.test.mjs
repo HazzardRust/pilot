@@ -166,7 +166,7 @@ test('waiting reminders are listed with when, and with none there is no heading'
     aReminder('itm_0000000000a5', { when: { days: 1 }, repo: 'C:/work/other' }),
   ]);
   const { reminders } = ticketsView(r, { run: MINE });
-  assert.deepEqual(reminders.map(({ when, due }) => [when, due]), [['on 23 November', false], ['after 6 finished tickets, 1 so far', false], ['due now', true]]);
+  assert.deepEqual(reminders.map(({ when }) => when), ['on 23 November', 'after 6 finished tickets, 1 so far', 'due now']);
   for (const { id, title, when } of reminders) assert.ok(pageOf(r).includes(`<a href="/thread/${id}">${title}</a><span class="when">${when}</span>`), title);
   assert.ok(!pageOf(reads([])).includes('class="reminders"'));
 });
