@@ -241,6 +241,9 @@ const usage = () => `pilot — the deck for piloted runs
   pilot timings [--repo <dir>]
                  print the median minutes from a Gate 1 press to the gate2 post over this
                  directory's run records
+  pilot compactions
+                 the pilot's compactions beside its clears before the first one: files read again and
+                 sizes after each, counted from the transcripts; from 10 on, what to do with the table
   pilot review-stats [--since <ref>] [--json]
                  per reviewer, before and after the bug finder: spawns, findings by severity,
                  confirmed, refuted, fixed, argued and tokens, from the Review: and Reviewed-by:
@@ -696,6 +699,12 @@ export async function run(argv, deps) {
   if (command === 'timings') {
     const { main: timings } = await import('../scripts/timings.mjs');
     process.exitCode = timings(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'compactions') {
+    const { main: compactions } = await import('../deck/compactions.mjs');
+    process.exitCode = compactions(argv.slice(1));
     return undefined;
   }
 
