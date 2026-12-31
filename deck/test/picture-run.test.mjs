@@ -375,7 +375,11 @@ test('after a restart the open pages are told when the time is up', async (t) =>
   tempDeck(t);
   const { id } = walkthrough();
   const item = { ...stored(id), pictures: { startedAt: new Date(Date.now() - PICTURES_MS - 950).toISOString(), by: 'helper' } };
-  const told = once(changes, CHANGED_FOR_WAITER, { signal: AbortSignal.timeout(5_000) });
+  // The deck's timer is unref'd, and so is `AbortSignal.timeout`'s: on Node 22 the run ends under the await.
+  const late = new AbortController();
+  const limit = setTimeout(() => late.abort(), 5_000);
+  t.after(() => clearTimeout(limit));
+  const told = once(changes, CHANGED_FOR_WAITER, { signal: late.signal });
   armStateTimers([item], []);
   await told;
   assert.equal(picturesOf(item).state, 'unfinished');
