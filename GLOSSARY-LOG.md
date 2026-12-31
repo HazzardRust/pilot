@@ -160,3 +160,4 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-30 | compaction-trial | added | Reset |
 | 2026-12-30 | compaction-trial | added | Left size |
 | 2026-12-30 | compaction-trial | added | Compaction mark |
+| 2026-12-31 | run-from-deck | added | Run card |
