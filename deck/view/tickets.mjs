@@ -32,9 +32,6 @@ const QUEUES = [
   ['small', 'Small jobs'],
 ];
 
-/** A row's state in words: its label and the mark. Rune draws them on one line that does not wrap, so no title joins them. */
-const stateWords = (label, wait) => [label, markWords(wait)].filter(Boolean).join(' · ');
-
 export function ticketsView(reads, query = {}) {
   const { run = null } = query;
   const tabs = tabsIn(reads);
@@ -42,7 +39,7 @@ export function ticketsView(reads, query = {}) {
   if (!tab) return { repo: null, groups: [], running: [] };
   const { items } = reads;
   const { repo, switching, coPilot } = tab;
-  const { sizeOf, running } = ticketMarks(repo, { records: tab.records, rights: tab.rights });
+  const { sizeOf, running } = ticketMarks(repo, { records: tab.records, rights: tab.rights, limit: tab.limit });
   const lanes = Object.fromEntries(['red', 'green'].map((state) => [state, laneOf(items, repo, laneOfState(state), { switching })]));
   // The rows in hand: every live ticket, else each stage's next (overview-one-ticket spec 10; three-lanes spec 6).
   const live = Object.values(lanes).map((lane) => lane.ticket).filter(Boolean);
@@ -69,8 +66,8 @@ export function ticketsView(reads, query = {}) {
         id: ticket.id,
         name: ticket.title,
         href: `/thread/${encodeURIComponent(ticket.id)}`,
-        state: stateWords(ticketLabelOf(ticket, stateOf(ticket), items), wait),
-        waiting: wait.step || wait.after.length ? wait : null,
+        state: ticketLabelOf(ticket, stateOf(ticket), items),
+        waiting: wait.step || wait.after.length ? { ...wait, words: markWords(wait) } : null,
         canMove: { up: !locked && index > 0, down: !locked && index < tickets.length - 1 },
         switch: swapOf(ticket),
         next: ticket.id === head?.id ? (colour === 'yellow' ? 'co-pilot' : 'main') : null,
@@ -90,7 +87,8 @@ export function ticketsView(reads, query = {}) {
         spec: ticket.body ?? '',
       };
     });
-    return { colour, label, rows };
+    // The heading's count of rows with a step of their own, the tab's rule.
+    return { colour, label, waiting: rows.filter((row) => row.waiting?.own).length, rows };
   }).filter(({ colour, rows }) => colour !== 'small' || rows.length > 0);
   return { repo, groups, running };
 }

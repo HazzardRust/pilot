@@ -7,7 +7,6 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,6 +17,7 @@ import { eventsOf, noteRight, openRight, rightsOf } from '../rights.mjs';
 import { tickRights } from '../self-righter.mjs';
 import { listItems, repliesSince } from '../store.mjs';
 import { tempDeck } from '../testUtils.mjs';
+import { agentSpawn } from './lib/agent-spawn.mjs';
 
 const CLAUDE = path.resolve(os.tmpdir(), 'no-such-claude', process.platform === 'win32' ? 'claude.exe' : 'claude');
 const [BASE, HEAD] = ['a', 'b'].map((digit) => digit.repeat(40));
@@ -30,23 +30,10 @@ function aRight(t, { kind = 'problem', branch = 'ann-pilot', text = 'the total i
   const repo = path.join(root, 'repo');
   const { id } = openRight(repo, { kind, branch, base: BASE, text }, { addWorktree: ({ worktree }) => fs.mkdirSync(worktree, { recursive: true }) });
   for (const event of events) noteRight(id, event);
-  const spawned = [];
-  const killed = [];
-  const live = new Set();
-  const spawn = (command, args, options) => {
-    const child = new EventEmitter();
-    child.pid = 40_000 + spawned.length;
-    live.add(child.pid);
-    const call = { args, options, brief: '', exit: () => { live.delete(child.pid); child.emit('exit', 0, null); } };
-    child.stdin = { on() {}, end(brief) { call.brief = brief; } };
-    child.kill = () => killed.push(child.pid);
-    spawned.push(call);
-    return child;
-  };
+  const { calls: spawned, killed, spawn, alive } = agentSpawn();
   const logged = [];
   const announced = [];
   const announce = () => announced.push(repliesSince(0).replies.length);
-  const alive = (pid) => live.has(pid);
   const tick = (env = {}) => tickRights({ spawn, env: { PATH: '', ...env }, claude: CLAUDE, home: root, log: (line) => logged.push(line), announce, alive });
   return { id, repo, spawned, killed, logged, announced, tick };
 }

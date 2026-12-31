@@ -5,9 +5,10 @@
  * marketplace offers the installed version, with the
  * installed version read from Claude Code's install record before and after. `claude plugin update`
  * compares versions only, so newer code at an unchanged version is named by its commit, with the
- * reinstall that fetches it left to the user (installed-commit spec 5). A live run (a deck
- * session with an open run record) refuses before any call, since its agents run from the cache
- * an update would replace.
+ * reinstall that fetches it left to the user (installed-commit spec 5). An open session refuses
+ * before any call: a newer deck can convert the store, and the older deck that session would start
+ * cannot read it then (stop-command A1). `pilot stop` clears the way. An update then puts the
+ * installed version's Rune window in place (stop-command L4); a failed download never fails it.
  *
  * `claude` is started by its absolute path off PATH (`claudeBin`) with an argv and no shell, so no
  * word of a call is ever parsed by one.
@@ -17,6 +18,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { defaultGet, ensureRune, runeHost } from '../deck/rune-bin.mjs';
 import { installedCommit, isCommit, versionLabel } from '../deck/version.mjs';
 import { claudeBin } from '../hooks/lib/platform.js';
 
@@ -84,22 +86,22 @@ async function call(run, argv) {
 }
 
 /**
- * Read the version, refuse on a live run, update the marketplace, and update the plugin only when
+ * Read the version, refuse while `sessions` names an open one, update the marketplace, and update the plugin only when
  * the marketplace now offers another version (spec 12); then read the version again. When it did
  * not change, the answer carries the installed and the offered commit, each null when unknown.
  * `run(argv)` answers `{ exitCode, stdout, stderr }`; a call that exits non-zero throws its stderr.
  */
-export async function update({ run, home, deckLive, configDir = path.join(home, '.claude'), headOf: readHead = headOf }) {
+export async function update({ run, home, sessions, configDir = path.join(home, '.claude'), headOf: readHead = headOf }) {
   const before = installedEntry(configDir).version;
-  if (deckLive) return { before, after: before, changed: false, refused: 'live run' };
+  if (sessions.length) return { before, after: before, changed: false, refused: 'open session' };
   await call(run, MARKETPLACE_UPDATE);
   const offer = marketplaceOffer(configDir);
   if (offer.version !== before) await call(run, PLUGIN_UPDATE);
   const { version: after, installPath } = installedEntry(configDir);
-  if (after !== before) return { before, after, changed: true };
+  if (after !== before) return { before, after, changed: true, installPath };
   // A clone at another version says nothing about newer code at this one.
   const head = offer.version === after ? readHead(offer.clone) : null;
-  return { before, after, changed: false, installed: installedCommit(installPath, configDir), offered: isCommit(head) ? head : null };
+  return { before, after, changed: false, installPath, installed: installedCommit(installPath, configDir), offered: isCommit(head) ? head : null };
 }
 
 /** What `pilot update` prints when it changed nothing: up to date, not comparable, or newer code and how to get it. */
@@ -144,15 +146,27 @@ export function runClaude(argv, { env = process.env } = {}) {
   });
 }
 
-/** Whether a deck session with an open run record is up: the store's live runs, a pid handed on to another process not among them (#252). */
-async function anyLiveRun() {
-  const { listLiveRuns } = await import('../deck/store-runs.mjs');
-  return listLiveRuns().length > 0;
+/** The open pilot sessions by name, a pid handed on to another process not among them (#252). */
+async function openNames() {
+  const { openSessions } = await import('../deck/stop.mjs');
+  return openSessions().map(({ name }) => name);
+}
+
+/** Puts `version`'s Rune window in its install folder, and answers what to print; it never throws, so it never fails an update. */
+async function runeText(rune, { installPath, after }) {
+  let state;
+  try {
+    state = await rune(installPath, after);
+  } catch (err) {
+    state = { reason: err.message, fetchable: true };
+  }
+  if (state.source) return `Rune for pilot ${after} is in place\n`;
+  return state.fetchable ? `Rune was not fetched: ${state.reason}; to get it, run pilot deck\n` : `Rune: ${state.reason}\n`;
 }
 
 /**
- * `pilot update`: prints `pilot <before> -> <after>` or what `unchangedText` says, exit 0; a live run
- * or a failed call is one stderr line, exit 1; any argument is the usage line, exit 2.
+ * `pilot update`: prints `pilot <before> -> <after>` or what `unchangedText` says, then the Rune line, exit 0;
+ * an open session or a failed call is said on stderr, exit 1; any argument is the usage line, exit 2.
  */
 export async function main(args = [], deps = {}) {
   const {
@@ -162,19 +176,22 @@ export async function main(args = [], deps = {}) {
     run = (argv) => runClaude(argv, { env }),
     home = os.homedir(),
     configDir = env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'),
+    rune = (root, version) => ensureRune(root, runeHost(version, { env }), defaultGet),
   } = deps;
   if (args.length) {
     stderr('usage: pilot update\n');
     return 2;
   }
   try {
-    const deckLive = deps.deckLive ?? (await anyLiveRun());
-    const result = await update({ run, home, deckLive, configDir, headOf: deps.headOf });
+    const sessions = deps.sessions ?? (await openNames());
+    const result = await update({ run, home, sessions, configDir, headOf: deps.headOf });
     if (result.refused) {
-      stderr(`pilot update: a live run is on the deck; pilot ${result.before} is left as it is. Update once the run has ended.\n`);
+      const open = sessions.length === 1 ? 'a pilot session is open' : `${sessions.length} pilot sessions are open`;
+      stderr(`pilot update: ${open}, so pilot ${result.before} is left as it is:\n${sessions.map((name) => `  ${name}\n`).join('')}Run pilot stop, then pilot update again.\n`);
       return 1;
     }
     stdout(result.changed ? `pilot ${result.before} -> ${result.after}\n` : unchangedText(result));
+    stdout(await runeText(rune, result));
     return 0;
   } catch (err) {
     stderr(`pilot update: ${err.message}\n`);

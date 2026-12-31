@@ -596,6 +596,14 @@ _Avoid_: Launch, spawn, auto-start
 The pilot session in a repository's own checkout: it carries a ticket through planning to Gate 1 and one through concluding, one live in each of its lanes, and never takes an implementing ticket.
 _Avoid_: Mode, primary session
 
+**Open session**:
+A registered pilot session whose process is still up, which `pilot update` refuses on. It is working with a sign of work, that is a landing in flight, an agent with no end or a live co-pilot in its repository, else idle; in doubt it is working. `pilot stop` closes the idle ones.
+_Avoid_: Live run, active session
+
+**Session window**:
+The `claude` process that started a session's deck client; `pilot stop` ends it, never its process tree.
+_Avoid_: Terminal, parent process
+
 **Co-pilot**:
 The subagent (`pilot-co-pilot`) the main session spawns to carry one implementing ticket through steps 4 to 8; one per main session at a time.
 _Avoid_: Builder, sub-deck, worker
@@ -615,6 +623,14 @@ _Avoid_: Passive item, note
 **Standing lander**:
 The one deck-started `pilot-lander` process live in a repository: it lands every due gate2 there in turn, ends 55 minutes after its last move, and speaks to the pilot only by `Needs attention:` (ADR 0285).
 _Avoid_: Landing session, lander subagent, per-press lander
+
+**Helper thread**:
+The one long-lived thread of the deck that starts its programs, so no start holds a page; the main thread asks it and is told the pid, the exit and any error.
+_Avoid_: Spawner, worker pool
+
+**Limit wait**:
+The 15 minutes after the Claude usage limit refused an agent the deck started, in which the deck starts none of its own; a refusal is not a failed try, and the Tickets list says when the next one is.
+_Avoid_: Backoff, cooldown
 
 **Summons**:
 The deck starting one headless `pilot-explorer` in a steps thread's repository on a user reply from its own page, handing it the reply once it runs. It may run any command; common slips are blocked, a guard and not a lock (ADR 0300). At most one per thread and two per deck.
@@ -783,3 +799,15 @@ _Avoid_: Plugin audit
 **Plugin proposal**:
 The one Yes / Change question posted at planning while a repository has no plugin list: scoped adds and drops, each with its cost.
 _Avoid_: Plugin cleanup
+
+**Reset**:
+What empties a session's full context: a compaction, which keeps the session, or a clear, which starts a fresh one.
+_Avoid_: Restart, wipe
+
+**Left size**:
+The tokens of the first main-thread model call after a compaction, read from the transcript; never Claude Code's own figure, which leaves out the fixed part.
+_Avoid_: Post tokens, size after
+
+**Compaction mark**:
+The stamp saying that a hand-off's session is being compacted rather than cleared, with that session's id and the compaction's number. While it is fresh, five minutes, no other session is handed that hand-off.
+_Avoid_: Compact flag

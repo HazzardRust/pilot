@@ -7,6 +7,7 @@
  * The one region that reads a file: the state file is the status line's, not the store's, so it is
  * in no `readDeck()`. It is read fresh per view, and the Rune deck reads the view again every 30 s.
  */
+import { archivedItem } from '../store.mjs';
 import { landingFor, tabFor } from '../tabs.mjs';
 import { readUsage } from '../usage.mjs';
 import { tabsIn } from './derived.mjs';
@@ -18,7 +19,7 @@ import { tabsIn } from './derived.mjs';
 export function usageView(reads, query = {}) {
   const { run = null } = query;
   const tabs = tabsIn(reads);
-  const open = query.screen === 'thread' && query.id ? reads.items.find((item) => item.id === query.id) : undefined;
+  const open = query.screen === 'thread' && query.id ? reads.items.find((item) => item.id === query.id) ?? archivedItem(query.id) : undefined;
   const tab = (open && tabFor(tabs, open.repo)) || (run === null ? landingFor(tabs) : tabFor(tabs, run));
   return readUsage(tab?.repo ?? null);
 }

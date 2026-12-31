@@ -369,6 +369,21 @@ fn a_queue_wears_its_pastel() {
     assert_eq!(text_x(&head), text_x(&other), "the text where it was");
 }
 
+/// A shut queue's heading says how many of its rows wait on the user, in the page's words; none says the count alone.
+#[test]
+fn a_heading_says_how_many_wait_on_the_user() {
+    let deck = Scratch::start();
+    ticket(&deck, "Head");
+    let heading = |waiting: u64| {
+        let rt = drawn_with(&deck, Prefs::default(), |tickets| {
+            tickets["groups"][0]["waiting"] = json!(waiting);
+        });
+        find(&rt, "tickets-fold-red-count").and_then(|e| e.text)
+    };
+    assert_eq!(heading(1), Some("1, 1 WAITING ON YOU".into()));
+    assert_eq!(heading(0), Some("1".into()));
+}
+
 #[test]
 fn folds_are_kept_per_deck() {
     let deck = Scratch::start();
@@ -422,7 +437,7 @@ fn recut_and_blocking_are_red_badges() {
         assert!(find(&plain, &key).is_none(), "no {part} badge unasked");
         let badge = find(&rt, &key).unwrap_or_else(|| panic!("no {part} badge"));
         assert_eq!(badge.text_color, Some(red), "{part} in red");
-        assert_eq!(badge.radius, 4.0, "{part} with the button's corner");
+        assert_eq!(badge.radius, 0.0, "{part} with the button's corner");
     }
 }
 
@@ -566,4 +581,41 @@ fn a_running_fix_and_a_ticket_with_no_plan_are_said() {
         find(&older, &format!("ticket-{head}")).is_some(),
         "an older deck's row"
     );
+}
+
+#[test]
+fn a_refused_ticket_press_says_why() {
+    let deck = Scratch::start();
+    let [_, second] = ["First", "Second"].map(|title| ticket(&deck, title));
+    // A second deck, which has no such ticket: it refuses the move in its own words.
+    let other = Scratch::start();
+    let mut rt = drawn(&deck, red_open());
+    let (up, refused) = (
+        format!("ticket-{second}-up"),
+        format!("ticket-{second}-refused"),
+    );
+    let ours = rt
+        .state
+        .pending
+        .deck
+        .replace(Arc::new(support::client_for(&other)));
+
+    press(&deck, &mut rt, &up);
+    settle(&mut rt);
+
+    let why = find(&rt, &refused).expect("the reason is drawn");
+    let row = find(&rt, &format!("ticket-{second}")).expect("its row");
+    let words = why.text.expect("words");
+    assert!(words.contains(&second), "the deck's own words: {words:?}");
+    assert!(
+        why.path.starts_with(&row.path),
+        "under the ticket it is about"
+    );
+
+    // The next press the deck takes clears it.
+    rt.update(|s, _| s.pending.deck = ours);
+    press(&deck, &mut rt, &up);
+    settle(&mut rt);
+    let left = find(&rt, &refused).filter(|e| !e.exiting);
+    assert!(left.is_none(), "still says {left:?}");
 }

@@ -43,7 +43,7 @@ what you left alone.
 [`docs/INSTALL.md`](docs/INSTALL.md) lists every file the install touches. By default a plain `claude` session stays as
 it was: only `pilot start` loads the pilot. `pilot reach` changes that.
 
-- **Update** with `pilot update`. **Remove** with `pilot uninstall`, which lists what it would do; add `--yes` to do it.
+- **Update** with `pilot update`. If it says a session is open, run `pilot stop` first: it closes your idle pilot sessions and the deck. It leaves the session you run it in, any session with work in progress (`--force` closes those too), and the deck while a landing or one of its agents runs. **Remove** with `pilot uninstall`, which lists what it would do; add `--yes` to do it.
 - **Check** the machine with `pilot doctor`. It names what is missing and how to fix it.
 - **See** who reviews which language with `pilot reviewers`.
 - **See** how pilot installs and tests a repository with `pilot tools`, typed there. It runs none of it.

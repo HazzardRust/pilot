@@ -102,6 +102,8 @@ export function tabsOf(runs, items, agents = {}, added = [], lanes = { coPilots:
     tab.records = (lanes.records ?? []).filter((entry) => entry?.repo === key && entry.record).map((entry) => entry.record);
     // Every self-right the caller read (self-right S6), whatever its repository: `ticketMarks` keeps this tab's.
     tab.rights = lanes.rights ?? [];
+    // The usage limit's wait is the whole deck's, so every tab carries it (usage-limit-wait A2).
+    tab.limit = lanes.limit ?? null;
     // When an agent last called a tool (run-facts S2), as the caller reads it; one that reads nothing has heard nobody.
     tab.heardAt = lanes.heardAt ?? (() => undefined);
     tab.ended = liveRuns(tab.runs).length === 0;

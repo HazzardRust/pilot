@@ -153,7 +153,7 @@ fn a_press_opens_the_detail_and_back_returns() {
     );
     let mut rt = live_window(&deck);
     rt.frame(1.0);
-    press(&mut rt, "icon-archive");
+    press(&mut rt, "edge-archive");
     let row = format!("archive-row-{id}");
     frame_until(&mut rt, "the archive's row", |rt| keys(rt).contains(&row));
 

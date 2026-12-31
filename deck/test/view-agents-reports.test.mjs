@@ -95,7 +95,7 @@ test('the overview groups by deck', () => {
   noteAgent({ agentId: 'b1', agentType: 'Explore', cwd: OTHER }, NOW - 5000);
   beat('a1', 'pilot:pilot-qa', 5);
   const three = reads([], listAgents(NOW));
-  // A third deck with nobody live has no section, as the page drops a scope with no agents.
+  // A third deck with nobody live has its section too, as the page's says "no agents live".
   three.runs = [
     ...three.runs,
     registered({ repo: OTHER, startedAt: '2026-11-01T09:30:00.000Z', pid: process.pid }),
@@ -107,6 +107,7 @@ test('the overview groups by deck', () => {
   assert.deepEqual(groups.map(({ tab, agents }) => [tab, agents.map(({ name }) => name)]), [
     ['pilot', ['pilot:pilot-qa']],
     ['elsewhere', ['Explore']],
+    ['idle', []],
   ]);
   forgetAgents();
 });

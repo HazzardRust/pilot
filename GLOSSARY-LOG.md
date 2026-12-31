@@ -157,4 +157,11 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-30 | waiting-on-you | added | Waiting on you |
 | 2026-12-30 | waiting-on-you | added | Starts after |
 | 2026-12-29 | paste-files | added | Download-only file |
+| 2026-12-30 | compaction-trial | added | Reset |
+| 2026-12-30 | compaction-trial | added | Left size |
+| 2026-12-30 | compaction-trial | added | Compaction mark |
+| 2026-12-31 | stop-command | added | Open session |
+| 2026-12-31 | stop-command | added | Session window |
 | 2026-12-28 | any-language-review | added | Language reviewer |
+| 2026-12-30 | usage-limit-wait | added | Limit wait |
+| 2026-12-30 | usage-limit-wait | added | Helper thread |

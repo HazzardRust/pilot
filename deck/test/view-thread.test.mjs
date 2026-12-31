@@ -12,9 +12,9 @@ import http from 'node:http';
 import path from 'node:path';
 
 import { bearer } from '../../hooks/lib/deck-secret.js';
-import { deckOnAPort, tempDeck } from '../testUtils.mjs';
+import { deckOnAPort, postStored, tempDeck } from '../testUtils.mjs';
 
-const { addPilotMessage, addReply, listItems, postItem, resolveItem } = await import('../store.mjs');
+const { addPilotMessage, addReply, archiveOld, listItems, postItem, resolveItem } = await import('../store.mjs');
 const { repoKey } = await import('../items.mjs');
 const { renderThreadPage } = await import('../ui/render.mjs');
 const threadModule = await import('../view/thread.mjs');
@@ -97,6 +97,21 @@ const TWO_DECKS = {
   runs: [...RUNS, { id: 'run_000000000002', repo: OTHER, name: 'other', pid: process.pid, startedAt: AT, slices: [] }],
 };
 const twoDecksOf = (items) => ({ ...readsOf(items), ...TWO_DECKS });
+
+test('an archived thread marks its own deck on the tab strip too, not the one it was opened from', async (t) => {
+  tempDeck(t);
+  const { default: tabsRegion } = await import('../view/tabs.mjs');
+  const { tabFor, tabsOf } = await import('../tabs.mjs');
+  const { id } = postStored({ kind: 'question', title: 'archived', body: 'the body', repo: OTHER, postedAt: AT, resolvedAt: AT });
+  assert.deepEqual(archiveOld({ now: new Date('2026-12-20T09:00:00.000Z') }).moved, [id], 'the thread has left the live store');
+
+  // An open thread in each deck, so both have a tab to be chosen.
+  const reads = twoDecksOf([...listItems(), anItem(), anItem({ repo: OTHER })]);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
+  const query = { screen: 'thread', id, run: MINE };
+  const strip = tabsRegion({ reads, query, tabs, tab: tabFor(tabs, MINE), all: false }).tabs;
+  assert.deepEqual(strip.filter((tab) => tab.selected).map((tab) => tab.name), ['other']);
+});
 
 test('the walk stays in the thread\'s own deck: it ends at the deck\'s last thread and starts at its first, on the page too', () => {
   const d1 = [anItem({ title: 'd1 first' }), anItem({ title: 'd1 second' })];
@@ -185,7 +200,7 @@ test('an unknown kind reads: a steps thread\'s body, messages and kind line', (t
 
   assert.equal(view.title, 'Do these');
   assert.equal(view.body, `1. **press** it, after [Which port\\?](/thread/${named.id})`, 'markdown kept, the id a link titled');
-  assert.equal(view.kindLine.kind, 'steps');
+  assert.equal(view.kindLine.kind, 'human steps · 0 steps', 'counted, as on the page');
   assert.equal(view.kindLine.state, 'the pilot replied');
   assert.equal(view.messages.length, 1);
   assert.equal(view.messages[0].by, 'pilot');
@@ -303,25 +318,26 @@ test('the view sends the walkthrough\'s detail', () => {
     dir: 'D:\\work\\pilot',
     where: 'D:\\work\\pilot',
     steps: screens,
+    folded: false,
     commands: screens.map(() => false),
   });
   assert.equal('walkthrough' in threadView(reads, { id: question.id }), false, 'a question sends none');
 
   const bare = anItem({ kind: 'walkthrough', title: 'Bare' });
-  assert.deepEqual(threadView(readsOf([bare]), { id: bare.id }).walkthrough, { steps: [], commands: [] }, 'no field, no key');
+  assert.deepEqual(threadView(readsOf([bare]), { id: bare.id }).walkthrough, { steps: [], folded: false, commands: [] }, 'no field, no key');
 });
 
-// deck-media S20 (spec 20): QA's walkthrough carries its steps in its overview, so Rune is sent no list.
-test("QA's walkthrough sends no list", () => {
+// rune-web-parity S5: the page folds QA's steps under `All N steps`, so the list is sent, marked folded.
+test("QA's walkthrough sends its list folded", () => {
   const screens = ['Run `npm test` → it passes', 'Open the app → the page shows'];
   const listOf = (author) => {
     const walkthrough = anItem({ kind: 'walkthrough', title: 'Try it', shell: 'PowerShell', screens, author });
-    const { steps, commands } = threadView(readsOf([walkthrough]), { id: walkthrough.id }).walkthrough;
-    return { steps, commands };
+    const { steps, commands, folded } = threadView(readsOf([walkthrough]), { id: walkthrough.id }).walkthrough;
+    return { steps, commands, folded };
   };
 
-  assert.deepEqual(listOf('pilot:pilot-qa'), { steps: [], commands: [] });
-  assert.deepEqual(listOf('pilot:pilot'), { steps: screens, commands: [true, false] });
+  assert.deepEqual(listOf('pilot:pilot-qa'), { steps: screens, commands: [true, false], folded: true });
+  assert.deepEqual(listOf('pilot:pilot'), { steps: screens, commands: [true, false], folded: false });
 });
 
 // fewest-user-steps S7 (spec 7): the window app draws the shell line the browser draws above a command step.

@@ -46,7 +46,7 @@ export function isRunning(pid) {
  * be the session that registered it: clock skew, and macOS `etime` counts whole
  * seconds. The same slack as a landing's child (`land-child.mjs`).
  */
-const START_SLACK_MS = 60_000;
+export const START_SLACK_MS = 60_000;
 
 /** How long one read of the host's process table answers for: each read on Windows starts a PowerShell. */
 const TABLE_REUSE_MS = 10_000;

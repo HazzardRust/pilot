@@ -2,9 +2,11 @@
 //! query and takes the next view's rows. The press runs against a scratch daemon, never 4321.
 
 use crate::support;
+use crate::thread::iso_at;
 
 use pilot_deck::app::{self, State};
 use pilot_deck::client::View;
+use pilot_deck::regions::queue::this_minute;
 use pilot_deck::regions::status;
 use rune::{Env, Runtime};
 use serde_json::{Value, json};
@@ -37,6 +39,20 @@ fn frame(state: State) -> Runtime<State> {
     let mut rt = Runtime::new(state, app::view, (1280.0, 800.0), Env::new(true, 1.0));
     rt.frame(0.0);
     rt
+}
+
+/// Presses each deck's name on the overview, which serves its section shut.
+fn open_sections(rt: &mut Runtime<State>) {
+    for g in 0.. {
+        let Some((x, y)) = rt.find(&format!("status-group-{g}-heading")) else {
+            return;
+        };
+        rt.pointer_move(x, y);
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(1.0);
+        rt.frame(1.0);
+    }
 }
 
 fn texts(rt: &Runtime<State>) -> Vec<String> {
@@ -114,17 +130,21 @@ fn the_selector_reads_lane_and_title_one_per_line_a_bar_on_the_chosen() {
 }
 
 #[test]
-fn the_table_is_headed_by_its_name_and_the_hour_it_started() {
+fn the_table_is_headed_by_its_name_and_how_long_ago_it_started() {
+    let minute = this_minute()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("a clock past 1970");
     let mut status = two_lanes("yellow");
     status["heading"] = json!("kettle");
-    status["started"] = json!("09:05");
+    // A minute past 8 days, so a minute that turns while this runs changes no word.
+    status["started"] = json!(iso_at(minute.as_secs(), 8 * 86_400 + 60));
     let rt = frame(State {
         view: view_with(status),
         ..State::default()
     });
 
     let shown = texts(&rt);
-    for want in ["kettle", " · started 09:05"] {
+    for want in ["kettle", " · started 8 days ago"] {
         assert!(shown.iter().any(|t| t == want), "no {want:?} in {shown:?}");
     }
     let y = |key: &str| rt.find(key).unwrap_or_else(|| panic!("{key} is drawn")).1;
@@ -149,6 +169,7 @@ fn pane_at(width: f32, status: Value) -> Runtime<State> {
     fn view(s: &State, cx: &mut rune::Cx<State>) -> rune::El {
         rune::col().w_full().child(status::draw(
             s.view.regions.get("status").unwrap_or(&Value::Null),
+            Vec::new(),
             &s.regions.status,
             cx,
         ))
@@ -201,7 +222,7 @@ fn a_ticket_line_is_cut_in_a_narrow_pane_and_whole_in_a_wide_one() {
 #[test]
 fn each_table_is_drawn_under_its_tabs_name() {
     // The overview's view (S22): no single table, one group per tab.
-    let rt = frame(State {
+    let mut rt = frame(State {
         view: view_with(json!({
             "tickets": [],
             "rows": [],
@@ -218,11 +239,15 @@ fn each_table_is_drawn_under_its_tabs_name() {
         ..State::default()
     });
 
+    let shut = texts(&rt);
+    assert!(shut.iter().any(|t| t == "BRAVO DECK"), "{shut:?}");
+    assert!(!shut.iter().any(|t| t.contains("S1")), "shut on arrival");
+    open_sections(&mut rt);
     let shown = texts(&rt);
     for want in [
-        "alpha deck",
+        "ALPHA DECK",
         "S1 the yellow slice",
-        "bravo deck",
+        "BRAVO DECK",
         "S1 brew",
         "S2 pour",
         "merged",
@@ -232,9 +257,9 @@ fn each_table_is_drawn_under_its_tabs_name() {
     }
     let at = |want: &str| shown.iter().position(|t| t == want).unwrap();
     assert!(
-        at("alpha deck") < at("S1 the yellow slice")
-            && at("S1 the yellow slice") < at("bravo deck")
-            && at("bravo deck") < at("S1 brew"),
+        at("ALPHA DECK") < at("S1 the yellow slice")
+            && at("S1 the yellow slice") < at("BRAVO DECK")
+            && at("BRAVO DECK") < at("S1 brew"),
         "each tab's name heads its own rows: {shown:?}"
     );
 }
@@ -371,10 +396,11 @@ fn a_range_off_the_text_draws_no_link() {
 #[test]
 fn the_held_ticket_says_so_on_its_deck_and_under_its_group() {
     let count = |status: Value| {
-        let rt = frame(State {
+        let mut rt = frame(State {
             view: view_with(status),
             ..State::default()
         });
+        open_sections(&mut rt);
         texts(&rt)
             .iter()
             .filter(|t| *t == "no parts table yet")
@@ -406,16 +432,19 @@ fn a_view_with_no_status_draws_nothing_of_it() {
     assert!(texts(&rt).iter().all(|t| !t.contains("slice")));
 }
 
+/// The title is wider than its column: it wraps, so its middle is on the panel and a press there lands.
 #[test]
 fn pressing_yours_opens_the_thread_it_links() {
-    let rows = json!({ "rows": [{ "slice": "S1 the slice", "state": "review", "href": "/thread/itm_00000000y1", "yours": "Which port?", "kind": "question", "after": [] }] });
+    let rows = json!({ "rows": [{ "slice": "S1 the slice", "state": "review", "href": "/thread/itm_00000000y1", "yours": "Which port should the preview listen on?", "kind": "question", "after": [] }] });
     let mut rt = frame(State {
         view: view_with(rows),
         ..State::default()
     });
     rt.frame(1.0);
     assert!(
-        texts(&rt).iter().any(|t| t == "Which port?"),
+        texts(&rt)
+            .iter()
+            .any(|t| t == "Which port should the preview listen on?"),
         "Yours reads the thread's title"
     );
 
@@ -517,10 +546,11 @@ fn the_facts_are_drawn_as_the_view_words_them() {
         table,
         json!({ "tickets": [], "rows": [], "groups": [group] }),
     ] {
-        let rt = frame(State {
+        let mut rt = frame(State {
             view: view_with(status),
             ..State::default()
         });
+        open_sections(&mut rt);
         let shown = texts(&rt);
         for want in [
             "12 mins ago",

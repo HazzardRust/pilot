@@ -4,7 +4,9 @@
  * is due, clears, asks the look again once the clear has run (`cleared`, which confirms the lane's marker), and
  * submits the prompt that answered. A subagent's turn end does nothing. `session.start` runs the look's `start`
  * once. A clear the look answers while a turn has started (`turn.start` busy, `turn.complete` idle) waits for that
- * turn's end. The mod arms no timer but two (handoff-no-wait L3): a submit refused, or one whose turn never starts
+ * turn's end. The host delivers no event while a handler is awaited, so `turn.complete` starts this work and returns
+ * at once: awaited, a queued prompt's turn ran unseen and closed the hand-off a clear was already asked for. The mod
+ * arms no timer but two (handoff-no-wait L3): a submit refused, or one whose turn never starts
  * within 60 s, is handed to the look's `unstarted` to say aloud; and a let-go session's 30 s wake poll, which a
  * wake, a closed hand-off or a typed turn ends (idle-listen L6, L7).
  *
@@ -28,6 +30,14 @@ function lookPath(url) {
 }
 
 const LOOK = lookPath(import.meta.url);
+
+/** A main session's transcript, the one path passed on; `deck/run-look.mjs` holds it to the same shape. */
+const TRANSCRIPT = /^(?:[A-Za-z]:[\\/]|\/)(?:.*[\\/])?[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.jsonl$/;
+
+/** What the summary is asked to keep (compaction-trial spec 10): what the run record lacks. Fixed, so no deck text goes in. */
+const KEEP = 'The run record is saved apart from this summary and is handed over beside it, and it wins where the two ' +
+  'differ. So keep what the record lacks: what the user said, in their own words; each decision with its reason; and what ' +
+  'was tried and failed, with why. Leave out file contents and tool output that can be read again.';
 
 /** How long the submitted prompt has to start its turn before the hand-off is said not to have started. */
 const STARTED_MS = 60_000;
@@ -55,37 +65,121 @@ async function attempt($, op, flags) {
 
 /**
  * The look's one `Outcome` line, or null for a look that failed. Every flag is a literal or a checked id. A failed
- * `turn` or `cleared` is said by one `failed` look (handoff-mod-reasons L1, L2), whose own failure is left: the mod
- * writes no file, and `wake` polls too often to say each one.
+ * look that decides a reset is said by one `failed` look (handoff-mod-reasons L1, L2), whose own failure is left: the
+ * mod writes no file, and `wake` polls too often to say each one.
  */
 async function look($, op, ...flags) {
-  const { outcome, why } = await attempt($, op, flags);
-  if (why !== undefined && (op === 'turn' || op === 'cleared')) await attempt($, 'failed', ['--op', op, '--why', why]);
+  const { outcome, why } = await attempt($, op, flags.flat()); // a list too: the host refuses `$` in a call with a spread
+  if (why !== undefined && ['turn', 'open', 'cleared', 'uncompacted'].includes(op)) await attempt($, 'failed', ['--op', op, '--why', why]);
   return outcome ?? null;
 }
 
-/** Act on a `turn` outcome: a well-formed `clear` hands off; anything else, a failed look among them, does nothing. */
-async function decide($, mod, due) {
-  if (due?.act !== 'clear' || !ITEM_ID.test(due.id ?? '')) return;
-  // The claim is taken: a clear answered to a look that a turn overtook waits for that turn's end. A turn that
-  // never ends (the session closed) loses it, failing closed like a refused clear.
-  if (mod.busy) mod.due = due;
+/** The session's transcript as `turn`'s flag, or no flag, which the look answers with a clear. */
+async function transcriptFlag($) {
+  try {
+    const { transcriptPath } = await $.session.info();
+    return TRANSCRIPT.test(transcriptPath ?? '') ? ['--transcript', transcriptPath] : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Act on a due outcome: a well-formed `clear` or `compact` resets the session, unless a turn has started since `turns`,
+ * when the look was asked. Then it waits for that turn's end (`mod.due`, whose `turns` is none) and goes only while the
+ * hand-off is open and no other start has taken it. Anything else, a failed look among them, does nothing.
+ */
+async function decide($, mod, due, turns) {
+  if (!ITEM_ID.test(due?.id ?? '') || !['clear', 'compact', 'uncompacted'].includes(due.act)) return;
+  if (due.act === 'uncompacted') return uncompacted($, mod, due.id, due.why);
+  if (mod.turns !== turns) {
+    if (mod.busy) {
+      mod.due = due;
+      return;
+    }
+    const now = mod.turns;
+    const open = await look($, 'open', '--id', due.id);
+    if (open?.act === 'open' && open.id === due.id && open.taken === false) await decide($, mod, due, now);
+    return;
+  }
+  if (due.act === 'compact') await compact($, mod, due.id);
   else await handOff($, mod, due.id);
 }
 
-/** Clear, confirm the lane's marker, submit, and watch for the fresh turn's start. */
+/** A size the host gave, as a flag, or no flag: the look logs a missing one as unread. */
+const sizeFlag = (name, size) => (Number.isSafeInteger(size) && size >= 0 ? [name, String(size)] : []);
+
+/** Compact, confirm the lane handed the record over, submit. The same session goes on; whatever fails clears it. */
+async function compact($, mod, id) {
+  const { turns } = mod;
+  let result;
+  try {
+    result = await $.session.compact({ instructions: KEEP });
+  } catch {
+    return uncompacted($, mod, id, 'threw');
+  }
+  if (typeof result?.skip === 'string') return uncompacted($, mod, id, 'skipped');
+  const sizes = [...sizeFlag('--before', result?.tokensBefore), ...sizeFlag('--after', result?.tokensAfter)];
+  const taken = await look($, 'cleared', '--id', id, sizes);
+  if (taken?.act === 'clear' && taken.id === id) return uncompacted($, mod, id, 'unhanded');
+  return submit($, mod, id, taken, turns);
+}
+
+/**
+ * Clear a hand-off that was not reset as asked, if the look finds it still open. Under a turn it waits for that turn's
+ * end, and one that starts while the look runs has it asked again: a turn may close the hand-off, and then its record is
+ * gone. A turn that never ends (the session closed) loses it, failing closed like a refused clear.
+ */
+async function uncompacted($, mod, id, why) {
+  const { turns } = mod;
+  if (mod.busy) {
+    mod.due = { act: 'uncompacted', id, why };
+    return;
+  }
+  const due = await look($, 'uncompacted', '--id', id, '--why', why);
+  if (due?.act !== 'clear' || due.id !== id) return;
+  if (mod.turns !== turns) await uncompacted($, mod, id, why);
+  else await handOff($, mod, id);
+}
+
+/** Clear, confirm the lane's marker, and submit, unless the session is let go. */
 async function handOff($, mod, id) {
+  const { turns } = mod;
   await $.command.run({ command: 'clear' });
   const taken = await look($, 'cleared', '--id', id);
   // An idle hand-off lets the session go (idle-listen L1): cleared and empty, nothing submitted or watched.
   // It then asks the look every 30 s whether a reply wakes it (L6); the main session's next turn ends that first.
   if (taken?.act === 'letgo' && taken.id === id) {
+    // A prompt typed while the clear ran has already ended it (L7).
+    if (mod.turns !== turns) {
+      await look($, 'wake', '--id', id, '--typed');
+      return;
+    }
     endLetGo(mod); // never two polls
     mod.letGo = { id };
     mod.poll = $.clock.every(WAKE_POLL_MS, () => poll($, mod));
     return;
   }
+  await submit($, mod, id, taken, turns);
+}
+
+/**
+ * Submit the first prompt `cleared` answered, and watch for its turn's start. Under a turn (a prompt typed during the
+ * reset) it is kept, never queued: that turn has the lane's notice, and a queued prompt would close its next hand-off.
+ * After a turn since `turns`, the reset's start, it goes only while the hand-off is open.
+ */
+async function submit($, mod, id, taken, turns) {
   if (taken?.act !== 'submit' || taken.id !== id || typeof taken.prompt !== 'string' || !PROMPT.test(taken.prompt)) return;
+  if (mod.busy) {
+    mod.due = taken;
+    return;
+  }
+  if (mod.turns !== turns) {
+    const now = mod.turns;
+    const open = await look($, 'open', '--id', id);
+    if (open?.act === 'open' && open.id === id) await submit($, mod, id, taken, now);
+    return;
+  }
   endSubmitted(mod);
   mod.submitted = { id };
   mod.noTurn = $.clock.after(STARTED_MS, () => unstarted($, mod, id, 'no turn'));
@@ -94,6 +188,17 @@ async function handOff($, mod, id) {
   } catch {
     await unstarted($, mod, id, 'refused');
   }
+}
+
+/** A main turn has ended: a reset it held, else what the look says is due, else the first prompt it held. */
+async function turnEnded($, mod) {
+  const { due: held, turns } = mod;
+  mod.due = null;
+  if (held && held.act !== 'submit') return decide($, mod, held);
+  const flags = await transcriptFlag($);
+  const due = await look($, 'turn', flags);
+  if (held && !ITEM_ID.test(due?.id ?? '')) return submit($, mod, held.id, held);
+  return decide($, mod, due, turns);
 }
 
 /** The let-go is over, by a wake, a typed turn or a closed hand-off: its poll is cancelled. */
@@ -137,7 +242,7 @@ async function unstarted($, mod, id, why) {
 export function register(on) {
   if (LOOK === null) return;
   // One session's state: `register` runs once per session (and again on a reload, which drops the timers too).
-  const mod = { busy: false, submitted: null, started: false, due: null, noTurn: null, letGo: null, poll: null, polling: false };
+  const mod = { busy: false, turns: 0, submitted: null, started: false, due: null, noTurn: null, letGo: null, poll: null, polling: false };
 
   on('session.start', async ($, e, next) => {
     const result = await next(e);
@@ -152,6 +257,7 @@ export function register(on) {
   on('turn.start', async ($, e, next) => {
     if (e.agentId === undefined) {
       mod.busy = true;
+      mod.turns += 1;
       if (mod.submitted) endSubmitted(mod);
       // A prompt typed into a let-go session ends the let-go (idle-listen L7); the turn does not wait on the look.
       const id = mod.letGo?.id;
@@ -167,13 +273,9 @@ export function register(on) {
     const result = await next(e);
     if (e.agentId !== undefined) return result;
     mod.busy = false;
-    try {
-      const due = mod.due ?? await look($, 'turn');
-      mod.due = null;
-      await decide($, mod, due);
-    } catch {
-      // A refused clear (the Stop hold) leaves the claim taken: the hand-off fails closed, never twice.
-    }
+    // Not awaited, so a turn that starts meanwhile is seen (above). A refused clear (the Stop hold) leaves the claim
+    // taken: the hand-off fails closed, never twice.
+    turnEnded($, mod).catch(() => {});
     return result;
   });
 }

@@ -522,6 +522,11 @@ const deckDownClaim = function (sessionId) {
   return sessionKey(sessionId) + '-deck-down';
 };
 
+/** The lane's request that the guard warn this session again (compaction-trial A15), taken once a reading is under the advisory. */
+const rearmClaim = function (sessionId) {
+  return 'rearm-' + sessionKey(sessionId);
+};
+
 /**
  * Whether a read that failed with `err` is the deck being down, to be said now (handoff-mod-reasons
  * L3, L4). Only a timeout is slow: the first takes `<session>-deck-slow` and says nothing, a second
@@ -825,6 +830,7 @@ module.exports = {
   isStanding: isStanding,
   isRecord: isRecord,
   pickupPath: pickupPath,
+  rearmClaim: rearmClaim,
   privateInbox: privateInbox,
   projectDir: projectDir,
   readPosted: readPosted,
