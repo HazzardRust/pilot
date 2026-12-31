@@ -227,8 +227,8 @@ and post the gate2 only on the lander's `clean at <sha>`. Post the
 `gate2` with `ticket`, `pr`, the `sha` it prints, any `walkthrough`, the brief's `Security:` line and your `comment` after `pilot checks <sha> --wait` (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`):
 its line is the `checks` field (none without CI); any other line goes to your addressee. Its body: the plain answer, then the
 run's report: decisions assumed with defaults, blocked,
-retried or skipped steps and queued questions, each by id, under the credential-free checks table if you walked nothing. Most carry no follow-up; for a break
-seen only later, add one: `Follow-up: in <1-30> days: <what>, because <why>`, or `after <1-20> tickets`. Your wait hears
+retried or skipped steps and queued questions, each by id, under the credential-free checks table if you walked nothing. Most carry no follow-up; a break that
+shows only later may get one: `Follow-up: in <1-30> days: <what>, because <why>`, or `after <1-20> tickets`. Your wait hears
 the press: send your addressee `signed <id>` and tear down; the deck lands it,
 the lander reports.
 
