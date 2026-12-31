@@ -63,8 +63,8 @@ Read each when you reach it.
   never §8, and send one `friction` row, `{agent: "pilot:pilot-co-pilot", what: "split: S2 joined into S1", evidence: "<why>"}`.
   First tell or stop a live builder it touches.
 - A found issue is built in the run as an added slice, the grilling skill's build-now rule.
-- A seam change that moves no spec line or locked decision and drops nothing is yours: edit the slice file's
-  Interface block in place, not in an added section, and tell every live child that uses it.
+- A seam change moving no spec line or locked decision and dropping nothing is yours: edit the owning slice file's
+  Interface block in place, not an added section, and tell each live child that uses it.
 - `pilot integrate` and the gate2 refuse while a signed interface name, behaviour or function is in no part.
   Rename freely, with `Renamed: <old> -> <new>` outside any fence in the file with the new name. Only the user drops one: ask `main`
   for a question on this ticket with the options "Build it as signed" (recommended) and "Drop it", and have it built

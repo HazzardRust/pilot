@@ -202,7 +202,8 @@ test('a part dropped after the last merge stops the gate2', async (t) => {
     return args;
   };
   const args = post({ signed: { sha } });
-  assert.deepEqual(gateAsk('deck_post', args).split, { worktree: work, branch: 'feat/x' });
+  assert.deepEqual(gateAsk('deck_post', args).split, { ticket: args.ticket, worktree: work, branch: 'feat/x' });
+  assert.deepEqual(gateAsk('deck_post', { ...args, repo: path.join(work, 'elsewhere') }).split, { ticket: args.ticket, worktree: work, branch: 'feat/x' }, 'posted from another folder');
   const mirror = (slices, lines, ticket = args.ticket) => fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({ slug: 'x', ticket, slices, trailers: { S1: { at: sha, lines } } }));
   const saw = (n) => `Evidence: B${n} run: seen`;
   const read = () => gateReads('deck_post', args);
@@ -217,6 +218,15 @@ test('a part dropped after the last merge stops the gate2', async (t) => {
   assert.match(await refusalOf(read), /: S1: B2 has no --trailer "Evidence: B2 run/, 'written in after the merge, with nothing seen');
   mirror([S1], [saw(1), saw(2)]);
   assert.ok((await read()).found);
+
+  mirror([S1], [saw(1), saw(2)], null);
+  assert.match(await refusalOf(read), /^the signed plan was not checked: .*names no ticket/);
+  mirror([S1], [saw(1), saw(2)], 'itm_other');
+  assert.match(await refusalOf(read), /^the signed plan was not checked: .*names the ticket itm_other/);
+  fs.rmSync(path.join(dir, 'run.json'));
+  assert.match(await refusalOf(read), /^the signed plan was not checked: .*no run record/);
+  const unnamed = gate2(work, at, 'feat/x', { plan: { artefact: ARTEFACT, sha, signed: { sha } } });
+  assert.match(await refusalOf(() => gateReads('deck_post', unnamed)), /^the signed plan was not checked: .*names no worktree/);
 
   part('S1', ['a draft is saved']);
   const old = post({});

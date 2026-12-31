@@ -123,6 +123,7 @@ test('a rename in a joined part stands for one signed name alone', () => {
   assert.match(cut(block('S1', 'load(key)'), block('S3', 'load(draft)', 'Renamed: save -> load'))[0], /load already stands for load/, 'its own part had the name');
   assert.equal(cut(block('S1', 'store(draft)', 'Renamed: save -> store'), block('S3', 'store(key)', 'Renamed: load -> store')).length, 2, 'one new name for two');
   assert.deepEqual(cut(block('S1', 'load(key)'), block('S3', 'store(draft)', 'Renamed: save -> store')), [], 'renamed in the part it was cut into');
+  assert.deepEqual(two({ S1: TWO.S1.replace('save(draft)', 'list(draft)').replace('## Interface', 'Renamed: save -> list\n\n## Interface'), S2: TWO.S2 }), [], 'a name another part was signed with and still carries');
 });
 
 test("only the user's own answer allows a cut", () => {
