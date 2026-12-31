@@ -39,8 +39,7 @@ repository is public. A new push to a PR cancels that PR's run in progress.
 | after a landing put a resolved merge on `feat/<slug>` | lander | `pilot checks <sha7>`, then `deck_wait` of at most 5 minutes, in turn | no | `agents/pilot-lander.md` step 4 |
 
 The lander never passes `--wait`: one lander serves the whole repository, and a second conflict goes to the user after
-15 minutes. It says `Land again` on `green`, and `Needs attention:` on `red`, on a `none` that names jobs, or 45
-minutes after the gate2's `landing.at`. `pilot land` reads the checks again either way.
+15 minutes. What it does on each state is step 4 of `agents/pilot-lander.md`.
 
 ## Reading the line
 

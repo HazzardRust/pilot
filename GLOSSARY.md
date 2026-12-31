@@ -82,6 +82,9 @@ _Avoid_: Sync, rebase, update the branch
 Fast-forward the pilot branch to a feature's tip after taking the pilot tip into it, at Gate 2, with `pilot land`; the only way work reaches the pilot branch.
 _Avoid_: Merge, ship, release
 
+**Resolved merge**:
+A feature's tip merged with the pilot branch, its conflicts edited by the lander; the landing puts it on the feature branch, and lands it once its checks are green.
+
 **Sync**:
 Merge the default branch into the pilot branch with `pilot sync`; the only way the default branch's work reaches the pilot branch.
 _Avoid_: Take the base, rebase, pull

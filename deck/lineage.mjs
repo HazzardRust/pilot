@@ -8,14 +8,14 @@ import path from 'node:path';
 
 import { edgeCaseGaps } from '../scripts/edge-cases.mjs';
 import { functionGaps, functionRows } from '../scripts/functions.mjs';
-import { gitUnder, isPilotName, pilotBranch, pilotLineage } from '../scripts/pilot-branch.mjs';
+import { gitUnder, pilotBranch, pilotLineage } from '../scripts/pilot-branch.mjs';
 import { isPrivate, planRef } from '../scripts/plan-home.mjs';
-import { runRef, runRemote, shortRef } from '../scripts/remotes.mjs';
+import { shortRef } from '../scripts/remotes.mjs';
 import { toolsAt } from '../scripts/repo-tools.mjs';
 import { ledgerHome, testsFor } from '../scripts/test-ledger.mjs';
 import { assumedIds, unverdicted, verdictsOf } from '../scripts/verdicts.mjs';
 import { checkGit } from './gate2-base.mjs';
-import { picturesOf, saysNoPicture, screenKey } from './gate2-evidence.mjs';
+import { baseRef, picturesOf, saysNoPicture, screenKey } from './gate2-evidence.mjs';
 import { SHA_FIELD } from './items-bounds.mjs';
 import { RUN_BASE, repoOf } from './runs.mjs';
 import { DeckRefusal } from './store.mjs';
@@ -41,9 +41,6 @@ function namedBase(repo, run, base) {
   if (typeof base !== 'string' || !RUN_BASE.test(base)) throw new DeckRefusal(`a gate1's run base ${JSON.stringify(base)} is not a branch name`);
   return base;
 }
-
-/** The ref `base` is read at: the pilot branch, the user's or the legacy one, on the run remote; any other base on origin (L9). */
-const baseRef = (run, base) => (isPilotName(base) ? runRef(runRemote(run), base) : `refs/remotes/origin/${base}`);
 
 /**
  * Refuses a gate1 whose design branch is off pilot's tip or carries copies of pilot's

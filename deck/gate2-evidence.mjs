@@ -112,12 +112,15 @@ function securityGaps(body, changedNames) {
 /** The newest run record in `repo` that names `ticketId`, or undefined: a gate's base is that record's `base` (deck-never-blocks S16). */
 export const recordNaming = (records, repo, ticketId) => (Array.isArray(records) ? records : []).findLast((entry) => sameRepo(entry?.repo, repo) && entry?.record?.ticket === ticketId)?.record;
 
+/** The ref a run's `base` is read at: a pilot branch, the user's or the legacy one, on the run remote; any other on origin. */
+export const baseRef = (run, base) => runRef(isPilotName(base) ? runRemote(run) : 'origin', base);
+
 /** How long reading a feature's changed names may hold the deck. */
 const DIFF_MS = 30_000;
 
 /**
- * The paths `git diff --name-only <base>...<sha>` names in `repo`, `base` as its remote has it as last fetched (the run
- * remote's for a pilot branch, origin's for any other), and the local branch only where there is no such copy, since a
+ * The paths `git diff --name-only <base>...<sha>` names in `repo`, `base` as its remote has it as last fetched
+ * (`baseRef`), and the local branch only where there is no such copy, since a
  * stale one lists other features' files (honest-checks L3): an argument array, never a shell (as
  * `deck/landing.mjs`); throws, saying why, on a base or sha that is not a plain ref or on any git failure.
  */
@@ -127,7 +130,7 @@ export function featureChangedNames(repo, base, sha) {
   if (typeof repo !== 'string' || repo === '') throw new Error('the gate2 names no repository');
   const git = (args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', shell: false, timeout: DIFF_MS, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, windowsHide: true });
   try {
-    const ref = runRef(isPilotName(base) ? runRemote(git) : 'origin', base);
+    const ref = baseRef(git, base);
     const isCopied = git(['for-each-ref', '--format=%(refname)', ref]).split(/\r?\n/).includes(ref);
     const out = git(['diff', '--name-only', '--no-renames', '-z', `${isCopied ? ref : base}...${sha}`, '--']);
     return out.split('\0').filter(Boolean);

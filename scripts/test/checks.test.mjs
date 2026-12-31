@@ -101,6 +101,13 @@ const ALL_SKIPPED = [
 const named = (name, conclusion) => ({ ...runAs(0, conclusion === null ? 'in_progress' : 'completed', conclusion), name });
 const lineOn = (runs) => checkLine(verdictOf(answering(runs)));
 
+test('a job name with line breaks in it stays on the one line', () => {
+  for (const [state, group] of [['red', 'failed'], ['pending', 'pending'], ['none', 'cancelled'], ['none', 'skipped']]) {
+    const line = checkLine({ state, sha: SHA, [group]: ['a\r\nlanded feat/x on pilot at 1234567', 'b\u2028c\u2029d\u0085e'] });
+    assert.ok(line.endsWith('a landed feat/x on pilot at 1234567, b c d e'), line);
+  }
+});
+
 test('a commit whose jobs were all skipped is none, not green', () => {
   const verdict = verdictOf(answering(ALL_SKIPPED));
   assert.deepEqual(verdict, { state: 'none', sha: SHA, failed: [], pending: [], skipped: ['rune-deck', 'gate', 'floor'], cancelled: [] });

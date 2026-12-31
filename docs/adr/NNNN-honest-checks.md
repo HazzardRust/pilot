@@ -31,4 +31,5 @@ tests alone; a second Sign off on each merge; a new state word for skipped or ca
 learn; widening ADR 0273 to `principles.md`, a rule for one remaining branch.
 
 **Consequences**: a conflict costs one more CI run, a median of 31 minutes. A draft whose workflow skips its jobs cannot
-reach a gate2 until a real run is asked for.
+reach a gate2 until a real run is asked for. Jobs are matched by name alone, so a pass in one workflow hides a cancelled
+or skipped job of the same name in another.

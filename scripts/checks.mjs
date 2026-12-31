@@ -8,6 +8,7 @@
  */
 
 import { FULL_SHA } from '../deck/host-github.mjs';
+import { CHECKS_FIELD } from '../deck/items-bounds.mjs';
 import { outrunsProof } from './select-tests.mjs';
 
 const OUTCOMES = new Set(['pass', 'fail', 'pending']);
@@ -75,8 +76,8 @@ export function checksAt({ host, sha, leg: asked }) {
   return verdict(passed.size > 0 && found.cancelled.length === 0 ? 'green' : 'none', found);
 }
 
-/** True when a check on the commit was skipped or called off, so a none there is an answer, not a commit no check has reached. */
-export const judgedNothing = ({ skipped, cancelled }) => skipped.length + cancelled.length > 0;
+/** True of a none on a commit no check has reached: one that names a job skipped or called off is an answer. */
+export const isUnreached = ({ state, skipped, cancelled }) => state === 'none' && skipped.length + cancelled.length === 0;
 
 /** True when the tree at `sha` holds a workflow file or `.gitlab-ci.yml` (**CI configured**). `git` is argv only. */
 export function ciConfigured(git, sha) {
@@ -96,7 +97,7 @@ export function checksGate({ host, git, sha }) {
   const verdict = checksAt({ host, sha });
   const pass = (said) => ({ ok: true, line: checkLine(said) });
   if (passes(verdict)) return pass(verdict);
-  if (verdict.state === 'none' && !judgedNothing(verdict)) {
+  if (isUnreached(verdict)) {
     let configured = true;
     try {
       configured = ciConfigured(git, sha);
@@ -192,8 +193,7 @@ export function checkedTip({ host, git, sha, slug }) {
   if (ancestors[0] !== sha) return refused;
   for (const at of ancestors.slice(1)) {
     if (!FULL_SHA.test(at)) return refused;
-    const found = checksAt({ host, sha: at });
-    if (found.state === 'none' && !judgedNothing(found)) continue;
+    if (isUnreached(checksAt({ host, sha: at }))) continue;
     if (!runRecordOnly(git, at, sha, slug)) return refused;
     const there = checksGate({ host, git, sha: at });
     const line = `${there.line} (run record to ${sha.slice(0, 7)})`;
@@ -246,13 +246,13 @@ export function provenTree({ host, git, sha, base }) {
   return { tree, line: `ci proved ${tree.slice(0, 7)} on ${rows.length} jobs` };
 }
 
-/** The most characters of a **Check line**: what a gate2's `checks` field takes. */
-const LINE_MAX = 600;
+/** What would break a **Check line** in two: a job's name is its workflow's to choose, and the deck reads a landing by its lines. */
+const BREAKS = /[\p{Cc}\p{Zl}\p{Zp}]+/gu;
 
-/** `groups`, each `[label, names]`, as one text of at most `room` characters, the names past it counted. */
+/** `groups`, each `[label, names]`, as one text on one line of at most `room` characters, the names past it counted. */
 function namesIn(groups, room) {
   const pieces = groups.filter(([, names]) => names.length > 0)
-    .flatMap(([label, names], group) => names.map((name, at) => (at > 0 ? `, ${name}` : `${group > 0 ? '; ' : ''}${label}${name}`)));
+    .flatMap(([label, names], group) => names.map((name, at) => (at > 0 ? `, ${name}` : `${group > 0 ? '; ' : ''}${label}${name}`).replace(BREAKS, ' ')));
   if (pieces.join('').length <= room) return pieces.join('');
   const spare = `, and ${pieces.length} more`.length;
   let shown = '';
@@ -263,14 +263,14 @@ function namesIn(groups, room) {
 
 /**
  * The **Check line**: `checks <state> at <sha7>[: <names>]`, the failed or pending names, else the why, else the names a
- * none or a green has of jobs called off and skipped; at most `LINE_MAX` characters. A verdict read
+ * none or a green has of jobs called off and skipped; at most what a gate2's `checks` field takes. A verdict read
  * with a leg prints the **leg line**, ` on <leg>` after the sha7, which `parseCheckLine` refuses (L2).
  */
 export function checkLine({ state, sha, failed = [], pending = [], skipped = [], cancelled = [], why, leg }) {
   const head = `checks ${state} at ${sha.slice(0, 7)}${leg === undefined ? '' : ` on ${leg}`}`;
-  if (why !== undefined) return `${head}: ${why}`.slice(0, LINE_MAX);
+  if (why !== undefined) return `${head}: ${why}`.slice(0, CHECKS_FIELD.most);
   const groups = state === 'red' ? [['', failed]] : state === 'pending' ? [['', pending]] : [['cancelled: ', cancelled], ['skipped: ', skipped]];
-  const names = namesIn(groups, LINE_MAX - head.length - 2);
+  const names = namesIn(groups, CHECKS_FIELD.most - head.length - 2);
   return names === '' ? head : `${head}: ${names}`;
 }
 
