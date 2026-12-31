@@ -59,28 +59,40 @@ struct Nav {
     position: Option<String>,
 }
 
-/// Who has taken a user's reply and when, as raw data (`seenOf` in `deck/view/thread.mjs`, L3): Rune words it.
+/// Who has taken a user's reply and when, and who it was then passed to, as raw data (`seenOf` in
+/// `deck/view/thread.mjs`, L3): Rune words it.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Seen {
     pub by: Vec<String>,
     pub at: String,
+    #[serde(default)]
+    pub passed: Vec<String>,
 }
 
-/// The receipt under a delivered reply, as the HTML deck words it: "Seen by pilot · 4m", or
-/// "Seen by qa and pilot" for a reply two kinds took.
+/// The receipt under a delivered reply, as the HTML deck words it: "Seen by pilot · 4m", "Seen by qa and pilot" for a
+/// reply two kinds took, or "Seen by pilot, passed to qa, then pilot", which has no time.
 pub fn seen_line(seen: &Seen, now: SystemTime, dark: bool) -> El {
-    let words = match seen.by.as_slice() {
-        [one] => format!("Seen by {one} · {}", ago(&seen.at, now)),
-        many => format!("Seen by {}", many.join(" and ")),
+    let by = seen.by.join(" and ");
+    let words = match seen.by.len() {
+        _ if !seen.passed.is_empty() => {
+            format!("Seen by {by}, passed to {}", seen.passed.join(", then "))
+        }
+        1 => format!("Seen by {by} · {}", ago(&seen.at, now)),
+        _ => format!("Seen by {by}"),
     };
-    theme::content(
+    let line = theme::content(
         text(words)
             .key("seen")
             .font(type_::CAPTION)
-            .color(theme::tokens(dark).quiet),
+            .color(theme::tokens(dark).quiet)
+            .wrap(),
         dark,
-    )
-    .help(seen.at.as_str())
+    );
+    if seen.passed.is_empty() {
+        line.help(seen.at.as_str())
+    } else {
+        line
+    }
 }
 
 /// One row of a gate's evidence: `text` is markdown, or the plain words of `link`.
