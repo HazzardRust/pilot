@@ -19,6 +19,7 @@ import { fallbackNote } from './items-pass.mjs';
 import { CONFLICT_TITLE } from './landing-replies.mjs';
 import { noteNotice } from './notice-tally.mjs';
 import { idleYellowOf } from './lanes.mjs';
+import { PICTURES_MS } from './pictures-state.mjs';
 import { PICKED_UP_MS, WORKING_MS } from './pilot-state.mjs';
 import { fireStash, stashesDue } from './stash.mjs';
 import { armStops } from './stop-message.mjs';
@@ -606,6 +607,8 @@ export function armStateTimers(items, runs) {
   };
   for (const item of items) if (item?.kind === KIND_HANDOFF && item.resolvedAt) arm(`pickup:${item.id}`, item.resolvedAt, PICKED_UP_MS);
   for (const run of runs) if (run?.lastSeenAt) arm(`write:${run.id}`, run.lastSeenAt, WORKING_MS);
+  // A restart lost the run that would have given the button back (walkthrough-pictures E8); a second later, so a live run ends first.
+  for (const item of items) if (item?.pictures?.startedAt && isOpen(item)) arm(`pictures:${item.id}`, item.pictures.startedAt, PICTURES_MS + 1_000);
 }
 
 // The roster changes without a write, so it announces itself, naming each source (L9; press-read-once S2).

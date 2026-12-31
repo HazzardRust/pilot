@@ -8,6 +8,7 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
@@ -17,7 +18,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { SIGN_OFF, handsTo, isOpen, messagesOf, ownerOf, threadState } from '../items.mjs';
 import { answerPictures, pageOf, picturesOf, startPictures } from '../picture-run.mjs';
 import { runTool } from '../server-tools.mjs';
-import { announceChange } from '../server-wait.mjs';
+import { PICTURES_MS } from '../pictures-state.mjs';
+import { CHANGED_FOR_WAITER, announceChange, armStateTimers, changes } from '../server-wait.mjs';
 import { readDeck, writeDeck } from '../store-core.mjs';
 import { addReply, currentSeq, listItems, postItem } from '../store.mjs';
 import { tempDeck } from '../testUtils.mjs';
@@ -367,6 +369,16 @@ test('a press the deck restarted under reads unfinished, and can be pressed agai
   assert.equal(startPictures(id, { ...deps, now: () => later }).by, 'helper');
   calls[0].exit(1);
   await over(id);
+});
+
+test('after a restart the open pages are told when the time is up', async (t) => {
+  tempDeck(t);
+  const { id } = walkthrough();
+  const item = { ...stored(id), pictures: { startedAt: new Date(Date.now() - PICTURES_MS - 950).toISOString(), by: 'helper' } };
+  const told = once(changes, CHANGED_FOR_WAITER, { signal: AbortSignal.timeout(5_000) });
+  armStateTimers([item], []);
+  await told;
+  assert.equal(picturesOf(item).state, 'unfinished');
 });
 
 test('only an open walkthrough has the button', (t) => {

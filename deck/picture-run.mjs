@@ -72,10 +72,10 @@ const portOf = (protocol, port) => Number(port || (protocol === 'https:' ? 443 :
 
 /** The browser server: `--allowedUrlPattern` holds the tool, and the dead proxy holds what a page opens by itself, a new tab among them (L2). */
 function browserServer(origin, folder) {
-  const { args } = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, '.mcp.json'), 'utf8')).mcpServers['chrome-devtools'];
+  const { command, args } = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, '.mcp.json'), 'utf8')).mcpServers['chrome-devtools'];
   const { protocol, hostname, port } = new URL(origin);
   return {
-    command: 'npx',
+    command,
     args: [
       '-y', args.find((arg) => arg.startsWith('chrome-devtools-mcp@')),
       '--isolated', '--headless', '--no-usage-statistics', '--no-performance-crux', '--no-javascript-evaluation',
