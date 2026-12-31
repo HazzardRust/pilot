@@ -117,7 +117,8 @@ pub fn client_at(dir: &Path, port: u16) -> Client {
     made.expect("a loopback client")
 }
 
-/// Polls until no chip of either box is on its way up, or fails after five seconds.
+/// Polls until no chip of either box is on its way up, or fails after 15 seconds: longer than the client's own 5,
+/// so an upload that ran out of time is answered as stopped first.
 pub fn settle(s: &mut State) {
     let start = Instant::now();
     let flying = |s: &State| {
@@ -127,8 +128,8 @@ pub fn settle(s: &mut State) {
     while flying(s) {
         media::poll(s);
         assert!(
-            start.elapsed() < Duration::from_secs(5),
-            "not answered within 5 s"
+            start.elapsed() < Duration::from_secs(15),
+            "not answered within 15 s"
         );
         std::thread::sleep(Duration::from_millis(10));
     }

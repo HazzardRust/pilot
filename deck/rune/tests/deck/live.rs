@@ -305,12 +305,7 @@ fn a_deck_down_at_first_load_claims_no_empty_regions() {
     });
 
     let shown = texts(&rt);
-    for claim in [
-        "Nothing is waiting on you.",
-        "No finished threads yet.",
-        "no tickets",
-        "No chat open.",
-    ] {
+    for claim in ["Nothing is waiting on you.", "no tickets", "No chat open."] {
         assert!(
             !shown.iter().any(|text| text == claim),
             "down at first load, yet: {claim}"

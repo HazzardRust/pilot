@@ -205,7 +205,7 @@ const PREVIEW_CHARS = 400;
  * and the card would mark a body it is showing whole as having more to read.
  * `trimEnd`, not a pattern: `/\s+$/` took 6 s over 64 KiB of spaces before an `x`.
  */
-const trimmedBody = (body) => String(body ?? '').trimEnd();
+export const trimmedBody = (body) => String(body ?? '').trimEnd();
 
 /**
  * The body as a card shows it, in the web deck and in the excerpt Rune is sent:
@@ -363,18 +363,21 @@ function renderThreadState(item) {
   return `<span class="state" data-state="${STATE_BUCKETS[state] ?? 'waiting'}">${escapeHtml(state)}</span>`;
 }
 
+/** A steps thread's kind, which counts its steps, each unfinished until Done (steps-in-previews L3). */
+export const stepsKind = (item) => {
+  const count = stepsOf(item).length;
+  return `human steps · ${count} step${count === 1 ? '' : 's'}`;
+};
+
 /**
  * What a card and a thread's kind line call the item. A thread the user made
  * with Create is a user thread, named for who made it: "user generated",
  * styled as the kind line it sits in; a gate is "Gate 1" or "Gate 2"; a steps thread
- * counts its steps, each unfinished until Done (steps-in-previews L3).
+ * is `stepsKind`.
  */
 function renderKind(item) {
   if (item.kind === KIND_USER) return '<span data-kind="user">user generated</span>';
-  if (item.kind === KIND_STEPS) {
-    const count = Array.isArray(item.steps) ? item.steps.length : 0;
-    return `human steps · ${count} step${count === 1 ? '' : 's'}`;
-  }
+  if (item.kind === KIND_STEPS) return stepsKind(item);
   if (Object.hasOwn(GATE_NAMES, item.kind)) return `<span data-kind="${item.kind}">${GATE_NAMES[item.kind]}</span>`;
   // A blocking question says so on its card and its page (ticket-states spec 17, S18).
   return escapeHtml(item.kind) + (isBlocking(item) ? BLOCKING_BADGE : '');
@@ -394,9 +397,12 @@ const GATE_NAMES = { [KIND_GATE1]: 'Gate 1', [KIND_GATE2]: 'Gate 2' };
  * Only a chain hand-off carries `next`, so this sits beside the type note
  * every hand-off draws rather than in its `KIND_RENDERERS` entry.
  */
+export const chainNote = (item) =>
+  (item.kind === KIND_HANDOFF && typeof item.next === 'string' ? "Typing `/clear` in this repository's terminal starts this run." : undefined);
+
 function renderChainNote(item) {
-  if (item.kind !== KIND_HANDOFF || typeof item.next !== 'string') return '';
-  return '<p class="chain-note">Typing <code>/clear</code> in this repository\'s terminal starts this run.</p>';
+  const note = chainNote(item);
+  return note === undefined ? '' : `<p class="chain-note">${note.replace(/`(.+?)`/, '<code>$1</code>')}</p>`;
 }
 
 /** The type note (thread-types-phase spec 2): one line of the deck's own words, on card and page. */
@@ -472,19 +478,26 @@ function renderCardDone(item, back) {
  * Saying so is the difference between a control the user can weigh and one they
  * have to guess at, and guessing is what "wipes a run" was.
  */
+export const DISMISS_RUN = {
+  dismiss: 'dismiss',
+  help: 'Take this run off the deck until it posts again',
+  ask: 'Dismiss this run? Its status rows and tree leave the deck; its items stay on this page and it is back the moment it posts again.',
+};
+
 function renderDismiss(run) {
   return [
     '<form class="dismiss" method="post" action="/dismiss" data-in-place>',
     `<input type="hidden" name="id" value="${escapeHtml(run.id)}" />`,
-    '<button type="submit" title="Take this run off the deck until it posts again" data-confirm>dismiss</button>',
-    '<div class="step sure" hidden><p>Dismiss this run? Its status rows and tree leave the deck; ' +
-      'its items stay on this page and it is back the moment it posts again.</p>',
+    `<button type="submit" title="${DISMISS_RUN.help}" data-confirm>${DISMISS_RUN.dismiss}</button>`,
+    `<div class="step sure" hidden><p>${DISMISS_RUN.ask}</p>`,
     '<button type="submit">Confirm</button></div>',
     '</form>',
   ].join('');
 }
 
 /** The runs live on this deck right now — the answer to "whose questions are these?". */
+export const runCount = (n) => `${n} run${n === 1 ? '' : 's'}`;
+
 function renderRuns(runs) {
   if (!runs.length) return '';
   const rows = runs
@@ -494,11 +507,11 @@ function renderRuns(runs) {
         `<span class="who"> · started ${renderTime(run.startedAt)}</span>${renderDismiss(run)}</li>`,
     )
     .join('');
-  return `<section class="runs"><span class="kind">${runs.length} run${runs.length === 1 ? '' : 's'}</span><ul>${rows}</ul></section>`;
+  return `<section class="runs"><span class="kind">${runCount(runs.length)}</span><ul>${rows}</ul></section>`;
 }
 
 export {
   BLOCKING_BADGE, GATE_NAMES, STATE_BUCKETS, renderReplySlot, renderResolution, hrefFor, renderThreadState, renderKind, renderChainNote, renderTypeNote,
-  renderCard, renderCardDone, renderRuns,
+  renderCard, renderCardDone, renderReportOwed, renderRuns, renderStepsOwed,
 };
 export { renderCardAnswers };

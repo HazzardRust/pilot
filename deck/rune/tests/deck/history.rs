@@ -94,14 +94,31 @@ fn runs_left(deck: &Scratch) -> usize {
 }
 
 #[test]
-fn dismiss_run_posts_once() {
+fn a_dismiss_asks_first_and_posts_once() {
     let deck = Scratch::start();
     let run = register(&deck);
     let mut rt = drawn(&deck, &items_screen());
-    let key = format!("run-{run}-dismiss");
+    let [key, ask, cancel, yes] =
+        ["dismiss", "confirm-ask", "confirm-cancel", "yes"].map(|part| format!("run-{run}-{part}"));
+    let sent = format!("dismiss-run-{run}");
+
+    // The first press asks in the page's words and sends nothing, and Cancel takes it back.
+    click(&mut rt, &key);
+    assert!(!rt.state.pending.is_sent(&sent), "the first press sends 0");
+    assert_eq!(
+        find(&rt, &ask).and_then(|e| e.text).as_deref(),
+        Some(
+            "Dismiss this run? Its status rows and tree leave the deck; its items stay on this page and it is \
+             back the moment it posts again."
+        )
+    );
+    click(&mut rt, &cancel);
+    assert!(find(&rt, &ask).is_none(), "Cancel backs out");
+    assert!(rt.state.regions.history.dismissed.is_empty());
+    assert_eq!(runs_left(&deck), 1, "the run is still on the deck");
 
     click(&mut rt, &key);
-    click(&mut rt, &key);
+    click(&mut rt, &yes);
 
     let start = Instant::now();
     while runs_left(&deck) != 0 && start.elapsed() < Duration::from_secs(3) {
@@ -118,7 +135,6 @@ fn dismiss_run_posts_once() {
     );
     assert_eq!(rt.state.regions.history.dismissed.len(), 1);
     // A second post would be refused (the run is gone) and leave its reason here, once answered.
-    let sent = format!("dismiss-run-{run}");
     poll_until(&mut rt, "the answer", |rt| !rt.state.pending.is_sent(&sent));
     assert!(rt.state.regions.history.refused.is_empty());
 }
@@ -131,9 +147,10 @@ fn a_refused_dismiss_can_be_pressed_again() {
     // The press goes to a second deck, which has no such run and refuses it in its own words.
     let other = Scratch::start();
     rt.state.pending.deck = Some(Arc::new(client_for(&other)));
-    let (key, refused) = (format!("run-{run}-dismiss"), format!("run-{run}-refused"));
+    let [key, yes, refused] = ["dismiss", "yes", "refused"].map(|part| format!("run-{run}-{part}"));
 
     click(&mut rt, &key);
+    click(&mut rt, &yes);
     poll_until(&mut rt, "the refusal", |rt| find(rt, &refused).is_some());
 
     assert_eq!(
@@ -144,6 +161,7 @@ fn a_refused_dismiss_can_be_pressed_again() {
     // Pressed again, now at the deck that has the run, the dismiss is sent and taken.
     rt.state.pending.deck = Some(Arc::new(client_for(&deck)));
     click(&mut rt, &key);
+    click(&mut rt, &yes);
     let start = Instant::now();
     while runs_left(&deck) != 0 && start.elapsed() < Duration::from_secs(3) {
         std::thread::sleep(Duration::from_millis(20));

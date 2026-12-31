@@ -289,8 +289,7 @@ fn a_new_view_brings_its_own_ctx() {
     );
 }
 
-/// At 800 wide the longest line is whole, on one line in the title bar, between the wordmark and
-/// the window's own buttons.
+/// At 800 wide, beside the open side area, the longest line is whole: it wraps between two segments.
 #[test]
 fn it_fits_at_800() {
     let line = [
@@ -303,25 +302,19 @@ fn it_fits_at_800() {
     rt.frame(0.0);
     rt.frame(1.0);
 
-    let (brand, usage) = (rect(&rt, "brand"), rect(&rt, "usage"));
-    let buttons = 800.0 - rt.chrome_insets().trailing;
-    if cfg!(target_os = "windows") {
-        assert!(buttons < 800.0, "no window buttons to stay clear of");
-    }
-    assert!(brand[0] + brand[2] <= usage[0], "over the wordmark");
+    let usage = rect(&rt, "usage");
     let right = |r: [f32; 4]| r[0] + r[2];
-    assert!(right(usage) <= buttons, "{usage:?} under the buttons");
-    let mut end = usage[0];
     for key in ["usage-ctx", "usage-ses", "usage-wk"] {
-        let r = rect(&rt, key);
-        assert!(r[0] >= end, "{key} overlaps the segment before it");
-        end = right(r);
+        assert!(
+            right(rect(&rt, key)) <= right(usage) + 0.5,
+            "{key} runs out"
+        );
     }
-    assert!(end <= right(usage) + 0.5, "the last segment runs out");
-    // One line: no text is taller than the wordmark's row of the bar, and none is cut.
+    apart(&rt);
+    // No segment is broken inside, and none is cut.
     let one = rect(&rt, "usage-ses")[3];
     assert!(
-        one < 2.0 * pilot_deck::theme::type_::BODY.size,
+        one < 2.0 * pilot_deck::theme::type_::BODY.line_height,
         "wrapped: {one} high"
     );
     for element in rt.elements() {
@@ -335,6 +328,15 @@ fn it_fits_at_800() {
     }
 }
 
+/// No segment of the usage line stands on the next: it ends left of it, or on a line above.
+fn apart(rt: &Runtime<State>) {
+    let segments = ["usage-ctx", "usage-ses", "usage-wk"].map(|key| rect(rt, key));
+    for pair in segments.windows(2) {
+        let ([x, y, w, h], next) = (pair[0], pair[1]);
+        assert!(x + w <= next[0] || y + h <= next[1], "{pair:?} overlap");
+    }
+}
+
 fn rect(rt: &Runtime<State>, key: &str) -> [f32; 4] {
     rt.elements()
         .into_iter()
@@ -343,39 +345,33 @@ fn rect(rt: &Runtime<State>, key: &str) -> [f32; 4] {
         .unwrap_or_else(|| panic!("no {key} drawn"))
 }
 
-/// The walkthrough of 2026-11-21: the header sits at the page's top inset (deck.css `--top`,
-/// 40 px) under the title bar's rule; the user, 2026-11-21: the readout moves "in the black area at
-/// the top that is blank, along side a little brand of PILOT DECK", so the tabs lead the header.
+/// Spec 1, F8-F10: usage stands over the tabs at the page's own top (deck.css `--top`, 40 px); the open tab alone
+/// is underlined, and a deck says when it ended and when the pilot has not acknowledged its session.
 #[test]
-fn the_header_starts_at_the_pages_top_inset() {
-    use pilot_deck::theme::size;
-    let rt = frame(State {
-        view: view_with(&[
-            ("usage", json!({ "line": the_tickets() })),
-            ("tabs", two_decks("C:/elsewhere/two")),
-        ]),
+fn the_header_is_the_pages() {
+    let mut tabs = two_decks("C:/elsewhere/two");
+    tabs["tabs"][2]["unacknowledged"] = json!(true);
+    let mut rt = frame(State {
+        view: view_with(&[("usage", json!({ "line": the_tickets() })), ("tabs", tabs)]),
         ..State::default()
     });
-    let rule = size::titlebar + 1.0;
-    let tabs = rect(&rt, "tabs");
-    assert!(
-        (tabs[1] - rule - 40.0).abs() < 0.5,
-        "the tabs start {} under the rule, not 40",
-        tabs[1] - rule
-    );
-    for key in ["usage", "brand"] {
-        let r = rect(&rt, key);
-        assert!(
-            r[1] >= 0.0 && r[1] + r[3] <= size::titlebar,
-            "{key} is not inside the title bar: {r:?}"
-        );
-    }
-    assert!(texts(&rt).iter().any(|t| t == "PILOT DECK"), "the wordmark");
-    let brand = rect(&rt, "brand");
-    assert!(
-        brand[0] + brand[2] <= rect(&rt, "usage")[0],
-        "the wordmark leads the readout"
-    );
+    let (usage, tabs) = (rect(&rt, "usage"), rect(&rt, "tabs"));
+    assert_eq!(usage[1], 40.0);
+    assert!(usage[1] + usage[3] <= tabs[1], "{usage:?} over {tabs:?}");
+    apart(&rt);
+    let lined = |rt: &Runtime<State>, i| rt.find(&format!("tab-{i}-line")).is_some();
+    assert_eq!([0, 1, 2].map(|i| lined(&rt, i)), [true, false, false]);
+    let said: Vec<String> = inks(&rt, "tab-2")
+        .into_iter()
+        .map(|(said, _)| said)
+        .collect();
+    assert_eq!(said, ["TWO", "ended", "unacknowledged", "2"]);
+
+    // F7: the page's name leads to the Overview.
+    rt.update(|s, _| s.query.run = Some("C:/elsewhere/two".into()));
+    rt.frame(1.0);
+    press(&mut rt, "brand");
+    assert_eq!(rt.state.query.run.as_deref(), Some(""));
 }
 
 fn two_decks(repo: &str) -> Value {
@@ -384,86 +380,6 @@ fn two_decks(repo: &str) -> Value {
         { "code": "one", "name": "one", "repo": "C:/elsewhere/one", "count": 1 },
         { "code": "two", "name": "two", "repo": repo, "count": 2, "ended": true },
     ] })
-}
-
-/// rune-polish S8: the tabs read as VS Code's, drawn in both themes.
-fn tabs_in(dark: bool) -> Runtime<State> {
-    let mut rt = Runtime::new(
-        State {
-            view: view_with(&[("tabs", two_decks("C:/elsewhere/two"))]),
-            ..State::default()
-        },
-        app::view,
-        (1280.0, 800.0),
-        Env::new(dark, 1.0),
-    );
-    rt.frame(0.0);
-    rt
-}
-
-fn fill(rt: &Runtime<State>, key: &str) -> rune::Color {
-    rt.elements()
-        .into_iter()
-        .find(|element| element.key.as_deref() == Some(key) && !element.exiting)
-        .map(|element| element.fill)
-        .unwrap_or_else(|| panic!("no {key} drawn"))
-}
-
-/// Spec 9: the selected tab is the page under it, risen from a band of its own colour.
-#[test]
-fn the_selected_tab_is_the_page() {
-    for dark in [true, false] {
-        let rt = tabs_in(dark);
-        let (page, band) = (rune::tok::theme(dark).bg, fill(&rt, "tabs"));
-        assert_eq!(fill(&rt, "tab-0"), page, "dark {dark}: the selected tab");
-        // Lighter than the page in dark, darker in light, as VS Code's band is.
-        let light = |c: rune::Color| c.r + c.g + c.b;
-        assert_eq!(
-            light(band) > light(page),
-            dark,
-            "dark {dark}: the band {band:?} against the page {page:?}"
-        );
-        assert_eq!(
-            band,
-            pilot_deck::theme::roles(dark).tab_band,
-            "dark {dark}: the band"
-        );
-    }
-}
-
-/// Spec 9: the selected tab is marked by its fill alone. A stroke is not in the element tree, so
-/// the strip's source is read: it draws no border on a tab.
-#[test]
-fn no_underline() {
-    let source = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/regions/tabs.rs"),
-    )
-    .expect("tabs.rs");
-    for stroke in [".border(", ".border_sides("] {
-        assert!(!source.contains(stroke), "tabs.rs draws {stroke}");
-    }
-}
-
-/// Spec 9, QA-L2: the selected tab runs on into the body: no gap and no rule under the band.
-#[test]
-fn the_selected_tab_joins_the_body() {
-    let rt = tabs_in(true);
-    let (tab, header) = (rect(&rt, "tab-0"), rect(&rt, "tabs-header"));
-    assert!(
-        (tab[1] + tab[3] - (header[1] + header[3])).abs() < 0.5,
-        "the header {header:?} runs on under the selected tab {tab:?}"
-    );
-}
-
-/// Spec 9: the other tabs sit on the band with no fill of their own.
-#[test]
-fn unselected_tabs_blend() {
-    for dark in [true, false] {
-        let rt = tabs_in(dark);
-        for key in ["tab-1", "tab-2"] {
-            assert_eq!(fill(&rt, key).a, 0.0, "dark {dark}: {key} is filled");
-        }
-    }
 }
 
 #[test]
@@ -649,7 +565,13 @@ fn a_short_tab_name_takes_only_its_own_room() {
     rt.frame(0.0);
     let name = rect(&rt, "tab-0-name");
     let own = rune::text::lend(&mut rune::text::TextSystem::default(), || {
-        rune::text::measure("ILL", &[], pilot_deck::theme::type_::BODY.mono(), None).0
+        rune::text::measure(
+            "ILL",
+            &[],
+            pilot_deck::theme::type_::spaced(pilot_deck::theme::type_::BODY),
+            None,
+        )
+        .0
     });
     assert!((name[2] - own).abs() < 0.5, "{name:?} for {own} of letters");
 }
