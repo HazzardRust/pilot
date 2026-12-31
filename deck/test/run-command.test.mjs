@@ -129,6 +129,14 @@ test('stopped is said only once it is confirmed', async (t) => {
   assert.deepEqual([state(a), read(a).ran.output, endedLines(a).length], ['stopped', 'half', 1]);
   assert.throws(() => stopRun(a), /no command is running/);
 
+  for (const [code, how] of [[0, 'finished'], [3, 'failed']]) {
+    const late = aHost();
+    const id = start(late);
+    late.atStop = () => late.ended({ code, output: '' });
+    await stopRun(id);
+    assert.deepEqual([state(id), read(id).ran.code, endedLines(id).length], [how, code, 1], 'it ended by itself as Stop was pressed');
+  }
+
   const unsure = aHost(false);
   const b = start(unsure);
   await stopRun(b);

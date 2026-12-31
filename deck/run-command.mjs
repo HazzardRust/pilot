@@ -158,7 +158,8 @@ async function stopping(id, run) {
     console.error(`[deck] the command of ${id} could not be stopped:`, err?.message ?? err);
   }
   run.halting = false; // an end heard from here on is written as it comes
-  if (confirmed) settle(id, run, run.result, true);
+  // A real exit code means the command ended by itself just as Stop was pressed.
+  if (confirmed && !Number.isInteger(run.result?.code)) settle(id, run, run.result, true);
   else if (run.result) settle(id, run, run.result);
   else {
     live.delete(id); // its pipe is closed, so keeping the deck up would not keep the command
