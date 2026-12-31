@@ -32,7 +32,7 @@ deck.on('connect', () => {
   } catch {
     return void refuse('the command could not be given a process group of its own');
   }
-  const command = spawn(program, args, { cwd: dir, stdio: ['ignore', 1, 1] });
+  const command = spawn(program, args, { cwd: dir, stdio: ['ignore', 1, 1], windowsHide: true });
   command.on('error', (err) => refuse(err.message));
   command.on('spawn', () => deck.write('ready\n'));
   command.on('exit', (code, signal) => deck.write(`end ${code ?? 128 + os.constants.signals[signal]}\n`, endGroup));
