@@ -129,6 +129,8 @@ test('the thread reads running at once and land\'s two lines on exit 0', (t) => 
   startLanding(gate.id, { spawn: fake.spawn, env: {} });
   assert.deepEqual(deckLines(gate.id), [`landing started in ${worktree}`]);
   assert.equal(reread(gate.id).landing.state, 'running');
+  assert.equal(reread(gate.id).landing.pid, undefined, 'none until the start is answered');
+  fake.children[0].emit('spawn');
   assert.equal(reread(gate.id).landing.pid, fake.children[0].pid, 'the pid: a restart re-adopts a live child (never-stuck spec 21)');
 
   fake.exit(0, LANDED);
