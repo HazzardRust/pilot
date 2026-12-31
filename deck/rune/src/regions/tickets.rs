@@ -769,7 +769,8 @@ fn reminders_of(reminders: &[Reminder], t: &tok::Theme, dark: bool) -> Option<El
     }
     let heading = text("REMINDERS")
         .key("tickets-reminders")
-        .font(type_::CAPTION)
+        .ml(space::s3)
+        .font(type_::HEADER)
         .color(t.text_secondary);
     let list = col().gap(space::within).child(heading);
     Some(list.children(reminders.iter().map(|one| {
