@@ -181,12 +181,11 @@ export const TOOLS = [
             'The deck tells you how it ended; then close the thread.',
           properties: {
             command: { type: 'string' },
-            program: { type: 'string', description: 'powershell, cmd, git bash, bash, zsh, or a name or path' },
+            program: { type: 'string', description: 'powershell, cmd, git bash or a path' },
             args: { type: 'array', items: { type: 'string' } },
-            dir: { type: 'string', description: 'absolute' },
+            dir: { type: 'string' },
           },
           required: ['command', 'program', 'dir'],
-          additionalProperties: false,
         },
         url: {
           type: 'string',

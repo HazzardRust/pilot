@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { labelOf } from '../../hooks/lib/deck-events.js';
+import { EVENT, labelOf } from '../../hooks/lib/deck-events.js';
 import {
   ASSUME_DEFAULT,
   CLOSABLE_KINDS,
@@ -150,8 +150,10 @@ function renderMessage(message) {
   const pickedUp = typeof message.pickedUpAt === 'string'
     ? `<p class="type-note">Picked up ${renderTime(message.pickedUpAt)} by the pilot; nothing failed.</p>`
     : '';
+  // What a command printed is on the card above; the message carries it for the agent (run-from-deck spec 4).
+  const text = message.event === EVENT.commandEnded ? message.text.split('\n\n')[0] : message.text;
   return `<div class="reply md ${message.from === 'user' ? 'from-user' : 'from-pilot'}">` +
-    `${who}${renderMarkdown(message.text)}${renderFiles(message.files)}${pickedUp}${renderSeenBy(message)}</div>`;
+    `${who}${renderMarkdown(text)}${renderFiles(message.files)}${pickedUp}${renderSeenBy(message)}</div>`;
 }
 
 const renderMessages = (item) => messagesOf(item).map(renderMessage).join('');

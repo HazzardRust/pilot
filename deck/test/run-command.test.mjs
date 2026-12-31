@@ -25,6 +25,11 @@ const postRun = (run = {}, beside = {}) => postStored({ kind: 'question', title:
 const read = (id) => listItems().find((item) => item.id === id);
 const endedLines = (id) => read(id).replies.filter((reply) => reply.event === 'command-ended');
 
+/** Waits for the real commands of this test to end. */
+async function untilEnded() {
+  for (const until = Date.now() + 30_000; commandsRunning() > 0 && Date.now() < until; ) await new Promise((resolve) => setTimeout(resolve, 50));
+}
+
 /** A host that starts nothing: the test says when it is ready, how it ends and how Stop goes. */
 function aHost(confirmed = true) {
   const seen = { starts: [] };
@@ -88,6 +93,17 @@ test('a credential reaches neither page nor store', (t) => {
     assert.match(card.notes.join('\n'), kind);
     assert.match(endedLines(id)[0].text, kind);
   }
+});
+
+test('a key printed in two parts by a real program is withheld', async (t) => {
+  tempDeck(t);
+  const [first, rest] = ['ghp_a1a1a1', 'b2'.repeat(15)];
+  const { id, run } = postRun({ command: `process.stdout.write('${first}'); setTimeout(() => process.stdout.write('${rest}\\n'), 700)` });
+  pressRun(id, printOf(run));
+  await untilEnded();
+  const { ran } = read(id);
+  assert.deepEqual([ran.state, ran.withheld, ran.output], ['finished', 'a GitHub token', undefined]);
+  assert.equal(JSON.stringify([ran, endedLines(id)]).includes(rest), false);
 });
 
 test('the owner hears the result once', (t) => {
@@ -256,8 +272,7 @@ test('only the page can press', async (t) => {
   }
   const both = await Promise.all([ask('/run', pressed, page), ask('/run', pressed, page)]);
   assert.deepEqual(both.map(({ status }) => status).sort(), [303, 409]);
-  const until = Date.now() + 30_000;
-  while (commandsRunning() > 0 && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 50));
+  await untilEnded();
   assert.equal(read(good.id).ran.state, 'finished', JSON.stringify(read(good.id).ran));
   assert.equal(fs.existsSync(file), true, 'the same command does leave the file when the page presses');
 });

@@ -11,6 +11,13 @@ import { DeckRefusal, listItems } from './store.mjs';
 
 export const RUN_ROUTES = ['/run', '/run/stop'];
 
+/**
+ * Whether a write came from the deck's own page: an Origin present and matching the
+ * Host. Stricter than `isTrustedOrigin`, which lets an absent Origin through for curl
+ * and the stdio client; the writes that change a whole deck take neither.
+ */
+export const fromOwnPage = (request) => request.headers.origin === `http://${request.headers.host}`;
+
 /** No page of the deck shows inside another (spec 11), where a press could be drawn under something else. Set before any route answers. */
 export function noFraming(response) {
   response.setHeader('x-frame-options', 'DENY');
@@ -18,8 +25,8 @@ export function noFraming(response) {
   return response;
 }
 
-export async function runRoute(request, response, { pathname, ownPage }) {
-  if (!ownPage) return send(response, 403, 'text/plain; charset=utf-8', "a command is only run or stopped from the deck's own page\n");
+export async function runRoute(request, response, pathname) {
+  if (!fromOwnPage(request)) return send(response, 403, 'text/plain; charset=utf-8', "a command is only run or stopped from the deck's own page\n");
   const form = await readFormBody(request, 'that press');
   const id = form.get('id');
   try {
