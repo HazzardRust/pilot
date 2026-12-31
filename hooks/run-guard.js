@@ -6,9 +6,9 @@
  * `deck.secret`, or `deck-open.html`, which holds it. A store is `~/.claude/pilot`, or the one this session's
  * `PILOT_DECK_DIR` names; a scratch deck's folder and port are neither, so they pass.
  *
- * It stops an agent that goes straight for the key, not one that hides the path: a script that builds it, a copy of the
- * whole folder or the deck's own code gets past, so this does not make a faked press impossible. Every error lets the
- * call run.
+ * It stops an agent that goes straight for the key, not one that hides the path. A script that builds it, the deck's own
+ * code, a shell's copy or search of the whole folder and a wildcard in a folder's name all get past, so this does not
+ * make a faked press impossible. Every error lets the call run.
  */
 
 'use strict';
@@ -19,8 +19,12 @@ const { readStdin } = require('./lib/stdin.js');
 const DECK_PORT = 4321; // `lib/deck.js` has it too, but loading that on every call costs more than this line
 const KEY_FILES = ['deck.secret', 'deck-open.html'];
 const KEY_START = /^(?:deck\.secret|deck-open\.html)(?![\w-])/;
-/** A key file on its own, or under `pilot/`, as a call names it after moving to the store or its parent. */
-const KEY_ALONE = /(?<![\w./-])(?:\.\/|pilot\/)?(?:deck\.secret|deck-open\.html)(?![\w-])/g;
+/** What stands before a folder that a call moves to, or keeps in a variable. */
+const MOVES = /(?:^|[\s;|&({])(?:cd|chdir|pushd|push-location|set-location|sl)\s[^;|&\n]*$|=\s*[^\s;|&]*$/;
+/** A search and its pattern, which is no file. */
+const SEARCH = /(?<![\w./-])(?:grep|rg|findstr|select-string|sls)(?:\s+-[\w-]+)*\s+[^\s;|&]+/g;
+/** What makes a request, for an address whose port and path stand apart. */
+const REQUEST = /curl|wget|fetch|http|request|invoke-|iwr|irm|post/i;
 /** One name in a path, a `{a,b}` kept whole. */
 const SEGMENT = /(?:\{[^{}\s]*\}|[^\s;|&<>(),/])+/y;
 
@@ -52,6 +56,15 @@ function isElsewhere(text, at, home) {
   return prefix[0] === '/' && before[before.length - prefix.length - 1] !== ')' && !prefix.endsWith(`${home}/`);
 }
 
+/** Where `words` names a key file with no folder, or under `pilot/` or a variable, as a call does once it is in the store. */
+function keyAlone(words) {
+  const files = words.replace(SEARCH, (search) => ' '.repeat(search.length));
+  return [...files.matchAll(/[^\s;|&<>()=,]+/g)].filter(({ 0: word }) => {
+    const name = word.replace(/^(?:\.\/|pilot\/|\$\{?[\w:]+\}?\/)+/, '');
+    return !/^\*+$/.test(name) && namesKey(name);
+  }).map((m) => m.index);
+}
+
 /** Whether `text` names a key file in one of the user's stores. */
 function reachesKey(text, env) {
   const own = env.PILOT_DECK_DIR && plain(env.PILOT_DECK_DIR).replace(/\/$/, '');
@@ -59,21 +72,26 @@ function reachesKey(text, env) {
   let words = plain(text);
   if (own && !/pilot_deck_dir\s*=/.test(words)) words = words.replace(/\$\{?(?:env:)?pilot_deck_dir\}?/g, () => own);
   const folders = [...words.matchAll(/\.claude(?:\/pilot)?(?![\w.-])/g)].filter((m) => !isElsewhere(words, m.index, home))
-    .map((m) => ({ end: m.index + m[0].length, store: m[0].endsWith('pilot') }));
-  for (let at = own ? words.indexOf(own) : -1; at >= 0; at = words.indexOf(own, at + 1)) folders.push({ end: at + own.length, store: true });
-  const alone = [...words.matchAll(KEY_ALONE)].at(-1)?.index ?? -1;
-  return folders.some(({ end, store }) => {
+    .map((m) => ({ start: m.index, end: m.index + m[0].length, store: m[0].endsWith('pilot') }));
+  for (let at = own ? words.indexOf(own) : -1; at >= 0; at = words.indexOf(own, at + 1)) folders.push({ start: at, end: at + own.length, store: true });
+  const alone = folders.length > 0 ? keyAlone(words) : [];
+  return folders.some(({ start, end, store }) => {
     SEGMENT.lastIndex = end + 1;
     const next = words[end] === '/' && SEGMENT.exec(words);
-    if (!next) return alone > end; // the folder itself, then the file: `cd`, `find`, `Join-Path`
+    if (!next) { // the folder itself, then the file: after a `cd`, or in one command, as `find` and `Join-Path` take them
+      const file = alone.find((at) => at > end);
+      return file !== undefined && (MOVES.test(words.slice(Math.max(0, start - 300), start)) || !/[;&\n]/.test(words.slice(end, file)));
+    }
     return store && words[end + 1 + next[0].length] !== '/' && namesKey(next[0]);
   });
 }
 
 /** Whether `command` asks the user's deck for `/run` or `/run/stop`, the address whole or its port and path apart. */
 function pressesRun(command, env) {
-  return [DECK_PORT, Number(env.PILOT_DECK_PORT)].some((port) => port > 0 && new RegExp(`(?<!\\d)${port}(?!\\d)`).test(command) &&
-    new RegExp(`(?:(?<!\\d)${port}|\\$\\{?(?:env:)?\\w+\\}?|[)"'\`])/+run(?:/stop)?/?(?![\\w./-])`, 'i').test(command));
+  const path = '/+run(?:/stop)?/?(?![\\w./-])';
+  return [DECK_PORT, Number(env.PILOT_DECK_PORT)].some((port) => port > 0 && (new RegExp(`(?<!\\d)${port}${path}`, 'i').test(command) ||
+    (new RegExp(`(?<!\\d)${port}(?!\\d)`).test(command) && REQUEST.test(command) &&
+      new RegExp(`(?:\\$\\{?(?:env:)?\\w+\\}?|[)"'\`])${path}`, 'i').test(command))));
 }
 
 /** The words of a call that can name a path: a shell's command, Read's file, Grep's folder and glob but not its pattern. */
@@ -83,6 +101,7 @@ function wordsOf({ tool_name: tool, tool_input: input }) {
   if (tool === 'Read') return text(input.file_path);
   if (tool !== 'Grep') return '';
   const globs = text(input.glob).split(/[\s,]+(?![^{]*\})/).filter((glob) => glob && glob[0] !== '!').map((glob) => glob.replace(/^(?:\*\*)?\//, ''));
+  if (input.output_mode === 'content' && !input.glob && !input.type) globs.push('*'); // it would print every file there
   return [text(input.path), ...globs, ...globs.map((glob) => `${text(input.path)}/${glob}`)].join(' ');
 }
 
@@ -96,7 +115,7 @@ function verdict(payload, env = process.env) {
   if (!payload || !isLane(payload.agent_type) || !payload.tool_input) return null;
   const words = wordsOf(payload);
   if (!words) return null;
-  if (reachesKey(typeof payload.cwd === 'string' ? `${payload.cwd} ; ${words}` : words, env)) {
+  if (reachesKey(typeof payload.cwd === 'string' ? `cd ${payload.cwd} ; ${words}` : words, env)) {
     return { deny: `This call names the key of the user's own deck (${KEY_FILES.join(' or ')}), which is the user's alone. ${INSTEAD}` };
   }
   if ('command' in payload.tool_input && pressesRun(words, env)) {

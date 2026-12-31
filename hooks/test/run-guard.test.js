@@ -39,6 +39,12 @@ test('a reach for the key is refused', () => {
     refused(shell('Bash', `curl -H "Authorization: Bearer $(cat ~/.claude/pilot/${file})" 127.0.0.1:4321/api/state`), 'inside a request');
   }
   for (const glob of ['deck.s*', 'deck.{pid,secret}', 'deck.secre?', '*']) refused(shell('Bash', `cat ~/.claude/pilot/${glob}`), glob);
+  for (const command of ['cd ~/.claude/pilot && cat deck*', 'cd ~/.claude/pilot && grep . *.secret', 'D=~/.claude/pilot; cat $D/deck.secret',
+    'find ~/.claude/pilot -name deck.secret -exec cat {} +']) refused(shell('Bash', command), command);
+  for (const command of ['sl $HOME\\.claude\\pilot; gc deck*', 'gci ~\\.claude\\pilot -Filter deck.secret | gc', 'gc (Join-Path "$HOME\\.claude\\pilot" deck.secret)']) {
+    refused(shell('PowerShell', command), command);
+  }
+  refused(ask('Grep', { pattern: '.', path: '~/.claude/pilot', output_mode: 'content' }), 'every line of the store');
   const env = { PILOT_DECK_DIR: path.join(os.tmpdir(), 'their-store') };
   refused(ask('Read', { file_path: path.join(env.PILOT_DECK_DIR, 'deck.secret') }, {}, env), 'a store the session names');
   refused(shell('PowerShell', 'gc $env:PILOT_DECK_DIR\\deck.secret', {}, env), 'that store by its variable');
@@ -66,6 +72,8 @@ test('ordinary work passes', () => {
       'grep -rn "deck.secret" hooks deck', 'rg deck-open.html', 'grep -rn deck.secret ~/.claude/pilot/plans', 'cat hooks/lib/deck-secret.js',
       'ls ~/.claude/pilot', 'cat ~/.claude/pilot/deck.log', 'ls ~/.claude/pilot/*.json', 'cat ~/.claude/pilot/plans/x/brief.md',
       'curl http://127.0.0.1:4321/api/health', 'curl http://127.0.0.1:4321/runs', 'curl http://127.0.0.1:4321/run/itm_1.json', 'cat /run/lock', 'node scripts/run',
+      'ls .claude; grep -rn deck.secret hooks', 'ls ~/.claude/pilot; grep -rn deck.secret hooks', 'cd ~/.claude && grep -rn deck.secret plugins',
+      'git status --short -- .claude && git log --oneline -S deck.secret', 'rg -n "4321|\\"/run\\"" deck', "grep -n '/run' deck/a.mjs; grep -n 4321 deck/a.mjs",
     ]) assert.strictEqual(shell(tool, command, { cwd: path.join(HOME, 'Projects', 'pilot') }), null, command);
   }
   assert.strictEqual(ask('Read', { file_path: 'hooks/lib/deck-secret.js' }), null);
@@ -73,12 +81,13 @@ test('ordinary work passes', () => {
   assert.strictEqual(ask('Grep', { pattern: 'deck.secret', path: 'hooks', glob: '*.js' }), null);
   assert.strictEqual(ask('Grep', { pattern: '~/.claude/pilot/deck.secret' }), null, 'the pattern is no path');
   assert.strictEqual(ask('Grep', { pattern: 'x', path: '~/.claude/pilot', glob: '!deck.secret' }), null, 'a glob that leaves it out');
+  assert.strictEqual(ask('Grep', { pattern: 'x', path: '~/.claude/pilot' }), null, 'only the names of files');
   assert.strictEqual(shell('Bash', 'cat ~/.claude/pilot/deck.secret', { agent_type: undefined }), null, 'a session that is not the pilot');
   for (const payload of [null, {}, { ...lane }, { ...lane, tool_name: 'Bash', tool_input: {} }]) assert.strictEqual(verdict(payload, {}), null);
 });
 
 test('a long command is read at once', () => {
-  for (const unit of ['a', '/', '/a', '../', '.claude/', '~/.claude/pilot/', '~/.claude/pilot ', '{', '$x']) {
+  for (const unit of ['a', '/', '/a', '../', '.claude/', '~/.claude/pilot/', '~/.claude/pilot ', 'cd ~/.claude/pilot; ', 'grep -a ', '{', '$x']) {
     const started = process.hrtime.bigint();
     shell('Bash', unit.repeat(Math.ceil(100000 / unit.length)));
     const ms = Number(process.hrtime.bigint() - started) / 1e6;
