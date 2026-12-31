@@ -133,3 +133,26 @@ test('a program that cannot start says why, and leaves nothing to stop', async (
   assert.deepEqual(run.said, [how]);
   assert.deepEqual(await run.stop(), { confirmed: true });
 });
+
+test('PowerShell shows what it formats itself, its errors, and an exit code that says whether the command worked', async (t) => {
+  let shell;
+  try {
+    shell = programFor({ program: 'powershell', command: 'x' });
+  } catch (err) {
+    assert.ok(!isWindows(), err.message);
+    return void t.diagnostic('there is no PowerShell on this system');
+  }
+  const five = isWindows() ? 'cmd /c exit 5' : "sh -c 'exit 5'";
+  const cases = [
+    ["Write-Output hi; [pscustomobject]@{a='shown'}", 0, /hi[^]*shown/],
+    [`[pscustomobject]@{a='shown'}; ${five}`, 5, /shown/],
+    ['exit 3', 3, /^$/],
+    ['Get-Item no-such-item', 1, /no-such-item/],
+    ["throw 'my reason'", 1, /my reason/],
+  ];
+  for (const [text, code, output] of cases) {
+    const how = await begin({ ...shell, text }).ended;
+    assert.equal(how.code, code, text);
+    assert.match(how.output, output, text);
+  }
+});
