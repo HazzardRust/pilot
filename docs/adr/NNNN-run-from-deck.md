@@ -23,7 +23,7 @@ be made, the command does not start.
 
 A command marked as needing administrator rights starts the same host through Windows' own prompt, once per command.
 The host takes its text from its start arguments only, reads no file, and treats anything it receives as the order to
-end. No service or task keeps rights between commands.
+end. Nothing keeps rights between commands.
 
 The guard is the deck's key, its own Origin, and a hook that refuses an agent's call that goes for either. A program running as the user that reads the key can fake a press; the
 user chose this over a confirmation outside the page. For a marked command only Windows' prompt then stands in the way.
