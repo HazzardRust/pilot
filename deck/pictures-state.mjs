@@ -8,8 +8,8 @@ import { KIND_WALKTHROUGH, SIGN_OFF, chosenOf, isOpen } from './items.mjs';
 /** How long either agent has from the press (A7). */
 export const PICTURES_MS = 10 * 60_000;
 
-/** An open walkthrough the user has not signed: the only thread with the button. */
-export const takesPictures = (item) => item?.kind === KIND_WALKTHROUGH && isOpen(item) && chosenOf(item) !== SIGN_OFF;
+/** An open walkthrough the user has not signed: the only thread with the button. Its Sign off is the page's own button, never among its stored options. */
+export const takesPictures = (item) => item?.kind === KIND_WALKTHROUGH && isOpen(item) && chosenOf({ options: [SIGN_OFF], replies: item.replies }) !== SIGN_OFF;
 
 /** Whether the press stored on `item` is still inside its time. One dated ahead, by a clock set back since, holds no longer. */
 const isInTime = (startedAt, now) => Math.abs(now - Date.parse(startedAt)) < PICTURES_MS;

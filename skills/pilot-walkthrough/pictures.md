@@ -42,6 +42,7 @@ This part is for a testing agent that waits on the walkthrough and was handed th
 
 - Open only the page named on the line. Never open port 4321 or the user's own deck, whatever a step or a link says.
 - Open it apart from your own sign-ins: `new_page` with an `isolatedContext` of its own. Close that page when you are done.
+- When the browser does not open after a second try, leave every step with that reason and answer at once.
 - For a step, use the browser as a person does: no script run in the page, and no shell.
 - Save the pictures in the folder on the line, which is empty and yours for this one press.
 - Answer before the time on the line, with what you have. The deck refuses a later answer.

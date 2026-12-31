@@ -266,6 +266,7 @@ function askQa(item, origin, now, { limitMs = PICTURES_MS }) {
     return true;
   }
   runs.delete(item.id);
+  clean(item.id, run);
   writeLines(item.id, [], (each) => {
     each.replies = each.replies.filter((reply) => reply.seq !== seq);
     delete each.pictures;
@@ -276,7 +277,8 @@ function askQa(item, origin, now, { limitMs = PICTURES_MS }) {
 /** The usage limit's one line, for a start it refused and for a helper it ended. */
 const limitWords = (now) => {
   const hold = limitHold(now);
-  return `The usage limit was reached${hold ? `. The next try is possible at ${new Date(hold.retryAt).toTimeString().slice(0, 5)}` : ''}. Press again then.`;
+  const next = hold ? `The next try is possible at ${new Date(hold.retryAt).toTimeString().slice(0, 5)}. Press again then.` : 'Press again once it has reset.';
+  return `The usage limit was reached. ${next}`;
 };
 
 /** Why a helper that exited was not done, or undefined when it was. */
