@@ -327,11 +327,11 @@ function deckGuard(secret) {
   return { file: secretFile(dir), secret: secret === undefined ? () => ensureSecret(dir) : () => secret };
 }
 
-/** The guard's 401 (L7): it names the file and never a value; a page is told to open the deck with `pilot deck`. */
+/** The guard's 401 (L7), a Run press's 403 (run-from-deck spec 5): it names the file and never a value; a page is told to open the deck with `pilot deck`. */
 const refuseWithoutSecret = (response, pathname, file) =>
   pathname.startsWith('/api/')
     ? sendJson(response, 401, { error: `the deck wants its secret, from ${file}` })
-    : send(response, 401, 'text/plain; charset=utf-8', 'the deck wants its secret: open the deck with `pilot deck`\n');
+    : send(response, /^\/run(\/stop)?$/.test(pathname) ? 403 : 401, 'text/plain; charset=utf-8', 'the deck wants its secret: open the deck with `pilot deck`\n');
 
 // --- the long poll ---------------------------------------------------------
 

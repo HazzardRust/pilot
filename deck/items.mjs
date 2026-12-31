@@ -16,7 +16,7 @@
  * specs, read by the store for validation and by `ui/render.mjs` for layout, rather than a branch in each of them.
  */
 
-import { isReadPast, readDeckLine } from '../hooks/lib/deck-events.js';
+import { isForOwner, isReadPast, readDeckLine } from '../hooks/lib/deck-events.js';
 import { pathKey } from '../hooks/lib/platform.js';
 import { crewWaitingOf } from './crew-wait.mjs';
 import { liveIn, namingIn, ticketNamed, ticketsIn } from './item-index.mjs';
@@ -227,7 +227,7 @@ const GATE2_FIELDS = [
 const SPECS = {
   // `blocking` refuses its ticket's gate2 post until answered (ticket-states spec 17, L22).
   // `proposal`: a ticket-making proposal, which holds no gate (yellow-lane spec 6, L4); refused beside ticket or blocking.
-  [KIND_QUESTION]: { options: true, fields: [SLICE_FIELD, REPO_FIELD, TICKET_ID_FIELD, { name: 'blocking', flag: true }, { name: 'proposal', flag: true }] },
+  [KIND_QUESTION]: { options: true, fields: [SLICE_FIELD, REPO_FIELD, TICKET_ID_FIELD, { name: 'blocking', flag: true }, { name: 'proposal', flag: true }, { name: 'run', object: true }] },
   [KIND_LESSON]: { options: true, fields: [SLICE_FIELD, REPO_FIELD] },
   // Sign-off and audit take the deck's buttons, not the agent's options (A6, L2).
   // A gate is its own kind now; a `gate` field on any kind is refused naming it (thread-kinds spec 10, 12).
@@ -392,7 +392,7 @@ export function waiterKind(author) {
 }
 
 /** A message a wait or a read hands `to` (three-lanes L7): the user's, a short landing's `deck` line to the pilot alone, and a taken default to whoever owns it (never-stuck spec 10). */
-export const handsTo = (reply, to) => reply?.from === 'user' || (reply?.from === 'deck' && (to === 'pilot' || reply.default === true));
+export const handsTo = (reply, to) => reply?.from === 'user' || (reply?.from === 'deck' && (to === 'pilot' || isForOwner(reply)));
 
 /** The kinds that are the pilot's whoever posted them. */
 export const PILOTS_OWN = Object.freeze([KIND_CHAT, KIND_USER, KIND_TICKET, KIND_GATE1]);
@@ -712,9 +712,9 @@ export function openQuestionsOf(items, ticketId) {
   return namingIn(items, ticketId).filter((item) => item?.kind === KIND_QUESTION && isOpen(item) && item.ticket === ticketId);
 }
 
-/** An open question that holds a signoff or a gate1: any but a proposal (yellow-lane spec 6, L4). */
+/** An open question that holds a signoff or a gate1: any but a proposal (yellow-lane spec 6, L4) or a Run card (run-from-deck L8). */
 export function holdsGates(item) {
-  return item?.kind === KIND_QUESTION && isOpen(item) && item.proposal !== true;
+  return item?.kind === KIND_QUESTION && isOpen(item) && item.proposal !== true && item.run === undefined;
 }
 
 /** An open question or walkthrough marked blocking (yellow-lane spec 4, L3): the only items that hold a gate2. */
