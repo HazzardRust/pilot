@@ -32,6 +32,7 @@ const NOT_A_STORE_FILE = new Map([
   ['../package.json', 'the plugin manifest, read for its version'],
   ['package.json', 'a repository manifest the spawn root looks for'],
   ['package-lock.json', 'a repository\'s lockfile, left out of the layers comparison\'s line count'],
+  ['.mcp.json', 'the plugin\'s own list of MCP servers'],
   ['hooks.json', 'the hooks manifest'],
   ['hooks/hooks.json', 'the hooks manifest'],
   ['settings.json', 'Claude Code\'s own settings file'],

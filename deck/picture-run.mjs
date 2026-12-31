@@ -26,12 +26,11 @@ import { oneLine } from './one-line.mjs';
 import { PICTURES_MS, picturesOf, takesPictures } from './pictures-state.mjs';
 import { CHANGED_FOR_WAITER, announceChange, changes, parkedOn } from './server-wait.mjs';
 import { DeckRefusal, readDeck, writeDeck } from './store-core.mjs';
+import { storeDir } from './store-dir.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
 import { deckLine } from './store-stage.mjs';
 import { DECK_PORT, deckPort } from './tools.mjs';
 import { EVENT } from '../hooks/lib/deck-events.js';
-
-export { picturesOf };
 
 /** How many helpers the deck runs at once (A7). */
 const MAX_HELPERS = 2;
@@ -49,7 +48,19 @@ const runs = new Map();
 
 const itemNamed = (id) => deckSnapshot().items.find((item) => item?.id === id);
 const stepsOf = (item) => (Array.isArray(item.screens) ? item.screens : []);
-const folderOf = (id, by) => path.join(os.tmpdir(), 'pilot-pictures', id, by);
+
+/**
+ * A new, empty folder for a run, no other account's to read or write. The helper's is in the store: `npx` looks for
+ * packages and an `.npmrc` in every folder above it, and above a temp folder anybody may put them. The testing agent
+ * starts nothing there, so its own stands in the temp folder, where its browser may save, under a name nobody can take first.
+ */
+function newFolder(id, by) {
+  if (by === 'qa') return fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-pictures-'));
+  const folder = path.join(storeDir(), 'pictures', id);
+  fs.rmSync(folder, { recursive: true, force: true });
+  fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
+  return folder;
+}
 
 // --- the page ---------------------------------------------------------------
 
@@ -111,7 +122,6 @@ const helperSpec = (item, run, origin, mark) => ({
   extraEnv: { [START_MARK]: mark },
   cwd: run.folder,
   brief: briefOf(item, origin, run.folder),
-  onAnswer: (said) => (run.said = said),
 });
 
 // --- the store --------------------------------------------------------------
@@ -235,13 +245,11 @@ async function finish(id, run, why, home) {
 
 // --- the press --------------------------------------------------------------
 
-/** A run set on `id`, its folder new and empty and the press stored with `more`, all before anybody is asked. */
+/** A run set on `id`, its folder new and empty and the press stored with `more`, all before anybody is asked. The testing agent's folder is stored too, so its answer is read after a restart. */
 function begin(id, by, now, after, more = () => {}) {
-  const run = { by, startedAt: new Date(now).toISOString(), folder: folderOf(id, by), after };
-  fs.rmSync(run.folder, { recursive: true, force: true });
-  fs.mkdirSync(run.folder, { recursive: true });
+  const run = { by, startedAt: new Date(now).toISOString(), folder: newFolder(id, by), after };
   writeLines(id, [], (item, deck) => {
-    item.pictures = { startedAt: run.startedAt, by };
+    item.pictures = { startedAt: run.startedAt, by, ...(by === 'qa' && { folder: run.folder }) };
     more(item, deck, run);
   });
   runs.set(id, run);
@@ -281,10 +289,12 @@ const limitWords = (now) => {
   return `The usage limit was reached. ${next}`;
 };
 
-/** Why a helper that exited was not done, or undefined when it was. */
-function exitWords(id, ending, code) {
+/** Why a helper that exited was not done, or undefined when it was; its last lines go on `run`. */
+function exitWords(id, run, ending, code) {
   try {
-    if (endingOf(ending).limited) return limitWords(Date.now());
+    const { limited, answer } = endingOf(ending);
+    run.said = answer;
+    if (limited) return limitWords(Date.now());
   } catch (err) {
     console.error(`[deck] how the screenshots helper on ${id} ended could not be read:`, err.message);
   }
@@ -346,7 +356,7 @@ function startHelper(item, origin, now, after, deps) {
     end('No screenshots: the helper could not start.');
   });
   child.on('exit', (code) => {
-    if (!run.ended) end(exitWords(id, ending, code));
+    if (!run.ended) end(exitWords(id, run, ending, code));
   });
   announceChange('pictures');
   return { by: 'helper' };
@@ -388,7 +398,7 @@ export function answerPictures(id, text, author) {
   if (item.pictures?.by !== 'qa' || held?.ended || picturesOf(item)?.state !== 'taking') {
     throw new DeckRefusal(`the screenshots for ${id} were not posted: nobody waits for them now, since the user signed, the time ran out or nobody asked. Nothing is owed; wait again`);
   }
-  const run = held ?? { by: 'qa', startedAt: item.pictures.startedAt, folder: folderOf(id, 'qa') };
+  const run = held ?? { by: 'qa', startedAt: item.pictures.startedAt, folder: item.pictures.folder };
   runs.set(id, run);
   run.said = text;
   finish(id, run);

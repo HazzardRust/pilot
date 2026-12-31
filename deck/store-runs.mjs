@@ -88,7 +88,7 @@ export function currentSeq() {
  * Only the user's messages are replies in this sense, and never on a record (report-record L3,
  * ADR 0148): the pilot's own push-backs carry no sequence number, and this says so a second
  * time; what wakes a session is a human having typed something where it may be answered, or
- * a landing that ended short, the `deck` line `ownerFilter` hands the pilot alone (three-lanes L7).
+ * a `deck` line, a landing that ended short among them, which `ownerFilter` hands its `to`, else the pilot (three-lanes L7).
  * A record's own `deck` line, its report due (gate2-frees-lane spec 4), is that kind of line too.
  */
 export function repliesSince(since = 0, limit = MAX_WAIT_REPLIES) {
@@ -96,7 +96,7 @@ export function repliesSince(since = 0, limit = MAX_WAIT_REPLIES) {
   const fresh = [];
   for (const item of deck.items) {
     for (const reply of messagesOf(item)) {
-      if (!handsTo(reply, reply.to ?? 'pilot') || (isRecord(item) && reply.from !== 'deck')) continue;
+      if (reply.from !== 'deck' && (reply.from !== 'user' || isRecord(item))) continue;
       const seq = Number.isInteger(reply.seq) ? reply.seq : 0;
       // The repository comes with it: a hook joins "this session's item" on it,
       // and asking the deck a second time for what it has just handed over would

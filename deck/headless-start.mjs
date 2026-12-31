@@ -22,7 +22,7 @@ import path from 'node:path';
 
 import { claudeBin, hostPlatform, isWindows } from '../hooks/lib/platform.js';
 import { pushCheckEnv } from '../hooks/push-check.js';
-import { answerOf, limitHold, openEnding } from './agent-ending.mjs';
+import { limitHold, openEnding } from './agent-ending.mjs';
 import { offMain, readTable } from './off-main.mjs';
 import { writeSettings } from './run-env.mjs';
 import { sessionEnv } from './session.mjs';
@@ -92,8 +92,7 @@ export function headlessArgs(spec, home = os.homedir(), env = process.env) {
  * Start one headless agent in `spec.cwd` with `spec.brief` on its stdin. Returns the child for the caller to watch
  * (`spawn`, `error`, `exit`; its pid comes with `spawn`) and the id of the file its output goes to, for `endingOf`; or
  * `started: false` with why, having spawned nothing, `limited` while the usage limit's wait lasts. With `spec.outlives`
- * the agent runs on when the deck ends. `spec.onAnswer` is handed its whole answer as it exits, before the caller's own `exit`;
- * `spec.strictMcp` gives it those servers and no other, from `file` beside its settings.
+ * the agent runs on when the deck ends. `spec.strictMcp` gives it those servers and no other, from `file` beside its settings.
  */
 export function startHeadless(spec, deps = {}) {
   const env = deps.env ?? process.env;
@@ -122,7 +121,6 @@ export function startHeadless(spec, deps = {}) {
     // The daemon's stripped env (no relative PATH entry), never Start's unstripped one: `cwd` is a repository.
     env: { ...headlessEnv(env), ...extraOf(spec.extraEnv) },
   }, spec.brief);
-  if (spec.onAnswer) child.on('exit', () => spec.onAnswer(ending ? answerOf(ending.id) : ''));
   return { started: true, child, ...(ending && { ending: ending.id }) };
 }
 

@@ -16,9 +16,9 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { SIGN_OFF, handsTo, isOpen, messagesOf, ownerOf, threadState } from '../items.mjs';
-import { answerPictures, pageOf, picturesOf, startPictures } from '../picture-run.mjs';
+import { answerPictures, pageOf, startPictures } from '../picture-run.mjs';
 import { runTool } from '../server-tools.mjs';
-import { PICTURES_MS } from '../pictures-state.mjs';
+import { PICTURES_MS, picturesOf } from '../pictures-state.mjs';
 import { CHANGED_FOR_WAITER, announceChange, armStateTimers, changes } from '../server-wait.mjs';
 import { readDeck, writeDeck } from '../store-core.mjs';
 import { addReply, currentSeq, listItems, postItem } from '../store.mjs';
@@ -64,12 +64,11 @@ function ends({ options, exit }, said = '', { code = 0, ...more } = {}) {
   exit(code);
 }
 
-/** Waits for the run on `id` to be over: the button back and its folder gone. */
+/** Waits for the run on `id` to be over: the button back and its folder gone, a helper's or the testing agent's. */
 async function over(id) {
-  const folder = path.join(os.tmpdir(), 'pilot-pictures', id);
+  const folders = [path.join(process.env.PILOT_DECK_DIR, 'pictures', id), stored(id).pictures?.folder ?? ''];
   for (let tries = 0; tries < 400; tries += 1) {
-    const left = fs.existsSync(folder) ? fs.readdirSync(folder) : [];
-    if (stored(id).pictures?.startedAt === undefined && left.length === 0) return;
+    if (stored(id).pictures?.startedAt === undefined && !folders.some((folder) => fs.existsSync(folder))) return;
     await sleep(10);
   }
   assert.fail(`the run on ${id} never ended`);
@@ -130,6 +129,53 @@ test('the start has a browser and nothing else', (t) => {
   return over(id);
 });
 
+/** That no other account can read or write `folder`; Windows keeps that in the profile's own rights, not in a mode. */
+const isPrivate = (folder) => process.platform === 'win32' || (fs.statSync(folder).mode & 0o077) === 0;
+
+test("no other account can reach a run's folder", async (t) => {
+  const { calls, deps } = aDeck(t);
+  const { id } = walkthrough();
+  startPictures(id, deps);
+  const { cwd } = calls[0].options;
+  // `npx` looks for packages and an `.npmrc` in every folder above, so those up to this deck's store must be the user's alone.
+  assert.equal(path.relative(process.env.PILOT_DECK_DIR, cwd), path.join('pictures', id));
+  for (const folder of [cwd, path.dirname(cwd), process.env.PILOT_DECK_DIR]) assert.ok(isPrivate(folder), folder);
+  calls[0].exit(1);
+  await over(id);
+
+  const folders = [];
+  for (const { id: asked } of [walkthrough(), walkthrough()]) {
+    park(t, QA, asked);
+    startPictures(asked, deps);
+    const { folder } = stored(asked).pictures;
+    assert.ok(linesOn(asked)[0].includes(`Folder: ${folder}.`));
+    assert.match(path.relative(os.tmpdir(), folder), /^pilot-pictures-\w{6}$/, 'a name nobody can take first');
+    assert.ok(isPrivate(folder), folder);
+    folders.push(folder);
+    answerPictures(asked, 'Screenshots:\n1 yours: done', QA);
+    await over(asked);
+  }
+  assert.notEqual(folders[0], folders[1]);
+});
+
+test("a testing agent's answer after the deck restarted is read from its own folder", async (t) => {
+  aDeck(t);
+  const { id } = walkthrough();
+  // What the store holds of a press the last deck took; this process never heard of the run.
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-pictures-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const deck = readDeck();
+  deck.items.find((item) => item.id === id).pictures = { startedAt: new Date(Date.now() - 60_000).toISOString(), by: 'qa', folder };
+  writeDeck(deck);
+  save(folder, 1);
+
+  assert.match(answerPictures(id, 'Screenshots:\n1 picture\n2 yours: a\n3 yours: b\n4 yours: c', QA), /Nothing more is owed/);
+  await over(id);
+  const [first, left] = messagesOf(stored(id));
+  assert.deepEqual([first.text, first.files.length], ['Step 1: Open the page.', 1]);
+  assert.match(left.text, /^Left to you:/);
+});
+
 test('one press, one agent', async (t) => {
   const { calls, deps } = aDeck(t);
   const asked = walkthrough();
@@ -141,7 +187,7 @@ test('one press, one agent', async (t) => {
   assert.deepEqual(startPictures(asked.id, deps), { by: 'qa' });
   await mine.done;
   assert.deepEqual(mine.heard.map(({ event, to, itemId }) => [event, to, itemId]), [['screenshots-asked', 'qa', asked.id]]);
-  assert.match(mine.heard[0].text, /Page: http:\/\/127\.0\.0\.1:4999\. Folder: .+qa\. Answer before \d{4}-/);
+  assert.match(mine.heard[0].text, /Page: http:\/\/127\.0\.0\.1:4999\. Folder: .+pilot-pictures-\w{6}\. Answer before \d{4}-/);
   await sleep(20);
   assert.deepEqual([elsewhere.heard, pilots.heard, calls.length], [null, null, 0], 'no other wait has it, and no helper started');
 
@@ -194,6 +240,8 @@ test('a silent agent does not block the button', async (t) => {
   assert.throws(() => answerPictures(signed.id, 'Screenshots:\n1 picture', QA), { name: 'DeckRefusal' }, 'nobody asked');
   park(t, QA, signed.id);
   startPictures(signed.id, { ...deps, limitMs: undefined });
+  const { folder } = stored(signed.id).pictures;
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true })); // its own end is 10 minutes away
   addReply(signed.id, SIGN_OFF);
   assert.throws(() => answerPictures(signed.id, 'Screenshots:\n1 picture', QA), { name: 'DeckRefusal' }, 'after a Sign off');
   assert.equal(answerPictures(signed.id, 'All fixed.', QA), null, 'another reply is not one');
@@ -265,7 +313,7 @@ for (const by of ['helper', 'qa']) {
     if (by === 'qa') park(t, QA, id);
 
     assert.equal(startPictures(id, deps).by, by);
-    save(path.join(os.tmpdir(), 'pilot-pictures', id, by), 1, 2);
+    save(by === 'qa' ? stored(id).pictures.folder : calls[0].options.cwd, 1, 2);
     const last = '1 picture\n2 picture\n3 yours: it needs Word\n4 yours: it deletes an order';
     if (by === 'qa') await runTool('deck_reply', { id, author: QA, text: `Screenshots:\n${last}` });
     else ends(calls[0], last);

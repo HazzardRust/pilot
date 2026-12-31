@@ -373,6 +373,10 @@ _Avoid_: Archived media, saved media
 An MP4 an agent attaches to show a run, held to the recording limits on length, size and count.
 _Avoid_: Screencast, capture
 
+**Expanded view**:
+One picture or video of a thread in front of the dimmed page, with an arrow to the one before and after it.
+_Avoid_: Lightbox, full screen
+
 **Chip**:
 The reply box's row for one dropped file: its name, size and state, with Remove or Retry.
 _Avoid_: Attachment row, file tag
@@ -631,6 +635,14 @@ _Avoid_: Backoff, cooldown
 **Summons**:
 The deck starting one headless `pilot-explorer` in a steps thread's repository on a user reply from its own page, handing it the reply once it runs. It may run any command; common slips are blocked, a guard and not a lock (ADR 0300). At most one per thread and two per deck.
 _Avoid_: Launch, wake, spawn the explorer
+
+**Screenshot helper**:
+The short-lived headless Claude a press on "Get screenshots for me" starts when no testing agent waits on that walkthrough. It has a browser held to the walkthrough's own page and nothing else, and owns no thread.
+_Avoid_: Screenshot agent, picture bot
+
+**Pass**:
+A thread handed to another agent on the deck, named under the user's replies it covers. A message from one agent to another off the deck is not one.
+_Avoid_: Hand-off (that is a session's), forward, reassign
 
 **Review walkthrough**:
 A walkthrough with `slice` set, or posted by QA, asking the user to look at built work; the deck refuses a command step in one and a `url` whose address the body does not name. Not a wizard stage, which keeps its commands.

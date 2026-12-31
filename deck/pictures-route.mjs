@@ -11,14 +11,14 @@ import { deckSnapshot } from './store-snapshot.mjs';
 
 const refuse = (response, status, why) => send(response, status, 'text/plain; charset=utf-8', `${why}\n`);
 
-export async function picturesRoute(request, response, { ownPage, start = startPictures }) {
+export async function picturesRoute(request, response, { ownPage }) {
   if (!ownPage) return refuse(response, 403, 'screenshots are only asked for from the deck page');
   const form = await readFormBody(request, 'that press');
   const id = form.get('id');
   const item = deckSnapshot().items.find((each) => each?.id === id);
   if (item === undefined) return refuse(response, 404, 'no such thread');
   if (!takesPictures(item)) return refuse(response, 409, 'only an open walkthrough takes screenshots');
-  start(id);
+  startPictures(id);
   response.writeHead(303, { location: backPath(form.get('back')) ?? `${THREAD_PATH}${encodeURIComponent(id)}`, 'cache-control': 'no-store' });
   return response.end();
 }

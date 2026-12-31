@@ -46,8 +46,13 @@ test('only the usage limit is the limit', async (t) => {
     await t.test(what, () => assert.equal(endingOf(anEnding(dir, text)).limited, limited));
   }
   for (const id of [undefined, null, '../../deck', '00000000-0000-4000-8000-000000000000']) {
-    assert.deepEqual(endingOf(id), { limited: false, words: null }, `no file: ${id}`);
+    assert.deepEqual(endingOf(id), { limited: false, words: null, answer: '' }, `no file: ${id}`);
   }
+});
+
+test('the answer is whole, not the one short line the words are', (t) => {
+  const long = `1 picture\n${'x'.repeat(2000)}`;
+  assert.equal(endingOf(anEnding(tempDeck(t), JSON.stringify({ type: 'result', result: long }))).answer, long);
 });
 
 test('the wait is not stretched by reading the refusal again, or after a restart', (t) => {
