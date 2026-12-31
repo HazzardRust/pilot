@@ -15,7 +15,7 @@
  * under `deck/`, and the exit code it answers with is this process's.
  */
 
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -556,7 +556,7 @@ export async function run(argv, deps) {
     } catch (err) {
       return refuse(`pilot deck --rotate: ${err.message}\n`);
     }
-    openDeck();
+    openDeck(spawn);
     return undefined;
   }
 

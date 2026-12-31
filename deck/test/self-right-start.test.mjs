@@ -8,7 +8,6 @@ import './no-open.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,6 +17,7 @@ import { eventsOf, noteRight, openRight, rightState, rightsOf } from '../rights.
 import { tickRights } from '../self-righter.mjs';
 import { main as selfRight } from '../../scripts/self-right.mjs';
 import { tempDeck } from '../testUtils.mjs';
+import { agentSpawn } from './lib/agent-spawn.mjs';
 
 const CLAUDE = path.resolve(os.tmpdir(), 'no-such-claude', process.platform === 'win32' ? 'claude.exe' : 'claude');
 const BASE = 'a'.repeat(40);
@@ -37,18 +37,9 @@ function aRight(t, cause = aCause()) {
   return { repo, right: rightsOf(repo)[0] };
 }
 
-/** A stub spawn: each call recorded with the brief its stdin took, its child live throughout. */
+/** Stub agents that stay live throughout. */
 function aSpawn(t) {
-  const calls = [];
-  const spawn = (command, args, options) => {
-    const child = new EventEmitter();
-    child.pid = 40_000 + calls.length;
-    const call = { command, args, options, child, brief: '' };
-    child.stdin = { on() {}, end(text) { call.brief = text; } };
-    child.kill = () => {};
-    calls.push(call);
-    return child;
-  };
+  const { calls, spawn } = agentSpawn();
   return { calls, deps: { spawn, env: { PATH: '' }, claude: CLAUDE, home: tempDir(t, 'pilot-right-home-'), alive: () => true } };
 }
 
