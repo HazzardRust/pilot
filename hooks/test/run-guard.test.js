@@ -41,7 +41,7 @@ test('a reach for the key is refused', () => {
   for (const glob of ['deck.s*', 'deck.{pid,secret}', 'deck.secre?', '*']) refused(shell('Bash', `cat ~/.claude/pilot/${glob}`), glob);
   for (const command of ['cd ~/.claude/pilot && cat deck*', 'cd ~/.claude/pilot && grep . *.secret', 'D=~/.claude/pilot; cat $D/deck.secret',
     'cd ~/.claude/pilot && grep "" deck.secret', "cd ~/.claude/pilot && grep -r '' deck.secret", 'cd ~/.claude/pilot && grep -r --include=deck.secret . .',
-    'cd ~/.claude/pilot && rg -g deck.secret .', 'find ~/.claude/pilot -name deck.secret -exec cat {} +']) refused(shell('Bash', command), command);
+    'cd ~/.claude/pilot && grep -v " " deck.secret', 'cd ~/.claude/pilot && grep --regexp=. deck.secret', 'cd ~/.claude/pilot && rg -g deck.secret .', 'find ~/.claude/pilot -name deck.secret -exec cat {} +']) refused(shell('Bash', command), command);
   for (const command of ['sl $HOME\\.claude\\pilot; gc deck*', 'gci ~\\.claude\\pilot -Filter deck.secret | gc', 'gc (Join-Path "$HOME\\.claude\\pilot" deck.secret)',
     'cd ~/.claude/pilot; Select-String -Path deck.secret -Pattern .', 'cd ~/.claude/pilot; sls -LiteralPath deck.secret .',
     "$d = Join-Path $HOME '.claude\\pilot'; gc (Join-Path $d deck.secret)", "$d = Join-Path $env:USERPROFILE .claude\\pilot\nGet-Content (Join-Path $d 'deck.secret')"]) {

@@ -22,16 +22,16 @@ const KEY_FILES = ['deck.secret', 'deck-open.html'];
 const KEY_START = /^(?:deck\.secret|deck-open\.html)(?![\w-])/;
 /** What stands before a folder that a call moves to, or keeps in a variable. */
 const MOVES = /(?:^|[\s;|&({])(?:cd|chdir|pushd|push-location|set-location|sl)\s[^;|&\n]*$|=\s*(?:\(?join-path\s[^;|&\n]*|[^\s;|&]*)$/;
-/** A search and its pattern, which is no file; none where an option names the files first. */
-const SEARCH = /(?<![\w./-])(?:grep|rg|findstr|select-string|sls)(?:\s+-(?!(?:(?:literal)?path|lp|-include|g|-glob)\b)[\w-]+(?:=[^\s;|&]*)?)*\s+(?!-)[^\s;|&]+/g;
+/** A search and its pattern, which is no file; none where an option names the files or holds the pattern. */
+const SEARCH = /(?<![\w./-])(?:grep|rg|findstr|select-string|sls)(?:\s+-(?!(?:(?:literal)?path|lp|-include|g|-glob|-regexp|-file)\b)[\w-]+(?:=[^\s;|&]*)?)*\s+(?!-)[^\s;|&]+/g;
 /** What makes a request, for an address whose port and path stand apart. */
 const REQUEST = /curl|wget|fetch|http|request|invoke-|iwr|irm|post/i;
 /** One name in a path, a `{a,b}` kept whole. */
 const SEGMENT = /(?:\{[^{}\s]*\}|[^\s;|&<>(),/])+/y;
 
-/** `text` with one spelling per path: no quotes (an empty word is `_`), forward slashes, lower case, no drive, no `.` or `..` step. */
+/** `text` with one spelling per path: no quotes (a blank word is `_`), forward slashes, lower case, no drive, no `.` or `..` step. */
 function plain(text) {
-  let out = text.replace(/(?<=\s)(?:""|'')(?=\s)/g, '_').replace(/["'`]/g, '').replace(/\\/g, '/').toLowerCase().replace(/\/{2,}/g, '/')
+  let out = text.replace(/(?<=\s)(?:"\s{0,9}"|'\s{0,9}')(?=\s)/g, '_').replace(/["'`]/g, '').replace(/\\/g, '/').toLowerCase().replace(/\/{2,}/g, '/')
     .replace(/(?<![\w/])(?:[a-z]:|(?:\/mnt)?\/[a-z](?=\/))\//g, '/').replace(/\/(?:\.\/)+/g, '/');
   for (let steps = 0; steps < 20 && out.includes('/../'); steps++) out = out.replace(/\/(?!\.\.\/)[^/\s]+\/\.\.(?=\/)/g, '');
   return out;
