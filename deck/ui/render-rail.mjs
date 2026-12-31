@@ -589,7 +589,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
   const live = Object.values(lanes).map((lane) => lane.ticket).filter(Boolean);
   const marked = live.length ? live : Object.values(lanes).map((lane) => lane.next).filter(Boolean);
   const back = tab ? hrefFor(tab) : '';
-  const { sizeOf, running } = ticketMarks(ticketRepo, { records: tab?.records ?? [], rights: tab?.rights ?? [] });
+  const { sizeOf, running } = ticketMarks(ticketRepo, { records: tab?.records ?? [], rights: tab?.rights ?? [], limit: tab?.limit });
   // Every lane's word (spec 10, 16; ADR 0106), inside the live region (L5); a `queued` co-pilot lane's yellow head gets the blue `next` (L22).
   const coPilotState = tab ? coPilotStateOf(items, ticketRepo, tab.coPilot, tab.switching) : '';
   const yellowHead = coPilotState === 'queued' ? runnableYellowOf(items, ticketRepo)[0] : undefined; // the lane's next (spec 2)

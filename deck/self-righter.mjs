@@ -5,7 +5,6 @@
  * alone writes them to the store.
  */
 
-import { spawn as spawnChild } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -17,6 +16,7 @@ import { readTable } from './off-main.mjs';
 import { oneLine } from './one-line.mjs';
 import { ensureRightAgent, liveAgent } from './right-agents.mjs';
 import { ENDS, eventsOf, needsPass, noteRight, rightsOf } from './rights.mjs';
+import { startProgram } from './starter.mjs';
 import { noteDeck } from './store-items.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
 import { DeckRefusal, listItems, postItem, resolveItem } from './store.mjs';
@@ -47,7 +47,7 @@ const short = (sha) => sha.slice(0, 7);
  * The closing line of a right that ended, and its `case` where another agent must take it on. A reported problem that ends
  * unfixed always carries one: no scan finds it again, as it would a red check.
  */
-function endingOf({ cause: { kind, branch, check, text }, round }, events) {
+function closingOf({ cause: { kind, branch, check, text }, round }, events) {
   const { type, why, case: given, sha, change, to, check: red } = events.find((event) => ENDS.has(event.type));
   const stopped = `Self-right stopped on ${branch}: `;
   switch (type) {
@@ -77,9 +77,11 @@ function bodyOf({ id, cause, head }, title, reason) {
   const events = eventsOf(id);
   const landed = events.find((event) => event.type === 'landed');
   // A feature branch takes a fix before its checks, so one that ended otherwise may have left it there.
+  const stopped = events.find((event) => event.type === 'stopped' && event.said !== undefined);
   const pushed = !isPilotName(cause.branch) && events.some((event) => event.type === 'passed');
   return [
     ...(reason === undefined || title.endsWith(reason) ? [] : ['Why it is a case:', quoted(reason)]),
+    ...(stopped === undefined ? [] : stopped.said === null ? ['The last agent left no words.'] : ["The last agent's last words:", quoted(stopped.said)]),
     `What broke on \`${cause.branch}\`, as it was reported:`,
     quoted(cause.text),
     landed ? `The fix: commit ${short(head)}, on \`${cause.branch}\` as ${short(landed.sha)}.` : head === cause.base ? 'No fix was saved.' : `The fix: commit ${short(head)} on the local branch \`fix/self-right-${id}\`, made from ${short(cause.base)}.${pushed ? ` It may have been pushed to \`${cause.branch}\` too.` : ''}`,
@@ -111,7 +113,7 @@ function closeRight(right, { log, announce }) {
   if (events.some((event) => event.type === 'posted')) return;
   let ended = events.find((event) => event.type === 'ended');
   if (!ended) {
-    ended = { type: 'ended', ...endingOf(right, events) };
+    ended = { type: 'ended', ...closingOf(right, events) };
     noteRight(right.id, ended);
   }
   const isCase = ended.case !== undefined;
@@ -130,7 +132,7 @@ function closeRight(right, { log, announce }) {
 const landing = new Set();
 
 /** Start the one pass `right` needs unless one runs: a child, so CI, git and the merge's tests never hold the deck (L6). */
-function startPass({ id, repo, state }, { log, deps: { spawn = spawnChild, env = process.env } }) {
+function startPass({ id, repo, state }, { log, deps: { spawn = startProgram, env = process.env } }) {
   // Any value at all, as `startLanding` reads it: the one reason to set it is to stop a push, which a fresh tree makes none of.
   if (landing.has(id) || (state !== 'reading' && env.PILOT_DECK_NO_LAND)) return;
   const child = spawn(process.execPath, [LAND, id], { ...landingSpawnOptions(repo, env), stdio: ['ignore', 'ignore', 'pipe'], timeout: LANDING_LIMIT_MS, windowsHide: true });
@@ -161,9 +163,9 @@ function move(right, { paused, log, announce, deps }) {
     startPass(right, { log, deps });
     return false;
   }
-  const { started, why, unplaced = false } = ensureRightAgent(right, ROLE_OF[right.state], deps);
+  const { started, why, unplaced = false, limited = false } = ensureRightAgent(right, ROLE_OF[right.state], deps);
   if (started) announce('self-right'); // its line in Tickets (S6)
-  else if (why !== 'live') log(`[deck] no agent started for self-right ${right.id}: ${why}`);
+  else if (why !== 'live' && !limited) log(`[deck] no agent started for self-right ${right.id}: ${why}`);
   return unplaced;
 }
 

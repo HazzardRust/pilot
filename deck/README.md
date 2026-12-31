@@ -65,7 +65,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `gate2-evidence.mjs` | the gate2 evidence check, the same for every slice count (self-right A2): a gate2 naming no walkthrough carries the checks table and, on a plan with a surface, a `surface planned, no walkthrough:` reason line; a named walkthrough is a real one on the gate2's ticket; `walkthroughPlanGaps` refuses QA's walkthrough on a plan marked with no surface (walkthrough-surface spec 3-6); `recutGate1Gaps` refuses a re-cut ticket's gate1 without a `Changed since <sha7>:` line (never-stuck spec 15); `sizeGate1Gaps` refuses one whose `Expected size:` line is missing, unreadable or does not add up to its `sliceCount` (build-in-layers E1-E3; grammar in `scripts/plan-size.mjs`) |
 | `health.mjs` | `GET /api/health`'s answer: pid, url, cursor, rss, and the plugin version and commit with when this daemon started (daemon-lifecycle spec 3, installed-commit spec 2) |
 | `headless-start.mjs` | `startHeadless`: the deck's one start for a headless agent, fixed argv, brief on stdin, key variables dropped, absolute `claude` only; the explorer and the lander call it (standing-lander S1) |
-| `hold-log.mjs` | `mark`, `held`, `tick`, `charged`: work that keeps the main thread over 200 ms says one line in `deck.log` naming its route, tool, timer, change or finished job (deck-never-blocks spec 3) |
+| `hold-log.mjs` | `mark`, `held`, `tick`, `charged`: work that keeps the main thread over 200 ms says one line in `deck.log` naming its route, tool, timer, change or finished job (deck-never-blocks spec 3), with the time and the route of the request that waited (usage-limit-wait spec 14) |
 | `host-github.mjs` | the GitHub adapter: **Host** over `gh`, and the one `gh` process start, argv only, refusing any call off its argv allowlist before a process starts (other-host spec 2, L5) |
 | `host-gitlab.mjs` | the GitLab adapter: **Host** over `glab api` REST v4 on the current project's merge requests, and the one `glab` process start, argv only, refusing any call off its own allowlist before a process starts (other-host spec 4, 6, A3) |
 | `host.mjs` | the host: reads `pilot.host` (unset is `github`) and hands back its **Host** adapter, or null at `none` (other-host spec 1-3) |
@@ -75,7 +75,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `items-pass.mjs` | `passRefusal`: who may pass a thread and to whom, the one copy of the pass rule; `passesTo`, whether a thread kind may go to a receiver at all (thread-transfer A1, A2) |
 | `item-index.mjs` | one lookup table per frozen items array: a thread by id, the threads naming a ticket, the tickets, the live ones |
 | `items-bounds.mjs` | the item vocabulary's bounds and field shapes: limits, the words the deck offers, `stepParts` |
-| `land-child.mjs` | a landing's land child: its land dir, its recorded pid, and whether that pid is still the deck's land |
+| `land-child.mjs` | a landing's land child: its land dir, its recorded pid, and whether that pid is still the deck's land; its clock, read off main, and the steps it tells the thread |
 | `lander.mjs` | `ensureLander`: the deck starts one restricted `pilot-lander` per repository while a signed gate2 is due, through `startHeadless`; restarts it on exit, stops after 3 moveless exits with one `Needs attention:` line (standing-lander S2) |
 | `landing-replies.mjs` | the pilot's `Resolving` and `Land again` on a gate2 whose landing stopped on a conflict, and the check that the worktree land kept still holds |
 | `landing-wait.mjs` | `pilot landing`: polls the deck until a gate2's landing settles and exits with its outcome |
@@ -144,6 +144,10 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `spawn-root.mjs` | which root a client spawns the daemon from and its version: the installed plugin for a checkout on 4321, else its own root (ADR 0165) |
 | `speed-summary.mjs` | `pilot speed`: reads Rune's speed log (`rune-speed.1.jsonl` then `rune-speed.jsonl`) and prints nearest-rank p50, p95 and max per timing, numbers only |
 | `standard-steps.mjs` | the machine's one list of steps the user is often given: the shipped five with the store's changes on top, a named step written out as it is posted, a free-worded one refused (standard-steps L3) |
+| `run-program.mjs` | `runProgram`: a short program run to its end through `startProgram`, its output gathered, for telemetry's and the re-cut check's git and the backup |
+| `agent-ending.mjs` | how an agent the deck started ended, read from its own output's file; the 15-minute wait of all of them after the usage limit refused one (usage-limit-wait L1, L4) |
+| `starter.mjs` | `startProgram`: the one way the deck starts a program, on one long-lived helper thread, so no page waits for the start; the pid comes with `spawn`, a lost thread's programs are watched by pid (usage-limit-wait L5) |
+| `starter-worker.mjs` | the helper thread: starts what `starter.mjs` asks for and tells its pid, output, errors and end |
 | `steps-command.mjs` | `pilot steps [--recent]` prints the list, `pilot steps set` changes one step from a JSON object on stdin |
 | `steps-route.mjs` | `/api/steps`: GET the list and a repository's recent steps, POST one change, refused with an `Origin` |
 | `step-route.mjs` | `POST /step`: the user's tick on one human step, behind the trusted-origin check; a 303 back to `back` or the thread (fewest-user-steps L5) |
