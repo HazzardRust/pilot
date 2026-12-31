@@ -24,7 +24,7 @@ import { defaultRulesTarget, removeShippedRules } from './install-rules.mjs';
 import { rootRules } from './reach.mjs';
 import { HOST_KEY } from '../deck/host.mjs';
 import { probeDeck } from '../deck/probe.mjs';
-import { isDeckDaemon, processTable } from '../deck/procs.mjs';
+import { stopDeckProcess } from '../deck/procs.mjs';
 import { deckUrl } from '../deck/tools.mjs';
 import { hostPlatform } from '../hooks/lib/platform.js';
 
@@ -35,15 +35,6 @@ const USAGE = 'usage: pilot uninstall [--yes]';
 async function answeringDeck() {
   const probe = await probeDeck(deckUrl());
   return probe.state === 'deck' ? probe.pid : null;
-}
-
-/** Stop `pid` only once the process table shows it as node running a pilot checkout's `deck/daemon.mjs` (L4). */
-function stopDeckProcess(pid) {
-  const row = processTable().find((p) => p.pid === pid);
-  if (!row || !isDeckDaemon(row)) {
-    throw new Error(`pid ${pid} is not running deck/daemon.mjs; it has been left alone`);
-  }
-  process.kill(pid);
 }
 
 /**

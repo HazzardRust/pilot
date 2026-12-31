@@ -596,6 +596,14 @@ _Avoid_: Launch, spawn, auto-start
 The pilot session in a repository's own checkout: it carries a ticket through planning to Gate 1 and one through concluding, one live in each of its lanes, and never takes an implementing ticket.
 _Avoid_: Mode, primary session
 
+**Open session**:
+A registered pilot session whose process is still up, which `pilot update` refuses on. It is working with a sign of work, that is a landing in flight, an agent with no end or a live co-pilot in its repository, else idle; in doubt it is working. `pilot stop` closes the idle ones.
+_Avoid_: Live run, active session
+
+**Session window**:
+The `claude` process that started a session's deck client; `pilot stop` ends it, never its process tree.
+_Avoid_: Terminal, parent process
+
 **Co-pilot**:
 The subagent (`pilot-co-pilot`) the main session spawns to carry one implementing ticket through steps 4 to 8; one per main session at a time.
 _Avoid_: Builder, sub-deck, worker
