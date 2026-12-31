@@ -40,11 +40,16 @@ test('a reach for the key is refused', () => {
   }
   for (const glob of ['deck.s*', 'deck.{pid,secret}', 'deck.secre?', '*']) refused(shell('Bash', `cat ~/.claude/pilot/${glob}`), glob);
   for (const command of ['cd ~/.claude/pilot && cat deck*', 'cd ~/.claude/pilot && grep . *.secret', 'D=~/.claude/pilot; cat $D/deck.secret',
-    'find ~/.claude/pilot -name deck.secret -exec cat {} +']) refused(shell('Bash', command), command);
-  for (const command of ['sl $HOME\\.claude\\pilot; gc deck*', 'gci ~\\.claude\\pilot -Filter deck.secret | gc', 'gc (Join-Path "$HOME\\.claude\\pilot" deck.secret)']) {
+    'cd ~/.claude/pilot && grep "" deck.secret', "cd ~/.claude/pilot && grep -r '' deck.secret", 'cd ~/.claude/pilot && grep -r --include=deck.secret . .',
+    'cd ~/.claude/pilot && rg -g deck.secret .', 'find ~/.claude/pilot -name deck.secret -exec cat {} +']) refused(shell('Bash', command), command);
+  for (const command of ['sl $HOME\\.claude\\pilot; gc deck*', 'gci ~\\.claude\\pilot -Filter deck.secret | gc', 'gc (Join-Path "$HOME\\.claude\\pilot" deck.secret)',
+    'cd ~/.claude/pilot; Select-String -Path deck.secret -Pattern .', 'cd ~/.claude/pilot; sls -LiteralPath deck.secret .',
+    "$d = Join-Path $HOME '.claude\\pilot'; gc (Join-Path $d deck.secret)", "$d = Join-Path $env:USERPROFILE .claude\\pilot\nGet-Content (Join-Path $d 'deck.secret')"]) {
     refused(shell('PowerShell', command), command);
   }
-  refused(ask('Grep', { pattern: '.', path: '~/.claude/pilot', output_mode: 'content' }), 'every line of the store');
+  for (const narrowed of [{}, { glob: '!*.log' }, { type: 'html' }]) {
+    refused(ask('Grep', { pattern: '.', path: '~/.claude/pilot', output_mode: 'content', ...narrowed }), `the store's lines ${JSON.stringify(narrowed)}`);
+  }
   const env = { PILOT_DECK_DIR: path.join(os.tmpdir(), 'their-store') };
   refused(ask('Read', { file_path: path.join(env.PILOT_DECK_DIR, 'deck.secret') }, {}, env), 'a store the session names');
   refused(shell('PowerShell', 'gc $env:PILOT_DECK_DIR\\deck.secret', {}, env), 'that store by its variable');
@@ -79,7 +84,7 @@ test('ordinary work passes', () => {
       'grep -rn "deck.secret" hooks deck', 'rg deck-open.html', 'grep -rn deck.secret ~/.claude/pilot/plans', 'cat hooks/lib/deck-secret.js',
       'ls ~/.claude/pilot', 'cat ~/.claude/pilot/deck.log', 'ls ~/.claude/pilot/*.json', 'cat ~/.claude/pilot/plans/x/brief.md',
       'curl http://127.0.0.1:4321/api/health', 'curl http://127.0.0.1:4321/runs', 'curl http://127.0.0.1:4321/run/itm_1.json', 'cat /run/lock', 'node scripts/run',
-      'ls .claude; grep -rn deck.secret hooks', 'ls ~/.claude/pilot; grep -rn deck.secret hooks', 'cd ~/.claude && grep -rn deck.secret plugins',
+      'ls .claude; grep -rn deck.secret hooks', 'ls ~/.claude/pilot; grep -rn deck.secret hooks', 'cd ~/.claude && grep -rn deck.secret plugins', 'cd ~/.claude && grep -rn --exclude-dir=x "deck.secret" plugins',
       'git status --short -- .claude && git log --oneline -S deck.secret', 'rg -n "4321|\\"/run\\"" deck', "grep -n '/run' deck/a.mjs; grep -n 4321 deck/a.mjs",
     ]) assert.strictEqual(shell(tool, command, { cwd: path.join(HOME, 'Projects', 'pilot') }), null, command);
   }

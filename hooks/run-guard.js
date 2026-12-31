@@ -21,17 +21,17 @@ const DECK_PORT = 4321; // `lib/deck.js` has it too, but loading that on every c
 const KEY_FILES = ['deck.secret', 'deck-open.html'];
 const KEY_START = /^(?:deck\.secret|deck-open\.html)(?![\w-])/;
 /** What stands before a folder that a call moves to, or keeps in a variable. */
-const MOVES = /(?:^|[\s;|&({])(?:cd|chdir|pushd|push-location|set-location|sl)\s[^;|&\n]*$|=\s*[^\s;|&]*$/;
-/** A search and its pattern, which is no file. */
-const SEARCH = /(?<![\w./-])(?:grep|rg|findstr|select-string|sls)(?:\s+-[\w-]+)*\s+[^\s;|&]+/g;
+const MOVES = /(?:^|[\s;|&({])(?:cd|chdir|pushd|push-location|set-location|sl)\s[^;|&\n]*$|=\s*(?:\(?join-path\s[^;|&\n]*|[^\s;|&]*)$/;
+/** A search and its pattern, which is no file; none where an option names the files first. */
+const SEARCH = /(?<![\w./-])(?:grep|rg|findstr|select-string|sls)(?:\s+-(?!(?:(?:literal)?path|lp|-include|g|-glob)\b)[\w-]+(?:=[^\s;|&]*)?)*\s+(?!-)[^\s;|&]+/g;
 /** What makes a request, for an address whose port and path stand apart. */
 const REQUEST = /curl|wget|fetch|http|request|invoke-|iwr|irm|post/i;
 /** One name in a path, a `{a,b}` kept whole. */
 const SEGMENT = /(?:\{[^{}\s]*\}|[^\s;|&<>(),/])+/y;
 
-/** `text` with one spelling per path: no quotes, forward slashes, lower case, no drive, no `.` or `..` step. */
+/** `text` with one spelling per path: no quotes (an empty word is `_`), forward slashes, lower case, no drive, no `.` or `..` step. */
 function plain(text) {
-  let out = text.replace(/["'`]/g, '').replace(/\\/g, '/').toLowerCase().replace(/\/{2,}/g, '/')
+  let out = text.replace(/(?<=\s)(?:""|'')(?=\s)/g, '_').replace(/["'`]/g, '').replace(/\\/g, '/').toLowerCase().replace(/\/{2,}/g, '/')
     .replace(/(?<![\w/])(?:[a-z]:|(?:\/mnt)?\/[a-z](?=\/))\//g, '/').replace(/\/(?:\.\/)+/g, '/');
   for (let steps = 0; steps < 20 && out.includes('/../'); steps++) out = out.replace(/\/(?!\.\.\/)[^/\s]+\/\.\.(?=\/)/g, '');
   return out;
@@ -102,7 +102,7 @@ function wordsOf({ tool_name: tool, tool_input: input }) {
   if (tool === 'Read') return text(input.file_path);
   if (tool !== 'Grep') return '';
   const globs = text(input.glob).split(/[\s,]+(?![^{]*\})/).filter((glob) => glob && glob[0] !== '!').map((glob) => glob.replace(/^(?:\*\*)?\//, ''));
-  if (input.output_mode === 'content' && !input.glob && !input.type) globs.push('*'); // it would print every file there
+  if (input.output_mode === 'content' && globs.length === 0) globs.push('*'); // it would print any file there
   return [text(input.path), ...globs, ...globs.map((glob) => `${text(input.path)}/${glob}`)].join(' ');
 }
 
