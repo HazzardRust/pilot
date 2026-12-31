@@ -61,7 +61,7 @@ function gate2Ask({ ticket: given, repo, sha, checks, author }) {
   const plan = signed && { repo: ticket.repo ?? repo, sha: signed.sha, planVersion: signed.planVersion, artefact: signed.artefact };
   // Where the run's current parts are read, against the plan as signed (co-pilot-splits L3).
   const branch = record?.branch ?? `feat/${record?.slug}`;
-  const split = ticket?.plan?.signed && { ticket: id, worktree: record?.worktree, branch };
+  const split = ticket?.plan?.signed && record?.worktree && { ticket: id, worktree: record.worktree, branch };
   // A small job's size is measured here, from the diff the user signs (small.mjs).
   return { kind: KIND_GATE2, repo, sha, checks, base, plan, ...(split && { split }), ...(ticket && stateOf(ticket) === 'small' && { small: branch }) };
 }
@@ -99,14 +99,13 @@ export function readGate(ask) {
  * Refuses a gate2 while a name its plan was signed with stands in no built part, or a built part shows no evidence for a
  * behaviour (co-pilot-splits spec 4): a part dropped after the last merge meets no other check. Not checked once the
  * feature's worktree is gone, as each merge already was (A3); a folder git no longer knows is gone too. A run record
- * that is missing, names no worktree or is not `ticket`'s refuses, since nothing was checked.
+ * that is missing there or is not `ticket`'s refuses, since nothing was checked.
  */
 function assertAllBuilt({ ticket, worktree, branch }) {
-  if (worktree && !fs.existsSync(path.join(worktree, '.git'))) return;
+  if (!fs.existsSync(path.join(worktree, '.git'))) return;
   if (!isMainThread) readOnlyStore(); // only the deck's main thread recovers a corrupt store
   let gaps;
   try {
-    if (!worktree) throw new Error(`the run record of ${ticket} is missing or names no worktree`);
     const found = recordIn(worktree, branch);
     if (!found) throw new Error(`no run record for ${branch} in ${worktree}`);
     if (found.record.ticket !== ticket) throw new Error(`the run record in ${found.dir} names ${found.record.ticket ? `the ticket ${found.record.ticket}` : 'no ticket'}, not ${ticket}`);

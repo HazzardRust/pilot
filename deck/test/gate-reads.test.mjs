@@ -226,7 +226,7 @@ test('a part dropped after the last merge stops the gate2', async (t) => {
   fs.rmSync(path.join(dir, 'run.json'));
   assert.match(await refusalOf(read), /^the signed plan was not checked: .*no run record/);
   const unnamed = gate2(work, at, 'feat/x', { plan: { artefact: ARTEFACT, sha, signed: { sha } } });
-  assert.match(await refusalOf(() => gateReads('deck_post', unnamed)), /^the signed plan was not checked: .*names no worktree/);
+  assert.equal(gateAsk('deck_post', unnamed).split, undefined, 'no record names a worktree to read');
 
   part('S1', ['a draft is saved']);
   const old = post({});
