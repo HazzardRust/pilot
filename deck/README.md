@@ -148,6 +148,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `steps-route.mjs` | `/api/steps`: GET the list and a repository's recent steps, POST one change, refused with an `Origin` |
 | `step-route.mjs` | `POST /step`: the user's tick on one human step, behind the trusted-origin check; a 303 back to `back` or the thread (fewest-user-steps L5) |
 | `step-shell.mjs` | where a wizard's or a report's command steps run: a command step without a `dir` is refused, and a missing `shell` is the daemon's platform default (walkthrough-surface spec 9) |
+| `stop.mjs` | `pilot stop`: which sessions are open, which are at work, what may be ended on proof and in which order, the lines and the exit code (stop-command); `openSessions` also names them in `pilot update`'s refusal |
 | `stop-message.mjs` | the one message when every queued ticket waits on the user: posted 20 minutes into the stop, closed once a co-pilot is granted |
 | `stopper-kinds.mjs` | the stopper kinds C1-C9 and `ledgerRows`: each kind's events, filtered on one event time in the window, with summed minutes, per-ticket union minutes and the last-24h count |
 | `stopper-logs.mjs` | the log stopper kinds C4-C8 and `readLogs`, which `stoppers.mjs` calls once to read each log in the store dir with its rotation (`classifier.log`, `tests/ledger.jsonl`, `handoff-trace.jsonl(.old)`, `wrapper.log(.old)`), names a missing file, and counts the lines it could not read; times, verdicts, minutes and ids only |

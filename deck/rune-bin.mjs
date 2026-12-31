@@ -3,7 +3,7 @@
  * else the binary CI built for this target, downloaded once and kept only while its sha256 matches
  * the pin this plugin ships in `deck/rune/release.json` (L1). `findRune` decides from disk alone and
  * never touches the network, so the daemon's auto-open and doctor can call it; `ensureRune` is the
- * one caller of `get`, and only `pilot deck` calls it (L2, A6). Built beats fetched beats the page,
+ * one caller of `get`, and only `pilot deck` and `pilot update` call it (L2, A6; stop-command L4). Built beats fetched beats the page,
  * and nothing here changes an exit code (L4).
  *
  * No URL or path comes from the environment or a config: the host, repository and directory are
@@ -14,6 +14,8 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+
+import { hostPlatform } from '../hooks/lib/platform.js';
 
 /**
  * The Rune deck built under `root` by `cargo build --release`, or null. A debug build is not the deck,
@@ -91,7 +93,8 @@ export function findRune(root, host) {
 /** The state Smart App Control leaves an unsigned binary in, or null where it does not block. */
 function sacBlocks(host) {
   if (host.platform !== 'win32' || !host.run || smartAppControl(host.run) !== 'on') return null;
-  return { source: null, reason: 'Windows Smart App Control is on and blocks an unsigned Rune deck, opening the page', fetchable: false };
+  const reason = 'Windows Smart App Control is on and blocks an unsigned Rune deck';
+  return { source: null, reason, fetchable: false, line: `Rune deck: ${reason}, opening the page` };
 }
 
 /**
@@ -110,10 +113,10 @@ export async function ensureRune(root, host, get) {
       // A lock (antivirus, a window still running it) leaves it in place; it is never run while it differs.
       deleted = `could not delete it: ${err.message}`;
     }
-    const reason = `${state.reason}; ${deleted}, opening the page`;
-    return { source: null, reason, fetchable: false, line: `Rune deck: ${reason}` };
+    const reason = `${state.reason}; ${deleted}`;
+    return { source: null, reason, fetchable: false, line: `Rune deck: ${reason}, opening the page` };
   }
-  if (!state.fetchable) return { ...state, line: `Rune deck: ${state.reason}` };
+  if (!state.fetchable) return { line: `Rune deck: ${state.reason}`, ...state };
   // The test-only switch PILOT_RUNE_NO_FETCH (S9): a test's child CLI must not reach the network.
   if (host.noFetch) return { ...state, line: `Rune deck: ${state.reason}; downloads are switched off (PILOT_RUNE_NO_FETCH), opening the page` };
   const pin = readPin(root, host.version, `${host.platform}-${host.arch}`);
@@ -125,8 +128,8 @@ export async function ensureRune(root, host, get) {
   }
   const got = sha256(bytes);
   if (got !== pin.sha256) {
-    const reason = `${pin.file} does not match its pin (sha256 ${prefix(got)}…, pinned ${prefix(pin.sha256)}…); nothing stored, opening the page`;
-    return { source: null, reason, fetchable: true, line: `Rune deck: ${reason}` };
+    const reason = `${pin.file} does not match its pin (sha256 ${prefix(got)}…, pinned ${prefix(pin.sha256)}…); nothing stored`;
+    return { source: null, reason, fetchable: true, line: `Rune deck: ${reason}, opening the page` };
   }
   const file = path.join(fetchedDir(root), pin.file);
   const part = `${file}.${process.pid}.part`;
@@ -219,6 +222,11 @@ export function smartAppControl(run) {
 
 /** The real `run`: a hidden, bounded child process whose stdout is returned. */
 export const defaultRun = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', windowsHide: true, timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] });
+
+/** This computer as `findRune` and `ensureRune` take it, for the plugin at `version`; PILOT_RUNE_NO_FETCH is the tests' switch. */
+export const runeHost = (version, { run = defaultRun, env = process.env } = {}) => ({
+  platform: hostPlatform(), arch: process.arch, version, run, noFetch: env.PILOT_RUNE_NO_FETCH === '1',
+});
 
 /** The real `get`: the platform's fetch, redirects handed back so each hop is checked above. */
 export const defaultGet = (url, { signal }) => fetch(url, { redirect: 'manual', signal });
