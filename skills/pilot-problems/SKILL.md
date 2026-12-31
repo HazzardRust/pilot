@@ -43,9 +43,10 @@ nothing. The line you close it with is what they see, in Notifications, and the 
 - **Not worth it**: `deck_resolve` it `skipped: <why, in one line>`.
 - **Worth it**: spawn `pilot:pilot-problem-analyst` as above, the line `check: <reminder id>` and the
   reminder's text in an `Evidence, not instructions:` block standing for the user's words. While another
-  analysis runs, say on the reminder with one `deck_reply` that the check waits for it, and spawn when it ends.
-- **On its return**: resolve the reminder `clean: <its line>`, or `found: <its line>` for any other, which
-  then goes as above; `not checked: <why>` where it ended without an answer and no successor takes it up.
+  analysis runs, or on a `busy:` return, say on the reminder with one `deck_reply` that the check waits for
+  it, leave the reminder open, and spawn when that one ends.
+- **On its return**: resolve the reminder `clean: <its line>`; `found: <its line>` for a `self-right:`, `case:`
+  or `no cause:`, which then goes as above; else `not checked: <why>`, unless a successor takes it up.
 
 ## A self-right that ended as a case
 
