@@ -166,19 +166,58 @@ test('a walkthrough holds the servers, and its close waits only for what is left
   assert.deepEqual(due(110), [ago(-110)], 'closed again after the ticket was');
 });
 
-test('a worktree a newer record names is not this ticket\'s', (t) => {
+test('a leftover another ticket\'s record names is not this ticket\'s', (t) => {
   tempDeck(t);
-  const { repo, mine, off } = aRepo(t);
-  const old = aTicket(repo, 'x', { resolvedAt: ago(5) }, { worktree: mine });
-  store(old, (_, deck) => (deck.records[0].record.updatedAt = '2020-01-01T00:00:00.000Z'));
-  aTicket(repo, 'z', { live: true }, { worktree: mine });
-  const jobs = () => dueTickets(deckSnapshot(), { now: NOW, quietSince: new Map(), heardSince: never });
-  assert.deepEqual(jobs(), [{ ticket: old, repo: stored(old).repo, slug: 'x', paths: [], stop: ago(5) }]);
-  store(old, (_, deck) => (deck.records[0].record.worktree = off));
-  assert.deepEqual(jobs()[0].paths, [off]);
+  const { repo, off } = aRepo(t);
+  const old = aTicket(repo, 'none', { resolvedAt: ago(5) }, { worktree: off });
+  const ends = () => {
+    const system = aSystem([[20, 9, 'node', off, true, 3001]]);
+    stopServers(dueTickets(deckSnapshot(), { now: NOW, quietSince: new Map(), heardSince: never }), system);
+    return system.ended.length === 1;
+  };
+  assert.equal(ends(), true);
   aTicket(repo, 'w', { live: true }, { worktree: off });
-  store(old, (_, deck) => (deck.records.find(({ record }) => record.slug === 'w').record.updatedAt = '2019-01-01T00:00:00.000Z'));
-  assert.deepEqual(jobs()[0].paths, [], 'nor one an older record names');
+  assert.equal(ends(), false, 'a newer one');
+  store(old, (_, deck) => Object.assign(deck.records.find(({ record }) => record.slug === 'w').record, { updatedAt: '2019-01-01T00:00:00.000Z', ticket: old }));
+  assert.equal(ends(), false, 'nor an older one, whatever ticket is written on it');
+});
+
+test('a record under another run\'s slug is not the ticket\'s', (t) => {
+  tempDeck(t);
+  const { repo } = aRepo(t);
+  const due = () => dueTickets(deckSnapshot(), { now: NOW, quietSince: new Map(), heardSince: never }).map(({ ticket, slug }) => [ticket, slug]);
+  const live = aTicket(repo, 'live', { state: 'yellow', live: true, plan: { slug: 'live' } });
+  const signed = aTicket(repo, 'x', { resolvedAt: ago(5), plan: { slug: 'x' } });
+  const unsigned = aTicket(repo, 'small', { resolvedAt: ago(5) });
+  postStored({ kind: 'ticket', title: 'Elsewhere', body: shapedTicketBody(), repo: path.dirname(repo), state: 'yellow', plan: { slug: 'small' } });
+  assert.deepEqual(due(), [[signed, 'x'], [unsigned, 'small']]);
+
+  const says = (ticket) => setSlices(registerRun({ repo, pid: process.pid }).id, [], undefined, { slug: 'live', ticket });
+  says(signed);
+  assert.deepEqual(due(), [[signed, 'x'], [unsigned, 'small']], 'its own signed plan names its run');
+  says(unsigned);
+  assert.deepEqual(due(), [[signed, 'x']], 'an open ticket\'s signed plan names that run');
+  store(signed, (ticket) => (ticket.plan.slug = 'live'));
+  says(signed);
+  assert.deepEqual(due().filter(([, slug]) => slug === 'live'), [], 'though both plans do');
+  store(live, (ticket) => Object.assign(ticket, { resolvedAt: ago(5), live: undefined }));
+  const walk = postStored({ kind: 'walkthrough', title: 'Walk', body: 'Open it.', repo, ticket: live });
+  assert.deepEqual(due().filter(([, slug]) => slug === 'live'), [], 'closed, with its walkthrough open');
+  store(walk.id, (item) => Object.assign(item, { resolvedAt: ago(1), resolution: 'closed' }));
+  assert.deepEqual(due().filter(([, slug]) => slug === 'live'), [[signed, 'live']], 'once both are closed');
+});
+
+test('a path swapped after the store was read is still another ticket\'s', (t) => {
+  tempDeck(t);
+  const { repo, off } = aRepo(t);
+  const swapped = path.join(path.dirname(repo), 'work-swapped');
+  aTicket(repo, 'none', { resolvedAt: ago(5) }, { worktree: swapped });
+  aTicket(repo, 'z', { live: true }, { worktree: off });
+  const jobs = dueTickets(deckSnapshot(), { now: NOW, quietSince: new Map(), heardSince: never });
+  fs.symlinkSync(off, swapped, 'junction');
+  const system = aSystem([[20, 9, 'node', off, true, 3001]]);
+  stopServers(jobs, system);
+  assert.deepEqual(system.ended, []);
 });
 
 /**
@@ -201,7 +240,7 @@ function aSystem(rows, how = () => 'ended') {
   };
 }
 
-const job = ({ repo, off }, over = {}) => ({ ticket: 'itm_x', repo, slug: 'x', paths: [off], stop: ago(5), ...over });
+const job = ({ repo, off }, over = {}) => ({ ticket: 'itm_x', repo, slug: 'x', paths: [off], claims: [], stop: ago(5), ...over });
 const PILOT = '"node" "C:/pilot/deck/daemon.mjs"';
 
 test('whose server it is', (t) => {
@@ -313,6 +352,89 @@ test('a record path is the ticket\'s only as a leftover of its own repository', 
   fs.rmSync(path.join(root, '.git'));
   dir('.git');
   for (const folder of [removed, at.off]) assert.equal(ends([folder]), false, 'inside another repository');
+});
+
+test('a listed worktree is the ticket\'s only while it is that worktree', (t) => {
+  const at = aRepo(t);
+  const root = path.dirname(at.repo);
+  const run = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'pipe' });
+  const other = path.join(root, 'other');
+  run(root, 'init', '-q', other);
+  run(other, 'commit', '-q', '--allow-empty', '-m', 'base');
+  const own = path.join(root, 'own');
+  fs.mkdirSync(own);
+  let made = 0;
+  // A worktree each: a path is resolved once in a process, as the deck's worker does once in a pass.
+  const ends = (change, relative = 'false') => {
+    const mine = path.join(root, `work-x${(made += 1)}`);
+    run(at.repo, '-c', `worktree.useRelativePaths=${relative}`, 'worktree', 'add', '-q', '-b', `feat/x-s${made}`, mine);
+    const folder = change(mine) ?? mine;
+    const system = aSystem([[20, 9, 'node', folder, true, 3001]]);
+    stopServers([job(at)], system);
+    return system.ended.length === 1;
+  };
+  const swapped = (target) => (mine) => {
+    fs.renameSync(mine, `${mine}-moved`);
+    fs.symlinkSync(target, mine, 'junction');
+    return target;
+  };
+  for (const relative of ['false', 'true']) {
+    const theirs = path.join(root, `work-z-${relative}`);
+    run(at.repo, '-c', `worktree.useRelativePaths=${relative}`, 'worktree', 'add', '-q', '-b', `feat/z-${relative}`, theirs);
+    assert.deepEqual([own, theirs, at.repo].filter((target) => ends(swapped(target), relative)), [], `a link in its place, relative paths ${relative}`);
+    assert.equal(ends(() => {}, relative), true, 'in its place');
+    assert.equal(ends((mine) => fs.rmSync(path.join(mine, '.git')), relative), true, 'half removed');
+    assert.equal(ends((mine) => fs.rmSync(mine, { recursive: true }), relative), true, 'gone');
+  }
+  assert.equal(ends((mine) => {
+    fs.rmSync(mine, { recursive: true });
+    run(other, 'worktree', 'add', '-q', mine);
+  }), false, 'another repository\'s worktree in its place');
+});
+
+test('a worktree of a bare repository is its ticket\'s', (t) => {
+  const at = aRepo(t);
+  const [bare, mine] = ['bare.git', 'bare-x'].map((name) => path.join(path.dirname(at.repo), name));
+  execFileSync('git', ['clone', '-q', '--bare', at.repo, bare], { stdio: 'pipe' });
+  execFileSync('git', ['worktree', 'add', '-q', mine, 'feat/x'], { cwd: bare, stdio: 'pipe' });
+  const system = aSystem([[20, 9, 'node', mine, true, 3001]]);
+  stopServers([job(at, { repo: bare })], system);
+  assert.deepEqual(system.ended, [20]);
+});
+
+test('a worktree that holds the main checkout is nobody\'s', (t) => {
+  const at = aRepo(t);
+  const main = path.join(at.mine, 'main');
+  fs.renameSync(at.repo, main);
+  execFileSync('git', ['worktree', 'repair', at.mine], { cwd: main, stdio: 'pipe' });
+  const system = aSystem([[20, 9, 'node', path.join(at.mine, 'web'), true, 3001]]);
+  stopServers([job(at, { repo: main })], system);
+  assert.deepEqual(system.ended, []);
+});
+
+test('a repository inside a leftover is left, and named', (t) => {
+  const at = aRepo(t);
+  const inside = path.join(at.off, 'clone', 'web');
+  fs.mkdirSync(inside, { recursive: true });
+  fs.mkdirSync(path.join(at.off, 'clone', '.git'));
+  const system = aSystem([[20, 9, 'node', at.off, true, 3001], [21, 20, 'node', inside, true, 3002]]);
+  const [{ line }] = stopServers([job(at)], system);
+  assert.deepEqual(system.ended, [20]);
+  assert.match(line, /left node on port 3002: it is in another repository$/);
+});
+
+test('in a worktree git lists only another worktree is left', (t) => {
+  const at = aRepo(t);
+  const [clone, sub, linked] = ['web', 'sub', 'linked'].map((name) => path.join(at.mine, name));
+  execFileSync('git', ['init', '-q', clone], { stdio: 'pipe' });
+  execFileSync('git', ['commit', '-q', '--allow-empty', '-m', 'base'], { cwd: clone, stdio: 'pipe' });
+  execFileSync('git', ['worktree', 'add', '-q', linked], { cwd: clone, stdio: 'pipe' });
+  fs.mkdirSync(sub);
+  fs.writeFileSync(path.join(sub, '.git'), 'gitdir: ../../work/.git/worktrees/x/modules/sub\n');
+  const system = aSystem([[20, 9, 'node', clone, true, 3001], [21, 9, 'node', sub, true, 3002], [22, 20, 'node', linked, true, 3003]]);
+  const [{ line }] = stopServers([job(at)], system);
+  assert.deepEqual(system.ended, [20, 21]);
+  assert.match(line, /; left node on port 3003: it is in another repository$/);
 });
 
 test('git is asked once for a repository, and only its jobs miss when it cannot answer', (t) => {
