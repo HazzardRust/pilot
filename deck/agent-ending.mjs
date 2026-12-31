@@ -115,6 +115,13 @@ export function endingOf(id) {
   return { limited, words };
 }
 
+/** What the agent whose output `id` names answered, whole; '' when it left no result. */
+export function answerOf(id) {
+  const end = ENDING_ID.test(String(id)) ? readEnd(id) : null;
+  const said = end && resultIn(end.text);
+  return typeof said?.result === 'string' ? said.result : '';
+}
+
 /** The stored refusal while `now` is less than `most` past it. One dated ahead, by a clock set back since, holds no longer. */
 function within(now, most) {
   const refusal = refusalOf(deckSnapshot());
