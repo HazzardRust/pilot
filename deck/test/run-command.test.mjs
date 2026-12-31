@@ -240,7 +240,12 @@ test('only the page can press', async (t) => {
 
   const good = post();
   const pressed = { id: good.id, print: printOf(good.run) };
-  assert.equal((await ask('/run', { ...pressed, print: 'x' }, page)).status, 409);
+  // Rune shows a 409's body to the user as the reason, so it is one plain sentence.
+  for (const [route, says] of [['/run', /^this card is not the one you were shown[^<{]*\n$/], ['/run/stop', /^no command is running on this card\n$/]]) {
+    const response = await ask(route, { ...pressed, print: 'x' }, page);
+    assert.deepEqual([response.status, response.headers.get('content-type')], [409, 'text/plain; charset=utf-8']);
+    assert.match(await response.text(), says);
+  }
   const both = await Promise.all([ask('/run', pressed, page), ask('/run', pressed, page)]);
   assert.deepEqual(both.map(({ status }) => status).sort(), [303, 409]);
   const until = Date.now() + 30_000;
