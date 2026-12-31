@@ -178,8 +178,8 @@ test('a leftover another ticket\'s record names is not this ticket\'s', (t) => {
   assert.equal(ends(), true);
   aTicket(repo, 'w', { live: true }, { worktree: off });
   assert.equal(ends(), false, 'a newer one');
-  store(old, (_, deck) => (deck.records.find(({ record }) => record.slug === 'w').record.updatedAt = '2019-01-01T00:00:00.000Z'));
-  assert.equal(ends(), false, 'nor an older one');
+  store(old, (_, deck) => Object.assign(deck.records.find(({ record }) => record.slug === 'w').record, { updatedAt: '2019-01-01T00:00:00.000Z', ticket: old }));
+  assert.equal(ends(), false, 'nor an older one, whatever ticket is written on it');
 });
 
 test('a record under another run\'s slug is not the ticket\'s', (t) => {
@@ -354,23 +354,62 @@ test('a record path is the ticket\'s only as a leftover of its own repository', 
   for (const folder of [removed, at.off]) assert.equal(ends([folder]), false, 'inside another repository');
 });
 
-test('a listed worktree swapped for a link gives nobody the folder behind it', (t) => {
+test('a listed worktree is the ticket\'s only while it is that worktree', (t) => {
   const at = aRepo(t);
   const root = path.dirname(at.repo);
-  const add = (branch, dir) => execFileSync('git', ['worktree', 'add', '-q', '-b', branch, dir], { cwd: at.repo, stdio: 'pipe' });
-  const [theirs, own] = [path.join(root, 'work-z'), path.join(root, 'own')];
-  add('feat/z', theirs);
+  const run = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'pipe' });
+  const other = path.join(root, 'other');
+  run(root, 'init', '-q', other);
+  run(other, 'commit', '-q', '--allow-empty', '-m', 'base');
+  const own = path.join(root, 'own');
   fs.mkdirSync(own);
+  let made = 0;
   // A worktree each: a path is resolved once in a process, as the deck's worker does once in a pass.
-  assert.deepEqual([own, theirs, at.repo, null].map((target, i) => {
-    const mine = path.join(root, `work-x${i}`);
-    add(`feat/x-s${i}`, mine);
-    fs.renameSync(mine, `${mine}-moved`);
-    if (target) fs.symlinkSync(target, mine, 'junction');
-    const system = aSystem([[20, 9, 'node', target ?? mine, true, 3001]]);
+  const ends = (change, relative = 'false') => {
+    const mine = path.join(root, `work-x${(made += 1)}`);
+    run(at.repo, '-c', `worktree.useRelativePaths=${relative}`, 'worktree', 'add', '-q', '-b', `feat/x-s${made}`, mine);
+    const folder = change(mine) ?? mine;
+    const system = aSystem([[20, 9, 'node', folder, true, 3001]]);
     stopServers([job(at)], system);
-    return system.ended.length;
-  }), [0, 0, 0, 1], 'only one whose folder is gone, with nothing in its place');
+    return system.ended.length === 1;
+  };
+  const swapped = (target) => (mine) => {
+    fs.renameSync(mine, `${mine}-moved`);
+    fs.symlinkSync(target, mine, 'junction');
+    return target;
+  };
+  for (const relative of ['false', 'true']) {
+    const theirs = path.join(root, `work-z-${relative}`);
+    run(at.repo, '-c', `worktree.useRelativePaths=${relative}`, 'worktree', 'add', '-q', '-b', `feat/z-${relative}`, theirs);
+    assert.deepEqual([own, theirs, at.repo].filter((target) => ends(swapped(target), relative)), [], `a link in its place, relative paths ${relative}`);
+    assert.equal(ends(() => {}, relative), true, 'in its place');
+    assert.equal(ends((mine) => fs.rmSync(path.join(mine, '.git')), relative), true, 'half removed');
+    assert.equal(ends((mine) => fs.rmSync(mine, { recursive: true }), relative), true, 'gone');
+  }
+  assert.equal(ends((mine) => {
+    fs.rmSync(mine, { recursive: true });
+    run(other, 'worktree', 'add', '-q', mine);
+  }), false, 'another repository\'s worktree in its place');
+});
+
+test('a worktree of a bare repository is its ticket\'s', (t) => {
+  const at = aRepo(t);
+  const [bare, mine] = ['bare.git', 'bare-x'].map((name) => path.join(path.dirname(at.repo), name));
+  execFileSync('git', ['clone', '-q', '--bare', at.repo, bare], { stdio: 'pipe' });
+  execFileSync('git', ['worktree', 'add', '-q', mine, 'feat/x'], { cwd: bare, stdio: 'pipe' });
+  const system = aSystem([[20, 9, 'node', mine, true, 3001]]);
+  stopServers([job(at, { repo: bare })], system);
+  assert.deepEqual(system.ended, [20]);
+});
+
+test('a worktree that holds the main checkout is nobody\'s', (t) => {
+  const at = aRepo(t);
+  const main = path.join(at.mine, 'main');
+  fs.renameSync(at.repo, main);
+  execFileSync('git', ['worktree', 'repair', at.mine], { cwd: main, stdio: 'pipe' });
+  const system = aSystem([[20, 9, 'node', path.join(at.mine, 'web'), true, 3001]]);
+  stopServers([job(at, { repo: main })], system);
+  assert.deepEqual(system.ended, []);
 });
 
 test('a repository inside a leftover is left, and named', (t) => {
@@ -381,11 +420,21 @@ test('a repository inside a leftover is left, and named', (t) => {
   const system = aSystem([[20, 9, 'node', at.off, true, 3001], [21, 20, 'node', inside, true, 3002]]);
   const [{ line }] = stopServers([job(at)], system);
   assert.deepEqual(system.ended, [20]);
-  assert.match(line, /left node on port 3002: it is in a repository of its own$/);
-  fs.mkdirSync(path.join(at.mine, 'web', '.git'));
-  const listed = aSystem([[20, 9, 'node', path.join(at.mine, 'web'), true, 3001]]);
-  stopServers([job(at)], listed);
-  assert.deepEqual(listed.ended, [20], 'in a worktree git lists, all of it is the ticket\'s');
+  assert.match(line, /left node on port 3002: it is in another repository$/);
+});
+
+test('in a worktree git lists only another worktree is left', (t) => {
+  const at = aRepo(t);
+  const [clone, sub, linked] = ['web', 'sub', 'linked'].map((name) => path.join(at.mine, name));
+  execFileSync('git', ['init', '-q', clone], { stdio: 'pipe' });
+  execFileSync('git', ['commit', '-q', '--allow-empty', '-m', 'base'], { cwd: clone, stdio: 'pipe' });
+  execFileSync('git', ['worktree', 'add', '-q', linked], { cwd: clone, stdio: 'pipe' });
+  fs.mkdirSync(sub);
+  fs.writeFileSync(path.join(sub, '.git'), 'gitdir: ../../work/.git/worktrees/x/modules/sub\n');
+  const system = aSystem([[20, 9, 'node', clone, true, 3001], [21, 9, 'node', sub, true, 3002], [22, 20, 'node', linked, true, 3003]]);
+  const [{ line }] = stopServers([job(at)], system);
+  assert.deepEqual(system.ended, [20, 21]);
+  assert.match(line, /; left node on port 3003: it is in another repository$/);
 });
 
 test('git is asked once for a repository, and only its jobs miss when it cannot answer', (t) => {

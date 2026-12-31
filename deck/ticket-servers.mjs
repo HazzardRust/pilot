@@ -73,13 +73,14 @@ function atWork(record, heardSince) {
  * The tickets whose servers are to stop at `now`: a stop moment, or a walkthrough closed after it, not yet dealt with
  * (`serversStopped`), no walkthrough open and, for a parked or paused one, its wait passed with no agent at work.
  * `quietSince` is the caller's map, ticket id → `{ at, since }`, which this keeps: when each was first seen quiet.
- * A slug that a newer record gives another ticket is that ticket's. `claims` is every path a record names, with its
- * ticket, one list for all the jobs: `stopServers` compares it with the folders it resolves itself.
+ * A slug that a newer record gives another ticket is that ticket's. `claims` is every path a record names, one list
+ * for all the jobs: `stopServers` compares those of every record but the job's own, `record`, with the folders it resolves.
  */
 export function dueTickets(deck, { now, quietSince, heardSince }) {
   const due = [];
   const records = (Array.isArray(deck.records) ? deck.records : []).filter((entry) => entry?.record);
-  const claims = records.flatMap(({ record }) => pathsOf(record).map((dir) => ({ ticket: record.ticket, dir })));
+  const recordKey = (repo, slug) => `${repo} ${slug}`;
+  const claims = records.flatMap(({ repo, record }) => pathsOf(record).map((dir) => ({ record: recordKey(repo, record.slug), dir })));
   const walks = walksOf(deck.items);
   for (const ticket of deck.items) {
     if (ticket?.kind !== KIND_TICKET || typeof ticket.repo !== 'string') continue;
@@ -108,9 +109,9 @@ export function dueTickets(deck, { now, quietSince, heardSince }) {
     const at = later(stop.at, walk.closed);
     if (walk.open || ticket.serversStopped >= at || (wait > 0 && now - quietSince.get(ticket.id).since < wait)) continue;
     if (here.some((record) => record.ticket !== ticket.id && record.slug === mine.slug && record.updatedAt > mine.updatedAt)) continue;
-    // Known gap: with no signed plan on either side, nothing here tells a run another ticket's id was written on.
+    // With no signed plan on either side nothing here can tell whose run it is: `deck_status` is where a record's change of ticket is refused.
     if (deck.items.some((other) => other?.kind === KIND_TICKET && other.id !== ticket.id && other.plan?.slug === mine.slug && sameRepo(other.repo, ticket.repo) && (isOpen(other) || walks.get(other.id)?.open))) continue;
-    due.push({ ticket: ticket.id, repo: ticket.repo, slug: mine.slug, paths: [...new Set(pathsOf(mine))], claims, stop: at });
+    due.push({ ticket: ticket.id, repo: ticket.repo, slug: mine.slug, paths: [...new Set(pathsOf(mine))], claims, record: recordKey(repoKey(ticket.repo), mine.slug), stop: at });
   }
   return due;
 }
@@ -120,17 +121,31 @@ const within = (key, root) => key === root || key.startsWith(root.endsWith(path.
 /** The key of `real`, a path whose links are resolved already: never resolved again, since a link can be swapped between. */
 const keyOf = (real) => pathKey(real, { realpath: (dir) => dir });
 
+/** The worktree entries of the repository whose main checkout is `main`: the key of the path each was given → its folder in the repository. */
+function entriesOf(main) {
+  const inside = path.join(main, '.git', 'worktrees');
+  const home = fs.existsSync(inside) ? inside : path.join(main, 'worktrees'); // a bare repository is its own `.git`
+  const entries = new Map();
+  for (const name of fs.existsSync(home) ? fs.readdirSync(home) : []) {
+    const entry = path.join(home, name);
+    const file = path.join(entry, 'gitdir');
+    if (fs.existsSync(file)) entries.set(keyOf(path.dirname(path.resolve(entry, fs.readFileSync(file, 'utf8').trim()))), entry);
+  }
+  return entries;
+}
+
 /**
- * The key of the worktree git lists at `dir`, or null when the folder there now is another: its own `.git` file names
- * the entry git lists it by, which a link put in its place does not lead to. One that is gone keeps its spelling.
+ * The key of the worktree git lists at `dir`, or null when the folder there now is not that one: git follows a link put
+ * in its place. Its entry in `entries` was given this very path, and its `.git` file, when it still has one, names that entry.
  */
-function listedAt(dir) {
+function listedAt(dir, entries) {
   try {
+    const entry = entries.get(keyOf(dir));
+    if (entry === undefined) return null;
     if (!fs.existsSync(dir)) return pathKey(dir);
     const at = fs.realpathSync.native(dir);
-    const entry = entryOf(at);
-    const back = path.resolve(entry, fs.readFileSync(path.join(entry, 'gitdir'), 'utf8').trim());
-    return path.relative(path.dirname(back), dir) === '' ? keyOf(at) : null;
+    const whole = fs.lstatSync(path.join(at, '.git'), { throwIfNoEntry: false });
+    return (whole ? pathKey(entryOf(at)) === pathKey(entry) : keyOf(at) === keyOf(dir)) ? keyOf(at) : null;
   } catch {
     return null;
   }
@@ -195,7 +210,9 @@ function ownersOf(jobs, view) {
         }
         const git = views.get(job.repo);
         const all = parseWorktrees(git(WORKTREE_LIST)).map((tree) => pathKey(tree.path)); // the main checkout first
-        const own = runWorktrees(job.repo, job.slug, git).map(listedAt).filter((key) => key !== null); // never the main checkout, whose own key keeps it apart from one that holds it
+        const entries = entriesOf(all[0]);
+        // Never one git lists twice, whose folder is another's, nor one that holds the main checkout.
+        const own = runWorktrees(job.repo, job.slug, git).map((dir) => listedAt(dir, entries)).filter((key) => key !== null && all.indexOf(key) === all.lastIndexOf(key) && !within(all[0], key));
         for (const key of all) if (!owners.has(key)) owners.set(key, null);
         for (const key of own) owners.set(key, owners.get(key) ?? answer);
         mains.set(answer, all[0]);
@@ -208,9 +225,9 @@ function ownersOf(jobs, view) {
   }
   // After every list, so a leftover never takes what git gives, or gives to nobody here.
   for (const [answer, main] of mains) {
-    const { ticket, paths, claims } = answer.job;
+    const { record, paths, claims } = answer.job;
     for (const key of paths.map((dir) => leftoverOf(dir, main))) {
-      if (key === null || owners.has(key) || claims.some((claim) => claim.ticket !== ticket && pathKey(claim.dir) === key)) continue;
+      if (key === null || owners.has(key) || claims.some((claim) => claim.record !== record && pathKey(claim.dir) === key)) continue;
       owners.set(key, answer);
       leftovers.add(key);
     }
@@ -218,10 +235,16 @@ function ownersOf(jobs, view) {
   return { answers, owners, leftovers };
 }
 
-/** Whether a repository of its own lies between `key` and the leftover `root` that holds it; one that cannot be read may. */
-function nestedIn(key, root) {
+/**
+ * Whether another worktree lies between `key` and the worktree `root` that holds it, which may be another ticket's (E7);
+ * in a `leftover` any repository. A clone or a submodule in a worktree git lists is the ticket's. What cannot be read may be one.
+ */
+function nestedIn(key, root, leftover) {
   try {
-    for (let at = key; at !== root; at = path.dirname(at)) if (fs.lstatSync(path.join(at, '.git'), { throwIfNoEntry: false })) return true;
+    for (let at = key; at !== root; at = path.dirname(at)) {
+      const mark = fs.lstatSync(path.join(at, '.git'), { throwIfNoEntry: false });
+      if (mark && (leftover || (mark.isFile() && path.basename(path.dirname(entryOf(at))) === 'worktrees'))) return true;
+    }
     return false;
   } catch {
     return true;
@@ -306,7 +329,7 @@ export function stopServers(jobs, deps = {}) {
     return roots.find((root) => within(key, root));
   };
   const ownerOf = (pid) => owners.get(rootOf(pid));
-  const nested = (pid) => leftovers.has(rootOf(pid)) && nestedIn(pathKey(facts.get(pid).dir), rootOf(pid));
+  const nested = (pid) => nestedIn(pathKey(facts.get(pid).dir), rootOf(pid), leftovers.has(rootOf(pid)));
   const passes = (pid, owner) => facts.get(pid)?.byAgent === true && ownerOf(pid) === owner && !kept.has(pid) && !nested(pid);
   const joined = (parent, child) => facts.get(parent)?.started <= facts.get(child)?.started;
 
@@ -321,7 +344,7 @@ export function stopServers(jobs, deps = {}) {
     }
     const owner = ownerOf(pid);
     if (!owner) continue;
-    const why = kept.get(pid) ?? (!facts.get(pid).byAgent ? 'you started it' : nested(pid) ? 'it is in a repository of its own' : underKept(pid, { byPid, kept, facts }));
+    const why = kept.get(pid) ?? (!facts.get(pid).byAgent ? 'you started it' : nested(pid) ? 'it is in another repository' : underKept(pid, { byPid, kept, facts }));
     if (why) {
       owner.left.push(`${what}: ${why}`);
       continue;
