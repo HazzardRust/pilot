@@ -83,6 +83,18 @@
         ],
         "description": "Refuse a pilot lane's sed -i on a git-tracked file before it runs, naming Edit and Write (audit-f12), and in Bash or PowerShell a git push that would skip git's own check for personal text (push-check); posts nothing, and all but the push check fails open",
         "id": "pre:bash:shell-write-guard"
+      },
+      {
+        "matcher": "^(?:Bash|PowerShell|Read|Grep)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/run-guard.js\"",
+            "timeout": 5
+          }
+        ],
+        "description": "Refuse a call by a pilot lane, or by any helper in the pilot's session, that names the user's own deck key or posts to the deck's /run, and point it at a Run card (run-from-deck L2); a call that hides the path gets past, and every error fails open",
+        "id": "pre:read:run-guard"
       }
     ],
     "PostToolUse": [
