@@ -68,8 +68,8 @@ The report is one table, the `Rules read:` line below where it is due, and the v
 
 Severities are CRITICAL, HIGH, MEDIUM, LOW and PRE-EXISTING. Give a file and line on every row. One row per unique issue.
 
-Given `pilot reviewers` lines, write one line just above the verdict: `Rules read: <folder names>`, only the folders you
-opened, or `Rules read: none for <files>`; where both hold, `Rules read: <folder names>; none for <files>`.
+Given a `rules:` or `no rules:` line, write one line just above the verdict: `Rules read: <folder names>`, only the folders you
+opened, or `Rules read: none for <files>`, only the `no rules:` files; for both, `Rules read: <folder names>; none for <files>`.
 
 Close with `Verdict: BLOCK`, `Verdict: WARN` or `Verdict: APPROVE`: by the approval criteria your own definition states, otherwise BLOCK on any CRITICAL, WARN on any HIGH. PRE-EXISTING rows never move the verdict. An empty table and `Verdict: APPROVE` is the right answer when nothing is wrong.
 

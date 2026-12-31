@@ -4,7 +4,7 @@ date: 2026-12-28
 tags: [review, reviewers, languages, rules]
 supersedes: []
 superseded_by: []
-paths: [scripts/reviewers.mjs, agents/language-reviewer.md, agents/pilot-implementer.md, agents/pilot-qa.md, skills/code-review/SKILL.md, skills/vertical-slicing/SKILL.md]
+paths: [scripts/reviewers.mjs, agents/language-reviewer.md, agents/pilot-implementer.md, agents/pilot-qa.md, skills/code-review/SKILL.md, skills/vertical-slicing/SKILL.md, skills/pilot-small/SKILL.md]
 ---
 # One command names a slice's reviewer, and one reviewer covers every language without its own
 

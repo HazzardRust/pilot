@@ -27,7 +27,8 @@ does not count, until a `Not yet` sends it back.
 1. `deck_ticket small` with the ticket's `id` and `sensitive: false`. The deck refuses a third job, protected work, and
    a ticket with an open blocking question. A refusal is the answer: plan that ticket in full.
 2. In the run folder `pilot plan dir <slug>` prints, write `brief.md` as for any run, and one file with the job's
-   behaviours in the `vertical-slicing` grammar and its Reviewers line, which names the one reviewer `pilot reviewers <its files>` prints.
+   behaviours in the `vertical-slicing` grammar and its Reviewers line, which names the one reviewer `pilot reviewers <its files>` prints,
+   or step 7's for agent instructions.
 3. Make its worktree, `pilot worktrees add --run <slug> -b feat/<slug> <path> <pilot branch as fetched>`, and push the branch.
    Then `deck_status` with `slug`, `ticket`, `base`, that `worktree`, `branch: feat/<slug>` and one row, `S1 <title>`,
    `implementing`, `branch: feat/<slug>`. Without it the deck has no record to put the job's agents on.

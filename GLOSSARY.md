@@ -302,7 +302,7 @@ _Avoid_: Toolchain, stack, toolbox
 _Avoid_: Review checklist, report format
 
 **Language reviewer**:
-The one reviewer a slice gets for its language, named by `pilot reviewers`: one of the six dedicated ones, or `pilot:language-reviewer` for every other language.
+The one reviewer a slice gets for its language, named by `pilot reviewers`: one of the six dedicated ones, `pilot:language-reviewer` for every other language, or `pilot:database-reviewer` for SQL alone.
 _Avoid_: Fallback reviewer, generic reviewer
 
 **High-signal rule**:

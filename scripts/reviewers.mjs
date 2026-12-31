@@ -49,7 +49,7 @@ export const pairs = (rulesDir = RULES) => foldersIn(rulesDir).map(({ name: fold
 
 /**
  * The one reviewer for `files`: the one most changed lines belong to. `rules` names the folders it is given besides its
- * own language's, `noRules` the files of the any-language reviewer that no folder covers.
+ * own language's, `noRules` the files no folder covers; none for the database reviewer, which needs no folder.
  */
 export function reviewFor(files, rulesDir = RULES) {
   const folders = foldersIn(rulesDir);
@@ -69,7 +69,7 @@ export function reviewFor(files, rulesDir = RULES) {
   return {
     reviewer,
     rules: [...new Set(owned.flatMap(({ names }) => names))].filter((name) => name !== own).sort(),
-    noRules: reviewer === ANY_LANGUAGE ? owned.filter(({ names }) => names.length === 0).map(({ path }) => path) : [],
+    noRules: sqlOnly ? [] : owned.filter(({ names }) => names.length === 0).map(({ path }) => path),
   };
 }
 
@@ -96,7 +96,8 @@ export async function main(argv, { cwd = process.cwd(), say = (text) => process.
   }
   try {
     if (argv.length === 0) {
-      say(pairs().map(({ folder, reviewer }) => `${folder}: ${reviewer}\n`).join(''));
+      const scope = (reviewer) => (reviewer === ANY_LANGUAGE ? ', for files no dedicated reviewer owns' : '');
+      say(pairs().map(({ folder, reviewer }) => `${folder}: ${reviewer}${scope(reviewer)}\n`).join(''));
       return 0;
     }
     const files = since
@@ -106,7 +107,8 @@ export async function main(argv, { cwd = process.cwd(), say = (text) => process.
     say([
       `reviewer: ${reviewer}`,
       ...rules.map((name) => `rules: ${join(RULES, name).replaceAll('\\', '/')}`),
-      ...noRules.map((path) => `no rules: ${path}`),
+      // These lines go into a reviewer's brief, so a newline in a file name must not start one of its own.
+      ...noRules.map((path) => `no rules: ${/\p{Cc}/u.test(path) ? JSON.stringify(path) : path}`),
     ].map((line) => `${line}\n`).join(''));
     return 0;
   } catch (err) {

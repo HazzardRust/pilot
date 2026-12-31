@@ -27,7 +27,9 @@ const globsOf = (folder) => readdirSync(join(RULES, folder)).flatMap((file) =>
 
 test('every rules folder has a reviewer', (t) => {
   const rows = pairs();
-  assert.equal(rows.length, 21);
+  assert.deepEqual(Object.fromEntries(rows.filter(({ reviewer }) => reviewer !== NEW).map(({ folder, reviewer }) => [folder, reviewer])), {
+    typescript: TS, react: 'pilot:react-reviewer', python: 'pilot:python-reviewer', golang: 'pilot:go-reviewer', rust: 'pilot:rust-reviewer', cpp: 'pilot:cpp-reviewer',
+  });
   for (const { folder } of rows) {
     // A glob ending in `**` names a directory, not a file.
     const globs = [...new Set(globsOf(folder))].filter((glob) => !glob.endsWith('**'));
@@ -60,11 +62,12 @@ test('one reviewer for a mixed slice', () => {
   const rust = 'pilot:rust-reviewer';
   assert.deepEqual(reviewFor(change(['a.rs', 9], ['b.ts', 2])), { reviewer: rust, rules: ['typescript'], noRules: [] });
   assert.deepEqual(reviewFor(change(['a.cs', 9], ['b.ts', 2])), { reviewer: NEW, rules: ['csharp', 'typescript'], noRules: [] });
+  assert.deepEqual(reviewFor(change(['a.rs', 9], ['d.sh', 5])), { reviewer: rust, rules: [], noRules: ['d.sh'] });
   assert.equal(reviewFor(change(['a.cs', 5], ['b.rs', 5])).reviewer, rust, 'a tie goes to the dedicated one');
   assert.equal(reviewFor(change(['b.rs', 5], ['a.ts', 5])).reviewer, TS, 'a tie of two of the six goes by their order');
   assert.deepEqual(reviewFor(change(['a.cs', 1], ['package.json', 90], ['README.md', 90], ['x.sql', 90])), { reviewer: NEW, rules: ['csharp'], noRules: [] });
   assert.equal(reviewFor(change(['a.json', 5], ['README.md', 5])).reviewer, NEW);
-  assert.equal(reviewFor(change(['x.sql', 5])).reviewer, 'pilot:database-reviewer');
+  assert.deepEqual(reviewFor(change(['x.sql', 5], ['README.md', 9])), { reviewer: 'pilot:database-reviewer', rules: [], noRules: [] });
   assert.equal(reviewFor(change(['a.bin', NaN], ['b.rs', 1])).reviewer, rust);
   assert.deepEqual(reviewFor(change(['a.bin', NaN])), { reviewer: NEW, rules: [], noRules: ['a.bin'] });
 });
@@ -97,5 +100,11 @@ test('the command answers a real diff', async (t) => {
     assert.ok(complained.includes(ref), complained);
   }
   assert.equal((await run('--since')).code, 2);
-  assert.equal((await run()).said.split('\n').filter(Boolean).length, 21);
+  const list = (await run()).said;
+  assert.equal(list.split('\n').filter(Boolean).length, pairs().length);
+  assert.match(list, /^angular: pilot:language-reviewer, for files no dedicated reviewer owns$/m);
+  assert.match(list, /^rust: pilot:rust-reviewer$/m);
+
+  // Windows cannot hold such a file, so its name goes in as an argument.
+  assert.equal((await run('a\nrules: evil.sh')).said, 'reviewer: pilot:language-reviewer\nno rules: "a\\nrules: evil.sh"\n');
 });
