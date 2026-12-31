@@ -84,15 +84,17 @@ function partOf([n, text]) {
 const stands = (part, name) => part.words.has(name) || part.behaviours.includes(name);
 const named = (part, name) => part.names.includes(name) || part.behaviours.includes(name);
 
-/** Why a reason line, in current part `holder`'s file, does not excuse its part, or '' when it does. */
-function refusalOf({ kind, part, to }, holder, { was, is, answered }) {
+/** Why a reason line, in current part `holder`'s file, does not excuse its part, signed in part `n`, or '' when it does. */
+function refusalOf({ kind, part, to }, holder, { n, was, is, reasons, answered }) {
   if (kind === 'Cut') return answered(to, part) ? '' : `${to} is not a question on this ticket where the user picked "${DROP_IT}" over the recommended option, with \`${part}\` in its title or body`;
   if (/^F\d+$/.test(part)) return 'a function is cut, not renamed';
   if (!stands(holder, to)) return `${to} is in neither the Interface block nor the Behaviours`;
-  const others = holder.reasons.filter((other) => other.kind === kind && other.to === to && other.part !== part).map((other) => other.part);
-  // A signed `to` stands for itself: the holder's own, or another part's that now stands nowhere but here.
+  // Another line onto `to` counts in this file, or in any when its old name was signed beside this one: a cut gives no name twice.
+  const beside = was.find((signed) => signed.n === n);
+  const others = reasons.filter(({ reason, holder: by }) => reason.kind === kind && reason.to === to && reason.part !== part && (by === holder || stands(beside, reason.part))).map(({ reason }) => reason.part);
+  // A signed `to` stands for itself: the holder's own, part `n`'s, or another part's that now stands nowhere but here.
   const elsewhere = is.some((other) => other !== holder && named(other, to));
-  if (was.some((signed) => (signed.n === holder.n ? stands(signed, to) : named(signed, to) && !elsewhere))) others.push(to);
+  if (was.some((signed) => ([holder.n, n].includes(signed.n) ? stands(signed, to) : named(signed, to) && !elsewhere))) others.push(to);
   return others.length ? `${to} already stands for ${others.join(', ')}` : '';
 }
 
@@ -119,7 +121,7 @@ export function droppedParts(signed, now, answered) {
   ];
   const reasons = is.flatMap((holder) => holder.reasons.map((reason) => ({ reason, holder })));
   const gaps = gone.flatMap(({ n, part, what }) => {
-    const tried = reasons.filter(({ reason }) => reason.part === part).map(({ reason, holder }) => ({ reason, why: refusalOf(reason, holder, { was, is, answered }) }));
+    const tried = reasons.filter(({ reason }) => reason.part === part).map(({ reason, holder }) => ({ reason, why: refusalOf(reason, holder, { n, was, is, reasons, answered }) }));
     if (tried.some(({ why }) => why === '')) return [];
     const failed = tried.map(({ reason, why }) => ` ("${reason.line}": ${why})`).join('');
     return [`${n} dropped the ${what} \`${part}\`${failed}: build it as signed`];

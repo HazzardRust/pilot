@@ -118,6 +118,11 @@ test('a rename in a joined part stands for one signed name alone', () => {
   const renamed = (to) => two({ S1: JOINED.replace('save(draft)', to === 'store' ? 'store(draft)' : '').replace('## Interface', `Renamed: save -> ${to}\n\n## Interface`) });
   assert.deepEqual(renamed('store'), []);
   assert.match(renamed('list')[0], /^S1 dropped the interface name `save` .*list already stands for list/, "S2's own name, joined here");
+  const block = (n, names, line = '') => `# ${n}\n\n${line}\n\n## Interface\n\n\`\`\`\n${names}\n\`\`\`\n`;
+  const cut = (S1, S3) => droppedParts({ architecture: '', slices: { S1: block('S1', 'save(draft)\nload(key)') } }, { architecture: '', slices: { S1, S3 } }, never);
+  assert.match(cut(block('S1', 'load(key)'), block('S3', 'load(draft)', 'Renamed: save -> load'))[0], /load already stands for load/, 'its own part had the name');
+  assert.equal(cut(block('S1', 'store(draft)', 'Renamed: save -> store'), block('S3', 'store(key)', 'Renamed: load -> store')).length, 2, 'one new name for two');
+  assert.deepEqual(cut(block('S1', 'load(key)'), block('S3', 'store(draft)', 'Renamed: save -> store')), [], 'renamed in the part it was cut into');
 });
 
 test("only the user's own answer allows a cut", () => {
