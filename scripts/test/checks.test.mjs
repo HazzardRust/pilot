@@ -27,16 +27,16 @@ const verdictOf = (host) => checksAt({ host, sha: SHA });
 
 test('a failed run is red, named', () => {
   const verdict = verdictOf(githubHost(() => JSON.stringify(PR121)));
-  assert.deepEqual(verdict, { state: 'red', sha: SHA, failed: [UBUNTU, WINDOWS, MACOS], pending: [] });
+  assert.deepEqual(verdict, { state: 'red', sha: SHA, failed: [UBUNTU, WINDOWS, MACOS], pending: [], skipped: [], cancelled: [] });
   assert.equal(checkLine(verdict), 'checks red at 5fef2ab: gate (ubuntu-latest), gate (windows-latest), gate (macos-latest)');
 });
 
 test('pending, none, unread are told apart', () => {
-  assert.deepEqual(verdictOf(answering([runAs(0, 'in_progress', null)])), { state: 'pending', sha: SHA, failed: [], pending: [UBUNTU] });
-  assert.deepEqual(verdictOf(answering([])), { state: 'none', sha: SHA, failed: [], pending: [] });
-  assert.deepEqual(checksAt({ host: null, sha: SHA }), { state: 'none', sha: SHA, failed: [], pending: [], why: 'no host' });
+  assert.deepEqual(verdictOf(answering([runAs(0, 'in_progress', null)])), { state: 'pending', sha: SHA, failed: [], pending: [UBUNTU], skipped: [], cancelled: [] });
+  assert.deepEqual(verdictOf(answering([])), { state: 'none', sha: SHA, failed: [], pending: [], skipped: [], cancelled: [] });
+  assert.deepEqual(checksAt({ host: null, sha: SHA }), { state: 'none', sha: SHA, failed: [], pending: [], skipped: [], cancelled: [], why: 'no host' });
   const unread = verdictOf(throwing(Object.assign(new Error('Command failed: gh api'), { stderr: 'HTTP 401: Bad credentials\nmore' })));
-  assert.deepEqual(unread, { state: 'unread', sha: SHA, failed: [], pending: [], why: 'HTTP 401: Bad credentials' });
+  assert.deepEqual(unread, { state: 'unread', sha: SHA, failed: [], pending: [], skipped: [], cancelled: [], why: 'HTTP 401: Bad credentials' });
   const crlf = verdictOf(throwing(Object.assign(new Error('Command failed: gh api'), { stderr: 'HTTP 502: Bad gateway\r\nmore\r\n' })));
   assert.deepEqual(parseCheckLine(checkLine(crlf)), { state: 'unread', sha7: '5fef2ab', names: ['HTTP 502: Bad gateway'] }, "Windows stderr's CRLF");
   assert.equal(verdictOf(githubHost(() => 'not json')).state, 'unread', 'an answer that is not JSON');
@@ -67,7 +67,7 @@ test('a hung gh is unread: only the checks read carries a timeout', () => {
   verdictOf(host);
   assert.deepEqual(calls.map((call) => call.opts), [{ timeout: 30000 }], 'the checks read passes 30 s');
   const timedOut = Object.assign(new Error('spawnSync gh ETIMEDOUT'), { code: 'ETIMEDOUT' });
-  assert.deepEqual(verdictOf(throwing(timedOut)), { state: 'unread', sha: SHA, failed: [], pending: [], why: 'spawnSync gh ETIMEDOUT' });
+  assert.deepEqual(verdictOf(throwing(timedOut)), { state: 'unread', sha: SHA, failed: [], pending: [], skipped: [], cancelled: [], why: 'spawnSync gh ETIMEDOUT' });
 });
 
 test('other verbs are unchanged: no run receives a timeout', () => {
@@ -83,14 +83,47 @@ test('other verbs are unchanged: no run receives a timeout', () => {
   assert.deepEqual(calls.filter((call) => call.opts !== undefined), []);
 });
 
-test('red wins over pending; neutral and skipped pass', () => {
+test('red wins over pending; neutral passes', () => {
   const mixed = verdictOf(answering([runAs(0, 'completed', 'failure'), runAs(1, 'queued', null)]));
-  assert.deepEqual(mixed, { state: 'red', sha: SHA, failed: [UBUNTU], pending: [WINDOWS] });
-  const passed = verdictOf(answering([runAs(0, 'completed', 'neutral'), runAs(1, 'completed', 'skipped'), runAs(2, 'completed', 'success')]));
-  assert.deepEqual(passed, { state: 'green', sha: SHA, failed: [], pending: [] });
-  for (const word of ['cancelled', 'timed_out', 'action_required', 'stale']) {
+  assert.deepEqual(mixed, { state: 'red', sha: SHA, failed: [UBUNTU], pending: [WINDOWS], skipped: [], cancelled: [] });
+  assert.equal(verdictOf(answering([runAs(0, 'completed', 'neutral'), runAs(2, 'completed', 'success')])).state, 'green');
+  for (const word of ['timed_out', 'action_required', 'stale']) {
     assert.equal(verdictOf(answering([runAs(0, 'completed', word), runAs(1, 'completed', 'success')])).state, 'red', word);
   }
+});
+
+/** 95c7496a's three check runs as `gh api .../check-runs` answered them on 2027-01-01, kept to the fields the adapter reads. */
+const ALL_SKIPPED = [
+  { name: 'rune-deck', status: 'completed', conclusion: 'skipped', html_url: 'https://github.com/HazzardRust/pilot/actions/runs/52625159800/job/162849348670' },
+  { name: 'gate', status: 'completed', conclusion: 'skipped', html_url: 'https://github.com/HazzardRust/pilot/actions/runs/52625159691/job/162849343187' },
+  { name: 'floor', status: 'completed', conclusion: 'skipped', html_url: 'https://github.com/HazzardRust/pilot/actions/runs/52625159691/job/162849281210' },
+];
+const named = (name, conclusion) => ({ ...runAs(0, conclusion === null ? 'in_progress' : 'completed', conclusion), name });
+const lineOn = (runs) => checkLine(verdictOf(answering(runs)));
+
+test('a commit whose jobs were all skipped is none, not green', () => {
+  const verdict = verdictOf(answering(ALL_SKIPPED));
+  assert.deepEqual(verdict, { state: 'none', sha: SHA, failed: [], pending: [], skipped: ['rune-deck', 'gate', 'floor'], cancelled: [] });
+  assert.equal(checkLine(verdict), 'checks none at 5fef2ab: skipped: rune-deck, gate, floor');
+  const passes = ['a', 'b', 'c', 'd'].map((name) => named(name, 'success'));
+  assert.equal(lineOn([...passes, named('e', 'skipped')]), 'checks green at 5fef2ab: skipped: e');
+  assert.equal(lineOn([...passes, named('a', 'skipped')]), 'checks green at 5fef2ab', 'a name that passed in another run did run');
+  const leg = checksAt({ host: answering(ALL_SKIPPED), sha: SHA, leg: 'ubuntu-latest' });
+  assert.equal(checkLine(leg), 'checks none at 5fef2ab on ubuntu-latest: skipped: gate');
+});
+
+test('a job called off is neither red nor green', () => {
+  // 958c6a67 and ed257bd6 on 2027-01-01: four passes and one cancelled, then five cancelled.
+  const four = [MACOS, UBUNTU, 'floor', 'rune-deck'].map((name) => named(name, 'success'));
+  assert.equal(lineOn([...four, named(WINDOWS, 'cancelled')]), `checks none at 5fef2ab: cancelled: ${WINDOWS}`);
+  assert.equal(lineOn(['floor', WINDOWS].map((name) => named(name, 'cancelled'))), `checks none at 5fef2ab: cancelled: floor, ${WINDOWS}`);
+  assert.equal(lineOn([named('a', 'cancelled'), named('b', 'skipped')]), 'checks none at 5fef2ab: cancelled: a; skipped: b');
+  assert.equal(lineOn([...four, named('floor', 'cancelled')]), 'checks green at 5fef2ab', 'its name passed in another run');
+  assert.equal(lineOn([named('floor', 'skipped'), named('floor', 'cancelled')]), 'checks none at 5fef2ab: cancelled: floor; skipped: floor', 'a skip is no pass');
+  assert.equal(lineOn([named('a', 'cancelled'), named('b', 'failure')]), 'checks red at 5fef2ab: b');
+  assert.equal(lineOn([named('a', 'cancelled'), named('b', null), named('c', 'success')]), 'checks pending at 5fef2ab: b');
+  const late = { checks: () => [{ name: 'a', outcome: 'fail', timedOut: 'has exceeded the maximum execution time of 45m' }, { name: 'b', outcome: 'pass' }] };
+  assert.equal(checkLine(checksAt({ host: late, sha: SHA })), 'checks red at 5fef2ab: a', 'a job out of time broke');
 });
 
 /** A fake `git` whose `ls-tree -z` of the sha lists `files`, NUL-ended as git prints them; any other call fails the test. */
@@ -118,6 +151,10 @@ test('the gate fails closed', () => {
   assert.deepEqual([gate(answering([]), BARE).ok, gate(answering([]), BARE).line], [true, 'checks none at 5fef2ab: no CI configured']);
   assert.deepEqual([gate(null, BARE).ok, gate(null, BARE).line], [true, 'checks none at 5fef2ab: no host']);
   assert.equal(gate(answering([]), () => { throw new Error('git broke'); }).ok, false, 'an unreadable tree counts as CI configured');
+  for (const git of [WORKFLOW, BARE]) {
+    assert.deepEqual(gate(answering(ALL_SKIPPED), git), { ok: false, line: 'checks none at 5fef2ab: skipped: rune-deck, gate, floor' });
+    assert.deepEqual(gate(answering([named('a', 'cancelled')]), git), { ok: false, line: 'checks none at 5fef2ab: cancelled: a' });
+  }
 });
 
 test('CI configured is a workflow file or .gitlab-ci.yml in the tree', () => {
@@ -130,7 +167,7 @@ test('CI configured is a workflow file or .gitlab-ci.yml in the tree', () => {
 test("another leg's failure does not count: with a leg only its gate job is read", () => {
   const runs = [runAs(0, 'completed', 'success'), runAs(1, 'completed', 'failure'), { name: 'rune-deck', status: 'in_progress', conclusion: null }];
   const leg = checksAt({ host: answering(runs), sha: SHA, leg: 'ubuntu-latest' });
-  assert.deepEqual(leg, { state: 'green', sha: SHA, failed: [], pending: [], leg: 'ubuntu-latest' });
+  assert.deepEqual(leg, { state: 'green', sha: SHA, failed: [], pending: [], skipped: [], cancelled: [], leg: 'ubuntu-latest' });
   assert.equal(checkLine(leg), 'checks green at 5fef2ab on ubuntu-latest');
   assert.equal(verdictOf(answering(runs)).state, 'red', 'without a leg every check counts');
   const red = checksAt({ host: answering(runs), sha: SHA, leg: 'windows-latest' });
@@ -146,11 +183,11 @@ test('a missing leg reads the whole commit', () => {
   // gate-tooling spec 8 (L6, A4): a self-hosted repository names its jobs its own way, with no `gate` job at all.
   const run = (name, conclusion) => ({ name, status: 'completed', conclusion });
   const red = checksAt({ host: answering([run('unit', 'failure'), run('e2e', 'success')]), sha: SHA, leg: 'ubuntu-latest' });
-  assert.deepEqual(red, { state: 'red', sha: SHA, failed: ['unit'], pending: [] });
+  assert.deepEqual(red, { state: 'red', sha: SHA, failed: ['unit'], pending: [], skipped: [], cancelled: [] });
   assert.equal(checkLine(red), 'checks red at 5fef2ab: unit');
   const green = checksAt({ host: answering([run('unit', 'success'), run('e2e', 'success')]), sha: SHA, leg: 'ubuntu-latest' });
-  assert.deepEqual(green, { state: 'green', sha: SHA, failed: [], pending: [] });
-  assert.deepEqual(checksAt({ host: answering([]), sha: SHA, leg: 'ubuntu-latest' }), { state: 'none', sha: SHA, failed: [], pending: [], leg: 'ubuntu-latest' }, 'nothing registered is still the leg\'s none');
+  assert.deepEqual(green, { state: 'green', sha: SHA, failed: [], pending: [], skipped: [], cancelled: [] });
+  assert.deepEqual(checksAt({ host: answering([]), sha: SHA, leg: 'ubuntu-latest' }), { state: 'none', sha: SHA, failed: [], pending: [], skipped: [], cancelled: [], leg: 'ubuntu-latest' }, 'nothing registered is still the leg\'s none');
 });
 
 test('a leg line is not a Check line', () => {
@@ -162,17 +199,32 @@ test('a leg line is not a Check line', () => {
 
 test('the line round-trips', () => {
   const verdicts = [
-    { state: 'red', sha: SHA, failed: [UBUNTU, MACOS], pending: [WINDOWS] },
-    { state: 'pending', sha: SHA, failed: [], pending: [WINDOWS] },
-    { state: 'green', sha: SHA, failed: [], pending: [] },
-    { state: 'none', sha: SHA, failed: [], pending: [], why: 'no host' },
-    { state: 'unread', sha: SHA, failed: [], pending: [], why: 'HTTP 401: Bad credentials' },
+    { state: 'red', sha: SHA, failed: [UBUNTU, MACOS], pending: [WINDOWS], skipped: [], cancelled: [] },
+    { state: 'pending', sha: SHA, failed: [], pending: [WINDOWS], skipped: [], cancelled: [] },
+    { state: 'green', sha: SHA, failed: [], pending: [], skipped: [], cancelled: [] },
+    { state: 'none', sha: SHA, failed: [], pending: [], skipped: [], cancelled: [], why: 'no host' },
+    { state: 'unread', sha: SHA, failed: [], pending: [], skipped: [], cancelled: [], why: 'HTTP 401: Bad credentials' },
   ];
   const names = [[UBUNTU, MACOS], [WINDOWS], [], ['no host'], ['HTTP 401: Bad credentials']];
   verdicts.forEach((verdict, at) => assert.deepEqual(parseCheckLine(checkLine(verdict)), { state: verdict.state, sha7: '5fef2ab', names: names[at] }));
   for (const line of ['', 'checks blue at 5fef2ab', 'checks green at 5FEF2AB', 'checks green at 5fef2a', 'checks green 5fef2ab', 'checks red at 5fef2ab: ', ' checks green at 5fef2ab']) {
     assert.equal(parseCheckLine(line), null, JSON.stringify(line));
   }
+});
+
+test('a line of many names stays postable', () => {
+  const many = (word) => Array.from({ length: 100 }, (_, at) => `${word} ${at} (${'x'.repeat(40)})`);
+  const none = { state: 'none', sha: SHA, skipped: many('skipped'), cancelled: many('cancelled') };
+  const verdicts = [none, { state: 'green', sha: SHA, skipped: many('job') }, { state: 'red', sha: SHA, failed: many('job') }, { state: 'pending', sha: SHA, pending: many('job') }, { state: 'red', sha: SHA, failed: ['y'.repeat(700)] }];
+  for (const verdict of verdicts) {
+    const line = checkLine(verdict);
+    assert.ok(line.length <= 600, `${line.length}: ${line}`);
+    assert.match(line, / and \d+ more$/);
+    assert.equal(parseCheckLine(line).state, verdict.state);
+  }
+  const [, shown, more] = /: skipped: (.*), and (\d+) more$/.exec(checkLine(verdicts[1])) ?? [];
+  assert.equal(shown.split(', ').length + Number(more), 100, 'every name is shown or counted');
+  assert.ok(checkLine({ state: 'unread', sha: SHA, why: 'z'.repeat(700) }).length <= 600);
 });
 
 // land-again-kept S1, spec 2; L2, L3. A tip with no checks whose commits past its nearest checked first-parent

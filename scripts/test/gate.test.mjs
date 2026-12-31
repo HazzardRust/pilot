@@ -47,6 +47,11 @@ test("a slice-scope gate's tests see no scope of their own", () => {
   assert.equal(env.KEEP, 'x');
 });
 
+test("the suite never sees the lander's marker", () => {
+  for (const name of ['PILOT_LANDER', 'pilot_lander', 'Pilot_Lander']) assert.deepEqual(Object.keys(gateEnv({ [name]: '1', KEEP: 'x' }, 0)).filter((key) => /^pilot_lander$/i.test(key)), [], name);
+  assert.equal(gateEnv({ PILOT_LANDER_IDLE_MS: '5' }, 0).PILOT_LANDER_IDLE_MS, '5', 'only the marker goes');
+});
+
 test('flags pass through', () => {
   const reporter = '--test-reporter=./scripts/quiet-reporter.mjs';
   const argv = gateArgv([reporter], 16, ROOT);
