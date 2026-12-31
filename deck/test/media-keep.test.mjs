@@ -266,7 +266,7 @@ function aWatchedVideo() {
   const thread = new Node('main', {}, [figure]);
   const body = new Node('body', {}, [thread]);
   const document = Object.assign(aDocument(), { body, createElement: (tag) => new Node(tag), querySelectorAll: (selector) => body.querySelectorAll(selector) });
-  const close = watchViewer(document);
+  const { close } = watchViewer(document);
   document.fire('click', figure.querySelector('.bigger'), { preventDefault() {} });
   return { close, figure, thread, dialog: body.querySelector('dialog') };
 }

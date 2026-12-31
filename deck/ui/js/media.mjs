@@ -336,12 +336,14 @@ export function keepMedia(old, next) {
 export function watchPlayers(document, fetch) {
   // A long recording is walked by keys on its focused player (E11): arrows step 5 s, PageUp and PageDown a minute.
   // Heard on the way down, so the browser's own step (Chromium moves 1% of the length) is called off before it runs.
+  // In the viewer the arrows change the item instead (`watchViewer`).
   var STEPS = { ArrowLeft: -5, ArrowRight: 5, PageUp: 60, PageDown: -60 };
   document.addEventListener('keydown', function (event) {
     var media = event.target;
     var step = Object.prototype.hasOwnProperty.call(STEPS, event.key) ? STEPS[event.key] : 0;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return; // Alt+Left is the browser's Back
     if (!step || !media || !media.matches || !media.matches('audio, video') || !media.closest('[data-media]')) return;
+    if (event.key.indexOf('Arrow') === 0 && media.closest('.viewer')) return;
     event.preventDefault();
     var end = Number.isFinite(media.duration) ? media.duration : Infinity;
     media.currentTime = Math.min(end, Math.max(0, media.currentTime + step));
@@ -374,33 +376,96 @@ export function watchPlayers(document, fetch) {
  * The one viewer (deck-media S16, spec 16, 17): a picture's click or a video's bigger-view button opens its figure in a
  * `<dialog>` above the dimmed page. A picture is copied in. A video is moved in, the node itself in one step, so it plays
  * on, and a copy holds its place; the dialog is outside every live region, so an update redraws the page under it and
- * never the video. Closing puts the video where the page now draws that file. Returns its close, for a move in place.
+ * never the video. Closing puts the video where the page now draws that file.
+ *
+ * Two arrows, and the Left and Right keys, step through the pictures and videos of the part of the page the open one came
+ * from (walkthrough-pictures spec 7-10). A step pauses a video and puts it home before the next figure opens, so coming
+ * back finds the same node at its place. Returns its close, for a move in place, and `redrawn`, for a page update: a new
+ * message can give the open figure a neighbour.
  */
 export function watchViewer(document) {
   var dialog = null;
-  var shown = null; // the open figure: its media id, which of the page's figures of that id it is, and whether it was moved
+  var stage = null; // where the open figure sits, between the arrows
+  var previous = null;
+  var next = null;
+  var shown = null; // the open figure: its media id, its part of the page, which figure of that id there it is, and whether it was moved
 
-  /** The page's own figures of one file, in order; a file can be in the thread and in the chat at once. */
-  var figuresOf = function (id) {
-    return Array.prototype.filter.call(document.querySelectorAll('[data-media="' + id + '"]'), function (figure) {
-      return !dialog.contains(figure);
+  /** The pictures and videos of one part of the page, in order; a file can be in the thread and in the chat at once. */
+  var figuresIn = function (live) {
+    var all = document.querySelectorAll((live ? '[data-live="' + live + '"] ' : '') + '[data-media]');
+    return Array.prototype.filter.call(all, function (figure) {
+      return figure.matches('.image, .video') && !dialog.contains(figure);
     });
+  };
+
+  var sameFile = function (live, id) {
+    return figuresIn(live).filter(function (figure) {
+      return figure.getAttribute('data-media') === id;
+    });
+  };
+
+  /** The page's own figure of the open one: a picture itself, or the copy that holds a video's place. */
+  var homeOf = function (one) {
+    var here = sameFile(one.live, one.id);
+    return here[one.at] || here[0];
+  };
+
+  var neighbour = function (by) {
+    var all = figuresIn(shown.live);
+    var at = all.indexOf(homeOf(shown));
+    return at === -1 ? undefined : all[at + by];
+  };
+
+  /** An arrow with nowhere to go is not drawn. */
+  var drawArrows = function () {
+    if (!shown) return;
+    previous.hidden = !neighbour(-1);
+    next.hidden = !neighbour(1);
+  };
+
+  /** Empties the viewer, a video going back to its place, and answers with the page's own figure. */
+  var putBack = function () {
+    var was = shown;
+    shown = null;
+    var figure = stage.querySelector('[data-media]');
+    var home = homeOf(was);
+    if (was.moved && home) {
+      home.parentNode.replaceChild(figure, home);
+      return figure;
+    }
+    figure.parentNode.removeChild(figure); // a picture's copy, or a video whose thread has left the page
+    return home;
   };
 
   var close = function () {
     if (!shown) return;
-    var was = shown;
-    shown = null;
-    var figure = dialog.querySelector('[data-media]');
-    var here = figuresOf(was.id);
-    var home = here[was.at] || here[0];
-    if (was.moved && home) {
-      home.parentNode.replaceChild(figure, home);
-      home = figure;
-    } else figure.parentNode.removeChild(figure); // a picture's copy, or a video whose thread has left the page
+    var home = putBack();
     if (dialog.open) dialog.close();
     var opener = home && home.querySelector('.bigger, a.image');
     if (opener) opener.focus({ preventScroll: true });
+  };
+
+  var step = function (by) {
+    var to = neighbour(by);
+    if (!to) return;
+    if (shown.moved) stage.querySelector('video').pause();
+    putBack();
+    show(to);
+    // A picture takes no focus, so it goes to the arrow just used, or at an end to the other one.
+    var pressed = by < 0 ? previous : next;
+    if (!shown.moved) (pressed.hidden ? (by < 0 ? next : previous) : pressed).focus();
+  };
+
+  var arrow = function (by, sign, label) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = by < 0 ? 'previous' : 'next';
+    button.textContent = sign;
+    button.setAttribute('aria-label', label);
+    button.addEventListener('click', function () {
+      step(by);
+    });
+    return button;
   };
 
   var build = function () {
@@ -409,9 +474,16 @@ export function watchViewer(document) {
     var inside = document.createElement('div');
     var off = document.createElement('button');
     off.type = 'button';
+    off.className = 'close';
     off.textContent = 'Close';
     off.addEventListener('click', close);
-    inside.appendChild(off);
+    previous = arrow(-1, '←', 'Previous picture or video');
+    stage = document.createElement('div');
+    stage.className = 'stage';
+    next = arrow(1, '→', 'Next picture or video');
+    [off, previous, stage, next].forEach(function (part) {
+      inside.appendChild(part);
+    });
     dialog.appendChild(inside);
     // A press on the dimmed page closes it, by the browser's own rule: a seek dragged off the video and let go there does not.
     dialog.setAttribute('closedby', 'any');
@@ -422,15 +494,17 @@ export function watchViewer(document) {
     document.body.appendChild(dialog);
   };
 
-  var open = function (figure) {
-    if (!dialog) build();
+  var show = function (figure) {
     var id = figure.getAttribute('data-media');
+    var region = figure.closest('[data-live]');
+    var live = region && region.getAttribute('data-live');
     var copy = figure.cloneNode(true);
-    shown = { id: id, at: figuresOf(id).indexOf(figure), moved: figure.matches('.player') };
+    shown = { id: id, live: live, at: sameFile(live, id).indexOf(figure), moved: figure.matches('.player') };
     if (shown.moved) figure.parentNode.replaceChild(copy, figure);
-    dialog.firstChild.appendChild(shown.moved ? figure : copy);
+    stage.appendChild(shown.moved ? figure : copy);
     dialog.setAttribute('aria-label', figure.querySelector('.player-name').textContent);
-    dialog.showModal();
+    drawArrows();
+    if (!dialog.open) dialog.showModal();
     // Space on a video just opened pauses it, where on Close it would shut the viewer.
     if (shown.moved) figure.querySelector('video').focus();
   };
@@ -441,15 +515,21 @@ export function watchViewer(document) {
     var opener = event.target && event.target.closest ? event.target.closest('[data-media] .bigger, [data-media] a.image') : null;
     if (!opener) return;
     event.preventDefault();
-    if (!shown) open(opener.closest('[data-media]'));
+    if (shown) return;
+    if (!dialog) build();
+    show(opener.closest('[data-media]'));
   });
   // Heard on the way down and called off, or the thread page's own Escape (`escape.mjs`) would leave the thread.
   document.addEventListener('keydown', function (event) {
-    if (!shown || event.key !== 'Escape') return;
+    if (!shown) return;
+    var by = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+    if (by && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) return; // Alt+Left is the browser's Back
+    if (!by && event.key !== 'Escape') return;
     event.preventDefault();
-    close();
+    if (by) step(by);
+    else close();
   }, true);
-  return close;
+  return { close: close, redrawn: drawArrows };
 }
 
 /** Make `form` take dropped files. Safe to call again: a form already taking drops is left as it is. */
