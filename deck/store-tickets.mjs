@@ -168,9 +168,15 @@ export function parkTicket(id) {
   refuseSmall(item);
   refuseLaneSwitch(deck, item.repo, switchLaneOf(item));
   if (item.live !== true) throw new DeckRefusal(`item ${id} is not live, so there is nothing to park`);
-  delete item.live;
+  putDown(item, new Date().toISOString());
   writeDeck(deck);
   return item;
+}
+
+/** A live ticket parked as of `at`: `parkedAt` tells it from a queued one (stop-dev-servers spec 10), until it is taken or its stage moves on. */
+function putDown(ticket, at) {
+  delete ticket.live;
+  ticket.parkedAt = at;
 }
 
 /** The switch lane a ticket's stage names (three-lanes L4): planning or concluding, else `main`, either stage lane. */
@@ -189,7 +195,8 @@ function refusePaused(ticket) {
 function takeIn(deck, ticket, at) {
   refusePaused(ticket);
   const live = liveTicketOf(deck.items, ticket.repo, stateOf(ticket));
-  if (live) delete live.live;
+  if (live) putDown(live, at);
+  delete ticket.parkedAt;
   ticket.live = true;
   ticket.takenAt = at;
 }
@@ -413,6 +420,7 @@ export function needTicket(id) {
   );
   if (!naming) throw new DeckRefusal(`no open question, walkthrough or gate2 names ${id}; post the one the user is needed for first`);
   enterStage(deck, ticket, 'green');
+  delete ticket.parkedAt;
   // The co-pilot's hand-back is this write, so it releases the co-pilot too (clear-waits-co-pilot L8).
   releaseIn(deck, ticket.repo, id);
   touchRuns(deck, ticket.repo);
@@ -513,7 +521,10 @@ export function crewWaitsDue() {
 export function finishYieldIn(deck, ticket) {
   const { yielding } = ticket;
   if (!releaseIn(deck, ticket.repo, ticket.id)) return false;
-  if (yielding && isOpen(ticket) && stateOf(ticket) === 'yellow') Object.assign(ticket, { state: 'green', paused: yielding });
+  if (yielding && isOpen(ticket) && stateOf(ticket) === 'yellow') {
+    Object.assign(ticket, { state: 'green', paused: yielding });
+    delete ticket.parkedAt;
+  }
   return true;
 }
 
@@ -531,7 +542,7 @@ export function pivotTicket(id) {
   const gate2 = deck.items.find((item) => item?.kind === KIND_GATE2 && item.ticket === id && isOpen(item));
   if (gate2 && chosenOf(gate2) === SIGN_OFF) throw new DeckRefusal(`gate2 ${gate2.id} is signed off; resolve it rather than pivot ${id}`);
   enterStage(deck, ticket, 'yellow', 'landed');
-  for (const field of ['live', 'paused', 'yielding']) delete ticket[field];
+  for (const field of ['live', 'parkedAt', 'paused', 'yielding']) delete ticket[field];
   if (gate2) {
     gate2.resolution = 'superseded by pivot';
     gate2.resolvedAt = new Date().toISOString();
@@ -563,7 +574,7 @@ export function recutTicket(id, why, files) {
   const gate2 = deck.items.find((item) => item?.kind === KIND_GATE2 && item.ticket === id);
   if (gate2) throw new DeckRefusal(`gate2 ${gate2.id} was posted on ${id}; a part-built ticket is never re-cut`);
   enterStage(deck, ticket, 'red', 'head');
-  delete ticket.live;
+  for (const field of ['live', 'parkedAt']) delete ticket[field];
   ticket.recut = { from: ticket.plan?.sha ?? null, why, ...(files === undefined ? {} : { files }), at: new Date().toISOString() };
   touchRuns(deck, ticket.repo);
   writeDeck(deck);
