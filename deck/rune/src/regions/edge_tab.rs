@@ -65,7 +65,7 @@ fn said(label: &str, count: Option<&str>) -> (String, Vec<Span>) {
 }
 
 /// The count and, as the page's `data-count`, how many of them wait on the user.
-fn counted(count: &str, waiting: Option<usize>) -> String {
+pub(super) fn counted(count: &str, waiting: Option<usize>) -> String {
     match waiting {
         None | Some(0) => count.to_string(),
         Some(n) => format!("{count}, {n} waiting on you"),

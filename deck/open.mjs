@@ -16,7 +16,6 @@
  * with the secret, so the key stays out of argv, which other users can read.
  */
 
-import { spawn } from 'node:child_process';
 import nodeFs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { hostPlatform } from '../hooks/lib/platform.js';
 import { openFile } from './launch.mjs';
 import { defaultRun, findRune } from './rune-bin.mjs';
+import { startProgram } from './starter.mjs';
 import { PLUGIN_VERSION } from './version.mjs';
 
 /** This package's root: the one place a Rune deck binary is looked for, never a path from the environment. */
@@ -124,11 +124,12 @@ export function runCopy(rune) {
  * `PILOT_DECK_NO_OPEN` says not to. Returns whether the opener was started, which is not
  * the same as a tab appearing: the platform's opener answers to nobody once it is away.
  *
- * `spawnOpener` is a seam with exactly one purpose. The entire job of this function is
- * to start a process, and that must never happen while the suite is running — so the
- * tests hand it a recorder, and the daemon hands it nothing.
+ * `spawnOpener` is a seam. The entire job of this function is to start a process, and that
+ * must never happen while the suite is running — so the tests hand it a recorder. The daemon
+ * hands it nothing and gets `startProgram`, which would keep a command line open as long as
+ * a Rune window is, so `bin/pilot.mjs` hands it Node's `spawn`.
  */
-export function openDeck(spawnOpener = spawn, platform = hostPlatform(), runeArg, lookup = {}) {
+export function openDeck(spawnOpener = startProgram, platform = hostPlatform(), runeArg, lookup = {}) {
   const off = process.env.PILOT_DECK_NO_OPEN;
   // Any value at all, not only `1`: the one reason to set this is to stop a browser
   // appearing, and `PILOT_DECK_NO_OPEN=0` is nobody's way of asking for one.
@@ -154,7 +155,7 @@ export function openDeck(spawnOpener = spawn, platform = hostPlatform(), runeArg
     // A browser that will not start is worth one line on the daemon's stderr and nothing
     // more. The deck is serving either way, and the open file is a thing a human can open.
     child.on('error', (err) => console.error(`[deck] could not open ${file}:`, err.message));
-    child.unref();
+    child.unref?.(); // the command line hands in Node's own `spawn`, and must not stay for the window
     return true;
   } catch (err) {
     console.error(`[deck] could not open ${file}:`, err.message);

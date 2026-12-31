@@ -73,6 +73,27 @@ test('a running right is one line', (t) => {
   assert.deepEqual(lines(), [], 'ended');
 });
 
+test("the usage limit's wait is one line on every repository's list, in both decks", (t) => {
+  tempDeck(t);
+  aRight();
+  const retryAt = new Date(2026, 11, 24, 9, 5).getTime();
+  const waiting = { records: [], rights: rightsOf(), limit: { retryAt, words: "You've hit your 5-hour limit · resets <b>10pm</b> (UTC)" } };
+  const lines = (repo, over = {}) => ticketMarks(repo, { ...waiting, ...over }).running.map(({ line }) => line);
+  const line = "Waiting for the usage limit, next try at 09:05: You've hit your 5-hour limit · resets <b>10pm</b> (UTC)";
+
+  assert.deepEqual(lines(REPO), [line, 'Self-right: fixing the total is off by one on ann-pilot'], 'above the rest');
+  assert.deepEqual(lines(path.resolve('/work/other')), [line]);
+  assert.deepEqual(lines(REPO, { rights: [], limit: null }), []);
+  const long = lines(REPO, { limit: { retryAt, words: 'x'.repeat(300) } })[0];
+  assert.ok(long.length <= 160 && long.includes('09:05'), 'a long one is cut after its time');
+
+  const lanes = { coPilots: {}, switches: {}, ...waiting };
+  const runs = [registered({ repo: REPO, startedAt: AT, pid: process.pid })];
+  const tabs = tabsOf(runs, [], {}, [], lanes);
+  assert.equal(ticketsView({ items: [], runs, numbers: {}, agents: {}, added: [], lanes }, { run: REPO }).running[0].line, line, 'as Rune is given it');
+  assert.ok(renderStrips(tabFor(tabs, REPO), tabs, []).includes('resets &lt;b&gt;10pm&lt;/b&gt; (UTC)</p>'), 'as the page draws it, as text');
+});
+
 test("a red check's line names the check, not its log", (t) => {
   tempDeck(t);
   aRight({ kind: 'check', check: 'gate (ubuntu-latest)', checks: ['gate (ubuntu-latest)'], text: '2026-12-24T10:00:00Z npm test\nnot ok 1' });

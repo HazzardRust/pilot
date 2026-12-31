@@ -15,7 +15,7 @@
  * under `deck/`, and the exit code it answers with is this process's.
  */
 
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -27,6 +27,7 @@ import { main as ghStub } from '../scripts/gh-stub.mjs';
 import { main as host } from '../scripts/host-setting.mjs';
 import { main as uninstall } from '../scripts/uninstall.mjs';
 import { main as update } from '../scripts/update.mjs';
+import { main as stopSessions } from '../deck/stop.mjs';
 import { main as reach } from '../scripts/apply-reach.mjs';
 import { budget } from '../deck/budget.mjs';
 import { steps } from '../deck/steps-command.mjs';
@@ -38,7 +39,7 @@ import { fromLeash, startScratch, stopScratch } from '../deck/scratch.mjs';
 import { fromRoot } from '../deck/spawn-root.mjs';
 import { openFile, rotateSecret } from '../deck/launch.mjs';
 import { openDeck, PACKAGE_ROOT, runCopy } from '../deck/open.mjs';
-import { defaultGet, defaultRun, ensureRune } from '../deck/rune-bin.mjs';
+import { defaultGet, ensureRune, runeHost } from '../deck/rune-bin.mjs';
 import { main as serveDeck } from '../deck/daemon.mjs';
 import { storeDir } from '../deck/store.mjs';
 import { readUsageSwitch, setUsageSwitch } from '../deck/usage-switch.mjs';
@@ -262,8 +263,16 @@ const usage = () => `pilot — the deck for piloted runs
   pilot update   update the plugin from the terminal: claude plugin marketplace update pilot,
                  then claude plugin update pilot@pilot; prints pilot <before> -> <after> or
                  pilot <v> is up to date, or, when newer code waits at the same version, both
-                 commits and the commands that reinstall it. Refuses while a run is live; exit 1
-                 then or on a failed call
+                 commits and the commands that reinstall it; then downloads that version's Rune
+                 window if it is missing. Refuses while a pilot session is open, naming each:
+                 run pilot stop first; exit 1 then or on a failed call
+  pilot stop [--force]
+                 close each open, idle pilot session, then the deck, so that pilot update can
+                 go through; one line per thing closed or left. Left alone: a session with a
+                 landing, an agent or a co-pilot at work (--force closes it too), the session
+                 you run it in, and the deck while a session is open, a landing is in flight
+                 or an agent it started is up; exit 0 no session blocks an update, 1 one
+                 does or the process list was unreadable, 2 usage
   pilot uninstall [--yes]
                  print what would be stopped, removed and left, changing nothing; --yes
                  stops the deck, removes the pilot command, its launcher and the marked PATH
@@ -547,7 +556,7 @@ export async function run(argv, deps) {
     } catch (err) {
       return refuse(`pilot deck --rotate: ${err.message}\n`);
     }
-    openDeck();
+    openDeck(spawn);
     return undefined;
   }
 
@@ -593,9 +602,8 @@ export async function run(argv, deps) {
     // A deck that has just come up writes it a moment after it answers; one older than it never does.
     for (let tries = 0; up && tries < 20 && !existsSync(openFile()); tries += 1) await new Promise((r) => setTimeout(r, 100));
     // Where the Rune deck is built, or its pinned binary verifies, it is what opens (rune-deck-ui A2; prebuilt-rune L4);
-    // `deps.root` is a test's package root and `deps.get` its stub. Only this verb downloads (A6), and only once the deck is up.
-    const host = { platform: hostPlatform(), arch: process.arch, version: PLUGIN_VERSION, run: deps?.run ?? defaultRun, noFetch: process.env.PILOT_RUNE_NO_FETCH === '1' };
-    const state = up ? await ensureRune(deps?.root ?? PACKAGE_ROOT, host, deps?.get ?? defaultGet) : {};
+    // `deps.root` is a test's package root and `deps.get` its stub. Of the deck's verbs only this one downloads (A6), and only once the deck is up.
+    const state = up ? await ensureRune(deps?.root ?? PACKAGE_ROOT, runeHost(PLUGIN_VERSION, { run: deps?.run }), deps?.get ?? defaultGet) : {};
     if (state.line) process.stderr.write(`${state.line}\n`);
     const rune = state.file;
     const open = rune ? `open ${runCopy(rune)}` : existsSync(openFile()) ? `open ${openFile()}` : 'no open file: `pilot deck --rotate` writes one';
@@ -761,6 +769,11 @@ export async function run(argv, deps) {
 
   if (command === 'update') {
     process.exitCode = await update(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'stop') {
+    process.exitCode = await stopSessions(argv.slice(1));
     return undefined;
   }
 

@@ -147,10 +147,10 @@ async function updateExit(t) {
 test('pilot update is not refused by a ghost run, and is refused by a real one', async (t) => {
   tempDeck(t);
   ghost(REPO, process.pid, '2020-01-01T00:00:00.000Z');
-  assert.doesNotMatch((await updateExit(t)).err, /live run/, 'the ghost does not hold the update');
+  assert.doesNotMatch((await updateExit(t)).err, /session is open/, 'the ghost does not hold the update');
 
   registerRun({ repo: path.resolve('D:/work/other'), pid: process.pid });
   const refused = await updateExit(t);
   assert.equal(refused.code, 1);
-  assert.match(refused.err, /live run/, 'a session registered now still holds it');
+  assert.match(refused.err, /session is open/, 'a session registered now still holds it');
 });

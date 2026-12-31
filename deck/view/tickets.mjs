@@ -39,7 +39,7 @@ export function ticketsView(reads, query = {}) {
   if (!tab) return { repo: null, groups: [], running: [] };
   const { items } = reads;
   const { repo, switching, coPilot } = tab;
-  const { sizeOf, running } = ticketMarks(repo, { records: tab.records, rights: tab.rights });
+  const { sizeOf, running } = ticketMarks(repo, { records: tab.records, rights: tab.rights, limit: tab.limit });
   const lanes = Object.fromEntries(['red', 'green'].map((state) => [state, laneOf(items, repo, laneOfState(state), { switching })]));
   // The rows in hand: every live ticket, else each stage's next (overview-one-ticket spec 10; three-lanes spec 6).
   const live = Object.values(lanes).map((lane) => lane.ticket).filter(Boolean);
@@ -87,7 +87,8 @@ export function ticketsView(reads, query = {}) {
         spec: ticket.body ?? '',
       };
     });
-    return { colour, label, rows };
+    // The heading's count of rows with a step of their own, the tab's rule.
+    return { colour, label, waiting: rows.filter((row) => row.waiting?.own).length, rows };
   }).filter(({ colour, rows }) => colour !== 'small' || rows.length > 0);
   return { repo, groups, running };
 }

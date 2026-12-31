@@ -10,7 +10,7 @@
  * asynchronously instead. Every outcome is a line on the gate2's thread, written by the store.
  */
 
-import { execFileSync, spawn as spawnChild } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,9 +20,10 @@ import { isWindows } from '../hooks/lib/platform.js';
 import { closeLanded } from './closing-report.mjs';
 import { KIND_GATE2, KIND_TICKET, isOpen, stateOf } from './items.mjs';
 import { ensureLander } from './lander.mjs';
-import { clockOf, holdLanding, landChildOf, landDir, pidAlive, postSteps } from './land-child.mjs';
+import { clockOf, holdLanding, landChildOf, landDir, pidAlive, postSteps, readClock } from './land-child.mjs';
 import { offMain } from './off-main.mjs';
 import { processTable } from './procs.mjs';
+import { startProgram } from './starter.mjs';
 import { held } from './hold-log.mjs';
 import { writeTurn } from './write-line.mjs';
 import { driftLine, neverGranted, planDrift } from './recut.mjs';
@@ -175,7 +176,33 @@ export function landingSpawnOptions(cwd, env, platform) {
 const LOOK_MS = 2_000;
 
 /** Posts the steps of `gate2Id`'s landing, the pages repainted when there was one. */
-const tellSteps = (gate2Id, announce) => logged(() => held('landing:steps', () => postSteps(gate2Id)) && announce?.('landing-step'));
+function tellSteps(gate2Id, announce, lines) {
+  let posted = false;
+  logged(() => {
+    posted = held('landing:steps', () => postSteps(gate2Id, lines));
+    if (posted) announce?.('landing-step');
+  });
+  return posted;
+}
+
+/**
+ * The looks at one landing's clock, `told` of its lines already on the thread. `look` reads it off main, where that read
+ * can stall for seconds under load, and the store only when a line was added; lines that were not posted are tried again.
+ * `end` posts the rest in place, so they stand above the end line, and a look still out then posts nothing.
+ */
+function looksAt(gate2Id, announce, told = 0) {
+  let ended = false;
+  return {
+    look: async () => {
+      const lines = await readClock(gate2Id);
+      if (!ended && lines.length > told && tellSteps(gate2Id, announce, lines)) told = lines.length;
+    },
+    end: () => {
+      ended = true;
+      tellSteps(gate2Id); // the end's own notice repaints
+    },
+  };
+}
 
 /** What is left of `limitMs` since `beat`, a clock's last touch: 0 when it has passed, or with no clock. */
 const leftOf = (beat, limitMs, now) => (beat === undefined ? 0 : Math.max(0, beat + limitMs - now));
@@ -377,7 +404,7 @@ function signedArgs(gate, deck) {
 
 /** Spawn `pilot land` in `cwd` for a landing stored running, and watch it to its settle through `write`. `held` is the deck that stored it, in the same turn. */
 function spawnLand(gate, cwd, write, deps, held) {
-  const { spawn = spawnChild, env = process.env, announce = () => {}, clock = { setTimeout, clearTimeout, setInterval, clearInterval }, kill = (child) => stopTree(child.pid) } = deps;
+  const { spawn = startProgram, env = process.env, announce = () => {}, clock = { setTimeout, clearTimeout, setInterval, clearInterval }, kill = (child) => stopTree(child.pid) } = deps;
   const couldNotStart = (err) => ({ ok: false, line: `NOT landed: pilot land could not start (${err?.message ?? err})` });
   // Land writes to its land dir, not to a pipe of this daemon, so it outlives a restart and its line is still read (never-stuck spec 21).
   // Detached on Windows too, where Node ends any other child with its parent (landing-fixes spec 15); only a landing is adopted, so only it.
@@ -390,17 +417,18 @@ function spawnLand(gate, cwd, write, deps, held) {
     // One an earlier landing left holds its steps, which are not this one's, and is no older than this start.
     logged(() => fs.writeFileSync(clockOf(gate.id), '', { mode: 0o600 }));
     touchClock(clockOf(gate.id));
-    child = spawn(process.execPath, [PILOT_BIN, 'land', ...signedArgs(gate, held ?? deckSnapshot())], { ...landingSpawnOptions(cwd, { ...env, PILOT_CLOCK: clockOf(gate.id) }), detached: true, stdio: ['ignore', ...fds], windowsHide: true });
+    child = spawn(process.execPath, [PILOT_BIN, 'land', ...signedArgs(gate, held ?? deckSnapshot())], { ...landingSpawnOptions(cwd, { ...env, PILOT_CLOCK: clockOf(gate.id) }), detached: true, stdio: ['ignore', ...fds.splice(0)], windowsHide: true }); // the files are the starter's to close from here
   } catch (err) {
     write(couldNotStart(err));
     return logged(() => announce('landing-settled')); // after a recreate, no request is left to repaint
   } finally {
     for (const fd of fds) fs.closeSync(fd);
   }
-  // Its pid on the landing, so a restarted deck finds it; a write that fails leaves the landing to read interrupted then.
-  logged(() => holdLanding(gate.id, child.pid, held));
-  const look = clock.setInterval?.(() => tellSteps(gate.id, announce), LOOK_MS); // a test's clock may have none
-  look?.unref?.();
+  // Its pid on the landing once it has one, so a restarted deck finds it; until then, or when the write fails, the landing reads interrupted there.
+  child.once('spawn', () => logged(() => holdLanding(gate.id, child.pid)));
+  const steps = looksAt(gate.id, announce);
+  const looking = clock.setInterval?.(steps.look, LOOK_MS); // a test's clock may have none
+  looking?.unref?.();
   watch(child, {
     clock,
     kill,
@@ -408,13 +436,15 @@ function spawnLand(gate, cwd, write, deps, held) {
     timeoutMs: LANDING_TIMEOUT_MS,
     lastBeat: () => lastTouch(clockOf(gate.id)),
     done: ({ code, stdout, stderr, error, timedOut }) => {
-      clock.clearInterval?.(look);
-      tellSteps(gate.id); // the last ones stand above the end; its own notice repaints
+      clock.clearInterval?.(looking);
+      steps.end();
       if (error) write(couldNotStart(error));
       else if (timedOut) write({ ok: false, line: `NOT landed: stopped after ${LANDING_TIMEOUT_MS / 60_000} min with no test running` });
       else {
         const line = landingLine(code, stdout, stderr);
-        write({ ok: code === 0, sha: shaOf(line), line, code });
+        const sha = shaOf(line);
+        // No code: its end was only seen by its pid, the helper thread that heard it gone, so its line says, as an adopted land's does.
+        write({ ok: code === 0 || (code === null && sha !== undefined), sha, line, code });
       }
       logged(() => announce('landing-settled'));
     },
@@ -429,8 +459,9 @@ export const ADOPTED_LIMIT_MS = 40 * 60_000;
  * in its land dir; past ADOPTED_LIMIT_MS from its start or its clock's last touch, timed out, its tree stopped only while its pid is still the deck's land.
  */
 function follow(gate, deps, { table, clock, pollMs, now, stop }) {
-  const { pid, startedAt } = gate.landing;
+  const { pid, startedAt, steps: told } = gate.landing;
   const dir = landDir(gate.id);
+  const steps = looksAt(gate.id, deps.announce, told);
   running += 1;
   return new Promise((resolve) => {
     let poll;
@@ -442,7 +473,7 @@ function follow(gate, deps, { table, clock, pollMs, now, stop }) {
       running -= 1;
       clock.clearInterval(poll);
       clock.clearTimeout(limit);
-      tellSteps(gate.id);
+      steps.end();
       try {
         const current = deckSnapshot().items.find((item) => item.id === gate.id)?.landing;
         if (current?.state === 'running' && current.pid === pid) held('landing:settle', () => writerFor(gate, deps)(outcome));
@@ -459,7 +490,7 @@ function follow(gate, deps, { table, clock, pollMs, now, stop }) {
       const sha = shaOf(line);
       finish({ ok: sha !== undefined, sha, line });
     };
-    poll = clock.setInterval(() => (pidAlive(pid) ? tellSteps(gate.id, deps.announce) : exited()), pollMs);
+    poll = clock.setInterval(() => (pidAlive(pid) ? steps.look() : exited()), pollMs);
     const left = () => leftOf(lastTouch(clockOf(gate.id)), ADOPTED_LIMIT_MS, now());
     const late = async () => {
       if (left() > 0) return void (limit = clock.setTimeout(late, left()));
