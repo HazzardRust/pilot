@@ -222,8 +222,8 @@ export const isClaude = (p) => /^claude(\.exe)?$/i.test(p.name);
  * ancestor; a test root's is its parent. A test root is listed only when it names a path under a
  * pilot checkout, and a test process under another test is part of that tree.
  * What cannot be read for sure is never an orphan: a leashless daemon unless the user's deck
- * answered another pid (refused or silent leaves it unsure), a leash that is not a pid, a relative path, a wait whose
- * ancestor chain reaches a live root with no `claude` in it.
+ * answered another pid (refused or silent leaves it unsure), a leash that is not a pid, a relative path. A wait
+ * never is: Git Bash breaks its chain while its session lives, and it ends with that session by itself (ADR 0135).
  * A keep-awake holder's owner is the deck it watches; it is an orphan when that deck is gone or is
  * itself an orphan, so the user's deck's holder never is.
  * A lander is a `claude` started with `--agent pilot:pilot-lander`: its owner is its parent (the deck), and it is
@@ -242,11 +242,6 @@ export function pilotProcesses(table, { userDeckPid, exists = fs.existsSync, hol
     .filter((p) => /^node(\.exe)?$/i.test(p.name))
     .map((p) => ({ p, what: recognise(words(p.command)) }))
     .filter(({ what }) => what !== null && (what.kind !== 'test' || what.argv.some((word) => underPilot(word, exists))));
-  /** The chain is broken when it ends at a ppid missing from the table; ppid 0 is the root. */
-  const broken = (p) => {
-    const top = [p, ...ancestors(p)].at(-1);
-    return top.ppid !== 0 && !byPid.has(top.ppid);
-  };
   const testPids = new Set(seen.filter(({ what }) => what.kind === 'test').map(({ p }) => p.pid));
 
   const owned = [];
@@ -272,8 +267,7 @@ export function pilotProcesses(table, { userDeckPid, exists = fs.existsSync, hol
       owned.push({ ...p, kind: 'daemon', owner: leash, worktree, orphan });
     } else if (what.kind === 'wait') {
       const session = [...ancestors(p)].find(isClaude);
-      const orphan = session || !broken(p) ? null : 'no claude ancestor';
-      owned.push({ ...p, kind: 'wait', owner: session?.pid ?? null, worktree: what.dir ?? null, orphan });
+      owned.push({ ...p, kind: 'wait', owner: session?.pid ?? null, worktree: what.dir ?? null, orphan: null });
     } else if (![...ancestors(p)].some((up) => testPids.has(up.pid))) {
       const parent = byPid.has(p.ppid);
       owned.push({ ...p, kind: 'test', owner: parent ? p.ppid : null, worktree: null, orphan: parent ? null : `parent ${p.ppid} gone` });
@@ -313,7 +307,7 @@ function canonical(dir) {
  * A row whose worktree is not absolute could be anywhere, so it makes every directory unsure.
  */
 export function holderOf(owned) {
-  const rows = owned.filter((row) => (!row.orphan || row.kind === 'wait') && row.worktree);
+  const rows = owned.filter((row) => !row.orphan && row.worktree);
   const floating = rows.some((row) => !path.isAbsolute(row.worktree));
   const placed = rows.filter((row) => path.isAbsolute(row.worktree)).map((row) => ({ row, at: canonical(row.worktree) }));
   return (dir) => {
