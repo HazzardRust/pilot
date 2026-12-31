@@ -23,7 +23,8 @@ with the pilot branch failed two host checks. Local tests are the only ones a re
 
 **What a Sign off covers**: the signed commit and the lander's conflict edits, which the user does not see. A small
 job's landing is tied to its signed commit, so it takes only the merge the landing itself carried, which it knows by
-`refs/pilot/resolved/<slug>`.
+`refs/pilot/resolved/<slug>`. That check comes before the carry, so no commit past the signed one is carried and
+then taken for signed.
 
 **Rejected**: a push command for the lander, since an unattended agent would hold push rights for the same result; local
 tests alone; a second Sign off on each merge; a new state word for skipped or cancelled, which every reader would have to
