@@ -187,15 +187,15 @@ Write only a one-line row starting `Review: `; any other goes back to the pilot 
 
 Each fix, with the Skill tool's
 `pilot:diagnosing-bugs` where needed, on your branch: a test that fails
-first, the minimal change, one fresh-context reviewer per fix, the one
-`pilot reviewers <the fix's files>` prints, given the printed lines (plus `pilot:database-reviewer` for SQL, `pilot:security-reviewer` for auth,
-input or a kept security row), targeted tests for the changed files. Gates run once, on the final state. Commit with the trailer from the brief, paths in messages repository-relative, and push each fix to
+first, the minimal change, one fresh-context reviewer per fix, as
+`pilot reviewers <the fix's files>` prints, given those lines (plus `pilot:database-reviewer` for SQL, `pilot:security-reviewer` for auth,
+input or a kept security row), targeted tests for the changed files. Gates run once, on the final state. Commit with the brief's trailer, paths in messages repository-relative, and push each fix to
 `feat/<slug>` as it lands, alone in its call (send a refused text to your addressee: `pilot.allow-text` is the user's), with the new tip SHA and where the user can see the fix in
 your next message to your addressee. A fix that changes what a user sees rewrites the artefact's `## Overview` per `skills/pr-overview` and saves it (`pilot plan save`; old-style: commit it). If a fix grows past
 150 changed lines or a third file outside the feature's owned
 files, stop, send your addressee the minimal fix to add as a slice, and continue with what does not depend on it. Children are Sonnet
-(`Explore`, `pilot:pilot-explorer` for a research brief, the language reviewer, `pilot:database-reviewer`,
-`pilot:security-reviewer`, or, only for a TypeScript, JavaScript or React build, a build resolver; any other broken build you fix yourself), get one question each, and
+(`Explore`, `pilot:pilot-explorer` for a research brief, the reviewers above,
+or a build resolver for TypeScript, JavaScript or React; fix other broken builds yourself), get one question each, and
 do not spawn; at most three at once.
 
 ## When the user signs off
