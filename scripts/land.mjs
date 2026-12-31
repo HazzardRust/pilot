@@ -254,12 +254,13 @@ function collect(gc) {
 /** Where the landing keeps the last merge it carried for `slug`, which a small job's Sign off covers (honest-checks A4). */
 const carriedRef = (slug) => `refs/pilot/resolved/${slug}`;
 
-/** Whether a landing of `tip` is what the Sign off on `signed` covers: that commit or the merge the landing carried over it, or this run's record alone past either. */
+/** Whether a landing of `tip` is what the Sign off on `signed` covers: that commit, the merge the landing carried over it or the tip it carried that onto, or this run's record alone past the first two. */
 function isSigned({ git, signed, tip, slug }) {
   if (tip === signed || runRecordOnly(git, signed, tip, slug)) return true;
   const carried = tipOf(git, carriedRef(slug));
   if (carried === null || !holdsIn(git, ['merge-base', '--is-ancestor', signed, carried])) return false;
-  return tip === carried || runRecordOnly(git, carried, tip, slug);
+  // The commit it was carried over passed here too, and is the tip still where that push was refused.
+  return tip === carried || tip === git(['rev-parse', `${carried}^1`]) || runRecordOnly(git, carried, tip, slug);
 }
 
 /** Whether the kept merge `kept`, or one it was made over, joined pilot and `tip` where git and the generators could not: someone resolved it. Throws when git cannot say. */

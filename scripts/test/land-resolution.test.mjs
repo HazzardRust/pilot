@@ -200,6 +200,26 @@ test('a small job lands its own merge only', (t) => {
   assert.equal(git(small.origin, 'rev-parse', 'pilot^2'), feat);
 });
 
+test('a small job whose second carry was refused still stands on its first', (t) => {
+  const { signed } = conflicting(t);
+  const argv = ['--signed', signed];
+  const small = resolved(t, { argv });
+  assert.equal(lands(small, {}, { argv }).code, 1);
+  const first = tips(small).feat;
+  const green = { [first]: [GREEN_RUN] };
+  commitFile(small.other, 'shared.txt', 'pilot again\n', 'pilot moves');
+  git(small.other, 'push', '-q', 'origin', 'pilot');
+  assert.equal(lands(small, green, { argv }).code, 3);
+  resolve(small.keep, 'all three\n');
+  const refused = lands(small, green, { argv, through: (args) => {
+    if (args[0] === 'push' && args.at(-1).endsWith(':refs/heads/feat/b')) throw new Error('refused');
+    return git(small.b, ...args);
+  } });
+  assert.match(refused.out, /the push of feat\/b failed/);
+  assert.match(lands(small, green, { argv }).out, /now holds the resolved merge/);
+  assert.equal(parentsOf(small.origin, tips(small).feat)[0], first);
+});
+
 test('a small job carries no commit nobody signed', (t) => {
   const repos = conflicting(t);
   const argv = ['--signed', repos.signed];
