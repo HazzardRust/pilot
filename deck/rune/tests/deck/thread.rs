@@ -952,21 +952,20 @@ fn a_reply_the_pilot_read_draws_seen_by_from_the_deck() {
     );
     let query = Query {
         screen: "thread".into(),
-        id: Some(id),
+        id: Some(id.clone()),
         ..Query::default()
     };
-    let s = State {
-        view: client.view(&query).expect("the scratch deck's view"),
-        ..State::default()
+    let receipts = || -> Vec<String> {
+        let s = State {
+            view: client.view(&query).expect("the scratch deck's view"),
+            ..State::default()
+        };
+        let mut rt = Runtime::new(s, thread_only, (1280.0, 800.0), Env::new(true, 1.0));
+        rt.frame(0.0);
+        let texts = rt.elements().into_iter().filter_map(|e| e.text);
+        texts.filter(|t| t.starts_with("Seen by")).collect()
     };
-    let mut rt = Runtime::new(s, thread_only, (1280.0, 800.0), Env::new(true, 1.0));
-    rt.frame(0.0);
-    let seen: Vec<String> = rt
-        .elements()
-        .into_iter()
-        .filter_map(|e| e.text)
-        .filter(|t| t.starts_with("Seen by"))
-        .collect();
+    let seen = receipts();
     assert_eq!(seen.len(), 1, "one receipt: {seen:?}");
     assert!(
         ["now", "1 min ago"]
@@ -974,6 +973,15 @@ fn a_reply_the_pilot_read_draws_seen_by_from_the_deck() {
             .any(|age| seen[0] == format!("Seen by pilot · {age}")),
         "the deck's delivery worded: {seen:?}"
     );
+    // walkthrough-pictures spec 5: passed on, it names each agent and no time, as the page does.
+    let pass = |author: &str, to: &str| {
+        let said = serde_json::json!({ "id": id, "text": "Yours.", "author": author, "to": to });
+        support::tool(&deck, "deck_reply", said);
+    };
+    pass("pilot", "qa");
+    assert_eq!(receipts(), ["Seen by pilot, passed to qa"]);
+    pass("pilot:pilot-qa", "pilot");
+    assert_eq!(receipts(), ["Seen by pilot, passed to qa, then pilot"]);
 }
 
 /// rune-read-receipts spec 11/12 (QA-F2): a reply typed over two lines draws on two lines, as it

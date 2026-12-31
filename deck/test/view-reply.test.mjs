@@ -160,6 +160,22 @@ test('dismiss is offered where the page offers it: a gate and an unknown kind, n
   }
 });
 
+test('an open walkthrough says where its screenshots stand, and no other thread does', () => {
+  const now = new Date().toISOString();
+  const picturesIn = (over) => {
+    const item = anItem({ kind: 'walkthrough', ...over });
+    const { pictures } = replyView(readsOf([item]), { id: item.id });
+    assert.equal(pictures !== undefined, renderThreadPage(item, [item]).includes('action="/pictures"'), 'the page draws its button on the same threads');
+    return pictures;
+  };
+  assert.deepEqual(picturesIn({}), { state: 'ready' });
+  assert.deepEqual(picturesIn({ pictures: { startedAt: now } }), { state: 'taking', since: now });
+  assert.deepEqual(picturesIn({ pictures: { startedAt: AT } }), { state: 'unfinished', since: AT });
+  assert.equal(picturesIn({ replies: [said('Sign off')] }), undefined);
+  assert.equal(picturesIn({ resolution: 'Done.', resolvedAt: AT }), undefined);
+  assert.equal(picturesIn({ kind: 'question' }), undefined);
+});
+
 test('a closed thread offers reopen, as the page does, and nothing else', () => {
   const closed = anItem({ options: ['A'], resolution: 'Done.', resolvedAt: AT });
   const view = replyView(readsOf([closed]), { id: closed.id });

@@ -149,9 +149,9 @@ pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
         zoom(s, dir);
         return true;
     }
-    // Behind a file in front the thread's keys wait: Escape is the viewer's own, and Left stays put.
+    // Behind a file in front the thread's keys wait: they are the viewer's, with nothing in it focused too.
     if s.regions.media.front.is_some() {
-        return false;
+        return regions::viewer::key(s, ev, tx);
     }
     // A text field takes Alt+arrows itself and does not pass them on; a clicked button does, so
     // the history keys still work after any click.
@@ -628,7 +628,10 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
         ));
     }
     if on_thread {
-        body = body.child(regions::thread::draw(thread, &r.reply, &r.media, cx));
+        let pictures = regions::reply::pictures(region("reply"), &r.reply, dark);
+        body = body.child(regions::thread::draw(
+            thread, &r.reply, pictures, &r.media, cx,
+        ));
         // The reply box says why a press was refused; a closed thread has no box (rune-memory E3).
         let boxed = region("reply")["mode"] == "reply";
         if let (false, Some(reason)) = (boxed, &r.reply.refused) {
