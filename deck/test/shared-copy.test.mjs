@@ -137,6 +137,7 @@ test('a sign-off settles through the shared copy', async (t) => {
 
   addReply(gate.id, SIGN_OFF);
   startLanding(gate.id, { spawn: () => child, env: {} });
+  child.emit('spawn');
   const running = deckSnapshot().items.find((item) => item.id === gate.id).landing;
   child.stdout.emit('data', 'landed feat/x on pilot at 1a2b3c4');
   child.emit('close', 0, null);

@@ -9,12 +9,12 @@
  * retries, and nothing blocks or waits on the user (spec 7).
  */
 
-import { spawn as spawnChild } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { landingSpawnOptions, stopTree, watch } from './landing.mjs';
+import { startProgram } from './starter.mjs';
 import { findCredential, listItems } from './store.mjs';
 import { noteDeck } from './store-items.mjs';
 
@@ -54,7 +54,7 @@ function lineOf(code, stdout, stderr) {
  * `spawn`, `env`, `clock` and `note` are seams for the tests; `PILOT_DECK_NO_LAND` stops it (L5).
  */
 export function startPrWrite(ticketId, repo, deps = {}) {
-  const { spawn = spawnChild, env = process.env, clock = { setTimeout, clearTimeout }, note = noteDeck } = deps;
+  const { spawn = startProgram, env = process.env, clock = { setTimeout, clearTimeout }, note = noteDeck } = deps;
   if (env.PILOT_DECK_NO_LAND) return;
   if (typeof ticketId !== 'string' || !TICKET.test(ticketId) || typeof repo !== 'string' || !path.isAbsolute(repo)) return;
   const live = writes.get(ticketId);

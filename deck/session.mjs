@@ -13,7 +13,6 @@
  * expands even inside one) is refused rather than escaped.
  */
 
-import { spawn as spawnChild } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -21,6 +20,7 @@ import path from 'node:path';
 import { claudeBin, hostPlatform } from '../hooks/lib/platform.js';
 import { sameRepo } from './items.mjs';
 import { runEnv, startArgs } from './run-env.mjs';
+import { startProgram } from './starter.mjs';
 import { DeckRefusal } from './store.mjs';
 import { unstrippedEnv } from '../scripts/pilot-branch.mjs';
 import { readReach } from '../scripts/reach.mjs';
@@ -116,11 +116,11 @@ function requireOnTheLine(word) {
  * window builder behind the deck's Start and `pilot start`. Refuses before any spawn off Windows
  * (A7), with no absolute `claude` on the PATH, and for a `claude` or a home whose path `cmd`
  * cannot carry; the settings are written only once every word has passed. Answers the child,
- * detached and unref'd, for the caller's `error` handler. `argsFor` is `startArgs`, or a test's stand-in.
+ * detached, for the caller's `error` handler. `argsFor` is `startArgs`, or a test's stand-in.
  */
 export function openPilot(
   repo,
-  { spawn = spawnChild, platform = hostPlatform(), env = process.env, claude = claudeBin(env, platform), home = os.homedir(), reach = readReach({ home }), argsFor = startArgs } = {},
+  { spawn = startProgram, platform = hostPlatform(), env = process.env, claude = claudeBin(env, platform), home = os.homedir(), reach = readReach({ home }), argsFor = startArgs } = {},
 ) {
   if (platform !== 'win32') throw new DeckRefusal('Start opens a terminal window on Windows only', 400);
   // Never the bare name: `cwd` is the repo, and a `claude.exe` checked into it would be what runs.
@@ -156,7 +156,6 @@ export function openPilot(
     // As before the daemon's strip (spec 7 is git's), less the parent's markers, plus the run's own.
     env: runEnv(reach, sessionEnv(unstrippedEnv(env))),
   });
-  child.unref();
   return child;
 }
 
