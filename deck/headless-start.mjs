@@ -2,7 +2,7 @@
  * The deck's one start for a headless agent (standing-lander §3 Seams, spec 8, ADR 0278 A6): the explorer is its first
  * caller and the lander its second. What every caller gets, whatever it asks for:
  *
- * - The argv is fixed: `claude -p [--restricted] [--add-dir <dir>]… --agent <agent> --settings <file> --tools <tools> --allowedTools <...>
+ * - The argv is fixed: `claude -p [--restricted] [--add-dir <dir>]… [--strict-mcp-config --mcp-config <file>] [--agent <agent>] [--model <model>] --settings <file> --tools <tools> --allowedTools <...>
  *   --permission-mode dontAsk --output-format json`, no shell, no window. Never `bypassPermissions`, whatever the repo's opt-in, and never
  *   `--bare`, so the subscription login is what runs.
  * - The brief reaches the child on stdin, never the command line.
@@ -20,9 +20,10 @@
 import os from 'node:os';
 import path from 'node:path';
 
-import { claudeBin, hostPlatform } from '../hooks/lib/platform.js';
+import { claudeBin, hostPlatform, isWindows } from '../hooks/lib/platform.js';
 import { pushCheckEnv } from '../hooks/push-check.js';
-import { limitHold, openEnding } from './agent-ending.mjs';
+import { answerOf, limitHold, openEnding } from './agent-ending.mjs';
+import { offMain, readTable } from './off-main.mjs';
 import { writeSettings } from './run-env.mjs';
 import { sessionEnv } from './session.mjs';
 import { startProgram } from './starter.mjs';
@@ -47,12 +48,14 @@ const extraOf = (env) => Object.fromEntries(Object.entries(env ?? {}).filter(([n
 const isAddDir = (dir) => typeof dir === 'string' && path.isAbsolute(dir) && path.resolve(dir) === dir && !/[\0-\x1f\x7f]/.test(dir);
 
 /** Why `spec` cannot be started, or null: an argv word that reads as a flag, a settings file that is no file name, a bypass. */
-function specRefusal({ agent, tools, allowedTools, settings, settingsFile, addDirs = [] }) {
-  const words = [agent, tools, ...(Array.isArray(allowedTools) ? allowedTools : [])];
+function specRefusal({ agent, model, tools, allowedTools, settings, settingsFile, strictMcp, addDirs = [] }) {
+  const named = [agent, model].filter((word) => word !== undefined);
+  // No built-in tool at all is an answer only for a start that has servers of its own.
+  const words = [...named, ...(strictMcp && tools === '' ? [] : [tools]), ...(Array.isArray(allowedTools) ? allowedTools : [])];
   if (!Array.isArray(allowedTools) || allowedTools.length === 0) return 'no allowed tools';
   if (!Array.isArray(addDirs) || !addDirs.every(isAddDir)) return 'an added directory is not an absolute path';
   if (words.some((word) => typeof word !== 'string' || word === '' || word.startsWith('-'))) return 'an argv word is empty or reads as a flag';
-  if (typeof settingsFile !== 'string' || !/^[\w-]+\.json$/.test(settingsFile)) return 'the settings file is not a plain .json file name';
+  if (![settingsFile, ...(strictMcp ? [strictMcp.file] : [])].every((file) => typeof file === 'string' && /^[\w-]+\.json$/.test(file))) return 'the settings file is not a plain .json file name';
   if (settings?.permissions?.defaultMode !== undefined || /bypassPermissions|skipDangerousModePermissionPrompt/.test(JSON.stringify(settings ?? {}))) {
     return 'the settings set a permission mode';
   }
@@ -70,13 +73,17 @@ export function headlessEnv(env) {
  */
 export function headlessArgs(spec, home = os.homedir(), env = process.env) {
   const refusal = specRefusal(spec);
-  if (refusal) throw new Error(`cannot start ${spec?.agent}: ${refusal}`);
-  const { agent, tools, allowedTools, settings, settingsFile, restricted = false, addDirs = [] } = spec;
+  if (refusal) throw new Error(`cannot start ${spec?.agent ?? 'an agent'}: ${refusal}`);
+  const { agent, model, tools, allowedTools, settings, settingsFile, strictMcp, restricted = false, addDirs = [] } = spec;
   const file = path.join(home, '.claude', 'pilot', settingsFile);
+  const mcpFile = strictMcp && path.join(home, '.claude', 'pilot', strictMcp.file);
+  if (strictMcp) writeSettings(mcpFile, { mcpServers: strictMcp.servers });
   writeSettings(file, { ...settings, env: { ...settings?.env, ...pushCheckEnv(env) } });
   // `--add-dir` takes a list: each dir its own pair, and `--agent`, a one-value flag, closes the last (A11).
   return [
-    '-p', ...(restricted ? ['--restricted'] : []), ...addDirs.flatMap((dir) => ['--add-dir', dir]), '--agent', agent, '--settings', file, '--tools', tools,
+    '-p', ...(restricted ? ['--restricted'] : []), ...addDirs.flatMap((dir) => ['--add-dir', dir]),
+    ...(strictMcp ? ['--strict-mcp-config', '--mcp-config', mcpFile] : []), ...(agent ? ['--agent', agent] : []), ...(model ? ['--model', model] : []),
+    '--settings', file, '--tools', tools,
     '--allowedTools', ...allowedTools, '--permission-mode', 'dontAsk', '--output-format', 'json',
   ];
 }
@@ -85,7 +92,8 @@ export function headlessArgs(spec, home = os.homedir(), env = process.env) {
  * Start one headless agent in `spec.cwd` with `spec.brief` on its stdin. Returns the child for the caller to watch
  * (`spawn`, `error`, `exit`; its pid comes with `spawn`) and the id of the file its output goes to, for `endingOf`; or
  * `started: false` with why, having spawned nothing, `limited` while the usage limit's wait lasts. With `spec.outlives`
- * the agent runs on when the deck ends.
+ * the agent runs on when the deck ends. `spec.onAnswer` is handed its whole answer as it exits, before the caller's own `exit`;
+ * `spec.strictMcp` gives it those servers and no other, from `file` beside its settings.
  */
 export function startHeadless(spec, deps = {}) {
   const env = deps.env ?? process.env;
@@ -114,5 +122,9 @@ export function startHeadless(spec, deps = {}) {
     // The daemon's stripped env (no relative PATH entry), never Start's unstripped one: `cwd` is a repository.
     env: { ...headlessEnv(env), ...extraOf(spec.extraEnv) },
   }, spec.brief);
+  if (spec.onAnswer) child.on('exit', () => spec.onAnswer(ending ? answerOf(ending.id) : ''));
   return { started: true, child, ...(ending && { ending: ending.id }) };
 }
+
+/** End `pid` and everything it started, off main. Off Windows the tree is read from the process table; there `mark`, a `NAME=value` in its environment, finds what `taskkill` misses. */
+export const stopHeadless = async (pid, mark, startedAt) => offMain('../hooks/lib/platform.js', 'killStart', pid, mark, { startedAt, table: isWindows() ? undefined : await readTable() });

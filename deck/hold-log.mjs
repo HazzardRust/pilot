@@ -78,7 +78,7 @@ export function tick(now, later = (say) => say()) {
 /** The deck's routes by whole path, and those that carry an id by their prefix, which is all a line shows of them. */
 const PATHS = new Set([
   '/', '/add-deck', '/alerts', '/clear-notice', '/clear-notices', '/close', '/create', '/dismiss', '/dismiss-item', '/events',
-  '/items', '/move', '/open', '/pause', '/remove-deck', '/reopen', '/reply', '/start-session', '/step', '/switch', '/switch-cancel',
+  '/items', '/move', '/open', '/pause', '/pictures', '/remove-deck', '/reopen', '/reply', '/start-session', '/step', '/switch', '/switch-cancel',
   '/api/agents', '/api/budget', '/api/crew-hold', '/api/exit', '/api/fact', '/api/health', '/api/items', '/api/landing', '/api/media',
   '/api/pause', '/api/record', '/api/release-wait', '/api/runs', '/api/started', '/api/steps', '/api/tickets', '/api/tool', '/api/usage', '/api/view',
 ]);

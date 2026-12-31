@@ -36,7 +36,7 @@ import { storeText } from './store-text.mjs';
  * `rune.log`, the Rune window's own errors, a self-right's `rights/<id>/events.jsonl`, which holds raw check logs, and
  * `self-right.json`, its agent's settings, generated anew on every start.
  */
-export const NEVER_SHOWN = ['deck.secret', 'deck-open.html', 'logs/*.log', 'machine.json', 'deck.json.unreadable-*', 'exported.json', 'exported-noticed.json', 'rune-speed*.jsonl', 'tests/ledger.jsonl', 'calls/*', 'explorer-settings.json', 'kept.json', 'rune.log', 'events.jsonl', 'self-right.json'];
+export const NEVER_SHOWN = ['deck.secret', 'deck-open.html', 'logs/*.log', 'machine.json', 'deck.json.unreadable-*', 'exported.json', 'exported-noticed.json', 'rune-speed*.jsonl', 'tests/ledger.jsonl', 'calls/*', 'explorer-settings.json', 'pictures-*.json', '.mcp.json', 'kept.json', 'rune.log', 'events.jsonl', 'self-right.json'];
 
 /**
  * Every record kind, a fixed list in file-name order (L4, moved by the user on itm_96d80caf8aee): a new kind adds
