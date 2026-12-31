@@ -155,6 +155,16 @@ pub enum Action {
         n: u32,
         done: bool,
     },
+    /// Starts a card's command. `print` is the fingerprint the view sent with what it drew, never worked
+    /// out here: the deck refuses the press when its stored card is another.
+    Run {
+        id: String,
+        print: String,
+    },
+    /// Ends a card's running command.
+    StopRun {
+        id: String,
+    },
 }
 
 impl Form for Action {
@@ -166,6 +176,8 @@ impl Form for Action {
             Action::DismissItem { .. } => "/dismiss-item",
             Action::DismissRun { .. } => "/dismiss",
             Action::Tick { .. } => "/step",
+            Action::Run { .. } => "/run",
+            Action::StopRun { .. } => "/run/stop",
         }
     }
 
@@ -189,17 +201,19 @@ impl Form for Action {
             Action::Close { id }
             | Action::Reopen { id }
             | Action::DismissItem { id }
-            | Action::DismissRun { id } => vec![("id", id.clone())],
+            | Action::DismissRun { id }
+            | Action::StopRun { id } => vec![("id", id.clone())],
             Action::Tick { id, n, done } => vec![
                 ("id", id.clone()),
                 ("n", n.to_string()),
                 ("done", if *done { "1" } else { "0" }.to_string()),
             ],
+            Action::Run { id, print } => vec![("id", id.clone()), ("print", print.clone())],
         }
     }
 }
 
-/// What the deck made of a write: taken (its 303) or refused with its own words (its 400 or 403).
+/// What the deck made of a write: taken (its 303) or refused with its own words (its 400, 403 or 409).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Acted {
     Taken { location: String },
@@ -255,7 +269,7 @@ impl Client {
     }
 }
 
-/// Posts `fields` to `path` on the deck. Any status but 303, 400 and 403 is an error naming the
+/// Posts `fields` to `path` on the deck. Any status but 303, 400, 403 and 409 is an error naming the
 /// status alone; the secret is in no error.
 pub fn post(client: &Client, path: &str, fields: &[(&str, &str)]) -> Result<Acted> {
     let mut response = client
@@ -275,7 +289,7 @@ pub fn post(client: &Client, path: &str, fields: &[(&str, &str)]) -> Result<Acte
                 location: location.to_string(),
             })
             .ok_or_else(|| Error::Http("a 303 with no Location".into())),
-        400 | 403 => {
+        400 | 403 | 409 => {
             let text = response
                 .body_mut()
                 .read_to_string()
