@@ -32,8 +32,9 @@ test('a card names its ticket', (t) => {
   const loose = postItem({ kind: 'question', title: 'Loose', body: 'A or B', repo: REPO, author: '' });
   const reads = readDeck();
 
-  assert.match(aCard(reads, on.id).ticket ?? '', /^Mend the strip /, 'the ticket line opens with its title');
-  assert.equal(aCard(reads, loose.id).ticket, undefined, 'a thread on no ticket has none');
+  const { id, title } = aCard(reads, on.id).standing;
+  assert.deepEqual({ id, title }, { id: ticket.id, title: 'Mend the strip' });
+  assert.equal(aCard(reads, loose.id).standing, undefined, 'a thread on no ticket has none');
 });
 
 test('the view marks a steps card done', (t) => {

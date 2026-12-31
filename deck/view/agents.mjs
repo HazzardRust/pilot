@@ -22,8 +22,8 @@ export function agentsView(reads, query = {}, now = Date.now()) {
     return { name: agent.agentType, kind: authorKind(agent.agentType), since: agent.since, started, quietS, quiet: quietS >= QUIET_S };
   };
   if (tab) return { agents: tab.agents.map(row) };
-  // The overview: one section per deck with anybody live, in the strip's order, as the page's `run-section`s.
-  const groups = tabs.filter((each) => each.agents.length > 0).map((each) => ({ tab: each.name, agents: each.agents.map(row) }));
+  // The overview: one section per deck, in the strip's order, as the page's `run-section`s.
+  const groups = tabs.map((each) => ({ tab: each.name, agents: each.agents.map(row) }));
   return { agents: groups.flatMap((group) => group.agents), groups };
 }
 

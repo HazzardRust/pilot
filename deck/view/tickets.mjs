@@ -32,9 +32,6 @@ const QUEUES = [
   ['small', 'Small jobs'],
 ];
 
-/** A row's state in words: its label and the mark. Rune draws them on one line that does not wrap, so no title joins them. */
-const stateWords = (label, wait) => [label, markWords(wait)].filter(Boolean).join(' · ');
-
 export function ticketsView(reads, query = {}) {
   const { run = null } = query;
   const tabs = tabsIn(reads);
@@ -69,8 +66,8 @@ export function ticketsView(reads, query = {}) {
         id: ticket.id,
         name: ticket.title,
         href: `/thread/${encodeURIComponent(ticket.id)}`,
-        state: stateWords(ticketLabelOf(ticket, stateOf(ticket), items), wait),
-        waiting: wait.step || wait.after.length ? wait : null,
+        state: ticketLabelOf(ticket, stateOf(ticket), items),
+        waiting: wait.step || wait.after.length ? { ...wait, words: markWords(wait) } : null,
         canMove: { up: !locked && index > 0, down: !locked && index < tickets.length - 1 },
         switch: swapOf(ticket),
         next: ticket.id === head?.id ? (colour === 'yellow' ? 'co-pilot' : 'main') : null,
