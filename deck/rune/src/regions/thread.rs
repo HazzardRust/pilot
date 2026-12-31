@@ -216,7 +216,7 @@ fn numbered(w: &Walkthrough, quiet: Color, dark: bool) -> El {
 }
 
 /// A quiet line of the deck's own, a note's size.
-pub(super) fn note(words: &str, quiet: Color, dark: bool) -> El {
+fn note(words: &str, quiet: Color, dark: bool) -> El {
     theme::content(text(words).font(type_::CAPTION).color(quiet).wrap(), dark)
 }
 
@@ -938,6 +938,10 @@ pub fn draw(
         None => th.body.as_str(),
     };
     page = page.child(body.child(theme::markdown_as_typed(said, dark).key("body")));
+    // Above the messages, as on the page: a press adds one, and Stop must not move under the pointer.
+    if let Some(run) = &run {
+        page = page.child(run_card(run, dark));
+    }
     // The post's own files under its body (deck-media spec 3, 4), as a message's are under its words.
     for file in &th.files {
         if let Ok(file) = Descriptor::deserialize(file) {
@@ -1124,9 +1128,6 @@ pub fn draw(
         );
     }
     // Straight above the box, where the page has them.
-    if let Some(run) = &run {
-        page = page.child(run_card(run, dark));
-    }
     if let Some(steps) = th.steps {
         page = page.child(steps_list(&steps, t.text, &k, dark));
         if steps.open {

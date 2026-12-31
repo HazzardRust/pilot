@@ -7,7 +7,7 @@ use serde::Deserialize;
 
 use crate::act::{self, Action};
 use crate::app::State;
-use crate::regions::thread::{RULE, detail, note};
+use crate::regions::thread::{RULE, detail};
 use crate::theme::{self, space, type_};
 
 /// The keys the two presses post under, before the thread's id: one of each in flight at a time.
@@ -40,19 +40,20 @@ pub struct RunCard {
 }
 
 /// Words in the mono face, every character of them drawn: a long word breaks where the line ends.
-fn mono(words: &str, dark: bool) -> El {
-    let ink = tok::theme(dark).text;
+fn mono(words: &str, ink: Color, dark: bool) -> El {
     let font = type_::BODY.mono();
     theme::content(text(words).font(font).color(ink).wrap_anywhere(), dark)
 }
 
 /// `words` beside a rule in `ink`, as the page draws a code block.
 fn block(key: &str, words: &str, ink: Color, dark: bool) -> El {
+    let said = mono(words, tok::theme(dark).text, dark).key(key);
     row()
-        .w_full()
+        .grow(1.0)
+        .min_w(space::s0)
         .gap(space::pad)
         .child(el().w(RULE).h_full().fill(ink))
-        .child(mono(words, dark).key(key).grow(1.0).min_w(space::s0))
+        .child(said.grow(1.0).min_w(space::s0))
 }
 
 fn button(key: &str, words: &str, press: impl Fn(&mut State) + 'static, dark: bool) -> El {
@@ -61,91 +62,93 @@ fn button(key: &str, words: &str, press: impl Fn(&mut State) + 'static, dark: bo
         .key(key)
         .role("button")
         .label(words)
-        .padding(space::pad)
+        .px(space::s5)
+        .py(space::pad)
         .border(1.0, theme::tokens(dark).rule)
         .fill(t.card)
-        .child(text(words).font(type_::CAPTION).color(t.text))
+        .child(text(words).font(type_::BODY).color(t.text))
         .on_press(press)
 }
 
 pub fn run_card(run: &RunCard, dark: bool) -> El {
-    let k = theme::tokens(dark);
+    let (t, k) = (tok::theme(dark), theme::tokens(dark));
     let state = run.state.as_deref().unwrap_or_default();
     let ink = match state {
         "finished" => k.accent.green,
-        "failed" | "not-started" | "unconfirmed" => k.accent.red,
+        "failed" | "not-started" | "unconfirmed" | "unknown" => k.accent.red,
         "starting" | "running" => k.accent.yellow,
         _ => k.rule,
     };
 
-    let by = run.by.as_deref().unwrap_or("agent");
+    let by = match &run.by {
+        Some(by) => format!("agent {by} suggests to run:"),
+        None => "an agent suggests to run:".to_string(),
+    };
     let mut card = col()
         .key("run-card")
         .w_full()
         .gap(space::s4)
         .padding(space::s4)
         .border(1.0, k.rule)
-        .child(note(&format!("{by} suggests to run:"), k.quiet, dark))
-        .child(block("run-command", &run.command, ink, dark));
+        .child(mono(&by, t.text, dark))
+        .child(
+            row()
+                .items_start()
+                .gap(space::within)
+                .child(block("run-command", &run.command, ink, dark))
+                .child(theme::copy_button("run-copy", run.command.clone(), dark)),
+        );
 
     let mut rows = Vec::new();
     if let Some(program) = &run.program {
-        let mut value = col().child(mono(program, dark).key("run-program"));
+        let mut value = col().child(mono(program, t.text, dark).key("run-program"));
         if let Some(name) = &run.name {
-            value = value.child(note(name, k.quiet, dark));
+            value = value.child(mono(name, k.quiet, dark));
         }
         rows.push(("Program".to_string(), value));
     }
     if !run.args.is_empty() {
         // One to a line, so an argument holding a space reads as one.
-        let lines = run.args.iter().map(|arg| mono(arg, dark));
+        let lines = run.args.iter().map(|arg| mono(arg, t.text, dark));
         rows.push(("Arguments".to_string(), lines.fold(col(), El::child)));
     }
     if let Some(dir) = &run.dir {
-        rows.push(("Folder".to_string(), mono(dir, dark).key("run-dir")));
+        rows.push(("Folder".to_string(), mono(dir, t.text, dark).key("run-dir")));
     }
     if !rows.is_empty() {
         card = card.child(detail("run-with", rows, &k));
     }
 
-    let notes = run.notes.iter().map(|said| note(said, k.text, dark));
+    let notes = run.notes.iter().map(|said| mono(said, k.quiet, dark));
     card = card.child(notes.fold(col().key("run-notes").gap(space::within), El::child));
     // The line end most output closes with is not drawn as an empty line.
     let output = run.output.as_deref().unwrap_or_default().trim_end();
     if !output.is_empty() {
-        card = card.child(block("run-output", output, k.rule, dark));
+        card = card.child(row().child(block("run-output", output, k.rule, dark)));
     }
 
-    let mut buttons = row().gap(space::within);
     // A state this Rune does not know offers no Run, whatever else the deck sent.
-    if let Some(print) = run
+    let print = run
         .print
         .clone()
-        .filter(|_| run.can_run && state == "waiting")
-    {
+        .filter(|_| run.can_run && state == "waiting");
+    if let Some(print) = print {
         let press = move |s: &mut State| {
             if let Some(id) = s.query.id.clone() {
-                let print = print.clone();
-                act::send(
-                    &mut s.pending,
-                    &format!("{RUN}{id}"),
-                    Action::Run { id, print },
-                );
+                let (key, print) = (format!("{RUN}{id}"), print.clone());
+                act::send(&mut s.pending, &key, Action::Run { id, print });
             }
         };
-        buttons = buttons.child(button("run-press", "Run", press, dark));
+        card = card.child(row().child(button("run-press", "Run", press, dark)));
     }
     if run.can_stop {
         let press = |s: &mut State| {
             if let Some(id) = s.query.id.clone() {
-                act::send(
-                    &mut s.pending,
-                    &format!("{STOP}{id}"),
-                    Action::StopRun { id },
-                );
+                let key = format!("{STOP}{id}");
+                act::send(&mut s.pending, &key, Action::StopRun { id });
             }
         };
-        buttons = buttons.child(button("run-stop", "Stop", press, dark));
+        card = card.child(row().child(button("run-stop", "Stop", press, dark)));
     }
-    card.child(buttons.child(theme::copy_button("run-copy", run.command.clone(), dark)))
+    card
 }
