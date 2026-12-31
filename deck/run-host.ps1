@@ -92,11 +92,11 @@ public static class PilotHost {
 
   static bool ClaimEnd() { lock (gate) { if (ending) return false; return ending = true; } }
 
+  /* This process stays until the deck closes the pipe, so a Stop crossing the last line never meets a closed one. */
   static void End(string code) {
     EndRest();
     foreach (Thread reader in readers) if (reader != null) reader.Join(2000);
     Say("end " + code);
-    Die(); // PowerShell's own way out takes two seconds more
   }
 
   static void Listen() {
@@ -104,8 +104,7 @@ public static class PilotHost {
     try { got = pipe.Read(new byte[1], 0, 1); } catch (IOException) { }
     if (got == 0) Die();
     if (ClaimEnd()) End("-");
-    // The command ended by itself and End is under way; only the pipe closing may still cut it short.
-    Listen();
+    Listen(); // for the pipe closing, all that is left to hear
   }
 
   static Thread Send(string name, Stream from) {
@@ -147,7 +146,7 @@ public static class PilotHost {
     }
     if (command != null) command.WaitForExit();
     if (command != null && ClaimEnd()) End(command.ExitCode.ToString());
-    Thread.Sleep(Timeout.Infinite); // a stop came first, and ends this process
+    Thread.Sleep(Timeout.Infinite); // Listen ends this process
   }
 }
 '@
