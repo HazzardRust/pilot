@@ -1220,12 +1220,11 @@ test("the pilot's hard-mark advice is its own: bring the status table current, t
   assert.match(said, /status table/i);
   // S20 replaced "then compact" with a hand-off item and a `/clear`; the user then
   // asked for none of it to be manual (2026-09-28): one command commits the record,
-  // posts the item, and the hand-off mod types the `/clear`.
+  // posts the item, and the hand-off mod empties the session.
   assert.match(said, /`pilot handoff`/, 'the pilot runs the one command that does the hand-off');
   assert.match(said, /`handoff` item/, 'and is told what it posts, the index a fresh session is rebuilt from');
   assert.doesNotMatch(said, /Tell the user to type/, 'typing /clear by hand is the fallback, not the direction');
   assert.match(said, /\/clear/, 'the fallback is still named');
-  assert.match(said, /fresh pilot/i);
   assert.doesNotMatch(said, /wip:/, 'the pilot has no slice branch to stash to');
   assert.match(result.payload.systemMessage, /pilot handoff/);
   result.commit();
@@ -2107,4 +2106,25 @@ test('the co-pilot text asks for its rows before paused', async function (t) {
     const friction = said.indexOf('friction');
     assert.ok(friction >= 0 && friction < paused, 'and it carries the unsent friction rows');
   }
+});
+
+// compaction-trial S1 (A15): a compaction can leave more than the re-arm mark, so the lane asks for one re-arm.
+test('after a compaction the pilot is warned again, once the reading is under the advisory', async function (t) {
+  const home = scratchHome(t);
+  await stubDeck(t, { runs: [path.join(home, 'repo')] });
+  const deck = require('../lib/deck.js');
+  const warned = async function (tokens) {
+    seedSnapshot(home, tokens);
+    const result = await throughPostTool(pilotInput(home));
+    if (result) result.commit();
+    return Boolean(result);
+  };
+
+  assert.strictEqual(await warned(265000), true);
+  deck.claim(deck.rearmClaim('sess-pilot')); // what the lane leaves at a `compact` start
+  assert.strictEqual(await warned(265000), false, 'the reading from before the compaction starts no second hand-off');
+  assert.strictEqual(await warned(160000), false);
+  assert.strictEqual(await warned(230000), true, 'the advisory again');
+  assert.strictEqual(await warned(160000), false);
+  assert.strictEqual(await warned(230000), false, 'one compaction, one re-arm');
 });
