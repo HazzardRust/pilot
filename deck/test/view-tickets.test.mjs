@@ -147,8 +147,28 @@ test('a row carries the page row\'s further lines', () => {
 
 test('a deck with no tickets has empty queues, and the overview none', () => {
   assert.deepEqual(ticketsView(reads([]), { run: MINE }).groups.map(({ rows }) => rows), [[], [], []]);
-  assert.deepEqual(ticketsView({ ...reads([]), runs: [] }, {}), { repo: null, groups: [], running: [] });
+  assert.deepEqual(ticketsView({ ...reads([]), runs: [] }, {}), { repo: null, groups: [], running: [], reminders: [] });
   assert.equal(viewOf(reads([aTicket('itm_0000000000r1', 'red')]), { screen: 'home', run: MINE }).regions.tickets.groups[0].rows.length, 1);
+});
+
+// system-reminders spec 5, E9, E11.
+test('waiting reminders are listed with when, and with none there is no heading', () => {
+  const pageOf = (r) => {
+    const tabs = tabsOf(r.runs, r.items, r.agents, r.added, r.lanes);
+    return renderStrips(tabFor(tabs, MINE), tabs, r.items);
+  };
+  const aReminder = (id, over) => ({ id, kind: 'reminder', title: `check ${id}`, body: 'b', repo: MINE, finished: [], postedAt: '2026-11-20T12:00:00.000Z', replies: [], ...over });
+  const r = reads([
+    aReminder('itm_0000000000a1', { when: { days: 3 } }),
+    aReminder('itm_0000000000a2', { when: { tickets: 6 }, finished: ['itm_0000000000t1'] }),
+    aReminder('itm_0000000000a3', { when: { days: 1 }, dueAt: AT }),
+    aReminder('itm_0000000000a4', { when: { days: 1 }, resolvedAt: AT }),
+    aReminder('itm_0000000000a5', { when: { days: 1 }, repo: 'C:/work/other' }),
+  ]);
+  const { reminders } = ticketsView(r, { run: MINE });
+  assert.deepEqual(reminders.map(({ when, due }) => [when, due]), [['on 23 November', false], ['after 6 finished tickets, 1 so far', false], ['due now', true]]);
+  for (const { id, title, when } of reminders) assert.ok(pageOf(r).includes(`<a href="/thread/${id}">${title}</a><span class="when">${when}</span>`), title);
+  assert.ok(!pageOf(reads([])).includes('class="reminders"'));
 });
 
 test('the co-pilot lane locks its own rows, and a paused row offers no Continue', () => {

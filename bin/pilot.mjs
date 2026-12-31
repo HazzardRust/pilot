@@ -76,6 +76,7 @@ import { main as speed } from '../deck/speed-summary.mjs';
 import { main as stoppers } from '../deck/stoppers.mjs';
 import { openPilot } from '../deck/session.mjs';
 import { bypassedToplevel, bypassHint, main as bypassMain, recordHint } from '../scripts/bypass.mjs';
+import { logsMain } from '../scripts/logs.mjs';
 import { main as pluginsMain } from '../scripts/plugins.mjs';
 import { runSettings, startArgs } from '../deck/run-env.mjs';
 import { readReach } from '../scripts/reach.mjs';
@@ -126,6 +127,13 @@ const usage = () => `pilot — the deck for piloted runs
   pilot bypass hint start|blocked
                  print the line naming pilot bypass on and its cost, once per repository
                  and place, or nothing where it was said or the repository chose; exit 0
+  pilot logs     print the command a check may read this repository's production logs with; exit 1
+                 when none is set, and then no log is read
+  pilot logs set "<command>"
+                 set it, one that only reads; refuses (exit 2) unless typed in a terminal
+                 outside Claude Code
+  pilot logs clear
+                 drop it
   pilot plugins [--proposal] [--json] | --declared
                  every plugin that would load in this repository: its scopes, source and
                  skill and MCP server counts; --proposal the scoped add and drop commands;
@@ -487,9 +495,9 @@ export async function run(argv, deps) {
 
   if (command === 'start') return start(argv.slice(1), deps);
 
-  if (command === 'bypass') {
+  if (command === 'bypass' || command === 'logs') {
     // The process's own terminal and environment, never a caller's: only a user at a terminal opts in (spec 8, A2).
-    process.exitCode = bypassMain(argv.slice(1), {
+    process.exitCode = (command === 'logs' ? logsMain : bypassMain)(argv.slice(1), {
       cwd: process.cwd(),
       isTTY: Boolean(process.stdin.isTTY && process.stdout.isTTY),
       env: process.env,

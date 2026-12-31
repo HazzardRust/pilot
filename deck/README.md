@@ -117,6 +117,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `refusal-log.mjs` | `logRefusal`: one deck.log line per refused or failed request (400, 415, 500), `[deck] <status> <METHOD> <path>: <message>`, a 500's stack frames under it, never the query or body (daemon-lifecycle spec 2) |
 | `replan.mjs` | `replanned`: `deck_ticket replan`, which moves a signed plan to a commit, and a private one to a plan version, when §2, §5 and §8 are unchanged (recut-decision L4) |
 | `report-shape.mjs` | checks a closing report asks the user nothing (ADR 0148) |
+| `reminders.mjs` | reminders (system-reminders): a gate2's `Follow-up:` line, the count of six finished tickets, the 60-second pass that tells the pilot one is due, and the rows both decks list |
 | `run-claim.mjs` | the hand-off mod's claims and stamps: the once-only `/clear` claim, the lane's marker, the posted and reported-in stamps and the session pid |
 | `run-env.mjs` | a pilot session's start: its settings and arguments (`runSettings`, `startArgs`) and environment (`runEnv`) |
 | `run-compare.mjs` | `pilot analytics --compare`: a run's time, usage and faults beside past features of similar size; a command only, never the deck |
