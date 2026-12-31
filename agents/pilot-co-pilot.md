@@ -130,7 +130,7 @@ as the re-cut it is; you spawn nothing on that plan until `main` answers.
 You send `main` six things and nothing else:
 
 - a question only the user can answer, when a wrong guess is unreasonably expensive to revise, saying why it blocks
-- a seam change that moves a spec line or a locked decision, or drops a signed part
+- a seam change that moves a spec line or a locked decision, or drops a signed name
 - a crew hand-off you cannot resolve: only `main` resumes the architect
 - `moot <id>: <why>`, for a blocking question that stopped mattering
 - a drift's merge sha
