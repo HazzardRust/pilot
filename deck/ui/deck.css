@@ -564,7 +564,7 @@ pre { margin: 0 0 1rem; white-space: pre-wrap; word-wrap: break-word; }
 .fence > .copy { position: absolute; right: 0; top: 0; }
 button.copy { font-size: 0.8rem; padding: 0.05rem 0.5rem; }
 /* A Run card (run-from-deck): the command whole, what it runs in, how it went, then one button. */
-.run-card { margin: 0 0 1rem; }
+.run-card { margin: 0.75rem 0 1rem; }
 .run-card > p { margin: 0 0 0.5rem; }
 .run-card pre { border-left: 2px solid var(--rule); overflow-wrap: anywhere; padding-left: 0.9rem; }
 .run-card .fence { margin-bottom: 0.75rem; }

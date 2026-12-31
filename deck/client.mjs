@@ -312,7 +312,7 @@ export async function registerSession(timeoutMs = REGISTER_TIMEOUT_MS) {
  * of them — how far this session's cursor has moved — belongs to `waitForReply` below,
  * which is the only caller that may move it.
  */
-function withSessionIdentity(name, args) {
+export function withSessionIdentity(name, args) {
   if (name === 'deck_status') return { ...args, run: runId };
   // Spread last, so an agent that invented a repository of its own is overruled
   // rather than believed. That holds for the tool surface the agent is given, and
@@ -330,7 +330,8 @@ function withSessionIdentity(name, args) {
   // `run` is overruled like `repo`: the daemon stamps nothing from it on the item, and reads it only for whose
   // count a hand-off's `posted` row carries (status-line-truth S6). Nor is `tokens` sent:
   // a hand-off's token figure is the deck's or the guard's, never an agent's (handoff-rate L4).
-  if (name === 'deck_post') return { ...args, repo: repo === null ? undefined : repo, run: runId ?? undefined, tokens: undefined };
+  // A Run card's own `run` crosses as `runCard`, since `run` is this session's here (run-from-deck S2).
+  if (name === 'deck_post') return { ...args, repo: repo === null ? undefined : repo, run: runId ?? undefined, runCard: args?.run, tokens: undefined };
   // Reading and waiting are the other way round: `repo` is a filter the agent may set,
   // and the session only says which run is asking when the agent did not. Being told
   // is what lets the deck record the hand-off against this run rather than against

@@ -43,7 +43,7 @@ const waking = (state, says, next) => Object.freeze({ state, says, next, wakes: 
 const quiet = (state, says) => Object.freeze({ state, says, next: 'Nothing is owed.', wakes: false });
 
 const EVENTS = Object.freeze({
-  [EVENT.commandEnded]: waking('command ended', 'a command the user ran has ended', 'Read how it ended, then close the thread.'),
+  [EVENT.commandEnded]: waking('command ended', 'command ended', 'Read how it ended, then close the thread.'),
   [EVENT.commandPressed]: quiet('command running', 'Run pressed'),
   [EVENT.crewWait]: waking('successor owed', 'successor owed', 'Grant the ticket with deck_ticket co-pilot and spawn its successor.'),
   [EVENT.defaultTaken]: waking('default taken', 'a question closed on its default', 'Carry on with the default.'),

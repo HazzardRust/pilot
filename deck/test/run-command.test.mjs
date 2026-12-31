@@ -11,6 +11,7 @@ import path from 'node:path';
 
 import { ensureSecret } from '../../hooks/lib/deck-secret.js';
 import { handsTo, holdsGates } from '../items.mjs';
+import { withSessionIdentity } from '../client.mjs';
 import { commandsRunning, loseRuns, pressRun, stopRun } from '../run-command.mjs';
 import { printOf, runCard } from '../run-post.mjs';
 import { addReply, closeItem, listItems, ownerFilter, postItem, repliesSince, storeDir } from '../store.mjs';
@@ -185,6 +186,13 @@ test('a restart never reruns', (t) => {
   assert.equal(read(done.id).ran.state, 'finished');
   assert.equal(seen.starts.length, 1);
   seen.ended({ code: 0, output: '' });
+});
+
+test("an agent's post reaches the deck with its run", async (t) => {
+  tempDeck(t);
+  const run = { command: 'node -v', program: process.execPath, dir: HERE };
+  await runTool('deck_post', withSessionIdentity('deck_post', { kind: 'question', title: 'Check', body: 'Why.', run }));
+  assert.deepEqual(listItems()[0].run, { ...run, args: [] });
 });
 
 test('a Run card holds no gate, and no post slips a run past the checks', (t) => {
