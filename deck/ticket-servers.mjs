@@ -125,7 +125,7 @@ function leftoverOf(dir, main) {
     const at = fs.realpathSync.native(dir);
     for (let up = at; ; up = path.dirname(up)) {
       const mark = fs.lstatSync(path.join(up, '.git'), { throwIfNoEntry: false });
-      if (mark && (up !== at || !mark.isFile() || !pointsInto(at, main))) return null;
+      if (mark && (up !== at || !pointsInto(at, main))) return null;
       if (up === path.dirname(up)) return key;
     }
   } catch {
@@ -165,7 +165,7 @@ function ownersOf(jobs, view) {
         }
         const git = views.get(job.repo);
         const all = parseWorktrees(git(WORKTREE_LIST)).map((tree) => pathKey(tree.path)); // the main checkout first
-        const own = runWorktrees(job.repo, job.slug, git).map((dir) => pathKey(dir)).filter((key) => !within(all[0], key)); // never one that holds the main checkout
+        const own = runWorktrees(job.repo, job.slug, git).map((dir) => pathKey(dir)); // never the main checkout, whose own key keeps it apart from one that holds it
         for (const key of all) if (!owners.has(key)) owners.set(key, null);
         for (const key of own) owners.set(key, owners.get(key) ?? answer);
         mains.set(answer, all[0]);

@@ -219,6 +219,7 @@ test('whose server it is', (t) => {
     [17, 12, 'claude.exe', web, true],
     [18, 12, 'node', web, true, undefined, `${PILOT}`],
     [8, 12, 'node.exe', web, true], // older than the parent whose number it names
+    [19, 12, 'node.exe', repo, true], // a child that works elsewhere
     [20, 9, 'node', off, true, 3001],
     [30, 9, 'node', repo, true, 3002],
     [31, 9, 'node', inner, true, 3003],
@@ -288,7 +289,7 @@ test('a record path is the ticket\'s only as a leftover of its own repository', 
   const removed = pointing('work-removed', `gitdir: ${repo}/.git/worktrees/gone\n`);
   const never = [
     dir('work', 'web'), path.join(root, 'work-listed'), path.join(root, 'work-theirs'), dir('other', 'sub'), dir('work-clone', 'sub'), path.join(root, 'work-clone'),
-    link('work-link', dir('work', 'src')), link('work-main', repo), dir('elsewhere'), dir('elsewhere', 'work-deep'), dir('work_x'),
+    link('work-link', dir('work', 'src')), link('work-main', repo), dir('elsewhere'), dir('elsewhere', 'work-deep'), dir('work_x'), dir('work-off', 'sub'), path.join(root, 'work-missing'),
     pointing('work-odd', 'not a worktree'), pointing('work-far', `gitdir: ${repo}/.git/modules/gone`),
   ];
   const ends = (paths, folder = paths[0]) => {
@@ -307,6 +308,9 @@ test('a record path is the ticket\'s only as a leftover of its own repository', 
   assert.equal(ends(['work-off'], at.off), false, 'a relative path could be anywhere');
   process.chdir(cwd);
 
+  fs.writeFileSync(path.join(root, '.git'), `gitdir: ${repo}/.git/worktrees/gone\n`);
+  assert.equal(ends([removed]), false, 'under another worktree');
+  fs.rmSync(path.join(root, '.git'));
   dir('.git');
   for (const folder of [removed, at.off]) assert.equal(ends([folder]), false, 'inside another repository');
 });
