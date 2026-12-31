@@ -93,7 +93,7 @@
             "timeout": 5
           }
         ],
-        "description": "Refuse a pilot lane's call that names the user's own deck key or posts to the deck's /run, and point it at a Run card (run-from-deck L2); a call that hides the path gets past, and every error fails open",
+        "description": "Refuse a call by a pilot lane, or by any helper in the pilot's session, that names the user's own deck key or posts to the deck's /run, and point it at a Run card (run-from-deck L2); a call that hides the path gets past, and every error fails open",
         "id": "pre:read:run-guard"
       }
     ],

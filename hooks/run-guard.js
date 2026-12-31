@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * A pilot lane's call that names the user's deck key, or posts to the deck's `/run`, is refused (run-from-deck spec 5, L2).
+ * A call that names the user's deck key, or posts to the deck's `/run`, is refused (run-from-deck spec 5, L2) when it is
+ * a pilot lane's, or any helper's in the pilot's own session, `Explore` say. A plain session and its helpers pass.
  *
  * Runs on PreToolUse for Bash, PowerShell, Read and Grep. It reads the call's words and opens nothing. The key is
  * `deck.secret`, or `deck-open.html`, which holds it. A store is `~/.claude/pilot`, or the one this session's
@@ -107,12 +108,15 @@ function wordsOf({ tool_name: tool, tool_input: input }) {
 
 const isLane = (type) => typeof type === 'string' && (type === 'pilot' || type.startsWith('pilot:'));
 
+/** Whether a call is a helper's in the pilot's own session, whatever the helper's type. */
+const isPilotHelper = (payload, env) => Boolean(payload.agent_id) && ['pilot', 'pilot:pilot'].includes(env.CLAUDE_CODE_AGENT);
+
 const INSTEAD = 'For a command you cannot run yourself, post a Run card on the deck and let the user press Run; to test the deck, ' +
   'use `pilot deck --scratch`, whose own key and port are yours. This is not a blocked step: post none and carry on.';
 
-/** Why a pilot lane's call is refused, else null. */
+/** Why a pilot lane's or its session's helper's call is refused, else null. */
 function verdict(payload, env = process.env) {
-  if (!payload || !isLane(payload.agent_type) || !payload.tool_input) return null;
+  if (!payload || !payload.tool_input || !(isLane(payload.agent_type) || isPilotHelper(payload, env))) return null;
   const words = wordsOf(payload);
   if (!words) return null;
   if (reachesKey(typeof payload.cwd === 'string' ? `cd ${payload.cwd} ; ${words}` : words, env)) {

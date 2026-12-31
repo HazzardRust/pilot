@@ -51,6 +51,13 @@ test('a reach for the key is refused', () => {
   refused(shell('Bash', 'cat ~/.claude/pilot/deck.secret', { agent_type: 'pilot' }), 'the pilot itself');
 });
 
+test("a helper in the pilot's session is refused, a plain session's is not", () => {
+  const reach = (extra, env) => ask('Read', { file_path: '~/.claude/pilot/deck.secret' }, { agent_type: 'Explore', ...extra }, env);
+  for (const CLAUDE_CODE_AGENT of ['pilot', 'pilot:pilot']) refused(reach({ agent_id: 'a1' }, { CLAUDE_CODE_AGENT }), CLAUDE_CODE_AGENT);
+  assert.strictEqual(reach({ agent_id: 'a1' }, {}), null, 'a plain session');
+  assert.strictEqual(reach({}, { CLAUDE_CODE_AGENT: 'pilot' }), null, 'no helper');
+});
+
 test('a faked press is refused', () => {
   for (const route of ['run', 'run/stop']) {
     for (const host of ['127.0.0.1', 'localhost', '[::1]']) refused(shell('Bash', `curl -X POST -d '{}' http://${host}:4321/${route}`), host);
