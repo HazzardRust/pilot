@@ -51,7 +51,7 @@ function scratch(t) {
   return { ...made, choose };
 }
 
-/** A `gh` holding one pull request; `state.attach` is how `--attach` goes: `ok`, `old` (no such flag) or `partial` (the first file only). */
+/** A `gh` holding one pull request; `state.attach` is how `--attach` goes: `ok`, `old` (no such flag), `partial` (the first file only) or `late` (all of them, then an error). */
 function ghWithState() {
   const state = { body: null, attach: 'ok', uploads: 0, bodies: [] };
   const answer = () => ({ number: 7, state: 'OPEN', baseRefName: 'pilot', headRefName: 'feat/demo', headRefOid: 'a'.repeat(40), body: state.body.replaceAll('\n', '\r\n'), isCrossRepository: false });
@@ -69,6 +69,7 @@ function ghWithState() {
     state.body = body;
     state.bodies.push(body);
     if (files.length > 0 && state.attach === 'partial') throw Object.assign(new Error('Command failed: gh'), { status: 1, stderr: 'picture-2.png: HTTP 502\n' });
+    if (files.length > 0 && state.attach === 'late') throw new Error('spawnSync gh ETIMEDOUT');
     return 'https://github.com/o/r/pull/7\n';
   };
   return { state, run };
@@ -143,6 +144,18 @@ test('a failed upload leaves the text right, and is tried again', (t) => {
   assert.match(update(made, run, 1), /^feature PR #7 updated; pictures not added: .*email address/);
   assert.equal(state.body, bodyAt(1));
   assert.equal(state.uploads, uploads);
+});
+
+test('pictures that did arrive are kept, whatever gh said', (t) => {
+  const made = scratch(t);
+  const { state, run } = ghWithState();
+  update(made, run);
+  made.choose('![One](shot.png)\n');
+  state.attach = 'late';
+  assert.equal(update(made, run, 1), 'feature PR #7 updated');
+  assert.ok(block(state.body));
+  assert.equal(update(made, run, 2), 'feature PR #7 updated');
+  assert.equal(state.uploads, 1);
 });
 
 test('a refused set leaves the text right and uploads nothing', (t) => {

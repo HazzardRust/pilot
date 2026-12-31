@@ -102,7 +102,7 @@ test('a caption is public text', (t) => {
   for (const [caption, why] of [
     ['The screen of src/app.mjs', /a path/], ['Saved under C:\\work', /Windows path/], ['For itm_0123abcd', /an item id/],
     ['x'.repeat(121), /121 characters, at most 120/], ['# The list', /heading/], [' ', /empty/],
-    ['A <b>bold</b> list', /^line 1 of list\.md/], ['A [link', /^line 1/], ['A `code` list', /^line 1/], ['a\u2028b', /^line 1/],
+    ['A <b>bold</b> list', /^line 1 of list\.md/], ['A [link', /^line 1/], ['A `code` list', /^line 1/], ['~~~ before', /^line 1/], ['a\u2028b', /^line 1/],
   ]) refusedFor(runDir(t, `![${caption}](a.png)`).dir, why);
   for (const line of ['a.png', '![x](a.png) and more', '![](a.png)', '[x](a.png)']) refusedFor(runDir(t, `\n${line}`).dir, /^line 2 of list\.md/);
   assert.equal(chosenPictures(runDir(t, `![${'x'.repeat(120)}](a.png)`).dir).pictures.length, 1);

@@ -303,16 +303,15 @@ function writePr(host, open, { base, head, bodyWith, chosen, title }) {
   const opened = open.length === 0 ? writeText(host, open, { base, head, body: bodyWith(''), title }) : null;
   const number = opened?.number ?? numberOf(host, open[0]);
   const done = opened ?? { line: `feature PR #${number} updated`, number, wrote: 'edited' };
-  let gap;
+  let gap = 'the host gave no address for every picture';
   try {
     host.edit(number, { ...(opened || open[0].base === base ? {} : { base }), body: bodyWith(picturesBlock(chosen, chosen.pictures.map(({ name }) => `./${name}`))), files: chosen.pictures });
-    if (keptAddresses(host.review(number).body, chosen) !== null) return done;
-    gap = 'the host gave no address for every picture';
   } catch (err) {
     gap = firstLine(err);
   }
-  // The edit may have been written in part, so what is there now decides what is left to write.
+  // The edit may have been written whole or in part, whatever the CLI said, so what is there now decides.
   const now = step(host, 'review', () => host.review(number));
+  if (keptAddresses(now.body, chosen) !== null) return done;
   const text = writeText(host, [now], { base, head, body: bodyWith(''), title });
   return { ...(opened ?? text), gap };
 }

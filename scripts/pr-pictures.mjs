@@ -22,7 +22,7 @@ const LIST = 'list.md';
 const MOST = 3;
 const CAPTION_MAX = 120;
 /** One line of the list. A caption takes nothing that could open a tag, a link or a code fence in the published text. */
-const LINE = /^!\[([^[\]<`\x00-\x1f\x7f-\x9f\u2028\u2029]+)\]\(([^()]+)\)$/;
+const LINE = /^!\[(?!\s*~~~)([^[\]<`\x00-\x1f\x7f-\x9f\u2028\u2029]+)\]\(([^()]+)\)$/;
 const ADDRESS = /^!\[[^\]]*\]\((https:\/\/[^\s()<>"]+)\)$/;
 const BLOCK_END = '<!-- /pilot:pictures -->';
 const blockStart = (key) => `<!-- pilot:pictures ${key} -->`;
