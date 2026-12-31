@@ -17,18 +17,24 @@ function goesOn(ticket, items) {
 }
 
 /**
- * Refuses a `deck_status` that gives the record of `slug` another ticket than the one it holds (`previous`, or `{}`)
- * while that one's work goes on, unless the signed plan of the ticket sent names this slug in `repo`.
+ * Refuses a `deck_status` that gives the record of `slug` another ticket than the one it holds (`previous`, or `{}`):
+ * while the holder's work goes on, unless the ticket sent is open and its signed plan names this slug in `repo`; and,
+ * on a free record, a closed ticket whose signed plan does not. A slug with no record yet takes any ticket.
  */
 export function refuseTicketChange(deck, previous, { ticket, slug, repo }) {
-  if (ticket === undefined || previous.ticket === undefined || ticket === previous.ticket) return;
+  if (ticket === undefined || ticket === previous.ticket) return;
   const ticketOf = (id) => deck.items.find((item) => item?.id === id && item.kind === KIND_TICKET);
   const held = ticketOf(previous.ticket);
-  if (!held || !goesOn(held, deck.items)) return;
   const sent = ticketOf(ticket);
-  if (sent?.plan?.slug === slug && repoKey(sent.repo) === repoKey(repo)) return;
-  throw new DeckRefusal(
-    `the run record of ${slug} belongs to ticket ${held.id}, whose work goes on, so it cannot take ${ticket}: ` +
-      `send ticket ${held.id}, or leave ticket out; another ticket's run takes a slug of its own`,
-  );
+  const named = sent?.plan?.slug === slug && repoKey(sent.repo) === repoKey(repo);
+  if (held && goesOn(held, deck.items)) {
+    if (named && isOpen(sent)) return;
+    throw new DeckRefusal(
+      `the run record of ${slug} belongs to ticket ${held.id}, whose work goes on, so it cannot take ${ticket}: ` +
+        `send ticket ${held.id}, or leave ticket out; another ticket's run takes a slug of its own`,
+    );
+  }
+  if (previous.slug !== undefined && sent && !isOpen(sent) && !named) {
+    throw new DeckRefusal(`ticket ${ticket} is closed, so it cannot take the run record of ${slug}: send an open ticket, or leave ticket out`);
+  }
 }

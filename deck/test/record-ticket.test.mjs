@@ -112,3 +112,50 @@ test("the record cannot hand a run's servers to a stopped ticket", (t) => {
   const due = dueTickets(deckSnapshot(), { now: Date.now(), quietSince: new Map(), heardSince: () => false });
   assert.deepEqual(due.filter((job) => job.ticket === a || job.ticket === b), []);
 });
+
+/** The refusal of a closed ticket says it is closed, and nothing about another's work. */
+const refusesClosed = (a) => {
+  const before = structuredClone(stored());
+  assert.throws(() => status(a, 'S9'), (err) => err.message.includes(`ticket ${a} is closed`) && !err.message.includes('work goes on'));
+  assert.deepEqual(stored(), before);
+};
+
+test("a closed ticket's signed plan takes no record from a holder whose work goes on", (t) => {
+  const ids = setUp(t);
+  change((_, item) => { item(ids.a).plan = { slug: SLUG }; });
+  close(ids.a);
+  refuses(ids);
+});
+
+test('a closed ticket takes no record that names no ticket', (t) => {
+  tempDeck(t);
+  const a = aTicket();
+  close(a);
+  status(undefined);
+  refusesClosed(a);
+});
+
+test("a closed ticket takes no record whose holder's work is over", (t) => {
+  const { a, b } = setUp(t);
+  close(a);
+  close(b);
+  refusesClosed(a);
+});
+
+test('a closed ticket takes a slug that has no record yet', (t) => {
+  tempDeck(t);
+  const a = aTicket();
+  close(a);
+  status(a);
+  assert.equal(stored().ticket, a);
+});
+
+test('a closed ticket whose signed plan names the slug takes a free record', (t) => {
+  tempDeck(t);
+  const a = aTicket();
+  change((_, item) => { item(a).plan = { slug: SLUG }; });
+  close(a);
+  status(undefined);
+  status(a, 'S2');
+  assert.equal(stored().ticket, a);
+});
