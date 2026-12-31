@@ -225,7 +225,7 @@ fn numbered(w: &Walkthrough, quiet: Color, dark: bool) -> El {
 }
 
 /// A quiet line of the deck's own, a note's size.
-fn note(words: &str, quiet: Color, dark: bool) -> El {
+pub(crate) fn note(words: &str, quiet: Color, dark: bool) -> El {
     theme::content(text(words).font(type_::CAPTION).color(quiet).wrap(), dark)
 }
 
@@ -892,11 +892,13 @@ fn steps_shown(w: &Walkthrough, open: bool, k: &theme::Tokens, dark: bool) -> El
 }
 
 /// The rest of the thread under its `head`, in the centre's viewport: title, type note, the
-/// author over the body, a gate's evidence, a walkthrough's where, who and steps, the
-/// messages, the sent Reply's echo, the resolution and a steps thread's ticks.
+/// author over the body, a gate's evidence, a walkthrough's where, who and steps, its
+/// screenshots button (`reply::pictures`), the messages, the sent Reply's echo, the resolution and a
+/// steps thread's ticks.
 pub fn draw(
     v: &serde_json::Value,
     reply: &reply::Local,
+    pictures: Option<El>,
     media: &MediaCache,
     cx: &mut Cx<State>,
 ) -> El {
@@ -996,6 +998,7 @@ pub fn draw(
             page = page.child(detail("walkthrough", rows, &k));
         }
     }
+    page = page.children(pictures);
     // The sent Reply, until a `you` message past those listed when it was sent is the deck's copy:
     // from that view on it is drawn once, as the deck's.
     let echo = reply.echo().filter(|echo| {

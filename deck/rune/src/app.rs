@@ -628,7 +628,10 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
         ));
     }
     if on_thread {
-        body = body.child(regions::thread::draw(thread, &r.reply, &r.media, cx));
+        let pictures = regions::reply::pictures(region("reply"), &r.reply, dark);
+        body = body.child(regions::thread::draw(
+            thread, &r.reply, pictures, &r.media, cx,
+        ));
         // The reply box says why a press was refused; a closed thread has no box (rune-memory E3).
         let boxed = region("reply")["mode"] == "reply";
         if let (false, Some(reason)) = (boxed, &r.reply.refused) {
