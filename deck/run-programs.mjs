@@ -67,9 +67,9 @@ export function programFor({ program, args = [] }) {
 /** A command as PowerShell's own quoted text: it reads curly quotes as straight ones, so each is doubled. */
 const quoted = (text) => `'${text.replace(/['\u2018-\u201b]/g, '$&$&')}'`;
 
-/** The command run as typed, in UTF-8, with an exit code that says whether its last line worked. */
+/** The command run as typed, in UTF-8, with an exit code that says whether its last line worked. `Out-Default` has what PowerShell formats itself written before the exit, which else drops it, as an `exit` in the command still does. */
 const powershellText = (text) =>
-  `[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);$global:PilotRunOk=$false;. ([scriptblock]::Create(${quoted(text)}+"\`n;\`$global:PilotRunOk=\`$?"));` +
+  `[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);$global:PilotRunOk=$false;. ([scriptblock]::Create(${quoted(text)}+"\`n;\`$global:PilotRunOk=\`$?"))|Out-Default;` +
   'if($global:PilotRunOk){exit 0};if($LASTEXITCODE){exit $LASTEXITCODE};exit 1';
 
 /** One argument as Windows programs read it back; always in quotes, or Git Bash would expand a `*`. */

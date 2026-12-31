@@ -137,9 +137,9 @@ export function startHost(spec, on) {
     else host?.once('spawn', () => signalGroup(host.pid));
     const inTime = await Promise.race([ended.then(() => true), sleep(STOP_MS, false, { ref: false })]);
     if (!inTime && isWindows()) {
-      // The last resort: the pipe closing has the kernel end the job, and a host that never connected started nothing.
+      // The last resort, too late to confirm: either has the kernel end the job.
       link?.destroy();
-      if (link === undefined) host?.kill();
+      host?.kill();
     }
     return { confirmed: inTime && proven };
   };
