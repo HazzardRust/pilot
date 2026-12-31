@@ -209,7 +209,9 @@ async function declined({ run }) {
     how = await going.inTime();
   }
   await sleep(5000);
-  check('2 declined', going.said.length === 1 && how.notStarted === 'declined', JSON.stringify(how.notStarted ?? how));
+  // Windows gives the same answer for a prompt nobody saw.
+  const pressed = REHEARSAL || /^\s*y/i.test((await ask('2 Did you press No yourself (yes / no)?')) ?? '');
+  check('2 declined', pressed && going.said.length === 1 && how.notStarted === 'declined', `${JSON.stringify(how.notStarted ?? how)}, No pressed by the user: ${REHEARSAL ? 'not asked' : pressed}`);
   check('2 nothing ran', !exists('declined.txt'), exists('declined.txt') ? 'the file is there' : 'its file is absent 5 seconds later');
 }
 

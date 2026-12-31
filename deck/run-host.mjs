@@ -161,7 +161,8 @@ export function startHost(spec, on) {
 
   const stop = async () => {
     stopping = true;
-    if (isWindows() && spec.admin && !link) host?.kill(); // still at Windows' prompt; a Yes from now on finds no pipe
+    // Still at Windows' prompt. A Yes from now on finds no pipe, unless another of the user's programs made one of that name.
+    if (isWindows() && spec.admin && !link) host?.kill();
     else if (isWindows()) link?.write('x');
     else if (host?.pid !== undefined && !host.over) signalGroup(host.pid);
     else host?.once('spawn', () => signalGroup(host.pid));
