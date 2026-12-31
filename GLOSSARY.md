@@ -422,7 +422,7 @@ A blocked step whose command would leave work owed if skipped: it offers `I ran 
 _Avoid_: Unskippable step, hard block
 
 **Run card**:
-A question an agent posts on purpose for a command it can't run itself: it shows the whole command, its terminal and folder, and a Run button only the user presses. It takes no default. Not a Blocked step, which auto mode refused.
+A question an agent posts on purpose for a command it can't run itself: it shows the whole command, its program and folder, and a Run button only the user presses. It takes no default. Not a Blocked step, which auto mode refused.
 _Avoid_: Command card, suggested step
 
 **Stash**:
