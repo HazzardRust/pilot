@@ -210,6 +210,9 @@ const QUEUES = [
   ['small', 'Small jobs'],
 ];
 
+/** A count and how many of them wait on the user, as a Tickets tab and its queues' headings say it; none at zero. */
+const countWords = (count, waiting) => `${count}${waiting > 0 ? `, ${waiting} waiting on you` : ''}`;
+
 /**
  * One queue: a fold served shut, its heading and count the summary (overview-one-ticket spec 12-14,
  * L9), its tickets in deck order inside, the arrows moving a ticket within it only. `data-repo` keys
@@ -227,8 +230,9 @@ function renderTicketQueue([state, heading, tickets], head, marked, back, items,
     state === 'small' ? '' : state === 'yellow'
       ? ticket.id === coPilot ? '' : ticket.id === coPilotPendingTo ? 'pending' : coPilotPendingTo ? 'locked' : 'idle'
       : marked.includes(ticket) || isLanding(ticket, items) ? '' : ticket.id === pendingTo ? 'pending' : isPaused(ticket) ? '' : pendingTo ? 'locked' : 'idle';
+  const waiting = tickets.filter((ticket) => waitOf(ticket, items).own).length;
   const fold =
-    `<details class="ticket-queue" data-queue="${state}" data-repo="${escapeHtml(repoKey(repo))}"${held ? ' data-in-hand open' : ''}><summary>${heading} <span class="count">${tickets.length}</span></summary>` +
+    `<details class="ticket-queue" data-queue="${state}" data-repo="${escapeHtml(repoKey(repo))}"${held ? ' data-in-hand open' : ''}><summary>${heading} <span class="count">${countWords(tickets.length, waiting)}</span></summary>` +
     renderStandingPanel(
       tickets.map((ticket, index) => renderTicketRow(ticket, index, tickets.length, ticket === head, marked.includes(ticket), back, items, isCoPilot(ticket), ticket === yellowHead, swapOf(ticket), state === 'small' || (state !== 'yellow' && pendingTo !== null), sizeOf(ticket))),
       'none',
@@ -258,7 +262,7 @@ const renderReportRow = (item) =>
  * `[data-count]` would still draw a bare space. Tickets' adds how many wait on the user (waiting-on-you spec 5).
  */
 const renderTabSummary = (name, count, waiting = 0) =>
-  `<summary${count > 0 ? ` data-count="${count}${waiting > 0 ? `, ${waiting} waiting on you` : ''}"` : ''}>${escapeHtml(name)}</summary>`;
+  `<summary${count > 0 ? ` data-count="${countWords(count, waiting)}"` : ''}>${escapeHtml(name)}</summary>`;
 
 /**
  * A standing kind's own panel content (spec 2, 6; L6, L13; QA F1, and the walkthrough

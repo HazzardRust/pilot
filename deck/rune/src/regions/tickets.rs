@@ -13,6 +13,7 @@ use rune::{Cursor, Cx, Drag, El, Phase, Tracked, Tx, col, el, icon, row, text};
 use rune_kit::glyphs;
 use serde::Deserialize;
 
+use super::edge_tab::counted;
 use super::notifications::{keep, names, open_from};
 use super::queue::accent;
 use super::underlined;
@@ -137,6 +138,8 @@ struct Row {
 struct Group {
     colour: String,
     label: String,
+    /// How many of its rows wait on a step of the user's own, said after the count.
+    waiting: usize,
     rows: Vec<Row>,
 }
 
@@ -549,7 +552,9 @@ fn lines(
     let waiting = r.waiting.as_ref();
     if let Some((step, words)) = waiting.and_then(|w| Some((w.step.as_ref()?, &w.words))) {
         let key = format!("ticket-{}-waiting", r.id);
-        state = state.child(link(words, &step.id, tk.state.waiting, dark).key(key));
+        // A long mark wraps short of the controls beside it.
+        let mark = link(words, &step.id, tk.state.waiting, dark).key(key);
+        state = state.child(mark.shrink().min_w(0.0));
     }
     if let Some(why) = &r.recut {
         let key = format!("ticket-{}-recut", r.id);
@@ -576,7 +581,8 @@ fn lines(
         line = line.child(said("after", t.text_secondary));
         for one in after {
             let key = format!("ticket-{}-after-{}", r.id, one.id);
-            line = line.child(link(&one.title, &one.id, t.text_secondary, dark).key(key));
+            let title = link(&one.title, &one.id, t.text_secondary, dark).key(key);
+            line = line.child(title.shrink().min_w(0.0));
         }
         body = body.child(line);
     }
@@ -824,9 +830,14 @@ pub fn draw(
                     .color(ink),
             )
             .child(
-                text(g.rows.len().to_string())
+                // In capitals as the label is, and wrapping beside it in a narrow side area.
+                text(counted(&g.rows.len().to_string(), Some(g.waiting)).to_uppercase())
+                    .key(format!("tickets-fold-{}-count", g.colour))
                     .font(type_::HEADER)
-                    .color(ink),
+                    .color(ink)
+                    .wrap()
+                    .shrink()
+                    .min_w(0.0),
             );
         let mut fold = col().gap(space::within).child(header);
         if shows {
