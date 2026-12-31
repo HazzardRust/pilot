@@ -101,11 +101,14 @@ test('a symlink as a picture or as the list is refused', (t) => {
 test('a caption is public text', (t) => {
   for (const [caption, why] of [
     ['The screen of src/app.mjs', /a path/], ['Saved under C:\\work', /Windows path/], ['For itm_0123abcd', /an item id/],
+    ['Kept in D:/Clients/Acme/build', /a path/], ['The log at /srv/acme-client/build', /a path/], ['On //srv/acme-client/build', /a path/], ['See https://evil.example/x', /a web address/], ['See www.evil.example', /a web address/],
     ['x'.repeat(121), /121 characters, at most 120/], ['# The list', /heading/], [' ', /empty/],
     ['A <b>bold</b> list', /^line 1 of list\.md/], ['A [link', /^line 1/], ['A `code` list', /^line 1/], ['~~~ before', /^line 1/], ['a\u2028b', /^line 1/],
   ]) refusedFor(runDir(t, `![${caption}](a.png)`).dir, why);
   for (const line of ['a.png', '![x](a.png) and more', '![](a.png)', '[x](a.png)']) refusedFor(runDir(t, `\n${line}`).dir, /^line 2 of list\.md/);
-  assert.equal(chosenPictures(runDir(t, `![${'x'.repeat(120)}](a.png)`).dir).pictures.length, 1);
+  for (const caption of ['x'.repeat(120), 'Shown and/or hidden, 3 / 4 done']) assert.equal(chosenPictures(runDir(t, `![${caption}](a.png)`).dir).pictures?.length, 1, caption);
+  const token = `ghp_${'a1'.repeat(18)}`;
+  assert.equal(chosenPictures(runDir(t, `![Signed in with ${token}](a.png)`).dir).refused, 'a caption is not for other people: it looks like a GitHub token');
 });
 
 test('only this set\'s own https addresses are kept', (t) => {

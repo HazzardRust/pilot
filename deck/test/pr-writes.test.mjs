@@ -187,6 +187,7 @@ test('pictures that were not added are said on the ticket once', (t) => {
   write(`feature PR #12 updated; QA comment edited; ${gap}`);
   write(`feature PR #12 unchanged; ${gap}`);
   assert.deepEqual(deckLines(ticket), [gap]);
+  assert.equal(listItems().find((item) => item.id === ticket).replies.at(-1).event, 'pictures-not-added');
   write('feature PR #12 updated; pictures not added: at most 3');
   assert.deepEqual(deckLines(ticket), [gap, 'pictures not added: at most 3'], 'another reason is news');
 });

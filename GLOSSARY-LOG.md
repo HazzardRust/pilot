@@ -162,3 +162,4 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-30 | compaction-trial | added | Compaction mark |
 | 2026-12-31 | stop-command | added | Open session |
 | 2026-12-31 | stop-command | added | Session window |
+| 2026-12-31 | pr-screenshots | added | PR picture |

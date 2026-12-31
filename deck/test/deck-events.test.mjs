@@ -82,7 +82,7 @@ test('no writer goes untagged', () => {
 
 test('every event has its labels', () => {
   assert.deepEqual(Object.values(EVENT).sort(), Object.keys(EVENTS).sort());
-  assert.equal(Object.keys(EVENTS).length, 22);
+  assert.equal(Object.keys(EVENTS).length, 23);
   for (const [name, { state, says, next }] of Object.entries(EVENTS)) {
     for (const label of [state, says, next]) assert.ok(typeof label === 'string' && label.trim() !== '', name);
     assert.equal(`${state} ${says} ${next}`.includes(SHORT), name === 'landing-short', name);

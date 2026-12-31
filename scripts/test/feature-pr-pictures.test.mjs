@@ -51,7 +51,7 @@ function scratch(t) {
   return { ...made, choose };
 }
 
-/** A `gh` holding one pull request; `state.attach` is how `--attach` goes: `ok`, `old` (no such flag), `partial` (the first file only) or `late` (all of them, then an error). */
+/** A `gh` holding one pull request; `state.attach` is how `--attach` goes: `ok`, `old` (no such flag), `partial` (the first file only; its error names the file by the path it was given) or `late` (all of them, then an error). */
 function ghWithState() {
   const state = { body: null, attach: 'ok', uploads: 0, bodies: [] };
   const answer = () => ({ number: 7, state: 'OPEN', baseRefName: 'pilot', headRefName: 'feat/demo', headRefOid: 'a'.repeat(40), body: state.body.replaceAll('\n', '\r\n'), isCrossRepository: false });
@@ -68,7 +68,7 @@ function ghWithState() {
     }
     state.body = body;
     state.bodies.push(body);
-    if (files.length > 0 && state.attach === 'partial') throw Object.assign(new Error('Command failed: gh'), { status: 1, stderr: 'picture-2.png: HTTP 502\n' });
+    if (files.length > 0 && state.attach === 'partial') throw Object.assign(new Error('Command failed: gh'), { status: 1, stderr: `failed to upload ${files[1]}: HTTP 502\n` });
     if (files.length > 0 && state.attach === 'late') throw new Error('spawnSync gh ETIMEDOUT');
     return 'https://github.com/o/r/pull/7\n';
   };
@@ -124,7 +124,7 @@ test('a failed upload leaves the text right, and is tried again', (t) => {
   const { state, run } = ghWithState();
   update(made, run);
   made.choose('![One](shot.png)\n![Two](shot.png)\n');
-  for (const [attach, why] of [['old', 'this gh cannot upload pictures; update gh'], ['partial', 'picture-2.png: HTTP 502']]) {
+  for (const [attach, why] of [['old', 'this gh cannot upload pictures; update gh'], ['partial', 'failed to upload picture-2.png: HTTP 502']]) {
     state.attach = attach;
     for (const [built, did] of [[1, 'updated'], [2, 'updated'], [2, 'unchanged']]) {
       const line = update(made, run, built);
@@ -165,4 +165,27 @@ test('a refused set leaves the text right and uploads nothing', (t) => {
   assert.equal(update(made, run), 'feature PR #7 opened; pictures not added: ../shot.png is not a file in the pr-pictures folder');
   assert.equal(state.body, bodyAt(0));
   assert.equal(state.uploads, 0);
+});
+
+test('a run whose plan is in the repository takes no pictures', (t) => {
+  const made = scratch(t);
+  const { state, run } = ghWithState();
+  const artefact = 'docs/design/demo/architecture.md';
+  const folder = path.join(made.work, 'docs', 'design', 'demo', 'pr-pictures');
+  gitAt(made.work, 'checkout', '-q', 'feat/demo');
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(made.work, artefact), `# Demo\n\n## Overview\n\n${OVERVIEW}\n\n## 2. Spec\n\n1. Seconds.\n`);
+  fs.writeFileSync(path.join(folder, 'shot.png'), PNG);
+  fs.writeFileSync(path.join(folder, 'list.md'), '![One](shot.png)\n');
+  gitAt(made.work, 'add', 'docs');
+  gitAt(made.work, '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'the plan');
+  gitAt(made.work, 'push', '-q', 'origin', 'feat/demo');
+  const git = (args) => gitAt(made.work, ...args);
+  const record = { slug: 'demo', feature: 'a clock', base: 'pilot', artefact, plan: { artefact }, slices: [{ slice: 'S1 a part', state: 'planned' }] };
+  for (const state of ['planned', 'integrated']) {
+    record.slices[0].state = state;
+    assert.doesNotMatch(syncFeaturePr({ host: hostFor(made.work, { git, run }), git, record }).line, /pictures/);
+  }
+  assert.equal(state.uploads, 0);
+  assert.equal(block(state.body), undefined);
 });

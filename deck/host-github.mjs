@@ -226,8 +226,10 @@ export function githubHost(run) {
     try {
       run([...args, '--body-file', file, ...attached], { timeout: UPLOAD_TIMEOUT_MS });
     } catch (err) {
-      if (/unknown flag: --attach/.test(String(err?.stderr ?? ''))) throw new Error('this gh cannot upload pictures; update gh');
-      throw err;
+      const said = String(err?.stderr ?? '').trim() || err.message;
+      if (/unknown flag: --attach/.test(said)) throw new Error('this gh cannot upload pictures; update gh');
+      // gh names a file by its whole path; the folder is new each time, so the same failure would never read the same.
+      throw new Error(said.replaceAll(path.dirname(file) + path.sep, ''));
     }
   }, files);
   const comments = (n) => {

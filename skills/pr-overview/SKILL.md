@@ -67,7 +67,8 @@ Change the list to change them; empty it to take them off. PNG, JPEG, GIF or Web
 each; one the rules refuse holds back the whole set, and the ticket says why. A run whose
 plan is kept in the repository takes none.
 
-For trivial work, name the file in the body as `![<caption>](./<file name>)`, with the
+For trivial work no rule checks the file for you: attach only regular image files you captured
+yourself, no links, at most 3, 5 MB each. Name the file in the body as `![<caption>](./<file name>)`, with the
 caption again under it, and add `--attach ./<file name>` to `gh pr create`. Never commit a picture.
 
 ## Bounds

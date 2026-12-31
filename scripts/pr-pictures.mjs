@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { findCredential } from '../deck/credential.mjs';
 import { HEAD_BYTES, LIMITS, sizeLabel, sniff } from '../deck/media-limits.mjs';
 import { publicGap } from './pr-overview.mjs';
 
@@ -57,9 +58,20 @@ function imageBytes(folder, name) {
   return { bytes, ext };
 }
 
+/** Why `caption` is not for other people, or null: `publicGap`, and what a caption alone has no use for. A credential is named by its kind, never its value. */
+function captionGap(caption) {
+  if (caption === '') return 'it is empty';
+  if (caption.length > CAPTION_MAX) return `${caption.length} characters, at most ${CAPTION_MAX}`;
+  const credential = findCredential(caption);
+  if (credential !== null) return `it looks like ${credential}`;
+  if (/:\/\/|\bwww\./i.test(caption)) return 'a web address';
+  if (/\b[a-z]:\/|(?<![^\s"'(])\/+[^\s/]/i.test(caption)) return 'a path';
+  return publicGap(caption);
+}
+
 function captionOf(text) {
   const caption = text.trim();
-  const gap = caption === '' ? 'it is empty' : caption.length > CAPTION_MAX ? `${caption.length} characters, at most ${CAPTION_MAX}` : publicGap(caption);
+  const gap = captionGap(caption);
   if (gap !== null) throw new Refused(`a caption is not for other people: ${gap}`);
   return caption;
 }

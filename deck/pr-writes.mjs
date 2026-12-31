@@ -82,7 +82,7 @@ export function startPrWrite(ticketId, repo, deps = {}) {
       if (gap === undefined) lastGap.delete(ticketId);
       else if (lastGap.get(ticketId) !== gap) {
         lastGap.set(ticketId, gap);
-        say(() => note(ticketId, EVENT.prNotUpdated, gap));
+        say(() => note(ticketId, EVENT.picturesNotAdded, gap));
       }
       // Every status asks again until the first commit; the ticket says it once (private-run-files E16).
       if (line === 'no PR yet; it opens at the first commit') say(() => said(ticketId, EVENT.prWaiting) || note(ticketId, EVENT.prWaiting, line));
