@@ -55,7 +55,7 @@ const isCounting = ({ when, finished }) => when.tickets !== undefined && finishe
 /** A ticket as a reminder's text names it, on one line: an agent reads that text, and a break could pass for a line of its brief. */
 const nameOf = ({ title, id }) => `${oneLine(title)} (${id})`;
 
-const ROUND_TITLE =`Check whether the last ${ROUND_TICKETS} finished tickets broke something`;
+const ROUND_TITLE = `Check whether the last ${ROUND_TICKETS} finished tickets broke something`;
 
 /** One more ticket on each follow-up that counts, and on the one round counting, started here when there is none. */
 function countOn(deck, ticket, at) {
