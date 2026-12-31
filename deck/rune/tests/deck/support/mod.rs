@@ -24,7 +24,7 @@ pub fn thread_only(s: &State, cx: &mut rune::Cx<State>) -> rune::El {
         .child(pilot_deck::regions::thread::head(v, cx))
         .child(pilot_deck::regions::thread::draw(
             v,
-            s.regions.reply.echo(),
+            &s.regions.reply,
             &s.regions.media,
             cx,
         ))
@@ -41,6 +41,18 @@ pub fn texts_of(thread: Value) -> Vec<String> {
     let mut rt = Runtime::new(s, thread_only, (1280.0, 800.0), Env::new(true, 1.0));
     rt.frame(0.0);
     rt.elements().into_iter().filter_map(|e| e.text).collect()
+}
+
+/// `text` without what rune-kit puts round code and an address: its padding, breaks and left-to-right marks.
+pub fn plain(text: &str) -> String {
+    text.replace(['\u{200b}', '\u{202f}', '\u{2066}', '\u{2069}'], "")
+}
+
+/// Scrolls what holds `key` until it is in sight, as the reply box's own fields do past half the window.
+pub fn into_sight(rt: &mut Runtime<State>, key: &str) {
+    rt.update(|_, tx| tx.scroll_into_view(key));
+    rt.frame(1.0);
+    rt.frame(1.0);
 }
 
 pub struct Scratch {
@@ -63,23 +75,26 @@ thread_local! {
     /// This test's live decks: its second deck rides its first slot, so a test holding two never
     /// waits on itself.
     static MINE: Cell<usize> = const { Cell::new(0) };
+    /// The places under the ceiling this test holds, given back with its last slot.
+    static TOOK: Cell<usize> = const { Cell::new(0) };
 }
 
-/// One test's claim on the deck ceiling, taken before its first deck starts. Not `Send`: `MINE` counts
+/// One test's claim on the deck ceiling, taken before its first deck starts, or on all of it (`alone`). Not `Send`: `MINE` counts
 /// per thread, so a deck must be dropped on the thread that started it.
 struct Slot(PhantomData<*const ()>);
 
 impl Slot {
-    fn take() -> Slot {
+    fn take(places: usize) -> Slot {
         if MINE.get() == 0 {
             let (held, freed) = &HELD;
             let mut n = held.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-            while *n >= DECKS {
+            while *n + places > DECKS {
                 n = freed
                     .wait(n)
                     .unwrap_or_else(|poisoned| poisoned.into_inner());
             }
-            *n += 1;
+            *n += places;
+            TOOK.set(places);
         }
         MINE.set(MINE.get() + 1);
         Slot(PhantomData)
@@ -91,10 +106,17 @@ impl Drop for Slot {
         MINE.set(MINE.get() - 1);
         if MINE.get() == 0 {
             let (held, freed) = &HELD;
-            *held.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) -= 1;
-            freed.notify_one();
+            *held.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) -= TOOK.get();
+            // All, since the one woken may want more places than are free.
+            freed.notify_all();
         }
     }
+}
+
+/// Waits until no other test holds a deck, and keeps it so until dropped: for a test that times the deck, which
+/// the others' decks would slow. Taken before the test's own deck, which rides it.
+pub fn alone() -> impl Drop {
+    Slot::take(DECKS)
 }
 
 /// `deck/rune` in the worktree running this test, read when it runs, never baked in with `env!`: the gate's
@@ -139,7 +161,7 @@ impl Scratch {
         if let Some(port) = &port {
             args.extend(["--port", port]);
         }
-        let slot = Slot::take();
+        let slot = Slot::take(1);
         let out = pilot(&args);
         let field = |name: &str| {
             out.lines()
@@ -169,7 +191,7 @@ impl Scratch {
             port: 0,
             pid: u32::MAX,
             dir: PathBuf::new(),
-            _slot: Slot::take(),
+            _slot: Slot::take(1),
         }
     }
 

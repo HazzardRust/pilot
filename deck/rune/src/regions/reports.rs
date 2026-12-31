@@ -6,7 +6,8 @@ use rune::tok;
 use rune::{Cx, El, col, el, row, text};
 use serde::Deserialize;
 
-use super::notifications::{keep, names, open_from};
+use super::notifications::{OFF, keep, names, open_from};
+use super::underlined;
 use crate::app::State;
 use crate::prefs::Prefs;
 use crate::theme::{self, size, space};
@@ -70,10 +71,11 @@ pub fn draw(v: &serde_json::Value, prefs: &Prefs, cx: &mut Cx<State>) -> El {
     // out of reach (QA, 2026-11-30): every listed report, one press, a hairline under it.
     panel = panel
         .child(
-            theme::control(text("Hide all"), dark)
+            theme::control(underlined("Hide all", t.text_secondary), dark)
                 .key("reports-hide-all")
-                .font(type_::CAPTION)
-                .color(t.text_secondary)
+                .font(type_::BODY)
+                .mr(space::s4)
+                .self_end()
                 .role("button")
                 .on_press(move |s: &mut State| {
                     hide_all(&mut s.prefs, ids.iter().cloned());
@@ -93,9 +95,8 @@ pub fn draw(v: &serde_json::Value, prefs: &Prefs, cx: &mut Cx<State>) -> El {
             .key(format!("report-{}", one.id))
             .gap(space::within)
             .child(
-                theme::control(text(&one.title), dark)
+                theme::control(underlined(&one.title, t.text), dark)
                     .font(type_::BODY)
-                    .color(t.text)
                     .role("link")
                     // Never cut: the line ends in what changed and the commit (spec 7).
                     .wrap()
@@ -117,6 +118,8 @@ pub fn draw(v: &serde_json::Value, prefs: &Prefs, cx: &mut Cx<State>) -> El {
             line.child(el().grow(1.0)).child(
                 theme::control(text("×"), dark)
                     .key(format!("report-{}-hide", one.id))
+                    .label(OFF)
+                    .help(OFF)
                     .font(type_::BODY)
                     .color(t.text_secondary)
                     .role("button")
