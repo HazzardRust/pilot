@@ -178,9 +178,9 @@ it in the artefact.
 `gate1` with `ticket`, `artefact` (`plans/<slug>/architecture.md`), `sha`, `planVersion` (what
 `pilot plan save <slug>` prints; an old-style run keeps its own `artefact` and has none), `branch`, `locked` (a count), `slices`
 and `sliceCount`, `surface` true or false (true if a behaviour's evidence is a `look`), naming the width and longest stem and what it commits them to. Its
-body names every A‹n› beside its verdict and carries §8's size line, alone on its line, as
+body names every A‹n› beside its verdict and carries §8's `Fixed:` sentence and size line, alone on its line, as
 `Expected size: 640 changed lines in 1 layer` (or `in 2 layers and 1 slice`), layers and slices adding up to `sliceCount`,
-or the deck refuses it. A plan of 2 or more parts says in the body why each is separate.
+or the deck refuses it. With 2 or more parts, why each is separate.
 The deck gives every gate and sign-off Sign off and Not yet, refusing options you
 write. A gate passes only on the user's Sign off press; typed approval gets a
 reply asking for it. Not yet keeps it open

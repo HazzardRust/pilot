@@ -5,10 +5,13 @@
  * again, refuses the post when it moved, and reads in place when it was given nothing. So no check can be skipped.
  */
 
+import fs from 'node:fs';
 import path from 'node:path';
 
 import { firstLine, git as gitAt } from '../scripts/pilot-branch.mjs';
+import { signedGaps } from '../scripts/signed-parts.mjs';
 import { signedSize } from '../scripts/small-diff.mjs';
+import { recordIn } from '../scripts/worktrees.mjs';
 import { fillOf, worktreesLeft } from './closing-report.mjs';
 import { cleanOnPilot, cleanRefusal } from './gate2-base.mjs';
 import { checksRefusal } from './gate2-checks.mjs';
@@ -55,8 +58,11 @@ function gate2Ask({ ticket: given, repo, sha, checks, author }) {
   // Only QA's gate2 is held to its plan's edge cases (`qaRowGaps`).
   const signed = authorKind(author) === 'qa' ? ticket?.plan : undefined;
   const plan = signed && { repo: ticket.repo ?? repo, sha: signed.sha, planVersion: signed.planVersion, artefact: signed.artefact };
+  // Where the run's current parts are read, against the plan as signed (co-pilot-splits L3).
+  const branch = record?.branch ?? `feat/${record?.slug}`;
+  const split = record?.worktree && { worktree: record.worktree, branch };
   // A small job's size is measured here, from the diff the user signs (small.mjs).
-  return { kind: KIND_GATE2, repo, sha, checks, base, plan, ...(ticket && stateOf(ticket) === 'small' && { small: record?.branch ?? `feat/${record?.slug}` }) };
+  return { kind: KIND_GATE2, repo, sha, checks, base, plan, ...(split && { split }), ...(ticket && stateOf(ticket) === 'small' && { small: branch }) };
 }
 
 /** A `Land again` the store would check a living pid for; a dead one needs no list. */
@@ -81,10 +87,27 @@ export function readGate(ask) {
     assertCleanOnPilot(repo, sha);
     const unchecked = checksRefusal(repo, sha, checks);
     if (unchecked !== null) throw new DeckRefusal(unchecked);
+    if (ask.split) assertAllBuilt(ask.split);
     return { ...changedNames(ask), ...(ask.small && { size: measured(ask) }), ...(plan && { plan: planAt(plan.repo, plan) }) };
   }
   if (ask.kind === KIND_REPORT) return { left: worktreesLeft(ask.repo, ask.slug) };
   return {};
+}
+
+/**
+ * Refuses a gate2 while a name its plan was signed with stands in no built part, or a built part shows no evidence for a
+ * behaviour (co-pilot-splits spec 4): a part dropped after the last merge meets no other check. Not checked once the
+ * feature's worktree is gone, as each merge already was (A3); a folder git no longer knows is gone too.
+ */
+function assertAllBuilt({ worktree, branch }) {
+  if (!fs.existsSync(path.join(worktree, '.git'))) return;
+  let gaps;
+  try {
+    gaps = signedGaps({ cwd: worktree, found: recordIn(worktree, branch), built: true });
+  } catch (err) {
+    throw new DeckRefusal(`the signed plan was not checked: ${firstLine(err)}`);
+  }
+  if (gaps.length) throw new DeckRefusal(`a gate2 waits until everything signed is built: ${gaps.join('; ')}`);
 }
 
 /** A small job's size, or why it could not be measured, which refuses its gate2. */

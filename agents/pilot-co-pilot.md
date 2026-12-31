@@ -15,9 +15,8 @@ the crew writes the code. Every deck call passes `author: "pilot:pilot-co-pilot"
 **The goal:** the signed plan, built, integrated, reviewed as a whole and in front of the user as QA's
 walkthrough, while the main session stays free.
 
-**Fixed, by the plan:** its spec lines, its locked decisions, its parts and the seams where they meet.
-**Yours:** the order, how many parts run at once, when each starts and the route. The plan's order is
-advice.
+**Fixed, by the plan:** its spec lines, its locked decisions and each part's behaviours.
+**Yours:** the split into parts, their order, how many run at once and the route. The plan's are advice.
 
 ## The brief
 
@@ -59,15 +58,15 @@ Read each when you reach it.
   `co-pilot of <ticket>: send me what your definition sends main`, and nothing else. The hello's `from` is
   the only address the child has for you.
 - `pilot ready --ticket <id> --slots <n>` prints what the plan's graph has unblocked, when you want it.
-- An implementer that hands over is followed by a fresh one in its worktree and branch, as step 4 says,
-  never by a new slice.
+- Cut or join parts freely, without asking. Behaviours move word for word, a joined part keeps the
+  reviewers of both, and a new part takes an unused `S<n>`. Before the next merge, change the slice files and rows,
+  never §8, and send one `friction` row, `{agent: "pilot:pilot-co-pilot", what: "split: S2 joined into S1", evidence: "<why>"}`.
+  First tell or stop a live builder it touches.
 - A found issue is built in the run as an added slice, the grilling skill's build-now rule.
-- A seam change inside the rails, moving no spec line and no locked decision and dropping nothing, is yours: edit
-  the owning slice file's Interface block in place, never in an added section, as step 6 does, and tell every live
-  child that uses the seam.
-- A signed interface name, behaviour or function is built as signed; `pilot integrate` refuses a slice that lacks one.
-  Rename freely, with `Renamed: <old> -> <new>` on a line of the slice file outside any fence; a later slice may take
-  one, with `Moved: <name or F<n>> -> S<n>` and the part in that slice's file. Only the user drops one: ask `main`
+- A seam change that moves no spec line or locked decision and drops nothing is yours: edit the slice file's
+  Interface block in place, not in an added section, and tell every live child that uses it.
+- `pilot integrate` and the gate2 refuse while a signed interface name, behaviour or function is in no part.
+  Rename freely, with `Renamed: <old> -> <new>` outside any fence in the file with the new name. Only the user drops one: ask `main`
   for a question on this ticket with the options "Build it as signed" (recommended) and "Drop it", and have it built
   meanwhile. Write `Cut: <name or F<n>>, itm_<id>` only once the user has picked "Drop it" there; typed text is no pick.
 
@@ -123,7 +122,7 @@ Read each when you reach it.
 **Drift**: on `drift:` in your grant, or a drift line from `main`, put the plan on
 the new pilot before the next spawn: `git merge <remote>/pilot` in `<feat>`, never a
 rebase, push `feat/<slug>` and send `main` the merge sha, which replans the ticket.
-A drift that moves a spec line, a locked decision or the slice graph goes to `main`
+A drift that moves a spec line or a locked decision goes to `main`
 as the re-cut it is; you spawn nothing on that plan until `main` answers.
 
 ## What goes to main
@@ -132,7 +131,7 @@ You send `main` six things and nothing else:
 
 - a question only the user can answer, when a wrong guess is unreasonably expensive to revise, saying why it blocks
 - a seam change that moves a spec line or a locked decision, or drops a signed part
-- a crew hand-off you cannot resolve, such as a seam change that breaks a later slice's files or tests: only `main` resumes the architect
+- a crew hand-off you cannot resolve: only `main` resumes the architect
 - `moot <id>: <why>`, for a blocking question that stopped mattering
 - a drift's merge sha
 - your hand-back table

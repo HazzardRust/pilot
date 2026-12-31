@@ -8,7 +8,7 @@
  *   the deck wrote under docs/design/, and push again. With no branch it takes the base
  *   alone. A private run's record and slice files are read from its run folder (`recordIn`), its
  *   commits carry `publicTrailers` alone, and its record is saved there, never committed (private-run-files L10).
- *   A slice that lacks a part it was signed with is undone before the tests (`signedGaps`; picture-first spec 10).
+ *   A slice is undone before the tests when the current parts together lack a name the plan was signed with (`signedGaps`; co-pilot-splits L3).
  *
  * The base is the pilot branch (pilot-branch spec 3; L5), the default branch for a run cut from it,
  * or a chained run's `feat/<N>` until N's tip is in the default branch (`baseOf`; audit-f14 L5): no PR is read for it,
@@ -43,6 +43,7 @@ import { cleanOnPilot } from '../deck/gate2-base.mjs';
 import { hostFor } from '../deck/host.mjs';
 import { processTable } from '../deck/procs.mjs';
 import { RUN_BASE } from '../deck/runs.mjs';
+import { readOnlyStore } from '../deck/store-core.mjs';
 import { privateDir } from '../hooks/lib/atomic-write.js';
 import { deleteMerged } from './branches.mjs';
 import { keptLine, removeTree, worktrees } from './worktree-remove.mjs';
@@ -70,8 +71,8 @@ import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, publicTrailers, trailerRef
 
 export { git, TRAILER };
 
-/** What a slice file says of a signed part it no longer carries (`signed-parts.mjs`). */
-const WHERE_IT_WENT = '"Renamed: <old> -> <new>", "Moved: <part> -> S<n>", or "Cut: <part>, itm_<id>" once the user picks "Drop it" there: ask it on this ticket with the options "Build it as signed" (recommended) and "Drop it"';
+/** What a slice file says of a signed name no part carries (`signed-parts.mjs`). */
+const WHERE_IT_WENT = '"Renamed: <old> -> <new>" or "Cut: <part>, itm_<id>" once the user picks "Drop it" there: ask it on this ticket with the options "Build it as signed" (recommended) and "Drop it"';
 
 /** A run record row's `S<n> <title>` as the slice merge's subject, `feat(<slug>): S<n> <title>`, the title lower-case first (A3). */
 export function sliceSubject(slug, row) {
@@ -486,11 +487,12 @@ export function integrate(branch, options = {}) {
     // Read after the merge, since a slice may carry its own slice file (picture-first spec 10).
     let gaps;
     try {
-      gaps = signedGaps({ cwd, found, n: sliceKey(found, slice) });
+      readOnlyStore(); // the deck's own thread is the one that recovers a corrupt store
+      gaps = signedGaps({ cwd, found, built: false });
     } catch (err) {
       return fail(`${not}: ${firstLine(err)}; not pushed`);
     }
-    if (gaps.length) return fail(`${not}: ${gaps.join('; ')}; or name where it went in the slice file: ${WHERE_IT_WENT}; not pushed`);
+    if (gaps.length) return fail(`${not}: ${gaps.join('; ')}; or name where it went in a part's slice file: ${WHERE_IT_WENT}; not pushed`);
   }
 
   try {

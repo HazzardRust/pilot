@@ -1,4 +1,4 @@
-/** A signed part a slice no longer carries, and what excuses it (picture-first spec 10; L11, A12). */
+/** A signed name no current part carries, and what excuses it (picture-first spec 10; co-pilot-splits spec 4, 8). */
 import './lib/fake-home.mjs';
 
 import assert from 'node:assert/strict';
@@ -56,27 +56,26 @@ const signed = plan(RUNE);
 const never = () => false;
 /** The slice without `detail`, saying `line` about it. */
 const saying = (line, text = NO_DETAIL) => text.replace('## Interface', `${line}\n\n## Interface`);
-const dropped = (S8, more, answered = never) => droppedParts(signed, plan(S8, more), 'S8', answered);
+const dropped = (S8, more, answered = never) => droppedParts(signed, plan(S8, more), answered);
 
 test('a name gone with no reason is refused', () => {
-  assert.deepEqual(droppedParts(signed, signed, 'S8', never), []);
+  assert.deepEqual(droppedParts(signed, signed, never), []);
   assert.deepEqual(dropped(NO_DETAIL), ['S8 dropped the interface name `detail`: build it as signed']);
   assert.deepEqual(dropped(RUNE.replace(/^2\. .*\n/m, '')), ['S8 dropped the behaviour `reading a thread clears its notice`: build it as signed']);
   assert.deepEqual(dropped(RUNE.replace('F1, F3-F4', 'F1, F4')), ['S8 dropped the function `F3`: build it as signed']);
-  assert.deepEqual(droppedParts(signed, plan(RUNE, {}, ['S8', 'left out: hard']), 'S8', never), ['S8 dropped the function `F3`: build it as signed'], 'left out in the plan alone');
-  assert.match(droppedParts(signed, { ...signed, slices: { S9 } }, 'S8', never)[0], /slice file, and it is gone/);
+  assert.deepEqual(droppedParts(signed, plan(RUNE, {}, ['S8', 'left out: hard']), never), ['S8 dropped the function `F3`: build it as signed'], 'left out in the plan alone');
 });
 
 test('what drops nothing is not refused', () => {
   const reworked = RUNE.replace('query: { id, all }', 'query: { all, id }').replace("// S1's draw signature", '// drawn, once').replace('detail?: object, messages: Message[],', 'messages: Message[], extra: { more(a), detail },').replaceAll('\n', '\r\n');
   assert.deepEqual(dropped(reworked), [], 'moved in the block, a comment reworded, a type changed, a name added');
-  assert.deepEqual(droppedParts(plan(undefined), plan(RUNE), 'S8', never).filter((line) => !/`F/.test(line)), [], 'a slice added after signing');
+  assert.deepEqual(droppedParts({ ...signed, slices: { S9 } }, signed, never), [], 'a slice added after signing');
 });
 
 test('an added seam-change section is refused', () => {
   assert.deepEqual(dropped(RUNE + SEAM_CHANGE), ['S8 has an added section "## Seam change (co-pilot, 2026-11-20)": edit the Interface block in place']);
   assert.deepEqual(dropped(NO_DETAIL), ['S8 dropped the interface name `detail`: build it as signed'], 'the same change in place');
-  assert.deepEqual(droppedParts(plan(RUNE + SEAM_CHANGE), plan(RUNE + SEAM_CHANGE), 'S8', never), [], 'one that was signed');
+  assert.deepEqual(droppedParts(plan(RUNE + SEAM_CHANGE), plan(RUNE + SEAM_CHANGE), never), [], 'one that was signed');
 });
 
 test('a rename needs no question', () => {
@@ -90,16 +89,35 @@ test('a rename needs no question', () => {
   assert.match(dropped(saying('```\nRenamed: detail -> facts\n```', renamed))[0], /`detail`: build/, 'a fenced line is an example');
 });
 
-test('a later slice counts only when it carries the part', () => {
-  const carrying = S9.replace('later(id)', 'later(id, detail: object)');
-  assert.deepEqual(dropped(saying('Moved: detail -> S9'), { S9: carrying }), []);
-  assert.match(dropped(saying('Moved: detail -> S9'))[0], /S9's file does not carry it/);
-  assert.match(dropped(saying('Moved: detail -> S12'), { S12: carrying })[0], /S12 is not another slice in §8/);
-  assert.match(dropped(saying('Moved: detail -> S8'))[0], /S8 is not another slice/);
-  const moved = saying('Moved: F3 -> S9', RUNE.replace('F1, F3-F4', 'F1, F4'));
-  assert.deepEqual(droppedParts(signed, plan(moved, { S9: `Functions: F3\n${S9}` }, ['S8', 'S9']), 'S8', never), []);
-  // S9 was never signed with it, and drops it after S8 went in.
-  assert.deepEqual(droppedParts(signed, plan(saying('Moved: detail -> S9')), 'S9', never), ['S9 dropped what S8 moved here, `detail`: build it as signed']);
+const holding = (n, names, behaviours, functions) => `# ${n} Part\n\nFunctions: ${functions}\n\n## Interface\n\n\`\`\`\n${names}\n\`\`\`\n\n## Behaviours\n\n${behaviours.map((name, i) => `${i + 1}. \`${name}\` (run): seen.\n`).join('')}`;
+/** A plan signed in two parts, `now` the slice files it has now. */
+const TWO = { S1: holding('S1', 'save(draft)', ['a draft is saved', 'an empty draft says so'], 'F1'), S2: holding('S2', 'list(page): { rows }', ['the list opens a draft'], 'F2-F3') };
+const two = (now) => droppedParts({ architecture: '', slices: TWO }, { architecture: '', slices: now }, never);
+const JOINED = holding('S1', 'save(draft)\nlist(page): { rows }', ['a draft is saved', 'an empty draft says so', 'the list opens a draft'], 'F1-F3');
+
+test('a join or a cut that loses nothing passes', () => {
+  assert.deepEqual(two({ S1: JOINED }), [], 'S2 joined into S1');
+  const cut = { S1: holding('S1', 'save(draft)', ['a draft is saved'], 'none, moved'), S2: TWO.S2, S3: holding('S3', 'empty()', ['an empty draft says so'], 'F1') };
+  assert.deepEqual(two(cut), [], 'S1 cut into S1 and S3');
+  assert.deepEqual(two({ ...cut, S1: cut.S1.replace('## Interface', 'Moved: an empty draft says so -> S3\nMoved: F1 -> S9\n\n## Interface') }), [], 'an old line is ignored');
+});
+
+test('a name in no current part is named', () => {
+  assert.deepEqual(two({ S1: TWO.S1 }), [
+    'S2 dropped the interface name `list`: build it as signed',
+    'S2 dropped the interface name `rows`: build it as signed',
+    'S2 dropped the behaviour `the list opens a draft`: build it as signed',
+    'S2 dropped the function `F2`: build it as signed',
+    'S2 dropped the function `F3`: build it as signed',
+  ]);
+  const prose = JOINED.replace('list(page): { rows }', 'list(page), all its rows');
+  assert.deepEqual(two({ S1: prose }), ['S2 dropped the interface name `rows`: build it as signed'], 'a word of prose in another part');
+});
+
+test('a rename in a joined part stands for one signed name alone', () => {
+  const renamed = (to) => two({ S1: JOINED.replace('save(draft)', to === 'store' ? 'store(draft)' : '').replace('## Interface', `Renamed: save -> ${to}\n\n## Interface`) });
+  assert.deepEqual(renamed('store'), []);
+  assert.match(renamed('list')[0], /^S1 dropped the interface name `save` .*list already stands for list/, "S2's own name, joined here");
 });
 
 test("only the user's own answer allows a cut", () => {
@@ -120,9 +138,9 @@ test('the names of a block', () => {
 
 test('a flag or a route gone from the block is refused', () => {
   const block = (line) => plan(`# S8 Look\n\n## Interface\n\n\`\`\`\n${line}\n\`\`\`\n`);
-  const gaps = (line) => droppedParts(block('pilot look snap --at <s> --realtime\nGET /api/view'), block(line), 'S8', never);
+  const gaps = (line) => droppedParts(block('pilot look snap --at <s> --realtime\nGET /api/view'), block(line), never);
   assert.deepEqual(gaps('GET /api/view\npilot look snap --realtime --at <s>'), []);
   assert.deepEqual(gaps('pilot look snap --at <s>, realtime\nGET /api/views'), ['S8 dropped the interface name `--realtime`: build it as signed', 'S8 dropped the interface name `/api/view`: build it as signed']);
-  const routes = (line) => droppedParts(block('GET /thread/<id>, POST /thread/<id>/close, PUT /media/:owner/{file}'), block(line), 'S8', never);
+  const routes = (line) => droppedParts(block('GET /thread/<id>, POST /thread/<id>/close, PUT /media/:owner/{file}'), block(line), never);
   assert.deepEqual(routes('GET /thread/<id>, PUT /media/:owner'), ['S8 dropped the interface name `/thread/<id>/close`: build it as signed', 'S8 dropped the interface name `/media/:owner/{file}`: build it as signed']);
 });

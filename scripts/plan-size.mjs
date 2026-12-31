@@ -15,9 +15,9 @@ export function expectedSize(text) {
 
 const counted = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** `2 layers, 1 slice`: the parts past `layers` are slices. A plan signed before layers has none, and reads `3 slices`. */
+/** `2 layers, 1 slice`: the parts past `layers` are slices, and joined parts leave no more layers than parts. A plan signed before layers has none, and reads `3 slices`. */
 export function partsWords({ sliceCount, layers }) {
   if (!Number.isInteger(layers)) return counted(sliceCount, 'slice');
   const slices = sliceCount - layers;
-  return `${counted(layers, 'layer')}${slices > 0 ? `, ${counted(slices, 'slice')}` : ''}`;
+  return `${counted(Math.min(layers, sliceCount), 'layer')}${slices > 0 ? `, ${counted(slices, 'slice')}` : ''}`;
 }
