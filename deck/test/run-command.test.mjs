@@ -160,6 +160,18 @@ test('stopped is said only once it is confirmed', async (t) => {
   unsure.ended({ code: 0, output: 'late' });
   assert.deepEqual([state(b), endedLines(b).length], ['finished', 1], 'the card is corrected, the agent told once');
 
+  const blind = aHost(false);
+  const f = start(blind);
+  blind.atStop = () => blind.ended({ code: null, output: 'half' });
+  await stopRun(f);
+  assert.deepEqual([state(f), read(f).ran.output, endedLines(f).length], ['unconfirmed', 'half', 1], 'an end no one saw is no proof');
+
+  const slow = aHost(false);
+  const g = start(slow);
+  await stopRun(g);
+  slow.ended({ code: null, output: '' });
+  assert.deepEqual([state(g), endedLines(g).length], ['unconfirmed', 1], 'nor is one heard after the wait');
+
   const early = aHost();
   const c = start(early);
   early.atStop = () => early.ended({ notStarted: 'it was stopped before it started' });

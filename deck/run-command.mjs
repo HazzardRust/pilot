@@ -88,6 +88,8 @@ function settle(id, run, result, stopped = false) {
     const kept = result?.output === undefined ? {} : keptOf(result.output);
     if (stopped) return end(deck, item, 'stopped', kept);
     if (result.notStarted !== undefined) return end(deck, item, 'not-started', { why: result.notStarted });
+    // Stop was pressed and nothing says how the command ended, so it may still be running.
+    if (item.ran.stopAt !== undefined && !Number.isInteger(result.code)) return end(deck, item, 'unconfirmed', kept);
     return end(deck, item, result.code === 0 ? 'finished' : 'failed', { ...kept, ...(Number.isInteger(result.code) ? { code: result.code } : {}) });
   });
 }

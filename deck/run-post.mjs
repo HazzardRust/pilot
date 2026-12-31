@@ -168,7 +168,7 @@ function progressOf(item, now) {
         ...outputNotes(ran),
       ];
     case 'unconfirmed':
-      return [pressed, `Stop could not be confirmed ${ended}. The command may still be running: look in ${process.platform === 'win32' ? 'Task Manager' : 'the process list'}.`];
+      return [pressed, `Stop could not be confirmed ${ended}. The command may still be running: look in ${process.platform === 'win32' ? 'Task Manager' : 'the process list'}.`, ...outputNotes(ran)];
     case 'not-started':
       return [pressed, `Not started: ${ran.why}`, 'Ask the agent for a new card.'];
     default:
