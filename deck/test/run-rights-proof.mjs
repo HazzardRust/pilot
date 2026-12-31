@@ -6,7 +6,7 @@
  * `--without-rights` rehearses it with no prompt: it runs a copy of the deck whose request for rights is taken out. That
  * shows the pipe, Stop and the swap, and nothing about administrator rights.
  */
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -24,6 +24,7 @@ const refuse = (why, code) => {
 if (process.env.NODE_TEST_CONTEXT || process.env.PILOT_GATE_SLOT) refuse('a test runner started it', 0);
 if (process.platform !== 'win32') refuse('it is for Windows', 1);
 if (!REHEARSAL && !(process.stdin.isTTY && process.stdout.isTTY)) refuse('it needs a person at a terminal', 1);
+if (execFileSync('C:\\Windows\\System32\\whoami.exe', ['/groups'], { encoding: 'utf8', windowsHide: true }).includes('S-1-16-12288')) refuse('this terminal has administrator rights already, so Windows would not ask: open an ordinary one', 1);
 
 /** Windows takes its prompt away after 2 minutes; this is past that. */
 const PROMPT_MS = 150_000;
