@@ -148,6 +148,10 @@ const usage = () => `pilot — the deck for piloted runs
                  tests reused: <where> <sha7> (<why>), else tests run: <why>
   pilot tools    print how pilot installs, tests and runs one test file in this repository, and the
                  setting or file each comes from; runs none of them; exit 1 outside a repository
+  pilot reviewers [<file>... | --since <ref>]
+                 print the one reviewer a change gets for its language and the rules folders it reads:
+                 for the diff since the merge base with <ref>, or for the files named; with neither,
+                 every rules folder and its reviewer; exit 1 nothing changed or an unknown <ref>
   pilot evidence --dir <abs worktree> --base <ref> --out <abs file>
                  diff coverage of the worktree's HEAD since <ref>, from the selected tests run in a
                  throwaway worktree it installs and removes; writes the result to <out>, its
@@ -719,6 +723,12 @@ export async function run(argv, deps) {
   if (command === 'review-stats') {
     const { main: reviewStats } = await import('../scripts/review-stats.mjs');
     process.exitCode = reviewStats(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'reviewers') {
+    const { main: reviewers } = await import('../scripts/reviewers.mjs');
+    process.exitCode = await reviewers(argv.slice(1));
     return undefined;
   }
 

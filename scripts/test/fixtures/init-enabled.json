@@ -130,7 +130,7 @@
       "pilot:react-reviewer",
       "pilot:rust-reviewer",
       "pilot:security-reviewer",
-      "pilot:silent-failure-hunter",
+      "pilot:language-reviewer",
       "pilot:typescript-reviewer",
       "Plan",
       "statusline-setup"
