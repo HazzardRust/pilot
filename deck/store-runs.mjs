@@ -44,6 +44,7 @@ import {
   withHumanStep, withTestRuns,
 } from './runs.mjs';
 import { neverGranted } from './recut.mjs';
+import { refuseTicketChange } from './record-ticket.mjs';
 import { gateTimesOf } from './run-times.mjs';
 import { SliceRefusal, mergeSliceTable } from './status.mjs';
 import {
@@ -570,6 +571,7 @@ export function setSlices(runId, slices, feature, given = {}) {
     // slug with no record starts from nothing, never from another slug's rows still on
     // the run, so the tab holds one run (thread-kinds L9).
     const previous = fields === null ? undefined : recordsOf(deck).find(recordOf(run, fields.slug))?.record;
+    if (fields !== null) refuseTicketChange(deck, previous ?? {}, { ...fields, repo: run.repo });
     const under = fields === null ? run.slices : (previous?.slices ?? []);
     table = mergeSliceTable(under, slices);
     if (given.step !== undefined || given.strike !== undefined) fields = withHumanStep(fields, previous?.humanSteps, given.step, given.strike);

@@ -116,6 +116,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `question-shape.mjs` | checks a crew question's recommended default carries a `Research:` line |
 | `read.mjs` | which items a `deck_read` returns: one by id, or the newest |
 | `record-answer.mjs` | `recordAnswer`: the `GET /api/record` body, every helper on the one shared snapshot (deck-store-speed L2) |
+| `record-ticket.mjs` | `refuseTicketChange`: a run record keeps its ticket while that ticket is open or has a walkthrough open or a landing queued or running, so a wrong id on a live run's slug stops none of its servers (stop-dev-servers) |
 | `recut.mjs` | `planDrift`: whether a signed plan still stands on `origin` (`ok`, `gone`, `moved`, `unchecked`), and `ownedFiles`, a slice file's owned paths, and `neverGranted`, the plan whose first grant checks it (never-stuck spec 13); `planChanges`, what moved in a re-cut's design dir between two shas (spec 15); `planEdits`, what changed in a private plan since its signed version (private-run-files L7); `SHA`, a plan sha's shape |
 | `refusal-log.mjs` | `logRefusal`: one deck.log line per refused or failed request (400, 415, 500), `[deck] <status> <METHOD> <path>: <message>`, a 500's stack frames under it, never the query or body (daemon-lifecycle spec 2) |
 | `replan.mjs` | `replanned`: `deck_ticket replan`, which moves a signed plan to a commit, and a private one to a plan version, when §2, §5 and §8 are unchanged (recut-decision L4) |
