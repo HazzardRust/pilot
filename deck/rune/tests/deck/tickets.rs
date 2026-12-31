@@ -604,3 +604,41 @@ fn a_refused_ticket_press_says_why() {
     let left = find(&rt, &refused).filter(|e| !e.exiting);
     assert!(left.is_none(), "still says {left:?}");
 }
+
+/// system-reminders spec 5: a waiting reminder is a row below the queues, there with no ticket too, and its press
+/// opens its thread. With none, or from an older deck, no heading is drawn.
+#[test]
+fn a_reminder_is_listed_and_opens_its_thread() {
+    let deck = Scratch::start();
+    register_run(&deck);
+    let none = drawn(&deck, Prefs::default());
+    assert!(find(&none, "tickets-none").is_some(), "no ticket");
+    assert!(find(&none, "tickets-reminders").is_none(), "no heading");
+
+    let waiting = json!([{ "id": "itm_1", "title": "Check the landings", "when": "on 4 January" }]);
+    let alone = drawn_with(&deck, Prefs::default(), |tickets| {
+        tickets["reminders"] = waiting.clone();
+    });
+    assert!(find(&alone, "reminder-itm_1").is_some(), "with no ticket");
+
+    ticket(&deck, "Head");
+    let older = drawn_with(&deck, Prefs::default(), |tickets| {
+        let tickets = tickets.as_object_mut().expect("the region");
+        assert!(tickets.remove("reminders").is_some(), "the deck sends it");
+    });
+    assert!(find(&older, "tickets-fold-red").is_some(), "an older deck");
+
+    let mut rt = drawn_with(&deck, Prefs::default(), |tickets| {
+        tickets["reminders"] = waiting;
+    });
+    let green = find(&rt, "tickets-fold-green")
+        .expect("the last queue")
+        .rect;
+    let row = find(&rt, "reminder-itm_1").expect("the row");
+    assert!(row.rect[1] > green[1], "below the queues");
+    let when = find(&rt, "reminder-itm_1-when").and_then(|e| e.text);
+    assert_eq!(when.as_deref(), Some("on 4 January"));
+
+    press(&deck, &mut rt, "reminder-itm_1");
+    assert_eq!(rt.state.query.id.as_deref(), Some("itm_1"), "its thread");
+}

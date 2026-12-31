@@ -4,7 +4,7 @@ import { pilotStateOf } from '../pilot-state.mjs';
 import { foldedOf, queueOf, shownOf } from '../status.mjs';
 import { landingFor, tabFor } from '../tabs.mjs';
 import {
-  BLOCKING_BADGE, STATE_BUCKETS, cutBody, hrefFor, renderCardAnswers, renderCardDone, renderChainNote, renderKind,
+  BLOCKING_BADGE, STATE_BUCKETS, excerptOf, hrefFor, renderCardAnswers, renderCardDone, renderChainNote, renderKind,
   renderReportOwed, renderStepsOwed, renderTypeNote, stepsOwedOf, trimmedBody,
 } from '../ui/render-cards.mjs';
 import { NO_TICKET, foldSummary } from '../ui/render-pages.mjs';
@@ -98,7 +98,7 @@ export function cardOf(item, { items, lanes, tab, back, all }) {
   const answers = renderCardAnswers(item, back);
   const close = closeOf(renderCardClose(item, back));
   // The web card's own cut, kept as markdown (L8).
-  const excerpt = cutBody(item.body);
+  const excerpt = excerptOf(item);
   const kind = renderKind(item);
   return {
     id: item.id,

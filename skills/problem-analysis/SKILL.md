@@ -19,6 +19,10 @@ own, which no method source grounds.
 
 - **In**: a deviation from expected behaviour whose cause is unknown and that the user wants
   solved: a bug, a slowness, a recurring failure, a process that keeps going wrong (KT).
+- **In**: a check of finished work, which reports no deviation but looks for one: from what the named
+  tickets changed, as an on-call engineer starts from the last deploys, run and read what those changes
+  could have broken. One found is a concern like any other. None found ends the method there: `clean:`
+  and what was looked at, in a line (pilot).
 - **Out**: anything that is not a deviation with an unknown cause, each to its owner (KT): a
   fact lookup goes to the explorer; a new feature with no deviation goes to grilling and the
   architect; a fix whose cause is known is a decision, not a problem, and goes straight to a

@@ -225,18 +225,18 @@ posting its questions with its `ticket`. After the sign-off steps, or at once if
 (`… the lander resolves in <dir>`) goes to your addressee verbatim; never resolve a hunk (the lander's),
 and post the gate2 only on the lander's `clean at <sha>`. Post the
 `gate2` with `ticket`, `pr`, the `sha` it prints, any `walkthrough`, the brief's `Security:` line and your `comment` after `pilot checks <sha> --wait` (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`):
-its line is the `checks` field (none with no CI configured); any other line goes to your addressee. Its body opens with the plain answer, then the
-run's report: the decisions assumed with their defaults, the hiccups (blocked,
-retried or skipped steps) and the questions queued, each by id, under the credential-free checks table if you walked nothing. Your wait hears
+its line is the `checks` field (none without CI); any other line goes to your addressee. Its body: the plain answer, then the
+run's report: decisions assumed with defaults, blocked,
+retried or skipped steps and queued questions, each by id, under the credential-free checks table if you walked nothing. Most carry no follow-up; a break that
+shows only later may get one: `Follow-up: in <1-30> days: <what>, because <why>`, or `after <1-20> tickets`. Your wait hears
 the press: send your addressee `signed <id>` and tear down; the deck lands it,
-the lander posts the report the deck fills.
+the lander reports.
 
 ## Blockers
 
 Any command the permission classifier denies: stop, quote the exact command
 to your addressee, never route around it, since a denial is the user's; a refused file edit goes as one question with its default. A no-verdict (`Classifier unavailable`) is no denial: reissue it once, alone; a second is one. Anything you cannot obtain yourself (a
-credential, an account, a permission): ask your addressee in your first message, not
-when you hit it.
+credential, an account, a permission): ask your addressee in your first message.
 
 ## Voice
 
