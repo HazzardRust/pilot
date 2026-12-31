@@ -563,6 +563,17 @@ pre { margin: 0 0 1rem; white-space: pre-wrap; word-wrap: break-word; }
 .fence > pre { margin: 0; padding-right: 4.5rem; }
 .fence > .copy { position: absolute; right: 0; top: 0; }
 button.copy { font-size: 0.8rem; padding: 0.05rem 0.5rem; }
+/* A Run card (run-from-deck): the command whole, what it runs in, how it went, then one button. */
+.run-card { margin: 0.75rem 0 1rem; }
+.run-card > p { margin: 0 0 0.5rem; }
+.run-card pre { border-left: 2px solid var(--rule); overflow-wrap: anywhere; padding-left: 0.9rem; }
+.run-card .fence { margin-bottom: 0.75rem; }
+.run-card dl { display: grid; gap: 0.15rem 1ch; grid-template-columns: max-content 1fr; margin: 0 0 0.75rem; }
+.run-card dt, .run-card .run-note { color: var(--quiet); }
+.run-card dd { margin: 0; overflow-wrap: anywhere; }
+.run-card dd code { background: var(--rule); border-radius: 2px; padding: 0.05rem 0.3rem; }
+.run-card[data-state="failed"], .run-card[data-state="unconfirmed"], .run-card[data-state="unknown"], .run-card[data-state="not-started"] { border-left: 3px solid var(--state-unacknowledged); padding-left: 0.75rem; }
+
 .human-steps code { background: var(--rule); border-radius: 2px; padding: 0.05rem 0.3rem; }
 .human-steps .copy { margin-left: 0.5ch; vertical-align: baseline; }
 

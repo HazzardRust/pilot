@@ -84,7 +84,7 @@ async function serve(request, response, at) {
     'accept-ranges': 'bytes',
     'x-content-type-options': 'nosniff',
     'cache-control': 'private, max-age=31536000, immutable',
-    'content-security-policy': "default-src 'none'; sandbox",
+    'content-security-policy': "default-src 'none'; frame-ancestors 'none'; sandbox",
   };
   const range = request.headers.range;
   const span = range === undefined ? { start: 0, end: found.size - 1 } : spanOf(range, found.size);

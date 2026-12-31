@@ -12,7 +12,8 @@ import { localStamp } from './archive-time.mjs';
 import { isBlockedTitle } from './blocked-shape.mjs';
 import { findCredential } from './credential.mjs';
 import { DeckRefusal } from './deck-refusal.mjs';
-import { KIND_QUESTION, isOpen } from './items.mjs';
+import { KIND_QUESTION, authorKind, isOpen } from './items.mjs';
+import { programFor } from './run-programs.mjs';
 import { copyable } from './ui/markdown.mjs';
 
 /** How long a card offers Run (L6). */
@@ -69,10 +70,10 @@ function requireFolder(dir) {
 
 /**
  * A post's fields with its `run` checked and its program's full path in place of the name asked for (A10), or the fields
- * as given when it has none. `find` is `programFor`. No refusal repeats a value: the credential check comes first, and
+ * as given when it has none. No refusal repeats a value: the credential check comes first, and
  * the program's own refusal, which may name it, after.
  */
-export function runFields(fields, find) {
+export function runFields(fields, find = programFor) {
   const { kind, title, body, run } = fields;
   if (run === undefined) return fields;
   if (kind !== KIND_QUESTION) throw new DeckRefusal('only a question takes run');
@@ -162,6 +163,7 @@ function progressOf(item, now) {
       return [
         pressed,
         `${ENDINGS[ran.state]} ${ended}${ran.code === undefined ? '' : `, exit code ${ran.code}`}.`,
+        ...(ran.state === 'failed' && ran.code === undefined ? ['Something outside the deck ended it, so it gave no exit code.'] : []),
         ...(ran.state === 'stopped' ? [UNSEEN_PROGRAMS] : []),
         ...outputNotes(ran),
       ];
@@ -186,7 +188,7 @@ export function runCard(item, now) {
   if (!item?.run) return null;
   const { run, ran } = item;
   return {
-    by: item.author ?? 'pilot',
+    by: item.author === undefined ? 'pilot' : authorKind(item.author),
     command: run.command,
     ...(run.name === undefined ? {} : { name: run.name }),
     program: run.program,
