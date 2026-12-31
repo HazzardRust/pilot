@@ -199,7 +199,7 @@ fn the_ribbon_is_thinner() {
         "yellow" => t.accent.yellow,
         "red" => t.accent.red,
         "blue" => t.accent.blue,
-        _ => t.accent.plain,
+        _ => t.rule,
     };
 
     let rt = drawn(&deck);
@@ -229,17 +229,8 @@ fn a_steps_card_names_its_ticket_and_counts_its_steps() {
         shown.iter().any(|text| text == "human steps · 3 steps"),
         "no count among {shown:?}"
     );
-    let ticket = rt
-        .elements()
-        .into_iter()
-        .find(|element| element.key.as_deref() == Some(&format!("card-{id}-ticket")))
-        .and_then(|element| element.text);
-    assert!(
-        ticket
-            .as_deref()
-            .is_some_and(|line| line.starts_with("Seeded ticket ")),
-        "the card's ticket line: {ticket:?} among {shown:?}"
-    );
+    let ticket = find(&rt, &format!("card-{id}-ticket")).label;
+    assert_eq!(ticket.as_deref(), Some("Seeded ticket"), "among {shown:?}");
 }
 
 #[test]
@@ -298,6 +289,11 @@ fn a_done_press_closes_the_thread_and_its_ticket() {
     );
 }
 
+/// The fill of an answer that went: the page's `.choices button.sent`.
+fn picked() -> rune::Color {
+    theme::tokens(true).text.alpha(theme::opacity::picked)
+}
+
 #[test]
 fn an_option_press_is_sent_once() {
     let deck = Scratch::start();
@@ -320,10 +316,10 @@ fn an_option_press_is_sent_once() {
     assert_eq!(said.len(), 1, "one reply posted: {said:?}");
     assert_eq!(said[0]["text"], "4321", "the option is the reply: {said:?}");
     let sent = find(&rt, &format!("card-{id}-opt-0"));
-    assert_eq!(
-        sent.fill,
-        theme::tokens(true).state.pilot,
-        "the pressed option shows sent"
+    assert_eq!(sent.fill, picked(), "the pressed option shows sent");
+    assert!(
+        texts(&rt).iter().any(|text| text == "— sent"),
+        "and says so"
     );
     assert!(
         !find(&rt, &format!("card-{id}-opt-1")).focusable,
@@ -356,7 +352,7 @@ fn a_confirmed_option_asks_in_place_before_it_posts() {
     let mut rt = drawn(&deck);
     let (trigger, sure, yes) = (
         format!("card-{id}-opt-0"),
-        format!("card-{id}-sure"),
+        format!("card-{id}-confirm-ask"),
         format!("card-{id}-yes"),
     );
 
@@ -410,7 +406,7 @@ fn a_failed_post_comes_back_through_settle() {
     click(&mut rt, &option);
     assert_eq!(
         find(&rt, &option).fill,
-        theme::tokens(true).state.pilot,
+        picked(),
         "shown sent in the frame of the press"
     );
     let start = Instant::now();
@@ -431,7 +427,7 @@ fn a_failed_post_comes_back_through_settle() {
     );
     assert_ne!(
         find(&rt, &option).fill,
-        theme::tokens(true).state.pilot,
+        picked(),
         "the option is no longer sent, so it can be pressed again"
     );
 }
@@ -607,7 +603,7 @@ fn a_state_line_time_hovers_its_stamp() {
     assert!(
         time.text
             .as_deref()
-            .is_some_and(|t| t.starts_with(|c: char| c.is_ascii_digit())),
+            .is_some_and(|t| t == "now" || t.ends_with(" ago")),
         "the line reads its age: {:?}",
         time.text
     );
@@ -689,6 +685,8 @@ fn the_fold_is_drawn_shut_and_counted_and_opens() {
 
 #[test]
 fn a_post_shows_its_card_within_a_second() {
+    // The bar is the deck's, not that of a machine starting other tests' decks meanwhile.
+    let _alone = support::alone();
     let deck = Scratch::start();
     let mut rt = with_deck(&deck, || {
         App::new(app::spec()).headless_runtime((1280.0, 800.0), Env::new(true, 1.0))

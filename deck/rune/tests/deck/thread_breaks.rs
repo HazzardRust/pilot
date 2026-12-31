@@ -193,7 +193,7 @@ fn a_path_in_a_cell_wraps() {
                 .expect("the cell beside")
                 .rect[3];
             let drawn = found.rect;
-            let natural = rune::text::measure(&path, &[], type_::BODY, None).0;
+            let natural = natural_width(&path);
             assert!(
                 drawn[3] >= (natural / drawn[2]).ceil() * line - 0.5,
                 "{cell} at {width}: {drawn:?}, {natural} of path on lines {line} tall"
@@ -226,6 +226,14 @@ fn long_words() -> Vec<(String, String)> {
     ]
 }
 
+/// How wide `words` is on one line in these windows' own fonts: a bare `measure` takes those of whichever
+/// window opened last, on any thread.
+fn natural_width(words: &str) -> f32 {
+    rune::text::lend(&mut rune::text::TextSystem::default(), || {
+        rune::text::measure(words, &[], type_::BODY, None).0
+    })
+}
+
 /// As in a cell, the text's box stays inside the pane while its letters run past it, so each text
 /// holding `word` must be as many lines tall as its width needs, `line` being one line.
 fn assert_wraps(rt: &Runtime<State>, word: &str, line: f32, texts: usize, what: &str) {
@@ -238,7 +246,7 @@ fn assert_wraps(rt: &Runtime<State>, word: &str, line: f32, texts: usize, what: 
         })
         .collect();
     assert_eq!(found.len(), texts, "{what}: the texts holding it");
-    let natural = rune::text::measure(word, &[], type_::BODY, None).0;
+    let natural = natural_width(word);
     for e in found {
         assert!(
             e.rect[3] >= (natural / e.rect[2]).ceil() * line - 0.5,

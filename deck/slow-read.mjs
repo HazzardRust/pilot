@@ -24,7 +24,7 @@ export function startLoopSampler() {
     const now = performance.now();
     maxDelay = Math.max(maxDelay, now - lastTick - TICK_MS);
     lastTick = now;
-    tick(now); // the hold log's own clock: a slow read never resets it
+    tick(now, setImmediate); // the hold log's own clock: a slow read never resets it; said after the pass serves who waited
   }, TICK_MS).unref();
 }
 

@@ -58,6 +58,11 @@ impl Pending {
     pub fn is_sent(&self, key: &str) -> bool {
         self.sent.contains(key)
     }
+
+    /// Whether any post is in flight.
+    pub fn is_waiting(&self) -> bool {
+        !self.sent.is_empty()
+    }
 }
 
 /// What a control shows of its answered post: the deck's refusal or the failure in its own words,

@@ -18,7 +18,7 @@ const JUDGES = new Set([
   ...['adr-allocate', 'adr-index', 'branches', 'checks', 'git-view', 'glossary', 'install-packages', 'integrate', 'limited-run', 'merge-generated', 'own-edits', 'personal', 'pilot-branch', 'plan-home', 'release', 'remotes', 'repo-tools', 'run-names', 'sync', 'test-cli', 'test-ledger', 'trailers', 'worktrees'].map((name) => `scripts/${name}.mjs`),
   // What `gate.mjs` imports, and the checks CI runs beside it.
   ...['check-provenance', 'check-references', 'check-syntax', 'ledgers', 'rune-pin', 'rune-target', 'test-cost', 'vocabulary'].map((name) => `scripts/${name}.mjs`),
-  ...['gc', 'headless-start', 'host', 'host-github', 'host-gitlab', 'procs', 'runs', 'session', 'store-dir', 'store-landers'].map((name) => `deck/${name}.mjs`),
+  ...['agent-ending', 'gc', 'headless-start', 'host', 'host-github', 'host-gitlab', 'procs', 'runs', 'session', 'starter', 'starter-worker', 'store-dir', 'store-landers'].map((name) => `deck/${name}.mjs`),
 ]);
 
 /** The protected paths of §4 by shape, lower case. `hooks/` and the agents' instructions are the root's: a `src/hooks/` is an app's own code. */

@@ -19,8 +19,8 @@ import { PLUGIN_COMMIT, PLUGIN_VERSION } from './version.mjs';
 const STARTED_AT = new Date().toISOString();
 
 /** The directory holding this daemon's package.json, and whether it is a checkout (deck-spawn-root spec 8). */
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CHECKOUT = isCheckout(ROOT);
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const CHECKOUT = isCheckout(ROOT);
 
 /**
  * How big the store is, for Rune's speed row (rune-polish spec 3, L2): its size from a stat and

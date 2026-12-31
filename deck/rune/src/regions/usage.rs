@@ -1,4 +1,4 @@
-//! The title bar's usage line, `ctx 94% 245k tok - ses 5% 4h 13m - wk 13% 2d 19h`, drawn from the
+//! The page's usage line, above the deck tabs or under a thread's head, `ctx 94% 245k tok - ses 5% 4h 13m - wk 13% 2d 19h`, drawn from the
 //! segments the view answers (`deck/view/usage.mjs`): the figures, words and bands are decided once,
 //! in `hooks/lib/usage-line.js`, and only drawn here. The figures move without a change to the store,
 //! so `poll` reads the whole view again every 30 s, as the page polls `/api/usage`, so every figure
@@ -126,6 +126,7 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
         .key("usage")
         .role("status")
         .items_center()
+        .flex_wrap()
         .gap(space::within);
     for (at, segment) in line.into_iter().enumerate() {
         if at > 0 {

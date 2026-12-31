@@ -62,6 +62,18 @@ fn window(regions: Value, prefs: Prefs) -> Runtime<State> {
     rt
 }
 
+/// Presses each deck's name on the overview, which serves its section shut.
+fn open_sections(rt: &mut Runtime<State>) {
+    for g in 0..2 {
+        let key = format!("agents-group-{g}-heading");
+        let (x, y) = rt.find(&key).expect("a deck's name");
+        rt.pointer_move(x, y);
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(1.0);
+    }
+}
+
 fn texts(rt: &Runtime<State>) -> Vec<String> {
     rt.elements()
         .into_iter()
@@ -111,7 +123,8 @@ fn two_decks() -> Value {
 
 #[test]
 fn each_row_reads_type_then_started_and_keeps_its_quiet_age() {
-    let rt = window(two_decks(), Prefs::default());
+    let mut rt = window(two_decks(), Prefs::default());
+    open_sections(&mut rt);
 
     let shown = texts(&rt);
 
@@ -127,7 +140,9 @@ fn each_row_reads_type_then_started_and_keeps_its_quiet_age() {
 
 #[test]
 fn the_overview_draws_a_section_per_deck() {
-    let rt = window(two_decks(), Prefs::default());
+    let mut rt = window(two_decks(), Prefs::default());
+    assert!(rt.find("agent-0").is_none(), "shut on arrival");
+    open_sections(&mut rt);
     let top = |key: &str| {
         rt.elements()
             .into_iter()
@@ -137,7 +152,7 @@ fn the_overview_draws_a_section_per_deck() {
     };
 
     let shown = texts(&rt);
-    for heading in ["alpha", "beta"] {
+    for heading in ["ALPHA", "BETA"] {
         assert!(
             shown.iter().any(|t| t == heading),
             "{heading} drawn: {shown:?}"
