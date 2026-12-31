@@ -192,7 +192,11 @@ test('a record under another run\'s slug is not the ticket\'s', (t) => {
   postStored({ kind: 'ticket', title: 'Elsewhere', body: shapedTicketBody(), repo: path.dirname(repo), state: 'yellow', plan: { slug: 'small' } });
   assert.deepEqual(due(), [[signed, 'x'], [unsigned, 'small']]);
 
-  const says = (ticket) => setSlices(registerRun({ repo, pid: process.pid }).id, [], undefined, { slug: 'live', ticket });
+  // Written past deck_status, which refuses it (spec 11): a record an older deck wrote may still say this.
+  const says = (ticket) => store(live, (_, deck) => {
+    const [entry] = deck.records.splice(deck.records.findIndex(({ record }) => record.slug === 'live'), 1);
+    deck.records.push({ ...entry, record: { ...entry.record, ticket, updatedAt: new Date().toISOString() } });
+  });
   says(signed);
   assert.deepEqual(due(), [[signed, 'x'], [unsigned, 'small']], 'its own signed plan names its run');
   says(unsigned);
