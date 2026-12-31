@@ -420,7 +420,6 @@ export function needTicket(id) {
   );
   if (!naming) throw new DeckRefusal(`no open question, walkthrough or gate2 names ${id}; post the one the user is needed for first`);
   enterStage(deck, ticket, 'green');
-  delete ticket.parkedAt;
   // The co-pilot's hand-back is this write, so it releases the co-pilot too (clear-waits-co-pilot L8).
   releaseIn(deck, ticket.repo, id);
   touchRuns(deck, ticket.repo);
@@ -542,7 +541,7 @@ export function pivotTicket(id) {
   const gate2 = deck.items.find((item) => item?.kind === KIND_GATE2 && item.ticket === id && isOpen(item));
   if (gate2 && chosenOf(gate2) === SIGN_OFF) throw new DeckRefusal(`gate2 ${gate2.id} is signed off; resolve it rather than pivot ${id}`);
   enterStage(deck, ticket, 'yellow', 'landed');
-  for (const field of ['live', 'parkedAt', 'paused', 'yielding']) delete ticket[field];
+  for (const field of ['live', 'paused', 'yielding']) delete ticket[field];
   if (gate2) {
     gate2.resolution = 'superseded by pivot';
     gate2.resolvedAt = new Date().toISOString();

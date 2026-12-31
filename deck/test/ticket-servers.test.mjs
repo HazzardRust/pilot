@@ -18,7 +18,8 @@ import { gitView } from '../../scripts/git-view.mjs';
 import { git } from '../../scripts/pilot-branch.mjs';
 import { readDeck, writeDeck } from '../store-core.mjs';
 import { deckSnapshot } from '../store-snapshot.mjs';
-import { listItems, parkTicket, registerRun, setSlices, takeTicket } from '../store.mjs';
+import { concludeOn } from '../store-stage.mjs';
+import { addReply, listItems, parkTicket, registerRun, resolveItem, setSlices, takeTicket } from '../store.mjs';
 import { postStored, shapedTicketBody, storedDeck, tempDeck } from '../testUtils.mjs';
 import { STOPPED_WAIT_MS, dueTickets, stopServers, tickServers } from '../ticket-servers.mjs';
 
@@ -93,6 +94,21 @@ test('only four states count', (t) => {
 
   store(walk.id, (item) => Object.assign(item, { resolvedAt: ago(1), resolution: 'closed' }));
   assert.deepEqual(dueAfterAll(), [landed, closed, parked, paused, walked], 'once its walkthrough closes');
+});
+
+test('a ticket parked before its Gate 1 was signed is not parked after', (t) => {
+  tempDeck(t);
+  const { repo } = aRepo(t);
+  const id = aTicket(repo, 'x', { state: 'red', live: true });
+  parkTicket(id);
+  assert.deepEqual(dueAfterAll(), [id], 'parked while it is planned');
+  const gate1 = postStored({ kind: 'gate1', title: 'Gate 1', body: 'The design.', repo, ticket: id, options: [SIGN_OFF], artefact: 'docs/design/x/architecture.md', sha: '0305827', locked: 1, slices: '| S1 |', sliceCount: 1, branch: 'feat/x', surface: false });
+  addReply(gate1.id, SIGN_OFF);
+  resolveItem(gate1.id, 'Signed off.');
+  assert.equal(stored(id).state, 'yellow');
+  store(id, (ticket, deck) => concludeOn(deck, ticket)); // as a gate2's post does
+  assert.deepEqual([stored(id).state, stored(id).live], ['green', undefined]);
+  assert.deepEqual(dueAfterAll(), []);
 });
 
 test('an agent at work keeps the server', (t) => {

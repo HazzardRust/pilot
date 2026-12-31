@@ -40,8 +40,7 @@ function stopOf(ticket, items) {
   if (naming.some((item) => item.kind === KIND_WALKTHROUGH && isOpen(item))) return null;
   const landing = naming.findLast((item) => item.kind === KIND_GATE2)?.landing;
   if (['queued', 'running'].includes(landing?.state) || (landing?.state !== 'landed' && isLanding(ticket, items))) return null;
-  // The store clears `parkedAt` as a stage moves on, but for a small job's, which is older than its start.
-  const parked = ['red', 'green'].includes(stateOf(ticket)) && ticket.live !== true && !(ticket.smallAt > ticket.parkedAt);
+  const parked = ['red', 'green'].includes(stateOf(ticket)) && ticket.live !== true;
   const stops = [
     { how: 'landed', at: landing?.state === 'landed' ? landing.at : undefined },
     { how: 'closed', at: isOpen(ticket) ? undefined : ticket.resolvedAt },
@@ -198,10 +197,11 @@ export function stopServers(jobs, deps = {}) {
   const roots = [...owners.keys()].sort((a, b) => b.length - a.length); // the innermost first
   if (![...owners.values()].some(Boolean)) return answers.map(lineOf);
 
-  const table = read();
+  // The starts first: a pid reused before its port and name are read has another start by the stop, and is left.
+  const facts = ask(read().map((p) => p.pid));
   const ports = listening();
+  const table = read();
   const byPid = new Map(table.map((p) => [p.pid, p]));
-  const facts = ask([...byPid.keys()]);
   const kept = keptIn(table, self);
   /** The answer whose worktree is the innermost that holds `pid`'s folder. */
   const ownerOf = (pid) => {
