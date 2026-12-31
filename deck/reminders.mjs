@@ -90,7 +90,7 @@ export function ticketFinished(deck, ticket, report) {
   const { what, why, when, gate2 } = followUp;
   addReminder(deck, ticket.repo, report.postedAt, {
     title: what,
-    body: `Check: ${what}\n\nWhy: ${why}\n\nFrom: ${ticket.title} (${ticket.id}), signed off in ${gate2}.`,
+    body: `Why:${why}\n\nFrom: ${ticket.title} (${ticket.id}), signed off in ${gate2}.`,
     when,
   });
 }
