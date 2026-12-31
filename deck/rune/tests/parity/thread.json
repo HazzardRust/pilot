@@ -1,0 +1,9 @@
+[
+  { "what": "press: Confirm", "why": "Behind a press the page has disabled: this hand-off is already marked failed, and Rune's is locked too." },
+  { "what": "press: Open in browser", "why": "Hidden on the page until a file that is there will not load; here the deck says each was removed, and Rune says that." },
+  { "what": "press: chart.png (5 KB): open full size", "why": "Rune opens the picture in its own viewer, and its hover holds the name and size." },
+  { "what": "words: Teaches itm_000000000005: whose clock a tide follows.", "why": "Rune reads an id in a body as its thread's title, a link to it." },
+  { "what": "words: Treat the session this went to as lost, and brief a fresh one from this hand-off?", "why": "Behind a press the page has disabled: this hand-off is already marked failed, and Rune's is locked too." },
+  { "what": "words: chart.png could not be shown.", "why": "Hidden on the page until a file that is there will not load; here the deck says each was removed, and Rune says that." },
+  { "what": "words: foghorn.wav could not be shown.", "why": "Hidden on the page until a file that is there will not load; here the deck says each was removed, and Rune says that." }
+]

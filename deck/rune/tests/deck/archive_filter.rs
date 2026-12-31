@@ -280,9 +280,7 @@ fn typing_searches_the_deck_and_back_leaves_the_archive() {
         !rt.state.view.regions.is_empty()
     });
     rt.frame(1.0);
-    let (x, y) = rt
-        .find("icon-archive")
-        .expect("the Archive icon in the bar");
+    let (x, y) = rt.find("edge-archive").expect("the Archive tab");
     rt.pointer_move(x, y);
     rt.pointer_down(x, y);
     rt.pointer_up(x, y);

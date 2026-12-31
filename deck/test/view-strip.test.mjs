@@ -11,6 +11,7 @@ import path from 'node:path';
 import { registered } from '../testUtils.mjs';
 
 const { stripView } = await import('../view/strip.mjs');
+const { healthOf } = await import('../health.mjs');
 const { viewOf } = await import('../view/index.mjs');
 const { renderEverything } = await import('../ui/render-strip.mjs');
 const { landingFor, tabFor, tabsOf } = await import('../tabs.mjs');
@@ -103,8 +104,9 @@ test('a refused Start is said only on a tab that has a Start', () => {
 });
 
 
-test('the region is the view\'s strip', () => {
+test('the region is the view\'s strip, and names the checkout health names', () => {
   const query = { screen: 'home', run: ENDED, all: true };
+  const { checkout, root } = healthOf();
 
-  assert.deepEqual(viewOf(reads(), query).regions.strip, stripView(reads(), query));
+  assert.deepEqual(viewOf(reads(), query).regions.strip, { ...stripView(reads(), query), ...(checkout && { checkout: root }) });
 });
