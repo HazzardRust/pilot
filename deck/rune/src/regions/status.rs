@@ -7,13 +7,18 @@ use rune::tok;
 use rune::{Cx, El, Link, Span, Tx, col, el, rich, row, text};
 use serde::Deserialize;
 
+use super::underlined;
+use super::{Sections, section};
 use crate::app::{State, go};
 use crate::client::Query;
 use crate::regions::notifications::{names, open_from};
+use crate::regions::queue::{ago, this_minute};
 use crate::theme::{self, space};
 
 #[derive(Debug, Default)]
-pub struct Local;
+pub struct Local {
+    open: Sections,
+}
 
 #[derive(Debug, Deserialize)]
 struct Ticket {
@@ -49,7 +54,7 @@ struct Range {
     end: usize,
 }
 
-/// One tab's table on the overview, under the tab's name, as the page's sections are.
+/// One tab's table on the overview, a fold under the tab's name, as the page's sections are.
 #[derive(Debug, Deserialize)]
 struct Group {
     tab: String,
@@ -75,7 +80,7 @@ struct Status {
     #[serde(default)]
     rows: Vec<Slice>,
     /// The table's heading, as the page's `.run-status` opens: the feature or tab's name, and the
-    /// hour and minute the run started. Empty with no table.
+    /// stamp of the run's start. Empty with no table.
     #[serde(default)]
     heading: String,
     #[serde(default)]
@@ -126,7 +131,8 @@ fn state_cell(slice: &Slice, key: String, ink: rune::Color) -> El {
         .key(key)
         .font(type_::BODY)
         .color(ink)
-        .wrap();
+        // A pull request's address is longer than its column, which would cut it.
+        .wrap_anywhere();
     if urls.is_empty() {
         return cell;
     }
@@ -146,7 +152,7 @@ fn quiet_line(key: String, words: &str, tk: &theme::Tokens, dark: bool) -> El {
             .key(key)
             .font(type_::BODY)
             .color(tk.quiet)
-            .wrap(),
+            .wrap_anywhere(),
         dark,
     )
 }
@@ -161,7 +167,8 @@ pub fn choose(s: &mut State, ticket: &str) {
     go(s, query);
 }
 
-pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
+/// `graphs` are the overview's, one per group in the view's order (`graph::sections`).
+pub fn draw(v: &serde_json::Value, graphs: Vec<El>, local: &Local, cx: &mut Cx<State>) -> El {
     // A region the view cannot be read as draws empty rather than taking the window down.
     let status = Status::deserialize(v).unwrap_or_default();
     let dark = cx.system_dark();
@@ -273,17 +280,17 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
                     },
                     state_share,
                 ));
-            let mut yours = row();
+            // A column, so a title wider than it wraps, as the page's cell does.
+            let mut yours = col().items_start();
             if let Some(href) = &slice.href {
                 let words = slice
                     .yours
                     .as_deref()
                     .filter(|title| !title.is_empty())
                     .unwrap_or("yours");
-                let mut link = text(words)
+                let mut link = underlined(words, t.text)
                     .key(format!("{row_key}{i}-yours"))
                     .font(type_::BODY)
-                    .color(t.text)
                     .wrap();
                 if let Some(kind) = &slice.kind {
                     link = link.help(kind.as_str());
@@ -319,7 +326,7 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
         col().gap(space::within).child(table).child(lines)
     };
 
-    // The page's `<span class="run">name</span> · started <time>`: the name bold, then the hour.
+    // The page's `<span class="run">name</span> · started <time>`: the name bold, then its age.
     let heading = |key: String, name: &str, started: &str| {
         // In by the rows' own indent, so the name starts over the Slice column as on the page.
         let mut line = row().key(key.clone()).pl(space::s3).child(theme::content(
@@ -333,7 +340,7 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
         ));
         if !started.is_empty() {
             line = line.child(theme::content(
-                text(format!(" · started {started}"))
+                text(format!(" · started {}", ago(started, this_minute())))
                     .key(format!("{key}-started"))
                     .font(type_::BODY)
                     .color(t.text),
@@ -362,16 +369,20 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
             table_of("status-table".into(), "status-row-", &status.rows),
         ),
     );
+    let mut graphs = graphs.into_iter();
     let groups = status.groups.iter().enumerate().fold(
-        col().key("status-groups").gap(space::between),
+        col().key("status-groups").gap(space::within),
         |groups, (g, group)| {
+            let graph = graphs.next();
+            let key = format!("status-group-{g}-heading");
+            let name = section(key, &group.tab, &local.open, |r| &mut r.status.open, dark);
             let mut named = col()
                 .key(format!("status-group-{g}"))
                 .gap(space::within)
-                .child(theme::content(
-                    text(&group.tab).font(type_::CAPTION).color(t.text),
-                    dark,
-                ));
+                .child(name);
+            if !local.open.contains(&group.tab) {
+                return groups.child(named);
+            }
             if group.held {
                 named = named.child(theme::empty(
                     NO_TABLE,
@@ -395,10 +406,11 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
                             ),
                         ),
                     ))
-                    // deck.css `.run-status`: a hairline under each tab's table.
+                    // deck.css `.run-status`: a hairline under each tab's table, its graph below that.
                     .child(
                         theme::rule(theme::Rule::Group, dark).key(format!("status-group-{g}-rule")),
-                    ),
+                    )
+                    .children(graph),
             )
         },
     );
@@ -411,10 +423,14 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
         // Blank, as the HTML deck (rune-panes A2).
         return col().key("status");
     }
+    // The Overview has its sections alone: an empty selector over them would still take its gap.
+    if !status.groups.is_empty() {
+        return col().key("status").child(groups);
+    }
     // The page's order: the selector, the held sentence, then the table.
     let mut pane = col().key("status").gap(space::between).child(selector);
     if status.held {
         pane = pane.child(theme::empty(NO_TABLE, "status-held", dark));
     }
-    pane.child(table).child(groups)
+    pane.child(table)
 }

@@ -60,7 +60,7 @@ const pad2 = (n) => String(n).padStart(2, '0');
  * parts rather than sliced off an ISO string, because an ISO stamp is UTC and
  * the day the user means is the day their own clock was showing.
  */
-const dayKey = (at) => `${at.getFullYear()}-${pad2(at.getMonth() + 1)}-${pad2(at.getDate())}`;
+export const dayKey = (at) => `${at.getFullYear()}-${pad2(at.getMonth() + 1)}-${pad2(at.getDate())}`;
 const monthKey = (at) => `${at.getFullYear()}-${pad2(at.getMonth() + 1)}`;
 const localMidnight = (at) => new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -157,6 +157,9 @@ function renderDayHeading(section) {
   return `<summary>${named}<span class="tally">${section.items.length}</span></summary>`;
 }
 
+/** What a state line says in a ticket's place when none is live. */
+export const NO_TICKET = 'no live ticket';
+
 /** The fold's summary words (rune-read-receipts L7): one spelling, drawn by the HTML home and sent by the view to Rune. */
 export const foldSummary = (n) => `${n} waiting on other tickets`;
 
@@ -204,7 +207,7 @@ export function renderStateLine(line, name) {
   const parts = [
     ...(name ? [escapeHtml(name)] : []),
     escapeHtml(line.state),
-    line.ticket ? escapeHtml(line.ticket) : 'no live ticket',
+    line.ticket ? escapeHtml(line.ticket) : NO_TICKET,
     ...(line.since ? [renderTime(line.since)] : []),
   ];
   return `<p class="pilot-state" data-pilot-state="${escapeHtml(line.state)}">${parts.join(' · ')}</p>`;

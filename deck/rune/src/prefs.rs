@@ -27,7 +27,7 @@ pub struct Prefs {
     /// The side area's one width, every pane's; none until the user drags it. A file from before
     /// S28 carries per-panel `sizes` instead, which loading skips.
     pub side_width: Option<f32>,
-    /// The side area was dragged below its minimum, so only the icon bar shows.
+    /// The side area was dragged below its minimum, so only the word tabs show.
     pub side_hidden: bool,
     /// Each pane's height the user dragged its border to; a pane not here is as tall as its
     /// contents.
