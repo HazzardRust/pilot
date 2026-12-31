@@ -82,6 +82,7 @@ function browserServer(origin, folder) {
       '--allowedUrlPattern', `${origin}/*`,
       '--chromeArg=--proxy-server=http://127.0.0.1:1',
       `--chromeArg=--proxy-bypass-list=<-loopback>;${hostname}:${portOf(protocol, port)}`,
+      '--chromeArg=--webrtc-ip-handling-policy=disable_non_proxied_udp', // the proxy takes no UDP, so a page's WebRTC would pass it
     ],
     env: { TEMP: folder, TMP: folder, TMPDIR: folder },
   };
