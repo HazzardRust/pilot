@@ -596,6 +596,14 @@ _Avoid_: Launch, spawn, auto-start
 The pilot session in a repository's own checkout: it carries a ticket through planning to Gate 1 and one through concluding, one live in each of its lanes, and never takes an implementing ticket.
 _Avoid_: Mode, primary session
 
+**Open session**:
+A registered pilot session whose process is still up, which `pilot update` refuses on. It is working with a sign of work, that is a landing in flight, an agent with no end or a live co-pilot in its repository, else idle; in doubt it is working. `pilot stop` closes the idle ones.
+_Avoid_: Live run, active session
+
+**Session window**:
+The `claude` process that started a session's deck client; `pilot stop` ends it, never its process tree.
+_Avoid_: Terminal, parent process
+
 **Co-pilot**:
 The subagent (`pilot-co-pilot`) the main session spawns to carry one implementing ticket through steps 4 to 8; one per main session at a time.
 _Avoid_: Builder, sub-deck, worker
@@ -783,3 +791,15 @@ _Avoid_: Plugin audit
 **Plugin proposal**:
 The one Yes / Change question posted at planning while a repository has no plugin list: scoped adds and drops, each with its cost.
 _Avoid_: Plugin cleanup
+
+**Reset**:
+What empties a session's full context: a compaction, which keeps the session, or a clear, which starts a fresh one.
+_Avoid_: Restart, wipe
+
+**Left size**:
+The tokens of the first main-thread model call after a compaction, read from the transcript; never Claude Code's own figure, which leaves out the fixed part.
+_Avoid_: Post tokens, size after
+
+**Compaction mark**:
+The stamp saying that a hand-off's session is being compacted rather than cleared, with that session's id and the compaction's number. While it is fresh, five minutes, no other session is handed that hand-off.
+_Avoid_: Compact flag

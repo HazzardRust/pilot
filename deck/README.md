@@ -36,6 +36,8 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `classifier-log.mjs` | the classifier log: one line per auto-mode denial, credentials withheld, newest 10,000 kept; a record, never a permission |
 | `client.mjs` | the stdio MCP server each session spawns; owns no state |
 | `closing-report.mjs` | writes the closing report when a landing lands: resolves the gate2, finishes its record, closes the ticket; its parts are headed `Built in 1 layer, 2 slices:` when the plan has layers (build-in-layers E6) |
+| `compact-policy.mjs` | whether a pilot hand-off compacts or clears, and why: the two limits and `pilot.compaction` |
+| `compactions.mjs` | `pilot compactions`: the pilot's compactions beside its clears, counted from the transcripts, and whether that comparison is due |
 | `crew-handoff.mjs` | which crew-handoffs a grant or the settle closes: a ticket's open ones, those whose ticket left yellow, never over an unanswered press |
 | `crew-wait.mjs` | `CREW_WAIT_MS` and `crewWaitingOf`: an open crew-handoff 10 minutes old reads `waiting <age>`, derived off the clock, never stored |
 | `crew-settle.mjs` | the deck's crew-handoff closes: a `co-pilot` grant's, and the settle after every change, each traced |
@@ -146,6 +148,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `steps-route.mjs` | `/api/steps`: GET the list and a repository's recent steps, POST one change, refused with an `Origin` |
 | `step-route.mjs` | `POST /step`: the user's tick on one human step, behind the trusted-origin check; a 303 back to `back` or the thread (fewest-user-steps L5) |
 | `step-shell.mjs` | where a wizard's or a report's command steps run: a command step without a `dir` is refused, and a missing `shell` is the daemon's platform default (walkthrough-surface spec 9) |
+| `stop.mjs` | `pilot stop`: which sessions are open, which are at work, what may be ended on proof and in which order, the lines and the exit code (stop-command); `openSessions` also names them in `pilot update`'s refusal |
 | `stop-message.mjs` | the one message when every queued ticket waits on the user: posted 20 minutes into the stop, closed once a co-pilot is granted |
 | `stopper-kinds.mjs` | the stopper kinds C1-C9 and `ledgerRows`: each kind's events, filtered on one event time in the window, with summed minutes, per-ticket union minutes and the last-24h count |
 | `stopper-logs.mjs` | the log stopper kinds C4-C8 and `readLogs`, which `stoppers.mjs` calls once to read each log in the store dir with its rotation (`classifier.log`, `tests/ledger.jsonl`, `handoff-trace.jsonl(.old)`, `wrapper.log(.old)`), names a missing file, and counts the lines it could not read; times, verdicts, minutes and ids only |

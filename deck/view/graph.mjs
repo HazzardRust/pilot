@@ -12,10 +12,15 @@ import { statusView } from './status.mjs';
  * `name` labels the graph, the table's heading (`renderRunGraph`); '' with no table.
  */
 export function graphView(reads, query = {}) {
-  const status = statusView(reads, query);
-  const { lanes, dots, edges } = graphOf(status.rows);
+  const { groups, ...status } = statusView(reads, query);
+  // The overview's: one graph per table, in the same order.
+  return { ...layoutOf(status), ...(groups && { groups: groups.map(layoutOf) }) };
+}
+
+function layoutOf({ rows, heading = '' }) {
+  const { lanes, dots, edges } = graphOf(rows);
   return {
-    name: status.heading ?? '',
+    name: heading,
     dots: dots.map(({ name, lane, row, phase }) => ({ slice: name, lane, row, state: phase ?? '' })),
     edges: edges.map(({ from, to, lane }) => ({ from, to, lane })),
     lanes,

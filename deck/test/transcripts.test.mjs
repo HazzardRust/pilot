@@ -2,10 +2,13 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { projectDir, readRun } from '../transcripts.mjs';
+import { compactionsIn, projectDir, readRun } from '../transcripts.mjs';
+import { boundary, call, writeSession } from './lib/session-rows.mjs';
 
 // A synthetic projects root, written by hand: two sessions of the `demo` run joined by a
 // hand-off, one session of another run, and nothing copied from a real transcript.
@@ -82,4 +85,19 @@ test('the projects directory is found whatever the case of the drive path', () =
   assert.equal(projectDir('C:/fixture/repo', ROOT), expected);
   assert.equal(projectDir('C:\\elsewhere', ROOT), null);
   assert.equal(projectDir(REPO, path.join(ROOT, 'no-such-root')), null);
+});
+
+test("a session's compactions, with sizes from the main thread's own calls", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-compactions-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const quoted = call(9_000);
+  quoted.message.content[0].text = '{"type":"system","subtype":"compact_boundary"}';
+  const read = (...rows) => compactionsIn(writeSession(dir, rows));
+
+  assert.deepEqual(read(quoted), { n: 0, left: null, size: 9_000, model: 'claude-opus-5-6' }, 'a row that only quotes one is none');
+  assert.deepEqual(
+    read(call(230_000), boundary(), call(5_000, { isSidechain: true }), call(1_000, { model: '<synthetic>' }), call(60_000), call(90_000)),
+    { n: 1, left: 60_000, size: 90_000, model: 'claude-opus-5-6' },
+  );
+  assert.equal(compactionsIn(path.join(dir, 'gone.jsonl')), null);
 });

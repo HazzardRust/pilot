@@ -10,9 +10,8 @@ use serde_json::json;
 use support::{Scratch, live_window};
 
 /// Each region's sentence, by the region that draws it; `None` is drawn blank, as the HTML deck.
-const SENTENCES: [(&str, Option<&str>); 8] = [
+const SENTENCES: [(&str, Option<&str>); 7] = [
     ("queue", Some("Nothing is waiting on you.")),
-    ("history", Some("No finished threads yet.")),
     ("notifications", None),
     ("chat", None),
     ("status", None),
@@ -74,9 +73,13 @@ fn shown_in(rt: &Runtime<State>, panel: &str) -> Vec<String> {
 fn an_empty_deck_reads_as_the_html_deck() {
     let deck = Scratch::start();
     let mut rt = live_window(&deck);
+    rt.update(|s, _| s.query.run = Some("C:/work/alpha".into()));
     open_every_panel(&mut rt);
 
     let shown = shown(&rt);
+    // The page has no sentence for a deck with no settled thread.
+    let finished = |text: &&String| text.contains("finished");
+    assert_eq!(shown.iter().find(finished), None);
     for (region, sentence) in SENTENCES {
         match sentence {
             Some(sentence) => assert!(
@@ -252,12 +255,11 @@ fn a_thread_page_claims_nothing_of_the_queue_or_history() {
         .filter(|element| !element.exiting)
         .filter_map(|element| element.text)
         .collect();
-    for claim in ["Nothing is waiting on you.", "No finished threads yet."] {
-        assert!(
-            !shown.iter().any(|text| text == claim),
-            "a thread page says {claim:?}"
-        );
-    }
+    let claim = "Nothing is waiting on you.";
+    assert!(
+        !shown.iter().any(|text| text == claim),
+        "a thread page says {claim:?}"
+    );
 
     // The items page lists every item, the open ones first, and no queue of its own.
     rt.update(|s, _| {

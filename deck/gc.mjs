@@ -8,7 +8,7 @@
 import { execFileSync } from 'node:child_process';
 
 import { killTree } from '../hooks/lib/platform.js';
-import { pilotProcesses, processTable, userDeckPid } from './procs.mjs';
+import { lineage, pilotProcesses, processTable, userDeckPid } from './procs.mjs';
 
 // taskkill's own reason ("Access is denied") is on stderr, under a "Command failed" message.
 const firstLine = (err) => String(err?.stderr?.toString().trim() || err?.message || err).split('\n')[0];
@@ -38,13 +38,6 @@ export function gc(owned, { kill = stopper([]), spare = new Set() } = {}) {
   }
   return lines.length ? lines : ['gc: nothing to stop'];
 }
-
-/** `self` and the pids above it in `table`, which gc must not stop; `seen` stops a ppid cycle. */
-const lineage = (table, self) => {
-  const seen = new Set([self]);
-  for (let up = table.find((p) => p.pid === self); up && !seen.has(up.ppid); up = table.find((p) => p.pid === up.ppid)) seen.add(up.ppid);
-  return seen;
-};
 
 /** One read of the process table, then `gc` over it; a reader failure is one line and stops nothing. */
 export function sweep({ userDeckPid: deck, read = processTable, self = process.pid, kill, spareWaits = false } = {}) {
