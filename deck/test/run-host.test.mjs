@@ -156,3 +156,17 @@ test('PowerShell shows what it formats itself, its errors, and an exit code that
     assert.match(how.output, output, text);
   }
 });
+
+test('a stop just after the command ended by itself, before the deck heard of it, reports that end', async () => {
+  const how = await new Promise((resolve, reject) => {
+    const host = startHost({ ...place, ...node, text: "console.log('all of it')" }, {
+      ready: () => {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3000); // the command ends while this thread hears nothing
+        host.stop().then((stopped) => { said.push(stopped); resolve(said); }, reject);
+      },
+      ended: (end) => said.push(end),
+    });
+    const said = [];
+  });
+  assert.deepEqual(how, [{ code: 0, output: 'all of it\n' }, { confirmed: true }]);
+});

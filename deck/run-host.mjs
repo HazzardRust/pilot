@@ -91,14 +91,17 @@ export function startHost(spec, on) {
     if (kind === 'ready') {
       started = true;
       on.ready();
-    } else if (kind === 'end') code = rest === '-' ? null : Number(rest) >>> 0;
-    else if (kind === 'no') refusal = Buffer.from(rest, 'base64').toString();
+    } else if (kind === 'end') {
+      code = rest === '-' ? null : Number(rest) >>> 0;
+      if (isWindows()) link.destroy(); // which the host waits for
+    } else if (kind === 'no') refusal = Buffer.from(rest, 'base64').toString();
     else take[kind]?.(Buffer.from(rest, 'base64'));
   };
 
   const server = net.createServer((socket) => {
-    socket.on('error', () => {}); // 'close' follows
-    createInterface({ input: socket }).on('line', (line) => {
+    const ignore = () => {}; // 'close' follows
+    socket.on('error', ignore);
+    createInterface({ input: socket }).on('error', ignore).on('line', (line) => {
       if (socket === link) return hear(line);
       if (link !== undefined || line !== word) return void socket.destroy();
       link = socket;
