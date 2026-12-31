@@ -68,3 +68,17 @@ test('a process is ended only as itself', async () => {
   assert.deepEqual([...endProcesses([{ pid, started }])], [[pid, 'gone']]);
   assert.equal(processFacts([pid]).size, 0);
 });
+
+test('a child the system is already ending with its parent is no failure', async () => {
+  // Windows ends a node's children with it, and refuses a second stop of each while it goes.
+  const child = "setTimeout(() => process.exit(), 60000)";
+  const code = `const { spawn } = require('node:child_process'); console.log([1, 2, 3, 4, 5, 6].map(() => spawn(process.execPath, ['-e', ${JSON.stringify(child)}], { stdio: 'ignore', windowsHide: true }).pid).join()); setInterval(() => {}, 1000)`;
+  const parent = spawn(process.execPath, ['-e', code], { cwd: folder, stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
+  children.push(parent);
+  const [said] = await once(parent.stdout, 'data');
+  const pids = [parent.pid, ...String(said).trim().split(',').map(Number)];
+  const facts = processFacts(pids);
+  const how = endProcesses(pids.map((pid) => ({ pid, started: facts.get(pid).started })));
+  assert.equal(how.get(parent.pid), 'ended');
+  assert.deepEqual(pids.map((pid) => how.get(pid)).filter((said) => !['ended', 'gone'].includes(said)), []);
+});

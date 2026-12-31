@@ -73,7 +73,8 @@ public static class PilotFacts {
       if (Start(h) != started || WaitForSingleObject(h, 0) == 0) return ''gone'';
       if (TerminateProcess(h, 1)) return ''ended'';
       int code = Marshal.GetLastWin32Error();
-      return WaitForSingleObject(h, 0) == 0 ? ''gone'' : new Win32Exception(code).Message;
+      // One already ending, as a child of node goes with it, refuses a second stop until it is gone.
+      return WaitForSingleObject(h, 1000) == 0 ? ''gone'' : new Win32Exception(code).Message;
     } catch (Win32Exception e) { return e.Message; } finally { CloseHandle(h); }
   }
 }`;
