@@ -123,6 +123,7 @@ test('each kind asks in its own words: its label, prompt, close sentence and eac
   const cases = [
     [{ options: ['Yes'] }, ['Your answer', 'Pick one above, or say what none of them covers.'], 'Close this thread? The pilot goes with its default.', []],
     [{}, ['Your answer', 'Pick one above, or say what none of them covers.'], 'Close this thread?', []],
+    [{ run: { command: 'a', program: 'b', args: [], dir: 'c' } }, ['Your answer', 'Say what you want instead, or what is wrong with it.'], 'Close this thread?', []],
     [{ kind: 'user' }, GENERIC, 'Close this thread?', []],
     [{ kind: 'signoff', ...gate }, VERDICT, undefined, SENDS],
     [{ kind: 'gate1', ...gate }, VERDICT, undefined, SENDS],

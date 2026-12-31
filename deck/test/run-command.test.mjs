@@ -115,7 +115,7 @@ test('the owner hears the result once', (t) => {
   seen.ready();
   assert.equal(runCard(read(id), Date.now()).state, 'running');
   assert.equal(repliesSince(0).replies.length, 0, 'the press wakes nobody');
-  seen.ended({ code: 3, output: `${'x'.repeat(3_000)}\r\nlast` });
+  seen.ended({ code: 3, output: `${'x'.repeat(3_000)}\r\nlast\r\n\r\n` });
   assert.equal(commandsRunning(), 0);
   const { replies } = repliesSince(0);
   assert.equal(replies.length, 1);

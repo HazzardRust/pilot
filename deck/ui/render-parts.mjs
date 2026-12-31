@@ -522,11 +522,14 @@ const SIGNED_GATE_PLACEHOLDER = 'A comment for the pilot.';
 /** A steps thread's box (ADR 0278): the summoned explorer answers it, not the pilot. */
 const STEPS_PROMPT = { label: 'Your question', placeholder: 'Stuck on a step? Ask here; a read-only helper answers on this thread.', rows: 3 };
 
+/** A Run card offers nothing to pick: the press is its answer, and the box is for anything else (run-from-deck S2). */
+const RUN_PROMPT = { label: 'Your answer', placeholder: 'Say what you want instead, or what is wrong with it.', rows: 3 };
+
 /** What the reply box says as this item stands. */
 const promptOf = (item) =>
   (isGate(item.kind) && chosenOf(item) === SIGN_OFF
     ? { ...replyPrompt(item.kind), label: SIGNED_GATE_LABEL, placeholder: SIGNED_GATE_PLACEHOLDER }
-    : item.kind === KIND_STEPS ? STEPS_PROMPT : replyPrompt(item.kind));
+    : item.kind === KIND_STEPS ? STEPS_PROMPT : item.run ? RUN_PROMPT : replyPrompt(item.kind));
 
 function renderReplyForm(item) {
   const prompt = promptOf(item);
