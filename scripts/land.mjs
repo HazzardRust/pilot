@@ -257,8 +257,8 @@ const carriedRef = (slug) => `refs/pilot/resolved/${slug}`;
 /** Whether a landing of `tip` is what the Sign off on `signed` covers: that commit or the merge the landing carried over it, or this run's record alone past either. */
 function isSigned({ git, signed, tip, slug }) {
   if (tip === signed || runRecordOnly(git, signed, tip, slug)) return true;
-  const carried = git(['for-each-ref', '--format=%(objectname)', carriedRef(slug)]);
-  if (carried === '' || !holdsIn(git, ['merge-base', '--is-ancestor', signed, carried])) return false;
+  const carried = tipOf(git, carriedRef(slug));
+  if (carried === null || !holdsIn(git, ['merge-base', '--is-ancestor', signed, carried])) return false;
   return tip === carried || runRecordOnly(git, carried, tip, slug);
 }
 
@@ -340,6 +340,8 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step, hom
   if (signed !== undefined && !isSigned({ git, signed, tip, slug })) {
     throw fail(`${head} has moved past ${signed.slice(0, 7)}, the commit that was signed; post a new gate2 for ${tip.slice(0, 7)}; nothing pushed`);
   }
+  const isCarried = tipOf(git, carriedRef(slug)) !== null;
+  const keep = keptDir(mainCheckout(git), head);
   // After the guard, so nothing unsigned is carried and then taken for signed.
   const carried = carryResolution({ cwd, git, host, head, name, runs, tip });
   if (carried !== null) throw fail(`${head} now holds the resolved merge at ${carried.sha.slice(0, 7)}; it lands once its checks are green`);
@@ -380,7 +382,6 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step, hom
   const pushSkipped = pushFeature({ git, head, source, name });
   // Before pilot is pushed, never after (landed-pr-closed L2): the push onto the PR's new base is what GitHub reads as its merge.
   const own = runs === 'origin' && host !== null ? retargetOwn({ host, head, name }) : [];
-  const keep = keptDir(mainCheckout(git), head);
   const message = landingMessage(head, name);
   // The run remote's pilot as last fetched, or the local pilot under `none`.
   const pilotRef = runRef(runs, name);
@@ -405,7 +406,7 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step, hom
       if (retried) throw fail(`${name} moved again after one retry; ${head} is pushed, ${name} is not: run pilot land again`);
       continue;
     }
-    holdsIn(git, ['update-ref', '-d', carriedRef(slug)]); // Landed: one left behind covers no later Sign off.
+    if (isCarried) holdsIn(git, ['update-ref', '-d', carriedRef(slug)]); // Landed: one left behind covers no later Sign off.
     // The merge's worktree, and `afterGreen`'s number on feat, wrote outside the view (L3).
     git.forget();
     // `featMoved`: `afterGreen` pushed the number onto a main-cut feature, so the local feat is behind origin's.

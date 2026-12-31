@@ -92,10 +92,11 @@ test('a green line, at a full or short gate2 sha, or none with no host (A2), is 
 });
 
 test('jobs that judged nothing post no gate2; a green line naming its skips does', (t) => {
-  const { work, ci } = scratch(t);
+  const { work, bare, ci } = scratch(t);
   const none = { state: 'none', sha: ci };
   assert.match(checksRefusal(work, ci, checkLine({ ...none, skipped: ['gate', 'floor'] })), /^NOT posted: checks none at [0-9a-f]{7}: skipped: gate, floor;/);
   assert.match(checksRefusal(work, ci, checkLine({ ...none, cancelled: ['gate'] })), /^NOT posted: checks none at [0-9a-f]{7}: cancelled: gate;/);
+  assert.match(checksRefusal(work, bare, checkLine({ ...none, sha: bare, skipped: ['gate'] })), /^NOT posted: checks none at [0-9a-f]{7}: skipped: gate;/, 'with no workflow file too');
   assert.equal(checksRefusal(work, ci, checkLine({ state: 'green', sha: ci, skipped: ['floor'] })), null);
 });
 

@@ -280,13 +280,13 @@ _Avoid_: Spot check
 One host CI result on one commit, `{ name, outcome: pass | fail | pending }`.
 
 **Verdict**:
-The commit's checks read as one state: `green`, `red`, `pending`, `none`, `unread`.
+The commit's checks read as one state: `green`, `red`, `pending`, `none`, `unread`. A skipped or cancelled check judged nothing: with no real pass, or with a cancelled one left standing, the state is `none`.
 
 **CI configured**:
 The tree at the sha holds a GitHub Actions workflow file or a GitLab CI file.
 
 **Check line**:
-`checks <state> at <sha7>[: <names>]`, the one string every step prints and a gate2 carries.
+`checks <state> at <sha7>[: <names>]`, the one string every step prints and a gate2 carries; on `green` and `none` the names stand after `cancelled:` and `skipped:`.
 
 **Unread**:
 The host could not answer; never `green`.
