@@ -85,6 +85,8 @@ export const ghRun = (cwd) => (args, options = {}) => {
 };
 
 const CHECKS_TIMEOUT_MS = 30_000;
+/** An upload that hangs ends well inside the time a whole PR write has, so the text is still written after it. */
+const UPLOAD_TIMEOUT_MS = 2 * 60_000;
 /** A failed run's whole log is megabytes, so it gets longer. */
 const LOG_READ = { timeout: 2 * 60_000 };
 const LOG_LINES = 200;
@@ -172,12 +174,13 @@ function numbered(n, what = 'PR number') {
   return String(n);
 }
 
-/** Calls `use(file)` with `body` in a temporary file, so a long body never rides on the command line. */
-function withBodyFile(body, use) {
+/** Calls `use(file)` with `body` in a temporary file, so a long body never rides on the command line; `files` lie beside it, where its `./<name>` finds them. */
+function withBodyFile(body, use, files = []) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-pr-'));
   try {
     const file = path.join(dir, 'body.md');
     fs.writeFileSync(file, body, { mode: 0o600 });
+    for (const { name, bytes } of files) fs.writeFileSync(path.join(dir, name), bytes, { mode: 0o600 });
     return use(file);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -218,6 +221,15 @@ export function githubHost(run) {
     }
   };
   const withBody = (args, body) => (body === undefined ? run(args) : withBodyFile(body, (file) => run([...args, '--body-file', file])));
+  const upload = (args, body, files) => withBodyFile(body, (file) => {
+    const attached = files.flatMap(({ name }) => ['--attach', path.join(path.dirname(file), name)]);
+    try {
+      run([...args, '--body-file', file, ...attached], { timeout: UPLOAD_TIMEOUT_MS });
+    } catch (err) {
+      if (/unknown flag: --attach/.test(String(err?.stderr ?? ''))) throw new Error('this gh cannot upload pictures; update gh');
+      throw err;
+    }
+  }, files);
   const comments = (n) => {
     const said = json(run(['pr', 'view', numbered(n), '--json', 'comments']), 'pr view').comments;
     if (!Array.isArray(said)) throw new Error('gh pr view: no comments list');
@@ -239,10 +251,12 @@ export function githubHost(run) {
       if (!Number.isSafeInteger(number) || number < 1) throw new Error('gh pr create: no PR url in its answer');
       return why === undefined ? { number } : { number, why };
     },
-    edit(n, { base, title, body, label } = {}) {
+    edit(n, { base, title, body, label, files = [] } = {}) {
       const { flags: labels, why } = labelled(label, '--add-label');
       const flags = [...(base === undefined ? [] : ['--base', base]), ...(title === undefined ? [] : ['--title', title]), ...labels];
-      withBody(['pr', 'edit', numbered(n), ...flags], body);
+      const args = ['pr', 'edit', numbered(n), ...flags];
+      if (files.length === 0) withBody(args, body);
+      else upload(args, body, files);
       return why === undefined ? {} : { why };
     },
     comment(n, body) {

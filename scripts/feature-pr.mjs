@@ -26,8 +26,9 @@ import { RUN_BASE, SLUG } from '../deck/runs.mjs';
 import { deckUrl } from '../deck/tools.mjs';
 import { listeningRepo } from '../deck/wait.mjs';
 import { firstLine, git as gitAt, namePilotBranch } from './pilot-branch.mjs';
-import { git as storeGit, isPrivate, planRef } from './plan-home.mjs';
+import { git as storeGit, isPrivate, planDir, planRef } from './plan-home.mjs';
 import { builtLine, overviewBlock, overviewOf, overviewSection, publicGap, publicNote, quiet } from './pr-overview.mjs';
+import { chosenPictures, keptAddresses, picturesBlock } from './pr-pictures.mjs';
 import { runRemote } from './remotes.mjs';
 import { prBase } from './stack.mjs';
 
@@ -37,6 +38,8 @@ const TICKET = /^itm_[0-9a-f]+$/;
 const TIMEOUT_MS = 5000;
 /** The longest feature name a title carries. */
 const TITLE_MAX = 200;
+/** The longest reason a line gives for pictures that were not added: the deck keeps 500 characters of a line, from its end. */
+const WHY_MAX = 200;
 /** How many open PRs on the head are read, so a fork's PR of the same branch name cannot hide this repository's. */
 const LIST_LIMIT = 30;
 
@@ -70,10 +73,11 @@ export function featureBody(spec, record, footer, overview = null) {
 
 /**
  * A private run's PR body (private-run-files spec 11, A1): the plan's `overview`, how many of the record's slices
- * are built, and `footer`. It is handed no other part of the plan, so it can publish none.
+ * are built, the picture block `pictures`, and `footer`. It is handed no other part of the plan, so it can publish none.
  */
-export function publicBody({ overview, record, footer }) {
+export function publicBody({ overview, record, footer, pictures = '' }) {
   const parts = [overview ? overviewSection(overview, record) : builtLine(record)];
+  if (pictures) parts.push(pictures);
   if (footer?.trim()) parts.push(footer.trim());
   return quiet(`${parts.join('\n\n')}\n`);
 }
@@ -160,7 +164,7 @@ function oldRunBody(git, tip, { slug, artefact, record }) {
 }
 
 /**
- * A private run's body: the overview of the plan as it was signed, so no later edit is published unread, and the
+ * A private run's body, as a function of its picture block: the overview of the plan as it was signed, so no later edit is published unread, and the
  * brief's footer as signed with it. Throws on an overview that is not for other people (`publicGap`).
  */
 function privateRunBody(git, record) {
@@ -176,7 +180,7 @@ function privateRunBody(git, record) {
   }
   const gap = overview === null ? null : publicGap(overview);
   if (gap !== null) throw new StepError(`overview: not for other people: ${gap}`);
-  return publicBody({ overview, record, footer });
+  return (pictures) => publicBody({ overview, record, footer, pictures });
 }
 
 /**
@@ -219,7 +223,9 @@ export function syncFeaturePr({ host, git, record }) {
   // Either name is enough: a run is published whole only when nothing says its plan is private.
   const hidden = isPrivate(record.plan?.artefact) || isPrivate(artefact);
   if (hidden && !record.plan) return { line: 'no PR yet: the plan is not signed', wrote: 'none' };
-  const body = hidden ? privateRunBody(git, record) : oldRunBody(git, tip, { slug, artefact, record });
+  const oldBody = hidden ? null : oldRunBody(git, tip, { slug, artefact, record });
+  const bodyWith = hidden ? privateRunBody(git, record) : () => oldBody;
+  const chosen = picturesOf(git, record);
 
   // `head` matches a branch name from any fork: only this repository's own PR is the feature PR.
   const open = step(host, 'reviews', () => host.reviews({ head, state: 'open', limit: LIST_LIMIT })).filter((pr) => pr?.crossRepo === false);
@@ -241,7 +247,14 @@ export function syncFeaturePr({ host, git, record }) {
     return { line: unstarted ? 'no PR yet; it opens at the first commit' : `no PR: ${head} already on ${prOn}`, wrote: 'none' };
   }
   const named = hidden && publicGap(feature) !== null ? slug : feature;
-  const done = writePr(host, open, { base: prOn, head, body, title: quiet(`feat(${slug}): ${named}`) });
+  const { gap, ...wrote } = writePr(host, open, { base: prOn, head, bodyWith, chosen, title: quiet(`feat(${slug}): ${named}`) });
+  const done = withComment(host, record, hidden, wrote);
+  // Last on the line, where the deck looks for it (`deck/pr-writes.mjs`).
+  return gap === undefined ? done : { ...done, line: `${done.line}; pictures not added: ${oneLine(gap).slice(0, WHY_MAX)}` };
+}
+
+/** `done` once QA's one comment is level too, its line saying what was done to it. */
+function withComment(host, record, hidden, done) {
   const said = typeof record.qaComment === 'string' && record.qaComment.trim() !== '' ? record.qaComment : null;
   const qa = hidden ? publicNote(said) : said;
   if (qa === null) return said === null ? done : { ...done, line: `${done.line}; QA comment not published: it opens with no plain note` };
@@ -266,15 +279,59 @@ function landedOn(git, tip, base) {
   }
 }
 
+/** The pictures chosen for `record`'s run. Only a run whose plan is private takes any: an old-style run's folder is committed (E13). */
+function picturesOf(git, record) {
+  if (!isPrivate(record.plan?.artefact)) return { pictures: [], key: '' };
+  try {
+    return chosenPictures(planDir({ repo: git(['rev-parse', '--show-toplevel']).trim(), artefact: record.plan.artefact }));
+  } catch (err) {
+    return { refused: firstLine(err) };
+  }
+}
+
+/**
+ * Opens the feature PR when none is `open`, or edits the open one where it differs from `base` and `bodyWith(block)`, the
+ * body with the picture block of the `chosen` set. A set not on the host yet goes up in one edit; `gap` is why it did
+ * not, or why it was refused, and the body then stands without a block (pr-screenshots spec 5).
+ */
+function writePr(host, open, { base, head, bodyWith, chosen, title }) {
+  if (chosen.refused !== undefined) return { ...writeText(host, open, { base, head, body: bodyWith(''), title }), gap: chosen.refused };
+  const kept = open.length === 0 ? null : keptAddresses(open[0].body, chosen);
+  if (kept !== null || chosen.pictures.length === 0) {
+    return writeText(host, open, { base, head, body: bodyWith(kept === null ? '' : picturesBlock(chosen, kept)), title });
+  }
+  const opened = open.length === 0 ? writeText(host, open, { base, head, body: bodyWith(''), title }) : null;
+  const number = opened?.number ?? numberOf(host, open[0]);
+  const done = opened ?? { line: `feature PR #${number} updated`, number, wrote: 'edited' };
+  let gap;
+  try {
+    host.edit(number, { ...(opened || open[0].base === base ? {} : { base }), body: bodyWith(picturesBlock(chosen, chosen.pictures.map(({ name }) => `./${name}`))), files: chosen.pictures });
+    if (keptAddresses(host.review(number).body, chosen) !== null) return done;
+    gap = 'the host gave no address for every picture';
+  } catch (err) {
+    gap = firstLine(err);
+  }
+  // The edit may have been written in part, so what is there now decides what is left to write.
+  const now = step(host, 'review', () => host.review(number));
+  const text = writeText(host, [now], { base, head, body: bodyWith(''), title });
+  return { ...(opened ?? text), gap };
+}
+
+/** The number of the PR the host answered with; throws when it has none. */
+function numberOf(host, pr) {
+  if (!Number.isInteger(pr?.number) || pr.number < 1) throw new StepError(`${host.cli} reviews: a PR with no number`);
+  return pr.number;
+}
+
 /** Opens the feature PR when none is `open`, or edits the open one where it differs from `body` and `base`. */
-function writePr(host, open, { base, head, body, title }) {
+function writeText(host, open, { base, head, body, title }) {
   if (open.length === 0) {
     const { number } = step(host, 'open', () => host.open({ base, head, title, body, draft: true }));
     return { line: `feature PR #${number} opened`, number, wrote: 'created' };
   }
 
   const pr = open[0];
-  if (!Number.isInteger(pr?.number) || pr.number < 1) throw new StepError(`${host.cli} reviews: a PR with no number`);
+  numberOf(host, pr);
   const change = {
     ...(pr.base === base ? {} : { base }),
     ...(sameText(pr.body, body) ? {} : { body }),
