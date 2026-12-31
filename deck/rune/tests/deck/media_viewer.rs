@@ -9,7 +9,7 @@ use crate::support;
 use pilot_deck::act::Action;
 use pilot_deck::app::{self, State};
 use pilot_deck::client::{Descriptor, Query, View};
-use pilot_deck::regions::media;
+use pilot_deck::regions::media::{self, Behind};
 use rune::{Env, Key, KeyEvent, Mods, Runtime};
 
 /// An MP4 the deck takes: `ftyp`, a `moov` whose `mvhd` says 5 s, and an `mdat` with no pictures in it.
@@ -74,7 +74,15 @@ pub fn window_with(
     rt.on_key = Some(app::key);
     rt.poll = Some(|s, _, _| media::poll(s));
     rt.frame(0.0);
+    to_the_end(&mut rt);
     (deck, rt, sent)
+}
+
+/// Scrolls the thread to its end, where the reply holding the files is: a thread opens at its top.
+fn to_the_end(rt: &mut Runtime<State>) {
+    let id = rt.state.query.id.clone().unwrap_or_default();
+    rt.update(|_, tx| tx.scroll_to_bottom_instant(format!("{}-thread-{id}", app::CENTRE)));
+    rt.frame(1.0);
 }
 
 pub fn frame_until(rt: &mut Runtime<State>, what: &str, done: impl Fn(&Runtime<State>) -> bool) {
@@ -94,8 +102,10 @@ fn press_at(rt: &mut Runtime<State>, x: f32, y: f32) {
 }
 
 pub fn press(rt: &mut Runtime<State>, key: &str) {
-    // What just arrived has moved the thread to its new bottom.
+    // What just arrived has made the thread longer.
     rt.frame(1.0);
+    to_the_end(rt);
+    support::into_sight(rt, key);
     let (x, y) = rt.find(key).unwrap_or_else(|| panic!("{key} is drawn"));
     press_at(rt, x, y);
 }
@@ -167,6 +177,70 @@ fn only_a_video_has_the_bigger_view_button() {
         rt.find(&format!("{key}-bigger")).is_none(),
         "already bigger"
     );
+}
+
+/// The viewer as `(what fills the screen came from, a file is in front, the screen)`.
+fn stands(rt: &Runtime<State>) -> (Option<Behind>, bool, &str) {
+    let media = &rt.state.regions.media;
+    (media.full, media.front.is_some(), &rt.state.query.screen)
+}
+
+#[test]
+fn escape_leaves_full_screen_then_the_viewer_then_the_thread() {
+    let (_deck, mut rt, files) = window_with(&[("clip.mp4", mp4())]);
+    let id = &files[0].id;
+    press(&mut rt, &format!("media-{id}-bigger"));
+    press(&mut rt, &format!("viewer-{id}-full"));
+    assert_eq!(stands(&rt), (Some(Behind::Viewer), true, "thread"));
+    key(&mut rt, Key::Escape);
+    assert_eq!(stands(&rt), (None, true, "thread"), "the viewer is back");
+    key(&mut rt, Key::Escape);
+    assert_eq!(stands(&rt), (None, false, "thread"), "the thread is back");
+    key(&mut rt, Key::Escape);
+    assert_ne!(rt.state.query.screen, "thread", "and only then it is left");
+}
+
+#[test]
+fn full_screen_from_the_thread_goes_back_to_it_by_its_button_and_by_escape() {
+    let (_deck, mut rt, files) = window_with(&[("clip.mp4", mp4())]);
+    let id = &files[0].id;
+    let opener = format!("media-{id}-full");
+    for leave in ["its button", "Escape"] {
+        press(&mut rt, &opener);
+        assert_eq!(stands(&rt), (Some(Behind::Thread), true, "thread"));
+        // The mouse's Back would leave the thread with the window still filling the screen.
+        rt.button_down(50.0, 400.0, rune::PointerButton::Back);
+        rt.button_up(50.0, 400.0, rune::PointerButton::Back);
+        rt.frame(1.0);
+        assert_eq!(
+            stands(&rt),
+            (Some(Behind::Thread), true, "thread"),
+            "Back waits"
+        );
+        match leave {
+            "Escape" => key(&mut rt, Key::Escape),
+            _ => press(&mut rt, &format!("viewer-{id}-full")),
+        }
+        assert_eq!(stands(&rt), (None, false, "thread"), "{leave}");
+        let focused = rt.elements().into_iter().find(|el| el.focused);
+        assert_eq!(
+            focused.and_then(|el| el.key),
+            Some(opener.clone()),
+            "{leave}"
+        );
+    }
+}
+
+#[test]
+fn a_screen_changed_under_a_full_clip_leaves_full_screen() {
+    let (_deck, mut rt, files) = window_with(&[("clip.mp4", mp4())]);
+    press(&mut rt, &format!("media-{}-full", files[0].id));
+    // As a late answer to Create does, from the window's poll.
+    rt.update(|s, tx| {
+        app::go(s, Query::default());
+        pilot_deck::regions::viewer::settle(s, tx);
+    });
+    assert_eq!(stands(&rt).0, None);
 }
 
 #[test]

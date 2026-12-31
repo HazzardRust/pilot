@@ -32,14 +32,17 @@ const readsOf = (items) => ({ seq: 1, items, runs: [], numbers: {}, agents: {}, 
 
 /**
  * The options a user can press in the page's reply slot, in order: each `choice` button's value and whether it
- * is a confirm trigger (`data-confirm`). A trigger's own Confirm, in its hidden step, is the same press, not an option.
+ * is a confirm trigger (`data-confirm`), with the sentence its hidden step asks. The step's Confirm is the same press, not an option.
  */
 function pageOptions(html) {
   return [...html.matchAll(/<button type="submit" name="choice" value="([^"]*)"([^>]*)>([\s\S]*?)<\/button>/g)]
     .filter(([, , , text]) => text !== 'Confirm')
-    .map(([, value, attrs, text]) => ({
+    .map(({ 1: value, 2: attrs, 3: text, index }) => ({
       label: value.replace(/&amp;/g, '&'), confirm: attrs.includes('data-confirm'), locked: / disabled\b/.test(attrs),
       recommended: text.includes('<span class="quiet">(recommended)</span>'),
+      ...(/ class="(?:assume|teach)\b/.test(attrs) && { offer: /class="(\w+)/.exec(attrs)[1] }),
+      ...(/ class="(?:\w+ )?sent"/.test(attrs) && { sent: true }),
+      ...(attrs.includes('data-confirm') && { ask: /<p>([^<]*)<\/p>/.exec(html.slice(index))[1] }),
     }));
 }
 
@@ -102,7 +105,7 @@ test('Close is offered where the page draws it, confirmed in place: a question a
   for (const item of [anItem({ kind: 'question' }), anItem({ kind: 'user' }), anItem({ kind: 'gate2', options: ['Sign off'] })]) {
     const view = replyView(readsOf([item]), { id: item.id });
     const drawn = renderReplySlot(item).includes('action="/close"');
-    assert.deepEqual(view.close ?? null, drawn ? { confirm: true } : null, item.kind);
+    assert.deepEqual(view.close ?? null, drawn ? { confirm: true, ask: 'Close this thread?' } : null, item.kind);
   }
 });
 
@@ -127,13 +130,13 @@ test('a verdict confirms and a question does not; Teach me never does', () => {
   const gate = anItem({ kind: 'gate1', options: ['Sign off', 'Not yet'] });
   const question = anItem({ kind: 'question', options: ['A'] });
   assert.deepEqual(replyView(readsOf([gate]), { id: gate.id }).options, [
-    { label: 'Sign off', confirm: true, locked: false, recommended: false },
-    { label: 'Not yet', confirm: true, locked: false, recommended: false },
-    { label: 'Teach me', confirm: false, locked: false, recommended: false },
+    { label: 'Sign off', confirm: true, locked: false, recommended: false, ask: 'Send “Sign off”?' },
+    { label: 'Not yet', confirm: true, locked: false, recommended: false, ask: 'Send “Not yet”?' },
+    { label: 'Teach me', confirm: false, locked: false, recommended: false, offer: 'teach' },
   ]);
   assert.deepEqual(replyView(readsOf([question]), { id: question.id }).options, [
     { label: 'A', confirm: false, locked: false, recommended: false },
-    { label: 'Teach me', confirm: false, locked: false, recommended: false },
+    { label: 'Teach me', confirm: false, locked: false, recommended: false, offer: 'teach' },
   ]);
 });
 

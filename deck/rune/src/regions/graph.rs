@@ -11,10 +11,10 @@ use serde::Deserialize;
 use crate::app::State;
 use crate::theme::{self, space};
 
-/// The row hovered, whose slice's whole name is shown beside the graph.
+/// The row hovered, by its graph's key and its place there, whose slice's whole name is shown beside the graph.
 #[derive(Debug, Default)]
 pub struct Local {
-    hovered: Option<usize>,
+    hovered: Option<(String, usize)>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -44,6 +44,9 @@ struct Graph {
     /// The label over the graph, the table's heading (`renderRunGraph`'s `.run`).
     #[serde(default)]
     name: String,
+    /// The overview's, one per group of the Status table.
+    #[serde(default)]
+    groups: Vec<Graph>,
 }
 
 /// One lane's width and one row's height.
@@ -91,16 +94,29 @@ fn edge(graph: &Graph, edge: &Edge) -> Path {
     }
 }
 
+/// A deck's graph; on the overview, nothing.
 pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
     // A region the view cannot be read as draws empty rather than taking the window down.
     let graph = Graph::deserialize(v).unwrap_or_default();
-    let dark = cx.system_dark();
+    one(&graph, "graph", local, cx.system_dark())
+}
+
+/// The overview's graphs, one per section of the Status panel, in its order.
+pub fn sections(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> Vec<El> {
+    let graph = Graph::deserialize(v).unwrap_or_default();
+    let all = graph.groups.iter().enumerate();
+    all.map(|(g, each)| one(each, &format!("graph-{g}"), local, cx.system_dark()))
+        .collect()
+}
+
+/// One graph, its elements' keys starting with `key`.
+fn one(graph: &Graph, key: &str, local: &Local, dark: bool) -> El {
     let t = tok::theme(dark);
     // The page labels the graph with the tab's name, bold, even over a table with no dot to draw.
     let label = (!graph.name.is_empty()).then(|| {
         theme::content(
             text(&graph.name)
-                .key("graph-label")
+                .key(format!("{key}-label"))
                 .font(type_::HEADER)
                 .color(t.text),
             dark,
@@ -115,10 +131,10 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
     let (width, height) = (text_x + space::s8, y(end) + ROW / 2.0);
 
     let lines = graph.edges.iter().fold(Shape::new(), |shape, each| {
-        shape.stroke_path(&edge(&graph, each), STROKE, LineCap::Round, tokens.quiet)
+        shape.stroke_path(&edge(graph, each), STROKE, LineCap::Round, tokens.quiet)
     });
     let end_point = el()
-        .key("graph-end")
+        .key(format!("{key}-end"))
         .size(2.0 * CORE, 2.0 * CORE)
         .radius(CORE)
         .fill(tokens.quiet)
@@ -131,7 +147,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             _ => (t.text, t.bg),
         };
         let mut circle = el()
-            .key(format!("graph-dot-{i}"))
+            .key(format!("{key}-dot-{i}"))
             .size(2.0 * DOT, 2.0 * DOT)
             .radius(DOT)
             .fill(fill)
@@ -144,8 +160,9 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         }
         // A dot is drawn only for a row whose name leads with its identifier (`identifierOf`).
         let id = dot.slice.split_whitespace().next().unwrap_or_default();
+        let this = (key.to_string(), i);
         row()
-            .key(format!("graph-row-{i}"))
+            .key(format!("{key}-row-{i}"))
             .size(width, ROW)
             .absolute(0.0, dot.row as f32 * ROW)
             .items_center()
@@ -153,8 +170,8 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             .on_hover_change(move |s: &mut State, inside, _| {
                 let hovered = &mut s.regions.graph.hovered;
                 if inside {
-                    *hovered = Some(i);
-                } else if *hovered == Some(i) {
+                    *hovered = Some(this.clone());
+                } else if hovered.as_ref() == Some(&this) {
                     *hovered = None;
                 }
             })
@@ -167,15 +184,16 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
     });
 
     let mut region = el()
-        .key("graph")
+        .key(key.to_string())
         .size(width, height)
         .child(canvas(lines).size(width, height).absolute(0.0, 0.0))
         .child(end_point)
         .children(rows);
-    if let Some(dot) = local.hovered.and_then(|i| graph.dots.get(i)) {
+    let hovered = local.hovered.as_ref().filter(|(of, _)| of == key);
+    if let Some(dot) = hovered.and_then(|(_, i)| graph.dots.get(*i)) {
         region = region.child(
             text(&dot.slice)
-                .key("graph-name")
+                .key(format!("{key}-name"))
                 .font(type_::CAPTION)
                 .color(t.text)
                 .fill(t.bg)

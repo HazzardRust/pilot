@@ -13,6 +13,8 @@ use rune::{Color, Cx, El, GrowthSpec, Span, Tracked, col, rich, row, text};
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::queue::chip;
+use super::underlined;
 use crate::act::{self, Pending};
 use crate::act_deck::DeckAction;
 use crate::app::{State, go};
@@ -24,6 +26,9 @@ use crate::theme::{self, size, space};
 const CLEAR: &str = "clear-notice-";
 const CLEAR_ALL: &str = "clear-notices";
 
+/// What the page calls the × that takes a row off its panel and leaves the thread as it is.
+pub(crate) const OFF: &str = "Take this off the panel";
+
 /// The deck's refusals of this panel's writes, by the key each was sent under.
 #[derive(Debug, Default)]
 pub struct Local {
@@ -34,6 +39,9 @@ pub struct Local {
 struct Notice {
     id: String,
     title: String,
+    /// The ticket's name inside the title, set off from it.
+    #[serde(default, rename = "setOff")]
+    set_off: Option<String>,
     /// The closed thread's kind and its resolution's first line, quiet either side of the title.
     #[serde(default)]
     kind: String,
@@ -41,9 +49,16 @@ struct Notice {
     resolution: String,
 }
 
-/// `kind · title · resolution` as one line, the title in `ink` and the rest in `quiet`, as the page's
+/// `kind · title · resolution`, or an open thread's `title · deck`, as one line, the title in `ink` and the rest in `quiet`, as the page's
 /// `.notice` sets its `.who` spans off the link. A part the view left empty is left out with its dot.
-fn notice_text(kind: &str, title: &str, resolution: &str, ink: Color, quiet: Color) -> El {
+fn notice_text(
+    kind: &str,
+    title: &str,
+    set_off: Option<&str>,
+    resolution: &str,
+    ink: Color,
+    quiet: Color,
+) -> El {
     let before = if kind.is_empty() {
         String::new()
     } else {
@@ -56,14 +71,18 @@ fn notice_text(kind: &str, title: &str, resolution: &str, ink: Color, quiet: Col
     };
     let line = format!("{before}{title}{after}");
     let (start, end) = (before.len(), before.len() + title.len());
-    let spans = vec![
+    let mut spans: Vec<Span> = vec![
         Span::new(0, start).color(quiet),
-        Span::new(start, end).color(ink),
+        Span::new(start, end).color(ink).underline(ink),
         Span::new(end, line.len()).color(quiet),
     ]
     .into_iter()
     .filter(|span| span.start < span.end)
     .collect();
+    if let Some((from, name)) = set_off.and_then(|name| Some((title.rfind(name)?, name))) {
+        let from = start + from;
+        spans.push(chip(from..from + name.len(), ink));
+    }
     rich(line, spans)
 }
 
@@ -71,6 +90,9 @@ fn notice_text(kind: &str, title: &str, resolution: &str, ink: Color, quiet: Col
 struct Open {
     id: String,
     title: String,
+    /// The ticket's name inside the title, set off from it.
+    #[serde(default, rename = "setOff")]
+    set_off: Option<String>,
     writes: u32,
     /// The name of the tab the thread's repository is, empty when it names none.
     #[serde(default)]
@@ -93,6 +115,16 @@ pub fn shown(prefs: &Prefs, id: &str, writes: u32) -> bool {
 /// Marks a thread seen at `writes`, a count of the pilot's writes on it.
 pub fn mark_seen(prefs: &mut Prefs, id: &str, writes: u32) {
     prefs.seen.insert(id.to_string(), writes);
+}
+
+/// Marks the open thread `id` seen at what the pilot has written on it, as the page does on its screen: it leaves
+/// the list until the pilot writes on it again. Called when a thread opens and on each view that lands on it.
+pub fn seen(s: &mut State, id: &str) {
+    let writes = find(s, "open", id).and_then(|one| Open::deserialize(one).ok());
+    if let Some(one) = writes.filter(|one| shown(&s.prefs, id, one.writes)) {
+        mark_seen(&mut s.prefs, id, one.writes);
+        keep(&s.prefs);
+    }
 }
 
 /// Keeps the prefs on disk; a write that fails says so and leaves the window's copy, which is still
@@ -163,17 +195,18 @@ pub(crate) fn open_from(s: &mut State, region: &str, id: &str) {
     }
 }
 
-/// One row: the title, which opens the thread, and its ×, which runs `drop` and is drawn disabled
-/// while `sent`.
+/// One row: the title, which opens the thread, and its ×, which is named `cross`, runs `drop` and is drawn
+/// disabled while `sent`.
 fn line(
     key: String,
     title: El,
     id: &str,
-    t: &tok::Theme,
     dark: bool,
     sent: bool,
+    cross: &str,
     drop: impl Fn(&mut State) + 'static,
 ) -> El {
+    let t = tok::theme(dark);
     let to = id.to_string();
     let clear = format!("{key}-clear");
     // A list row's height as its least, so a wrapped title grows it.
@@ -199,6 +232,8 @@ fn line(
         .child(
             theme::control(text("×"), dark)
                 .key(clear)
+                .label(cross)
+                .help(cross)
                 .font(type_::BODY)
                 .color(t.text_secondary)
                 .role("button")
@@ -239,10 +274,11 @@ pub fn draw(
         .collect();
     let noticed: Vec<String> = view.notices.iter().map(|one| one.id.clone()).collect();
     panel = panel.child(
-        theme::control(text("Mark all seen"), dark)
+        theme::control(underlined("Mark all seen", t.text_secondary), dark)
             .key("notifications-mark-all")
-            .font(type_::CAPTION)
-            .color(t.text_secondary)
+            .font(type_::BODY)
+            .ml(space::s3)
+            .self_start()
             .role("button")
             .disabled(pending.is_sent(CLEAR_ALL))
             .on_press(move |s: &mut State| {
@@ -302,22 +338,27 @@ fn seen_drawn(s: &mut State, id: &str, writes: u32) {
 /// The row of thread `id`: a notice with its refusal and hairline under it, or an open thread.
 fn item(s: &State, list: &str, at: usize, id: &str, dark: bool) -> Option<El> {
     let v = find(s, list, id)?;
-    let t = tok::theme(dark);
     let to = id.to_string();
     let block = col().w_full().gap(space::within);
     if list == "open" {
         let one = Open::deserialize(v).ok()?;
-        let words = if one.tab.is_empty() {
-            one.title
-        } else {
-            format!("{} · {}", one.title, one.tab)
-        };
+        let k = theme::tokens(dark);
+        let words = notice_text(
+            "",
+            &one.title,
+            one.set_off.as_deref(),
+            &one.tab,
+            tok::theme(dark).text,
+            k.quiet,
+        );
         let drop = move |s: &mut State| {
             seen_drawn(s, &to, one.writes);
             keep(&s.prefs);
         };
         let key = format!("open-{at}");
-        return Some(block.child(line(key, text(words), id, &t, dark, false, drop)));
+        let rule = theme::rule(theme::Rule::Item, dark).key(format!("{key}-rule"));
+        let line = line(key, words, id, dark, false, OFF, drop);
+        return Some(block.child(line).child(rule));
     }
     let notice = Notice::deserialize(v).ok()?;
     let k = theme::tokens(dark);
@@ -326,8 +367,9 @@ fn item(s: &State, list: &str, at: usize, id: &str, dark: bool) -> Option<El> {
     let words = notice_text(
         &notice.kind,
         &notice.title,
+        notice.set_off.as_deref(),
         &notice.resolution,
-        t.text,
+        tok::theme(dark).text,
         k.quiet,
     );
     let drop = move |s: &mut State| {
@@ -336,7 +378,8 @@ fn item(s: &State, list: &str, at: usize, id: &str, dark: bool) -> Option<El> {
         }
     };
     let out = s.pending.is_sent(&sent);
-    let block = block.child(line(format!("notice-{at}"), words, id, &t, dark, out, drop));
+    let key = format!("notice-{at}");
+    let block = block.child(line(key, words, id, dark, out, "Clear this notice", drop));
     let refused = format!("notice-{at}-refused");
     let local = &s.regions.notifications;
     let block = refusal(block, local, &sent, refused, k.state.unacknowledged, dark);
