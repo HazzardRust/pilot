@@ -153,7 +153,7 @@ When a signature in the Interface block cannot hold, or a test needs a symbol it
 `"seam change S<n>: <why the signature cannot hold>"` plus the whole replacement Interface block, verbatim: Gate 1
 signed that block, so the new one takes its place in the slice file, never an added section. A name that goes
 from it, a behaviour or a function `F<n>` has one line there: `Renamed: <old> -> <new>`, which needs no question;
-`Moved: <name or F<n>> -> S<n>`; or `Cut: <name or F<n>>, itm_<id>`, the question the user answered. Only the user's own
+or `Cut: <name or F<n>>, itm_<id>`, the question the user answered. Only the user's own
 answer allows a cut: ask your addressee, and build it as signed until that answer comes.
 
 ## Voice

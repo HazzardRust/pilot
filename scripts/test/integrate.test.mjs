@@ -406,6 +406,23 @@ test("a dropped part stops the slice until the user's own answer, read at the ve
   assert.equal(done.ok, true, done.line);
 });
 
+test('a file with no row does not count', (t) => {
+  const { work, at } = pictureRun(t);
+  const dir = path.join(work, 'docs', 'design', 'x');
+  const run = at(dir);
+  const S2 = '# S2 The list\n\n## Behaviours\n\n1. `the list opens a draft` (run): seen.\n';
+  const left = S2.replace('the list opens a draft', 'cut before signing');
+  run.write({ 'architecture.md': `${ARCHITECTURE}| S2 | The list |\n`, 'slices/S1.md': signedSlice, 'slices/S2.md': S2, 'slices/S3.md': left });
+  git(work, 'add', 'docs');
+  git(work, 'commit', '-qm', 'plan');
+  const sha = git(work, 'rev-parse', 'HEAD');
+  const ticket = run.ticket({ artefact: 'docs/design/x/architecture.md', sha, signed: { sha } });
+  const gaps = (slices) => signedGaps({ cwd: work, found: { record: { ticket, slices }, dir }, built: false });
+  assert.deepEqual(gaps([{ slice: 'S1 The first slice' }]), ['S2 dropped the behaviour `the list opens a draft`: build it as signed']);
+  assert.deepEqual(gaps([{ slice: 'S1 The first slice' }, { slice: 'S2 The list' }]), []);
+  assert.deepEqual(gaps(undefined), [], 'a record with no rows counts every file');
+});
+
 /** `allowed(presses, more)`: whether a new question, after `presses` on it, lets run `x` cut `detail`; `more` changes the question. */
 function cutQuestion(t) {
   const { work, at } = pictureRun(t);
@@ -420,7 +437,7 @@ function cutQuestion(t) {
     const { id } = postStored({ kind: KIND_QUESTION, title: 'Drop detail?', body: 'x', repo: work, ticket, options: ['Build it as signed', 'Drop it'], recommended: 'Build it as signed', ...more });
     for (const press of presses) press(id);
     run.write({ 'slices/S1.md': cutSlice.replace('## Interface', `Cut: detail, ${id}\n\n## Interface`) });
-    return signedGaps({ cwd: work, found: { record: { ticket }, dir }, n: 'S1' }).length === 0;
+    return signedGaps({ cwd: work, found: { record: { ticket }, dir }, built: false }).length === 0;
   };
 }
 const say = (text) => (id) => addReply(id, text);
