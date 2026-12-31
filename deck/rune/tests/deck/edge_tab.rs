@@ -140,9 +140,8 @@ fn a_shut_notifications_marks_news() {
 
 #[test]
 fn tickets_says_how_many_wait_on_the_user() {
-    let words = |own: bool| {
+    let words = |rows: serde_json::Value| {
         let mut state = on(Some("run_1"), &["~"]);
-        let rows = json!([{ "id": "itm_a", "waiting": { "own": own } }, { "id": "itm_b" }]);
         let region = json!({ "repo": "C:/work/a", "groups": [{ "colour": "red", "rows": rows }] });
         state.view.regions.insert("tickets".into(), region);
         let rt = window(state);
@@ -150,6 +149,13 @@ fn tickets_says_how_many_wait_on_the_user() {
         let tab = tab.filter(|e| e.key.as_deref() == Some("edge-tickets"));
         tab.filter_map(|e| e.label).collect::<Vec<_>>()
     };
-    assert_eq!(words(true), ["Tickets, 2, 1 waiting on you"]);
-    assert_eq!(words(false), ["Tickets, 2"]);
+    let step = |own: bool| json!({ "id": "itm_a", "waiting": { "own": own } });
+    let plain = json!({ "id": "itm_b" });
+    assert_eq!(
+        words(json!([step(true), step(true), plain, plain])),
+        ["Tickets, 4, 2 waiting on you"]
+    );
+    // One that only waits for another, and a deck that sends no waiting field.
+    assert_eq!(words(json!([step(false), plain])), ["Tickets, 2"]);
+    assert_eq!(words(json!([plain, plain])), ["Tickets, 2"]);
 }

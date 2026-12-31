@@ -87,7 +87,8 @@ export function ticketsView(reads, query = {}) {
         spec: ticket.body ?? '',
       };
     });
-    return { colour, label, rows };
+    // The heading's count of rows with a step of their own, the tab's rule.
+    return { colour, label, waiting: rows.filter((row) => row.waiting?.own).length, rows };
   }).filter(({ colour, rows }) => colour !== 'small' || rows.length > 0);
   return { repo, groups, running };
 }
