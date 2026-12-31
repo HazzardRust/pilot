@@ -50,8 +50,8 @@ const stepsOf = (item) => (Array.isArray(item.screens) ? item.screens : []);
 
 /**
  * A new, empty folder for a helper, no other account's to read or write. `npx` runs what a `node_modules/.bin` in any
- * folder above it holds, and above a temp folder anybody may put one, so it is in the user's home and never in the
- * store: a scratch deck's store is in the temp folder.
+ * folder above it holds, and above a temp folder anybody may put one, so it is in the user's home wherever the store
+ * is: a scratch deck's store is in the temp folder.
  */
 function helperFolder(id, home = os.homedir()) {
   if (!/^itm_[0-9a-f]{12}$/.test(id)) throw new Error('its thread has an id this deck did not make'); // from an imported store, `..` would empty the folder above

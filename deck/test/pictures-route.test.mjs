@@ -7,9 +7,6 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 
 import { listItems, postItem, resolveItem } from '../store.mjs';
 import { deckOnAPort } from '../testUtils.mjs';
@@ -18,15 +15,6 @@ const REPO = 'D:/work/pictures';
 const QA = 'pilot:pilot-qa';
 
 test('only the page presses it', async (t) => {
-  // The route starts a helper in the user's own home, so this process gets another.
-  const before = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-pictures-home-'));
-  process.env.HOME = home;
-  process.env.USERPROFILE = home;
-  t.after(() => {
-    for (const [key, value] of Object.entries(before)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
-    fs.rmSync(home, { recursive: true, force: true });
-  });
   const base = await deckOnAPort(t);
   const walkthrough = () => postItem({ kind: 'walkthrough', title: 'Orders', body: 'The made-up orders at `127.0.0.1:4999`, a test page.', repo: REPO, author: QA, url: 'http://127.0.0.1:4999/', screens: ['Open the page.'] }).id;
   const press = (id, headers = { origin: base }) =>
