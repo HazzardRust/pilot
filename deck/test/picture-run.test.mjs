@@ -67,11 +67,20 @@ function ends({ options, exit }, said = '', { code = 0, ...more } = {}) {
 /** Waits for the run on `id` to be over: the button back and its folder gone, a helper's or the testing agent's. */
 async function over(id) {
   const folders = [path.join(process.env.PILOT_DECK_DIR, 'pictures', id), stored(id).pictures?.folder ?? ''];
-  for (let tries = 0; tries < 400; tries += 1) {
-    if (stored(id).pictures?.startedAt === undefined && !folders.some((folder) => fs.existsSync(folder))) return;
-    await sleep(10);
+  const isOver = () => stored(id).pictures?.startedAt === undefined && !folders.some((folder) => fs.existsSync(folder));
+  // The deck tells its waits last, once it has let the run go; a folder already gone may be a moment before that.
+  let told = false;
+  const look = () => (told ||= isOver());
+  changes.on(CHANGED_FOR_WAITER, look);
+  try {
+    for (let tries = 0; tries < 400 && !told; tries += 1) {
+      await sleep(10);
+      if (tries === 20) look(); // it was over before this began
+    }
+  } finally {
+    changes.off(CHANGED_FOR_WAITER, look);
   }
-  assert.fail(`the run on ${id} never ended`);
+  assert.ok(told, `the run on ${id} never ended`);
 }
 
 test("the user's own deck is never opened", () => {
@@ -115,6 +124,7 @@ test('the start has a browser and nothing else', (t) => {
   const { mcpServers } = JSON.parse(fs.readFileSync(after('--mcp-config'), 'utf8'));
   assert.deepEqual(Object.keys(mcpServers), ['pictures'], 'one server');
   const { args: flags, env } = mcpServers.pictures;
+  assert.deepEqual(flags.splice(0, 2), ['--prefix', options.cwd], 'npm looks in no folder above the run');
   assert.match(flags[1], /^chrome-devtools-mcp@\d+\.\d+\.\d+$/, 'pinned');
   // Each of these holds the one origin (L2): without the three Chrome flags, a new tab or a page's WebRTC goes past the tool's own limit.
   assert.deepEqual(flags.slice(2), [
@@ -156,6 +166,25 @@ test("no other account can reach a run's folder", async (t) => {
     await over(asked);
   }
   assert.notEqual(folders[0], folders[1]);
+});
+
+test('a store somebody else exported aims no folder of a run', (t) => {
+  const { calls, deps } = aDeck(t);
+  const precious = path.join(process.env.PILOT_DECK_DIR, 'precious');
+  fs.mkdirSync(precious);
+  const { id } = walkthrough();
+  const change = (from, fields) => {
+    const deck = readDeck();
+    Object.assign(deck.items.find((item) => item.id === from), fields);
+    writeDeck(deck);
+  };
+  change(id, { pictures: { startedAt: new Date().toISOString(), by: 'qa', folder: precious } });
+  assert.throws(() => answerPictures(id, 'Screenshots:\n1 picture', QA), { name: 'DeckRefusal' });
+  change(id, { id: '..', pictures: { startedAt: '2026-01-01T00:00:00.000Z', by: 'qa', folder: precious } });
+  assert.equal(startPictures('..', deps).by, null);
+  assert.match(linesOn('..').join(), /could not start: its thread has an id this deck did not make/);
+  assert.equal(calls.length, 0);
+  assert.ok(fs.existsSync(precious), 'nothing is removed');
 });
 
 test("a testing agent's answer after the deck restarted is read from its own folder", async (t) => {
@@ -386,6 +415,8 @@ test('every ending says so once', async (t) => {
     ['Step 1: Open the page.', 'The helper was stopped after 10 minutes. Press again to try once more.'],
   );
   assert.equal(stopped.length, 1);
+  const spoke = await endedBy(null, { limitMs: 20, stop: async () => ends(calls.at(-1), '3 yours: it needs Word', { code: 1 }) });
+  assert.match(spoke.join(), /was stopped after 10 minutes[\s\S]*- Step 3: it needs Word/, 'what it said as it was stopped is kept');
   const unstopped = await endedBy(null, { limitMs: 20, stop: async () => { throw new Error('denied'); } });
   assert.match(unstopped.join(), /could not be stopped, so it may still be running/);
 
@@ -407,7 +438,8 @@ test('a press the deck restarted under reads unfinished, and can be pressed agai
   const { id } = walkthrough();
   const deck = readDeck();
   const startedAt = new Date(Date.now() - 9 * 60_000).toISOString();
-  deck.items.find((item) => item.id === id).pictures = { startedAt, by: 'helper' };
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-pictures-'));
+  deck.items.find((item) => item.id === id).pictures = { startedAt, by: 'qa', folder };
   writeDeck(deck);
   assert.deepEqual(picturesOf(stored(id)), { state: 'taking', since: startedAt });
   assert.equal(startPictures(id, deps).by, null);
@@ -415,6 +447,7 @@ test('a press the deck restarted under reads unfinished, and can be pressed agai
   const later = Date.now() + 2 * 60_000;
   assert.equal(picturesOf(stored(id), later).state, 'unfinished');
   assert.equal(startPictures(id, { ...deps, now: () => later }).by, 'helper');
+  assert.equal(fs.existsSync(folder), false, "and the last press's folder is gone");
   calls[0].exit(1);
   await over(id);
 });

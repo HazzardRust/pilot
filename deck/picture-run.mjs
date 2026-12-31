@@ -56,10 +56,17 @@ const stepsOf = (item) => (Array.isArray(item.screens) ? item.screens : []);
  */
 function newFolder(id, by) {
   if (by === 'qa') return fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-pictures-'));
+  if (!/^itm_[0-9a-f]{12}$/.test(id)) throw new Error('its thread has an id this deck did not make'); // from an imported store, `..` would empty the folder above
   const folder = path.join(storeDir(), 'pictures', id);
   fs.rmSync(folder, { recursive: true, force: true });
   fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
   return folder;
+}
+
+/** The testing agent's folder stored on `item`, or undefined for none and for a path `newFolder` would not have made, which is never read or removed. */
+function storedFolder(item) {
+  const folder = item.pictures?.folder;
+  return typeof folder === 'string' && path.dirname(folder) === path.resolve(os.tmpdir()) && /^pilot-pictures-\w{6}$/.test(path.basename(folder)) ? folder : undefined;
 }
 
 // --- the page ---------------------------------------------------------------
@@ -88,6 +95,7 @@ function browserServer(origin, folder) {
   return {
     command,
     args: [
+      '--prefix', folder, // or npm looks for packages and an `.npmrc` in every folder above: a scratch deck's is the shared temp folder
       '-y', args.find((arg) => arg.startsWith('chrome-devtools-mcp@')),
       '--isolated', '--headless', '--no-usage-statistics', '--no-performance-crux', '--no-javascript-evaluation',
       '--allowedUrlPattern', `${origin}/*`,
@@ -245,8 +253,10 @@ async function finish(id, run, why, home) {
 
 // --- the press --------------------------------------------------------------
 
-/** A run set on `id`, its folder new and empty and the press stored with `more`, all before anybody is asked. The testing agent's folder is stored too, so its answer is read after a restart. */
+/** A run set on `id`, its folder new and empty and the press stored with `more`, all before anybody is asked. The testing agent's folder is stored too, so its answer is read after a restart, and one a restart left behind goes here. */
 function begin(id, by, now, after, more = () => {}) {
+  const left = storedFolder(itemNamed(id));
+  if (left) fs.rmSync(left, { recursive: true, force: true });
   const run = { by, startedAt: new Date(now).toISOString(), folder: newFolder(id, by), after };
   writeLines(id, [], (item, deck) => {
     item.pictures = { startedAt: run.startedAt, by, ...(by === 'qa' && { folder: run.folder }) };
@@ -356,7 +366,8 @@ function startHelper(item, origin, now, after, deps) {
     end('No screenshots: the helper could not start.');
   });
   child.on('exit', (code) => {
-    if (!run.ended) end(exitWords(id, run, ending, code));
+    const why = exitWords(id, run, ending, code); // read for a helper being stopped too: `stopThen` posts what it said
+    if (!run.ended) end(why);
   });
   announceChange('pictures');
   return { by: 'helper' };
@@ -395,10 +406,11 @@ export function answerPictures(id, text, author) {
   const item = itemNamed(id);
   if (item?.kind !== KIND_WALKTHROUGH) return null;
   const held = runs.get(id);
-  if (item.pictures?.by !== 'qa' || held?.ended || picturesOf(item)?.state !== 'taking') {
+  const folder = storedFolder(item);
+  if (item.pictures?.by !== 'qa' || !folder || held?.ended || picturesOf(item)?.state !== 'taking') {
     throw new DeckRefusal(`the screenshots for ${id} were not posted: nobody waits for them now, since the user signed, the time ran out or nobody asked. Nothing is owed; wait again`);
   }
-  const run = held ?? { by: 'qa', startedAt: item.pictures.startedAt, folder: item.pictures.folder };
+  const run = held ?? { by: 'qa', startedAt: item.pictures.startedAt, folder };
   runs.set(id, run);
   run.said = text;
   finish(id, run);
