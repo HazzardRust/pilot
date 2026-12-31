@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { githubHost } from '../../deck/host-github.mjs';
+import { CHECKS_FIELD } from '../../deck/items-bounds.mjs';
 import { checkedTip, checkLine, checksAt, checksGate, ciConfigured, parseCheckLine } from '../checks.mjs';
 
 const SHA = '5fef2abeeab467094301df1737d521b3898d1739';
@@ -225,7 +226,7 @@ test('a line of many names stays postable', () => {
   const verdicts = [none, { state: 'green', sha: SHA, skipped: many('job') }, { state: 'red', sha: SHA, failed: many('job') }, { state: 'pending', sha: SHA, pending: many('job') }, { state: 'red', sha: SHA, failed: ['y'.repeat(700)] }];
   for (const verdict of verdicts) {
     const line = checkLine(verdict);
-    assert.ok(line.length <= 600, `${line.length}: ${line}`);
+    assert.ok(line.length <= CHECKS_FIELD.most, `${line.length}: ${line}`);
     assert.match(line, / and \d+ more$/);
     assert.equal(parseCheckLine(line).state, verdict.state);
   }

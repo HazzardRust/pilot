@@ -8,7 +8,6 @@
  */
 
 import { FULL_SHA } from '../deck/host-github.mjs';
-import { CHECKS_FIELD } from '../deck/items-bounds.mjs';
 import { outrunsProof } from './select-tests.mjs';
 
 const OUTCOMES = new Set(['pass', 'fail', 'pending']);
@@ -246,6 +245,12 @@ export function provenTree({ host, git, sha, base }) {
   return { tree, line: `ci proved ${tree.slice(0, 7)} on ${rows.length} jobs` };
 }
 
+/**
+ * The most characters of a **Check line**: what a gate2's `checks` field takes. Its own number, not that field's
+ * import: this file judges a self-right's fix, so it imports nothing such a fix may edit.
+ */
+const LINE_MAX = 600;
+
 /** What would break a **Check line** in two: a job's name is its workflow's to choose, and the deck reads a landing by its lines. */
 const BREAKS = /[\p{Cc}\p{Zl}\p{Zp}]+/gu;
 
@@ -263,14 +268,14 @@ function namesIn(groups, room) {
 
 /**
  * The **Check line**: `checks <state> at <sha7>[: <names>]`, the failed or pending names, else the why, else the names a
- * none or a green has of jobs called off and skipped; at most what a gate2's `checks` field takes. A verdict read
+ * none or a green has of jobs called off and skipped; at most `LINE_MAX` characters. A verdict read
  * with a leg prints the **leg line**, ` on <leg>` after the sha7, which `parseCheckLine` refuses (L2).
  */
 export function checkLine({ state, sha, failed = [], pending = [], skipped = [], cancelled = [], why, leg }) {
   const head = `checks ${state} at ${sha.slice(0, 7)}${leg === undefined ? '' : ` on ${leg}`}`;
-  if (why !== undefined) return `${head}: ${why}`.slice(0, CHECKS_FIELD.most);
+  if (why !== undefined) return `${head}: ${why}`.slice(0, LINE_MAX);
   const groups = state === 'red' ? [['', failed]] : state === 'pending' ? [['', pending]] : [['cancelled: ', cancelled], ['skipped: ', skipped]];
-  const names = namesIn(groups, CHECKS_FIELD.most - head.length - 2);
+  const names = namesIn(groups, LINE_MAX - head.length - 2);
   return names === '' ? head : `${head}: ${names}`;
 }
 
