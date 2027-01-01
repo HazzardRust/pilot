@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -110,6 +111,23 @@ test('only a protected program may have rights', onWindows, (t) => {
   refused('C:\\Windows\\..\\Windows\\System32\\cmd.exe');
   refused('C:\\Windows\\System32\\cmd.exe::$DATA');
   refused('C:\\Windows\\System32\\no-such-program.exe');
+});
+
+test("a program whose protection can't be told gets no rights", onWindows, (t) => {
+  const marked = () => runFields({ kind: 'question', title: 't', body: 'b', run: { ...RUN, admin: true } }, () => ({ program: CMD, args: [], takesLines: true }));
+  const { statSync } = fs;
+  t.after(syncBuiltinESMExports);
+  for (const [name, stand] of [
+    ['mkdirSync', () => { throw Object.assign(new Error('disk full'), { code: 'ENOSPC' }); }],
+    ['statSync', (file, ...rest) => (file === CMD ? { mode: 0o100444 } : statSync(file, ...rest))],
+  ]) {
+    const mocked = t.mock.method(fs, name, stand);
+    syncBuiltinESMExports();
+    assert.throws(marked, /only a program in the Windows/, name);
+    mocked.mock.restore();
+    syncBuiltinESMExports();
+  }
+  assert.equal(marked().run.admin, true);
 });
 
 test("a program in a part of Windows' folder anyone can write to gets no rights", onWindows, (t) => {

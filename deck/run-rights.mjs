@@ -3,7 +3,7 @@
  * this computer asks before it gives them. Nothing here asks Windows for rights; `run-host.mjs` does, at a press.
  */
 import { randomUUID } from 'node:crypto';
-import { closeSync, mkdirSync, openSync, realpathSync, rmSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, realpathSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 import { runProgram } from './run-program.mjs';
@@ -11,13 +11,14 @@ import { runProgram } from './run-program.mjs';
 /** Windows' own name for its folder, so a changed environment variable points nowhere else. */
 const windowsFolder = () => realpathSync.native('\\\\?\\GLOBALROOT\\SystemRoot');
 
-/** Whether Windows refuses `change` to this account. Any other failure counts as allowed, so what can't be told is not trusted. */
+/** Whether Windows refuses `change` to this account. Any other failure is thrown: it tells nothing about what the account may do. */
 function isDenied(change) {
   try {
     change();
     return false;
   } catch (err) {
-    return err.code === 'EPERM' || err.code === 'EACCES';
+    if (err.code === 'EPERM' || err.code === 'EACCES') return true;
+    throw err;
   }
 }
 
@@ -44,6 +45,8 @@ export function isProtected(program) {
     const same = (a, b) => a.toLowerCase() === b.toLowerCase();
     // A colon past the drive's names a stream hidden in a file or folder, whose rights are not those of the folder above.
     if (program.slice(2).includes(':') || !same(realpathSync.native(program), program)) return false;
+    // Opening a read-only file to write is refused to those who could make it writable too, so it would prove nothing below.
+    if ((statSync(program).mode & 0o200) === 0) return false;
     const above = [];
     for (let folder = path.win32.dirname(program); above.at(-1) !== folder; folder = path.win32.dirname(folder)) above.push(folder);
     const roots = [windows, ...['Program Files', 'Program Files (x86)'].map((name) => path.win32.join(windows, '..', name))];
@@ -53,7 +56,7 @@ export function isProtected(program) {
     if (!isClosed(windows)) return true;
     return isDenied(() => closeSync(openSync(program, 'r+'))) && above.slice(0, root + 1).every(isClosed);
   } catch {
-    return false; // a path that can't be read is not known to be protected
+    return false; // a path or a folder that can't be tried is not known to be protected
   }
 }
 
