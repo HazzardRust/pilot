@@ -82,6 +82,9 @@ _Avoid_: Sync, rebase, update the branch
 Fast-forward the pilot branch to a feature's tip after taking the pilot tip into it, at Gate 2, with `pilot land`; the only way work reaches the pilot branch.
 _Avoid_: Merge, ship, release
 
+**Resolved merge**:
+A feature's tip merged with the pilot branch, its conflicts edited by the lander; the landing puts it on the feature branch, and lands it once its checks are green.
+
 **Sync**:
 Merge the default branch into the pilot branch with `pilot sync`; the only way the default branch's work reaches the pilot branch.
 _Avoid_: Take the base, rebase, pull
@@ -222,6 +225,10 @@ _Avoid_: Proof type, verification mode
 The PNG of how a screen should look, attached to Gate 1 under its `Reference:` line and signed with the plan; the implementer opens it before the first edit.
 _Avoid_: Target image, design comp
 
+**PR picture**:
+An image an agent chose for the pull request, published with its caption once uploaded. Not a reference picture, which shows how a screen should look and is never published.
+_Avoid_: Screenshot, attachment
+
 **Pair**:
 One PNG of a screen's reference picture beside the built screen, joined by `pilot look pair`; the reviewer, QA and the user judge the look from it.
 _Avoid_: Before and after, comparison shot
@@ -280,13 +287,13 @@ _Avoid_: Spot check
 One host CI result on one commit, `{ name, outcome: pass | fail | pending }`.
 
 **Verdict**:
-The commit's checks read as one state: `green`, `red`, `pending`, `none`, `unread`.
+The commit's checks read as one state: `green`, `red`, `pending`, `none`, `unread`. A skipped or cancelled check judged nothing: with no real pass, or with a cancelled one left standing, the state is `none`.
 
 **CI configured**:
 The tree at the sha holds a GitHub Actions workflow file or a GitLab CI file.
 
 **Check line**:
-`checks <state> at <sha7>[: <names>]`, the one string every step prints and a gate2 carries.
+`checks <state> at <sha7>[: <names>]`, the one string every step prints and a gate2 carries; on `green` and `none` the names stand after `cancelled:` and `skipped:`.
 
 **Unread**:
 The host could not answer; never `green`.
@@ -591,6 +598,14 @@ _Avoid_: Blocked, pending
 **Starts after**:
 The tickets that must land before this one is built, stored on it as `startsAfter` and set by `deck_ticket after`.
 _Avoid_: Depends on, position
+
+**Reminder**:
+A deck thread that says what to check, why and when: after a number of days or of finished tickets. Only the deck writes one, and closing it cancels it.
+_Avoid_: Schedule, timer, alarm
+
+**Follow-up**:
+The reminder one final sign-off carries, as its `Follow-up:` line; signing off approves it.
+_Avoid_: Next step, to-do
 
 **Held lane**:
 A lane with a live ticket, or for `co-pilot` a live co-pilot's ticket. The Status tab's selector lists these.

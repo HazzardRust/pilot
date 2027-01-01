@@ -12,12 +12,13 @@
  *   reviews(query: { head?: string, base?: string, state: 'open'|'merged'|'closed'|'all', mine?: boolean, limit?: number }): Review[],
  *   review(n: number): Review,
  *   open(pr: { base: string, head: string, title: string, body: string, draft?: boolean, label?: string }): { number: number, why?: string },
- *   edit(n: number, change: { base?: string, title?: string, body?: string, label?: string }): { why?: string },
+ *   edit(n: number, change: { base?: string, title?: string, body?: string, label?: string, files?: { name: string, bytes: Buffer }[] }): { why?: string },
  *   comment(n: number, body: string): void, upsertComment(n: number, marker: string, body: string): 'posted'|'edited'|'none',
  *   signedIn(): boolean, login(): string | null, checks(sha: string): Check[], testedTrees(sha: string): TestedTree[],
  *   rerunFailed?(runId: number): void, failedLog?(runId: number): string }} Host
  *   `login` is the signed-in account's name, null when signed out; it names the pilot branch (user-pilot-branch L3)
  *   `rerunFailed` and `failedLog` are GitHub's alone (self-right spec 2)
+ *   `edit`'s `files` are pictures the `body` names as `./<name>`: GitHub uploads them and puts their addresses there; GitLab takes none
  * @typedef {{ name: string, outcome: 'pass'|'fail'|'pending', runId?: number, cancelled?: true, timedOut?: string, skipped?: true }} Check  one host CI
  *   result on one commit (ci-gate); a failed one names its Actions run where it has one, and says when it was only cancelled, or ran out of time;
  *   a passed one says when it was skipped, so no job ran

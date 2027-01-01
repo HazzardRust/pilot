@@ -7,16 +7,15 @@
 import {
   CLOSABLE_KINDS,
   CLOSED, CLOSED_BY_USER,
-  ASSUME_DEFAULT,
-  CLOSED_WITH,
+  ASSUME_DEFAULT, CLOSED_WITH,
   DISMISSED_BY_USER,
   HELPER_KINDS,
   KIND_CHAT,
   KIND_GATE1,
   KIND_GATE2,
-  KIND_HANDOFF,
-  HANDOFF_FAILED,
+  KIND_HANDOFF, HANDOFF_FAILED,
   KIND_QUESTION,
+  KIND_REMINDER,
   KIND_REPORT,
   KIND_STEPS,
   KIND_TICKET,
@@ -77,6 +76,7 @@ import { answeredBy } from './items-answer.mjs';
 import { runFields } from './run-post.mjs';
 import { claimForExplorer, doneOn, reportCloses } from './store-steps.mjs';
 import { gate2Gaps, replacesGate } from './small.mjs';
+import { followUpGaps } from './reminders.mjs';
 
 /** Who may post a gate, by stamped kind (three-lanes spec 14, L14): the pilot or the architect posts planning's (architect-runs-red L4), and the pilot or QA concluding's. A kind absent here is anyone's; an unstamped call is the pilot's. */
 const POSTERS = Object.freeze({ [KIND_GATE1]: Object.freeze(['pilot', 'architect']), [KIND_GATE2]: Object.freeze(['pilot', 'qa']) });
@@ -176,7 +176,7 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
   if (kind === KIND_GATE1 && ticket) refuseUnmerged(deck.items, ticket);
   // QA's walkthrough on a plan marked with no surface is refused naming it (L3), a review one without a pair for each signed screen (picture-first spec 8); a walkthrough's ticket is optional. A re-cut's gate1 says what changed (never-stuck L5), a surface gate1 its look lines.
   const walked = kind === KIND_WALKTHROUGH ? deck.items.find((each) => each.id === item.ticket) : undefined;
-  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...qaRowGaps(ticket, item, reads?.plan === undefined ? planAt : () => reads.plan), ...gate2Gaps(deck, ticket, item, reads)] : kind === KIND_GATE1 ? [...planVersionGaps(item), ...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body, files), ...baseGate1Gaps(deck.records, ticket, body), ...sizeGate1Gaps(ticket, item)] : walkthroughPlanGaps(walked, item, author);
+  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...qaRowGaps(ticket, item, reads?.plan === undefined ? planAt : () => reads.plan), ...gate2Gaps(deck, ticket, item, reads), ...followUpGaps(body)] : kind === KIND_GATE1 ? [...planVersionGaps(item), ...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body, files), ...baseGate1Gaps(deck.records, ticket, body), ...sizeGate1Gaps(ticket, item)] : walkthroughPlanGaps(walked, item, author);
   if (unproven.length > 0) throw new DeckRefusal(unproven.join('; ')); // every gap at once, so one retry can fix them all
   // Posting a gate2, or a concluding walkthrough on its open yellow ticket here (yellow-never-idle L2, L3; never refused for a lane, L8), turns its ticket green, and posting the closing report closes and resolves it, in this same write (ticket-states spec 1, L3, A1); signing the gate2 moves nothing.
   if (kind === KIND_GATE2) concludeOn(deck, ticket);
@@ -714,7 +714,7 @@ export function reopenItem(id) {
   }
   delete item.resolution;
   delete item.resolvedAt;
-  delete item.resolvedBy;
+  for (const field of ['resolvedBy', 'dueAt']) delete item[field]; // a reopened reminder waits again with its first date (system-reminders E8)
   // A ticket reopened after its report closed it is green again, the state it closed from (ticket-states spec 1).
   if (item.kind === KIND_TICKET && item.state === 'closed') enterStage(deck, item, item.smallAt === undefined ? 'green' : 'red'); // a small job had no plan, so it is planned, or small again
 
@@ -785,10 +785,10 @@ function settledLanding(landing) {
 export function closeItem(id) {
   return writeToThread(id, (deck, item) => {
     if (!CLOSABLE_KINDS.includes(item.kind)) {
-      throw new DeckRefusal(`item ${id} is a ${item.kind}; only a question, a user thread or a steps thread can be closed from the page`);
+      throw new DeckRefusal(`item ${id} is a ${item.kind}; only a question, a user thread, a steps thread or a reminder can be closed from the page`);
     }
     const now = new Date().toISOString();
-    if (item.kind === KIND_STEPS) return doneOn(deck, item, now); // Done: no reply `seq` (human-steps L4)
+    if (item.kind === KIND_STEPS || (item.kind === KIND_REMINDER && !item.dueAt)) return doneOn(deck, item, now); // Done, or a reminder nobody was told of: no reply `seq` (human-steps L4)
     deck.seq = seqOf(deck) + 1;
     item.replies.push({ from: 'user', text: CLOSED, repliedAt: now, seq: deck.seq });
     item.resolution = CLOSED_BY_USER;

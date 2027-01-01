@@ -45,7 +45,8 @@ does not count, until a `Not yet` sends it back.
 7. Post the `gate2`, `pr: feat/<slug>`: the plain answer, then the table or `walkthrough`, `Security:`, and
    `Review: <verdict>, <reviewer>`. `sha` is the pushed tip. The deck measures the branch from the pilot branch to that
    commit, and checks that it saw a reviewer finish. A diff that changes
-   agent instructions has `pilot:security-reviewer` as its one reviewer.
+   agent instructions has `pilot:security-reviewer` as its one reviewer. The optional `Follow-up:` line is
+   `pilot-qa.md`'s; most carry none.
 8. The press lands it like any feature, and the lander's closing report closes the ticket. A commit pushed after
    the Sign off is refused at the landing: post a new `gate2`. `Not yet` goes back to step 4 with the user's words; the
    rework gets a fresh review, and its new `gate2` replaces the old one.

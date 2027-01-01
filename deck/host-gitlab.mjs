@@ -105,7 +105,7 @@ function checkOf(status) {
   if (typeof status?.name !== 'string') throw new Error('glab api statuses: a status with no name');
   const outcome = Object.hasOwn(OUTCOMES, status.status ?? '') ? OUTCOMES[status.status] : undefined;
   if (outcome === undefined) throw new Error(`glab api statuses: ${status.name} has status ${JSON.stringify(status.status)}`);
-  return { name: status.name, outcome, ...(status.status === 'skipped' ? { skipped: true } : {}) };
+  return { name: status.name, outcome, ...(status.status === 'skipped' ? { skipped: true } : {}), ...(status.status === 'canceled' ? { cancelled: true } : {}) };
 }
 
 /** A GitLab MR as a **Review**; a state off the three (`locked`) throws rather than being guessed at. */
@@ -172,7 +172,8 @@ export function gitlabHost(run) {
       // The label rides in the same request, so GitLab has no separate refusal to say.
       return { number };
     },
-    edit(n, { base, title, body, label } = {}) {
+    edit(n, { base, title, body, label, files = [] } = {}) {
+      if (files.length > 0) throw new Error('pictures are not supported on GitLab');
       const change = {};
       if (base !== undefined) change.target_branch = base;
       // A title written bare would undraft the MR; GitHub's title edit keeps a draft a draft, so this does too.

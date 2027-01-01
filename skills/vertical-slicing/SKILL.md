@@ -146,8 +146,8 @@ Misses: how saving feels on a slow network; QA's walkthrough reads that.
 
 ## Sizing
 
-A layer that outgrows its agent is not cut up: a fresh agent finishes it on the
-same branch (`rules/vertical-execution.md`), so split for size only when the plan
+A part that outgrows its agent is finished by a fresh one on the same branch, or
+cut then (`rules/vertical-execution.md`), so split for size only when the plan
 already shows it is too big.
 
 ## Ordering — the DAG

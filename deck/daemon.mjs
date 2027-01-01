@@ -45,6 +45,7 @@ import { windowsAsks } from './run-rights.mjs';
 import { judgeOffMain } from './liveness.mjs';
 import { offMain, readTable } from './off-main.mjs';
 import { oneLine } from './one-line.mjs';
+import { tickReminders } from './reminders.mjs';
 import { holdLeash, leashFrom } from './leash.mjs';
 import { probeDeck } from './probe.mjs';
 import { STALL_AGE_S, noteStall, reapStalled } from './stalled-waits.mjs';
@@ -343,6 +344,16 @@ export async function main() {
   const servers = () => tickServers({ scratch: Boolean(leash), announce: announceChange });
   void turn('servers').then(servers);
   timed('servers', setInterval)(servers, LANDER_RECONCILE_MS).unref();
+  // A reminder whose point has come tells the pilot, on the same clock; one that came while no deck was up, at this start (system-reminders spec 7).
+  const remind = () => {
+    try {
+      tickReminders(rights);
+    } catch (err) {
+      console.error('[deck] the reminders could not be read:', err.message);
+    }
+  };
+  void turn('reminders').then(remind);
+  timed('reminders', setInterval)(remind, LANDER_RECONCILE_MS).unref();
   // Red CI that nobody holds opens a right (self-right spec 2): at the start too, since no deck was up to see it (E11).
   const scan = () => tickScan({ scratch: rights.scratch });
   void turn('red-scan').then(scan);

@@ -171,3 +171,9 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-31 | walkthrough-pictures | added | Pass |
 | 2026-12-31 | walkthrough-pictures | added | Screenshot helper |
 | 2026-12-31 | walkthrough-pictures | added | Expanded view |
+| 2027-01-01 | honest-checks | changed | Verdict |
+| 2027-01-01 | honest-checks | changed | Check line |
+| 2027-01-01 | honest-checks | added | Resolved merge |
+| 2026-12-30 | system-reminders | added | Reminder |
+| 2026-12-30 | system-reminders | added | Follow-up |
+| 2026-12-31 | pr-screenshots | added | PR picture |

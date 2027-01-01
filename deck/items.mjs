@@ -21,12 +21,12 @@ import { pathKey } from '../hooks/lib/platform.js';
 import { crewWaitingOf } from './crew-wait.mjs';
 import { liveIn, namingIn, ticketNamed, ticketsIn } from './item-index.mjs';
 import {
-  DISMISSED_BY_USER, KIND_STEPS, KIND_TICKET, SIGN_OFF, DROP_IT, NOT_YET, SHA_FIELD, PLAN_VERSION_FIELD, URL_FIELD, LOGIN_FIELD, SCREENS_FIELD, SLICE_FIELD, REPO_FIELD, NEXT_FIELD, DIR_FIELD, WORKDIR_FIELD, SHELL_FIELD, COMMENT_FIELD, CHECKS_FIELD,
+  DISMISSED_BY_USER, KIND_REMINDER, KIND_STEPS, KIND_TICKET, SIGN_OFF, DROP_IT, NOT_YET, SHA_FIELD, PLAN_VERSION_FIELD, URL_FIELD, LOGIN_FIELD, SCREENS_FIELD, SLICE_FIELD, REPO_FIELD, NEXT_FIELD, DIR_FIELD, WORKDIR_FIELD, SHELL_FIELD, COMMENT_FIELD, CHECKS_FIELD,
 } from './items-bounds.mjs';
 
 export {
   MAX_OPTIONS, MAX_SCREENS, SIGN_OFF, DROP_IT, TEACH_ME, ASSUME_DEFAULT, CLOSED_WITH, REOPENED,
-  DISMISSED_BY_USER, CLOSED_BY_USER, CLOSED, NOT_YET, stepParts, MAX_SLICE_CHARS, KIND_STEPS, KIND_TICKET,
+  DISMISSED_BY_USER, CLOSED_BY_USER, CLOSED, NOT_YET, stepParts, MAX_SLICE_CHARS, KIND_REMINDER, KIND_STEPS, KIND_TICKET,
 } from './items-bounds.mjs';
 
 export const KIND_QUESTION = 'question';
@@ -112,7 +112,7 @@ export const POSTABLE_KINDS = [...KINDS, KIND_LESSON, KIND_HANDOFF, KIND_CREW_HA
  * never waiting on the user either, but for a steps thread, which is (`isQueued`; ADR 0216). The daemon's
  * one spelling; `hooks/lib/deck.js` is the hooks', and `join.test.js` pins both.
  */
-export const STANDING_KINDS = [KIND_TICKET, KIND_REPORT, KIND_STEPS];
+export const STANDING_KINDS = [KIND_TICKET, KIND_REPORT, KIND_STEPS, KIND_REMINDER];
 
 export function isStanding(item) {
   return STANDING_KINDS.includes(item?.kind);
@@ -258,6 +258,7 @@ const SPECS = {
   // Known for the same reason: no Dismiss, and a card in Yours while open. Only Create makes one.
   [KIND_USER]: { options: false, fields: [REPO_FIELD] },
   [KIND_STEPS]: { options: false, fields: [REPO_FIELD, TICKET_ID_FIELD] }, // known, so no Dismiss: Done is its one close (human-steps L3)
+  [KIND_REMINDER]: { options: false, fields: [REPO_FIELD] }, // known, so no Dismiss: Close cancels it (system-reminders spec 5)
   // Both handoffs carry the deck's own button, stored as options at post (L2), and a note.
   [KIND_HANDOFF]: {
     options: false,
@@ -524,8 +525,8 @@ export function isQueued(item) {
   return item?.kind === KIND_STEPS || !isStanding(item);
 }
 
-/** The kinds the user may close from the thread page (spec 7; a user thread since 2026-09-28; a steps thread's Done, human-steps). */
-export const CLOSABLE_KINDS = [KIND_QUESTION, KIND_USER, KIND_STEPS];
+/** The kinds the user may close from the thread page (spec 7; a user thread since 2026-09-28; a steps thread's Done, human-steps; a reminder's cancel, system-reminders). */
+export const CLOSABLE_KINDS = [KIND_QUESTION, KIND_USER, KIND_STEPS, KIND_REMINDER];
 
 /**
  * Whether two paths name one repository: the daemon's one spelling, and
