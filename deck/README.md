@@ -147,7 +147,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `standard-steps.mjs` | the machine's one list of steps the user is often given: the shipped five with the store's changes on top, a named step written out as it is posted, a free-worded one refused (standard-steps L3) |
 | `run-program.mjs` | `runProgram`: a short program run to its end through `startProgram`, its output gathered, for telemetry's and the re-cut check's git and the backup |
 | `agent-ending.mjs` | how an agent the deck started ended, read from its own output's file; the 15-minute wait of all of them after the usage limit refused one (usage-limit-wait L1, L4) |
-| `starter.mjs` | `startProgram`: the one way the deck starts a program, on one long-lived helper thread, so no page waits for the start; the pid comes with `spawn`, a lost thread's programs are watched by pid (usage-limit-wait L5) |
+| `starter.mjs` | `startProgram`: the one way the deck starts a program, on one helper thread that ends once nothing it started runs, so no page waits for the start; the pid comes with `spawn`, a lost thread's programs are watched by pid (usage-limit-wait L5) |
 | `starter-worker.mjs` | the helper thread: starts what `starter.mjs` asks for and tells its pid, output, errors and end |
 | `run-host.mjs` | `startHost`: a Run card's command started through the host for this system, its end and output reported, and a stop that says whether it was confirmed (run-from-deck A6, A8); the Windows host is `run-host.ps1` |
 | `run-host-posix.mjs` | the macOS and Linux host: leads a process group, starts the command in it, and ends the group when the command ends or the deck's socket closes |

@@ -179,14 +179,19 @@ function startScan(repo, { spawn, env, log }) {
   if (scanning.has(key)) return;
   const child = spawn(process.execPath, [SELF, repo], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true, timeout: SCAN_EVERY_MS, env });
   scanning.add(key);
+  // It opens the deck's store, so it ends with the deck, as a backup does.
+  const end = () => child.kill();
+  process.once('exit', end);
   let said = '';
   child.stderr.setEncoding('utf8');
   child.stderr.on('data', (chunk) => { said += chunk; });
   child.on('error', (err) => {
+    process.off('exit', end);
     scanning.delete(key);
     log(`[deck] the self-right scan of ${repo} failed: ${err.message}`);
   });
   child.on('close', (code, signal) => {
+    process.off('exit', end);
     scanning.delete(key);
     for (const line of said.split('\n').filter(Boolean)) log(`[deck] ${oneLine(line)}`);
     if (signal) log(`[deck] the self-right scan of ${repo} was ended by ${signal}`);

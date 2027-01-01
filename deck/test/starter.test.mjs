@@ -104,6 +104,19 @@ test('a helper thread that dies loses no end, and the next start has a new one',
   assert.deepEqual(await ended, [null, null], 'and its end is heard, its code unknown');
 });
 
+test('a helper thread with nothing left to run ends without a word, and the next start has a new one', async (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
+  await once(node('', { stdio: 'ignore' }), 'close');
+  const idle = helpers.at(-1);
+  // Neither the idle thread nor its timer holds a process open, so this one is held here.
+  const open = setInterval(() => {}, 1000);
+  t.after(() => clearInterval(open));
+  await once(idle, 'exit');
+  assert.equal(logged.mock.callCount(), 0);
+  assert.deepEqual(await once(node('process.exit(6)', { stdio: 'ignore' }), 'close'), [6, null]);
+  assert.notEqual(helpers.at(-1), idle);
+});
+
 test('a program started detached outlives the process that started it; another ends with it on Windows', async (t) => {
   const dir = tempDir(t);
   const beat = `setTimeout(() => process.exit(), 60000); setInterval(() => {}, 1000)`;
