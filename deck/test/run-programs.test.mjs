@@ -77,7 +77,6 @@ test('a name off the list is looked up on PATH, its arguments kept', (t) => {
 
 test('what cannot be found, or is no program, is refused with the reason', (t) => {
   const dir = onPath(t, { 'batch-only.cmd': 0o755, 'plain.txt': 0o644, 'run.bat': 0o755 });
-  refused({ program: '' }, /name the program/);
   refused({ program: 'no-such-program-here' }, /no program named/);
   refused({ program: './node' }, /not a full path/);
   refused({ program: 'bin/node' }, /not a full path/);

@@ -15,6 +15,7 @@ import { hostPlatform, isWindows } from '../../hooks/lib/platform.js';
 import { processTable } from '../procs.mjs';
 import { startHost } from '../run-host.mjs';
 import { programFor } from '../run-programs.mjs';
+import { startProgram } from '../starter.mjs';
 
 const node = { program: process.execPath, args: ['-e'] };
 const place = { dir: os.tmpdir(), env: { ...process.env } };
@@ -138,6 +139,17 @@ test('a flood of output keeps its end, bounded, with no character split', async 
   assert.equal(code, 0);
   assert.ok(output.length >= 64 * 1024 && output.length <= 512 * 1024, `${output.length} characters kept`);
   assert.match(output, /^日+end$/);
+});
+
+test("a stop at Windows' prompt is not confirmed, since the prompt may still be open", { skip: !isWindows() && 'Windows only' }, async () => {
+  // In place of the program that asks, one that only waits: no prompt opens.
+  const asker = () => startProgram(process.execPath, ['-e', 'setInterval(() => {}, 1e6)'], { stdio: 'pipe' });
+  const said = [];
+  const host = startHost({ ...place, ...node, text: '0', admin: true }, { ready: () => said.push('ready'), ended: (how) => said.push(how) }, asker);
+  await sleep(1000);
+  assert.deepEqual(await host.stop(), { confirmed: false });
+  assert.equal(said.length, 1);
+  assert.match(said[0].notStarted, /prompt may still be open[^]*No/);
 });
 
 test('a program that cannot start says why, and leaves nothing to stop', async () => {

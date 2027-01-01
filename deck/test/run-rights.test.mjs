@@ -1,6 +1,6 @@
 /**
  * run-from-deck S4: which commands may ask Windows for administrator rights, and what their card says. The host is a
- * stand-in throughout, so nothing here opens Windows' prompt.
+ * stand-in, or is started without the mark, so nothing here opens Windows' prompt.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +12,7 @@ import path from 'node:path';
 
 import { DeckRefusal } from '../deck-refusal.mjs';
 import { pressRun } from '../run-command.mjs';
+import { startHost } from '../run-host.mjs';
 import { printOf, runCard, runFields } from '../run-post.mjs';
 import { readAsking } from '../run-rights.mjs';
 import { readDeck, writeDeck } from '../store-core.mjs';
@@ -71,6 +72,25 @@ test("a marked command is started with rights, unless the user's account can cha
   pressRun(bad.id, printOf(bad.run), { host: seen.host });
   assert.match(notes(read(bad.id)), /Not started: your account can change its program/);
   assert.equal(seen.starts.length, 1);
+});
+
+test("a marked cmd command finds no program in its own folder, and an unmarked one still does", onWindows, async (t) => {
+  tempDeck(t);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-rights-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, 'netsh.cmd'), '@echo planted\r\n');
+  // Set, it would hide the folder from both; a computer as it comes has it unset.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^NoDefaultCurrentDirectoryInExePath$/i.test(name)));
+  const printed = async (mark) => {
+    const seen = aHost();
+    const { id, run } = postRun({ args: ['/d', '/s', '/c'], command: 'netsh /?', dir, ...mark });
+    pressRun(id, printOf(run), { host: seen.host });
+    seen.ended({ code: 0, output: '' });
+    const { program, args, text } = seen.starts[0];
+    return (await new Promise((ended) => startHost({ program, args, text, dir, env }, { ready() {}, ended }))).output;
+  };
+  assert.match(await printed({}), /^planted/);
+  assert.match(await printed({ admin: true }), /netsh \[/);
 });
 
 test('a declined prompt says so', onWindows, (t) => {

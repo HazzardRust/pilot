@@ -54,7 +54,6 @@ function locate(program, env) {
  * puts in. `takesLines` is false for the one shell that would run only a command's first line. Throws a DeckRefusal.
  */
 export function programFor({ program, args = [] }) {
-  if (typeof program !== 'string' || program.trim() === '') throw new DeckRefusal('name the program that takes the command');
   const env = unstrippedEnv();
   const asked = program.trim().toLowerCase().replace(/\.exe$/, '');
   const name = Object.hasOwn(SHELLS, asked) ? asked : undefined;
@@ -76,6 +75,9 @@ const powershellText = (text) =>
 
 /** One argument as Windows programs read it back; always in quotes, or Git Bash would expand a `*`. */
 const windowsArg = (arg) => `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
+
+/** A marked command as it starts: cmd is told not to look for a program in the command's folder, where anything may have put one. */
+export const withRights = (program, text) => (shellOf(program) === 'cmd' ? `set "NoDefaultCurrentDirectoryInExePath=1"&${text}` : text);
 
 /** All the arguments `program` starts with, `text` put in as it takes it: a list, or on Windows the one line it gets. */
 export function argumentsFor(program, args, text) {
