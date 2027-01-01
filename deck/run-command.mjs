@@ -9,13 +9,15 @@ import { stripVTControlCharacters } from 'node:util';
 
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { ensureSecret } from '../hooks/lib/deck-secret.js';
+import { isWindows } from '../hooks/lib/platform.js';
 import { unstrippedEnv } from '../scripts/pilot-branch.mjs';
 import { localStamp } from './archive-time.mjs';
 import { findCredential } from './credential.mjs';
 import { DeckRefusal } from './deck-refusal.mjs';
 import { isOpen } from './items.mjs';
-import { MAX_RUN_OUTPUT, isFolder, isFresh, isUnderWay, printOf, runCard } from './run-post.mjs';
+import { MAX_RUN_OUTPUT, isFolder, isFresh, isMarked, isUnderWay, printOf, runCard } from './run-post.mjs';
 import { startHost } from './run-host.mjs';
+import { isProtected } from './run-rights.mjs';
 import { sessionEnv } from './session.mjs';
 import { readDeck, storeDir, writeDeck } from './store-core.mjs';
 import { deckLine } from './store-stage.mjs';
@@ -80,6 +82,8 @@ function keptOf(printed) {
   return { output: text.slice(-MAX_RUN_OUTPUT).replace(/^[\uDC00-\uDFFF]/, ''), cut: true };
 }
 
+const DECLINED = "Windows' prompt for administrator rights was declined or not answered, so nothing ran.";
+
 /** `{ code, output }` or `{ notStarted }`, as the host says a run ended, written on its item. */
 function settle(id, run, result, stopped = false) {
   run.over = true;
@@ -87,7 +91,7 @@ function settle(id, run, result, stopped = false) {
   record(id, run.announce, (deck, item) => {
     const kept = result?.output === undefined ? {} : keptOf(result.output);
     if (stopped) return end(deck, item, 'stopped', kept);
-    if (result.notStarted !== undefined) return end(deck, item, 'not-started', { why: result.notStarted });
+    if (result.notStarted !== undefined) return end(deck, item, 'not-started', { why: result.notStarted === 'declined' ? DECLINED : result.notStarted });
     // Stop was pressed and nothing says how the command ended, so it may still be running.
     if (item.ran.stopAt !== undefined && !Number.isInteger(result.code)) return end(deck, item, 'unconfirmed', kept);
     return end(deck, item, result.code === 0 ? 'finished' : 'failed', { ...kept, ...(Number.isInteger(result.code) ? { code: result.code } : {}) });
@@ -109,7 +113,15 @@ export function pressRun(id, print, { host = startHost, now = Date.now, announce
   if (!isFresh(item, now())) throw new DeckRefusal('this card is over 24 hours old; ask the agent for a new one');
 
   const { command, program, args, dir } = item.run;
-  const why = !isFolder(dir) ? 'its folder is gone.' : isGone(program) ? 'its program is no longer there.' : undefined;
+  const admin = isMarked(item.run);
+  if (admin && !isWindows()) throw new DeckRefusal('a command with administrator rights is only run from here on Windows; copy it');
+  const why = !isFolder(dir)
+    ? 'its folder is gone.'
+    : isGone(program)
+      ? 'its program is no longer there.'
+      : admin && !isProtected(program)
+        ? 'your account can change its program now, so it gets no administrator rights.'
+        : undefined;
   if (why !== undefined) {
     end(deck, item, 'not-started', { why });
     writeDeck(deck);
@@ -133,7 +145,7 @@ export function pressRun(id, print, { host = startHost, now = Date.now, announce
     ended: (result) => (run.halting ? (run.result = result) : settle(id, run, result)),
   };
   try {
-    run.host = host({ program, args, text: command, dir, env: sessionEnv(unstrippedEnv(process.env)) }, on);
+    run.host = host({ program, args, text: command, dir, env: sessionEnv(unstrippedEnv(process.env)), ...(admin && { admin }) }, on);
   } catch (err) {
     settle(id, run, { notStarted: `${err?.message ?? err}` });
   }

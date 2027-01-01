@@ -589,8 +589,7 @@ export function setSlices(runId, slices, feature, given = {}) {
   refuseCredentials('this status', stringsIn({ name, table, fields }).join('\n'));
 
   // The closing call empties the tab and its tree; the record below keeps the table.
-  const finished = fields?.finished !== undefined;
-  run.slices = finished ? [] : table;
+  run.slices = fields?.finished !== undefined ? [] : table;
   if (name !== undefined) run.feature = name;
   // A table is the session saying where it has got to, which is the plainest
   // activity there is, and the one write that names its own run — so it is the

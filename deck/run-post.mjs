@@ -15,6 +15,7 @@ import { findCredential } from './credential.mjs';
 import { DeckRefusal } from './deck-refusal.mjs';
 import { KIND_QUESTION, authorKind, isOpen } from './items.mjs';
 import { programFor } from './run-programs.mjs';
+import { isProtected, windowsAsks } from './run-rights.mjs';
 import { copyable } from './ui/markdown.mjs';
 
 /** How long a card offers Run (L6). */
@@ -25,7 +26,7 @@ export const MAX_RUN_OUTPUT = 2_000;
 const MAX_COMMAND = 4_000;
 const MAX_ARGS = 1_000;
 const MAX_REASON = 200;
-const RUN_FIELDS = ['command', 'program', 'args', 'dir'];
+const RUN_FIELDS = ['command', 'program', 'args', 'dir', 'admin'];
 /** The deck answers or closes a thread by these, so a Run card takes none (A5). */
 const NOT_BESIDE = ['recommended', 'options', 'proposal', 'blocking'];
 
@@ -81,11 +82,12 @@ export function runFields(fields, find = programFor) {
   if (isBlockedTitle(title)) throw new DeckRefusal('a Blocked step takes no run: the user runs it by hand');
   const beside = NOT_BESIDE.filter((name) => fields[name] !== undefined);
   if (beside.length > 0) throw new DeckRefusal(`a Run card takes no ${beside.join(', ')}: only the user's press answers it`);
-  if (run === null || typeof run !== 'object' || Array.isArray(run)) throw new DeckRefusal('run is an object of command, program, args and dir');
+  if (run === null || typeof run !== 'object' || Array.isArray(run)) throw new DeckRefusal('run is an object of command, program, args, dir and admin');
   const unknown = Object.keys(run).filter((name) => !RUN_FIELDS.includes(name));
   if (unknown.length > 0) throw new DeckRefusal(`run takes ${RUN_FIELDS.join(', ')} and nothing else`);
 
-  const { command, program, args = [], dir } = run;
+  const { command, program, args = [], dir, admin } = run;
+  if (admin !== undefined && admin !== true) throw new DeckRefusal("run's admin is true, or left out");
   requireLine('body', body, MAX_REASON);
   if (typeof command !== 'string' || command.trim() === '') throw new DeckRefusal("a Run card needs run's command");
   if (command.length > MAX_COMMAND) {
@@ -107,11 +109,17 @@ export function runFields(fields, find = programFor) {
   if (!found.takesLines && command.includes('\n')) {
     throw new DeckRefusal('this program takes a command of one line and would run only the first; use powershell or git bash');
   }
+  if (admin && isWindows() && !isProtected(found.program)) {
+    throw new DeckRefusal("only a program in the Windows or Program Files folders, named by its own path and not a link, that the user's account can't change may have administrator rights; use powershell");
+  }
   const { name } = found;
-  return { ...fields, run: { command, program: found.program, args: found.args, dir, ...(name === undefined ? {} : { name }) } };
+  return { ...fields, run: { command, program: found.program, args: found.args, dir, ...(admin && { admin }), ...(name === undefined ? {} : { name }) } };
 }
 
-/** The fingerprint of what a press starts (spec 2): every stored value that reaches the program. `admin` is S4's mark. */
+/** Whether the agent marked the command as needing administrator rights. Only `true` counts, in the card, its fingerprint and the press alike. */
+export const isMarked = (run) => run.admin === true;
+
+/** The fingerprint of what a press starts (spec 2): every stored value that reaches the program. */
 export const printOf = ({ command, program, args, dir, admin }) =>
   createHash('sha256').update(JSON.stringify([command, program, args, dir, admin === true])).digest('hex');
 
@@ -139,13 +147,25 @@ const ENDINGS = {
   stopped: 'Stopped',
 };
 
+/** What a press on a marked card does on this computer (spec 13, E16). */
+function rightsNote(asks) {
+  if (asks === false) {
+    return 'Windows may not ask you on this computer: its prompts are off, or the deck has administrator rights already. A press on Run may be all it takes, so leave it if you are not sure.';
+  }
+  const unsure = asks === undefined ? ' The deck could not tell whether this computer is set to ask.' : '';
+  return `When you press Run, Windows asks you for those rights. Read the command here first: Windows' prompt may not show it plainly.${unsure}`;
+}
+
 /** How the run stands, in lines ready to draw. */
-function progressOf(item, now) {
+function progressOf(item, now, asks) {
   const { ran } = item;
+  const marked = isMarked(item.run);
   if (ran === undefined) {
     if (!isOpen(item)) return ['Never run: the thread closed first.'];
     if (!isFresh(item, now)) return ['This card is over 24 hours old, so it no longer offers Run. You can still copy the command.'];
+    if (marked && !isWindows()) return ['Run is not offered for administrator rights on macOS and Linux. Copy the command and run it yourself.'];
     return [
+      ...(marked ? [rightsNote(asks())] : []),
       "You can't type into it while it runs. A question it asks gets an empty answer or none, and the command may carry on as if you said yes.",
       'A program it leaves running ends with it.',
     ];
@@ -156,6 +176,7 @@ function progressOf(item, now) {
     case 'starting':
     case 'running': {
       if (ran.stopAt !== undefined) return [pressed, `Stop pressed ${localStamp(ran.stopAt)}. Waiting for it to end.`];
+      if (ran.state === 'starting' && marked && asks() !== false) return [pressed, "Waiting for your answer to Windows' prompt. If you don't see it, look on the taskbar."];
       return ran.state === 'starting' ? [pressed, 'Starting.'] : [pressed, `Running since ${localStamp(ran.startedAt)}. Its output shows when it ends.`];
     }
     case 'finished':
@@ -184,8 +205,8 @@ function outputNotes(ran) {
   return ran.cut === true ? [`Only the last ${MAX_RUN_OUTPUT} characters of its output are kept.`] : [];
 }
 
-/** What both decks draw of a Run card, or null for any other item. `notes` are whole sentences, so neither deck words one. */
-export function runCard(item, now) {
+/** What both decks draw of a Run card, or null for any other item. `notes` are whole sentences, so neither deck words one. `asks` is for a test. */
+export function runCard(item, now, asks = windowsAsks) {
   if (!item?.run) return null;
   const { run, ran } = item;
   return {
@@ -198,10 +219,11 @@ export function runCard(item, now) {
     notes: [
       ...(run.name === undefined ? ['The command is passed to this program as its last argument.'] : []),
       ...namedCharacters(run),
-      ...progressOf(item, now),
+      ...(isMarked(run) ? ['The agent says it needs administrator rights.'] : []),
+      ...progressOf(item, now, asks),
     ],
     print: printOf(run),
-    canRun: ran === undefined && isOpen(item) && isFresh(item, now),
+    canRun: ran === undefined && isOpen(item) && isFresh(item, now) && (!isMarked(run) || isWindows()),
     canStop: isUnderWay(item) && ran.stopAt === undefined,
     state: ran?.state ?? 'waiting',
     ...(ran?.code === undefined ? {} : { code: ran.code }),

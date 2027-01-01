@@ -184,6 +184,7 @@ export const TOOLS = [
             program: { type: 'string', description: 'powershell, cmd, git bash or a path' },
             args: { type: 'array', items: { type: 'string' } },
             dir: { type: 'string' },
+            admin: { const: true, description: 'needs administrator rights' },
           },
           required: ['command', 'program', 'dir'],
         },
