@@ -77,12 +77,12 @@ test('no writer goes untagged', () => {
   }
   const eventOf = (call) => /^\w+\([^,]+, EVENT\.(\w+), /.exec(call)?.[1];
   assert.deepEqual(calls.filter(({ call }) => !Object.hasOwn(EVENT, eventOf(call) ?? '')), [], 'each passes an EVENT');
-  assert.equal(calls.length, 30);
+  assert.equal(calls.length, 31);
 });
 
 test('every event has its labels', () => {
   assert.deepEqual(Object.values(EVENT).sort(), Object.keys(EVENTS).sort());
-  assert.equal(Object.keys(EVENTS).length, 27);
+  assert.equal(Object.keys(EVENTS).length, 28);
   for (const [name, { state, says, next }] of Object.entries(EVENTS)) {
     for (const label of [state, says, next]) assert.ok(typeof label === 'string' && label.trim() !== '', name);
     assert.equal(`${state} ${says} ${next}`.includes(SHORT), name === 'landing-short', name);
