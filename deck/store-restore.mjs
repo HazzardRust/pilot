@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { atomicWriteFileSync } from '../hooks/lib/atomic-write.js';
+import { getText } from './http.mjs';
 import { writeBack, writeBackInTurn } from './store-back.mjs';
 import { DeckRefusal, storeDir, storeFile } from './store-core.mjs';
 import { isDeck, readDeckFile, setAside } from './store-recovery.mjs';
@@ -109,10 +110,10 @@ export const mainWriteBack = (argv) => command('write-back', argv, (stopped) =>
 /** The pid the deck on `port` reports; null when nothing listens there, undefined when it cannot be told. */
 async function healthPid(port) {
   try {
-    const response = await fetch(`http://${DECK_HOST}:${port}/api/health`, { signal: AbortSignal.timeout(1000) });
-    const { pid } = response.ok ? await response.json() : {};
+    const { status, body } = await getText(`http://${DECK_HOST}:${port}/api/health`, 1000);
+    const { pid } = status === 200 ? JSON.parse(body) : {};
     return Number.isInteger(pid) ? pid : undefined;
   } catch (err) {
-    return err.cause?.code === 'ECONNREFUSED' ? null : undefined;
+    return err.code === 'ECONNREFUSED' ? null : undefined;
   }
 }

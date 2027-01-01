@@ -23,7 +23,6 @@
  */
 
 import fs from 'node:fs';
-import http from 'node:http';
 import path from 'node:path';
 
 import { setAlertSwitch } from './alert-switch.mjs';
@@ -34,6 +33,7 @@ import { summonExplorer } from './explorer-summons.mjs';
 import { ensureLander, ensureLanderSoon } from './lander.mjs';
 import { startLanding } from './landing.mjs';
 import { markRequest } from './hold-log.mjs';
+import { http } from './http.mjs';
 import { recordAnswer, withPlanDir } from './record-answer.mjs';
 import { answerOpen } from './launch.mjs';
 import { openDeck } from './open.mjs';
