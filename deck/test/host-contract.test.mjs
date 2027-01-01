@@ -309,6 +309,31 @@ test('a title edit keeps a draft a draft', () => {
   }
 });
 
+test('an edit with files hands gh copies beside the body, and leaves none behind', () => {
+  let seen;
+  const host = githubHost((args) => {
+    const at = args.indexOf('--body-file');
+    const attached = args.filter((arg, i) => args[i - 1] === '--attach');
+    seen = { args, dir: path.dirname(args[at + 1]), body: fs.readFileSync(args[at + 1], 'utf8'), attached, bytes: attached.map((file) => fs.readFileSync(file, 'utf8')) };
+    return '';
+  });
+  host.edit(7, { body: '![x](./picture-1.png)', files: [{ name: 'picture-1.png', bytes: Buffer.from('one') }, { name: 'picture-2.gif', bytes: Buffer.from('two') }] });
+  assert.deepEqual(seen.args.slice(0, 3), ['pr', 'edit', '7']);
+  assert.equal(seen.body, '![x](./picture-1.png)');
+  assert.deepEqual(seen.attached, ['picture-1.png', 'picture-2.gif'].map((name) => path.join(seen.dir, name)));
+  assert.deepEqual(seen.bytes, ['one', 'two']);
+  assert.equal(fs.existsSync(seen.dir), false);
+});
+
+test('GitLab takes no files, and says so before any call', () => {
+  const { run, calls } = fakeGlab();
+  const host = gitlabHost(run);
+  assert.throws(() => host.edit(7, { body: 'B', files: [{ name: 'picture-1.png', bytes: Buffer.from('one') }] }), /pictures are not supported on GitLab/);
+  assert.equal(calls.length, 0);
+  host.edit(7, { body: 'B' });
+  assert.equal(calls.length, 1);
+});
+
 test('off the list is refused', (t) => {
   const dir = glabStubbed(t);
   const glab = glabRun(dir);

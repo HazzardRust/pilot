@@ -172,6 +172,36 @@ test('an opened PR is named on the ticket', (t) => {
   assert.deepEqual(deckLines(ticket), ['feature PR #12 opened']);
 });
 
+test('pictures that were not added are said on the ticket once', (t) => {
+  tempDeck(t);
+  const repo = plainRepo(t);
+  const { ticket } = withTicket({}, repo);
+  const fake = aSpawn();
+  const write = (line) => {
+    startPrWrite(ticket, repo, { spawn: fake.spawn, env: {} });
+    fake.exit(0, `${line}\n`);
+  };
+  write('feature PR #12 updated; QA comment edited');
+  assert.deepEqual(deckLines(ticket), [], 'a clean write says nothing');
+  const gap = 'pictures not added: shot.png is not an image';
+  write(`feature PR #12 updated; QA comment edited; ${gap}`);
+  write(`feature PR #12 unchanged; ${gap}`);
+  assert.deepEqual(deckLines(ticket), [gap]);
+  assert.equal(listItems().find((item) => item.id === ticket).replies.at(-1).event, 'pictures-not-added');
+  write('feature PR #12 updated; pictures not added: at most 3');
+  assert.deepEqual(deckLines(ticket), [gap, 'pictures not added: at most 3'], 'another reason is news');
+});
+
+test('a PR opened without its pictures says both', (t) => {
+  tempDeck(t);
+  const repo = plainRepo(t);
+  const { ticket } = withTicket({}, repo);
+  const fake = aSpawn();
+  startPrWrite(ticket, repo, { spawn: fake.spawn, env: {} });
+  fake.exit(0, 'feature PR #12 opened; pictures not added: at most 3\n');
+  assert.deepEqual(deckLines(ticket), ['feature PR #12 opened', 'pictures not added: at most 3']);
+});
+
 test('a branch with no commit yet is said on the ticket once', (t) => {
   tempDeck(t);
   const repo = plainRepo(t);
