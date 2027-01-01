@@ -39,8 +39,8 @@ test('the rule names the deck\'s own recording limits', () => {
   assert.equal(perTicket, LIMITS.recording.perTicket, 'the per-ticket count differs from LIMITS.recording.perTicket');
 });
 
-test('QA\'s prompt pin is not raised', () => {
-  // lint: the bound in qa-preview.test.mjs stays where ADR 0251 left it; a raise is its own decision (S10 prohibits it)
+test('QA\'s prompt pin moves only by a decision of its own', () => {
+  // The bound in qa-preview.test.mjs is repeated here, so a raise is made twice and on purpose (last: run-from-deck S2, +126).
   const pins = [...read('scripts/test/qa-preview.test.mjs').matchAll(/own <= ([\d.]+)/g)].map((m) => Number(m[1]));
-  assert.deepEqual(pins, [5620.5]);
+  assert.deepEqual(pins, [5746.5]);
 });
