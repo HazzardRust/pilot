@@ -325,6 +325,7 @@ export function install(env, notices, sizes, stamp, resent, chat, askUsage) {
     // instead of flagging the thread in front of them as unread.
     markThisThread();
     recount();
+    viewer.redrawn();
     owed = skipped ? fresh : null;
   };
 
@@ -383,7 +384,8 @@ export function install(env, notices, sizes, stamp, resent, chat, askUsage) {
   // Seek keys and the removed and broken boxes, for every player any swap brings in (deck-media S5).
   watchPlayers(document, fetch);
   // Back and Forward change the page under the viewer, which stands over the page it was opened on.
-  env.addEventListener('popstate', watchViewer(document));
+  var viewer = watchViewer(document);
+  env.addEventListener('popstate', viewer.close);
 
   /** A burst of changes is one read in flight and at most one queued (archive-speed spec 3). */
   var reread = singleFlight(read);

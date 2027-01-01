@@ -1340,11 +1340,15 @@ button[aria-disabled="true"] { color: var(--quiet); cursor: default; }
 /* The viewer (deck-media S16): one picture or video in front of the dimmed page, as big as the window lets it be. */
 .viewer { box-sizing: border-box; max-width: 96vw; max-height: 96vh; padding: 0; border: 1px solid var(--rule); background: Canvas; color: CanvasText; }
 .viewer::backdrop { background: rgb(0 0 0 / 0.7); }
-.viewer > div { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; }
-.viewer > div > button { align-self: flex-end; }
+.viewer > div { --arrow: 2.6rem; display: grid; grid-template-columns: var(--arrow) auto var(--arrow); gap: 0.5rem; padding: 0.75rem; }
+.viewer .close { grid-column: 1 / -1; justify-self: end; }
+.viewer .stage { grid-column: 2; min-width: 0; }
+/* Beside the top of the item, in columns kept at both ends so a step never moves it sideways. */
+.viewer .previous, .viewer .next { grid-row: 2; padding-inline: 0; text-align: center; }
+.viewer .next { grid-column: 3; }
 .viewer .media { margin: 0; }
 .viewer .media-box { margin-bottom: 0.3rem; }
-.viewer .image img { display: block; margin: auto; max-width: 90vw; max-height: calc(92vh - 8rem); }
+.viewer .image img { display: block; margin: auto; max-width: 100%; max-height: calc(92vh - 8rem); }
 .viewer .image a { cursor: default; }
-.viewer video { width: min(90vw, calc((92vh - 8rem) * 16 / 9)); }
+.viewer video { width: min(96vw - 7.8rem, calc((92vh - 8rem) * 16 / 9)); }
 .viewer .bigger { display: none; }

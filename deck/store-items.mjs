@@ -41,7 +41,7 @@ import { EVENT } from '../hooks/lib/deck-events.js';
 import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { expectedSize } from '../scripts/plan-size.mjs';
 import { sameRepo } from './runs.mjs';
-import { defaultAgentAtPost, ownerRefusal, passRefusal } from './items-pass.mjs';
+import { defaultAgentAtPost, notePass, ownerRefusal, passRefusal } from './items-pass.mjs';
 import { gateHolds } from './gate-holds.mjs';
 import { keptWorktree, landingReply } from './landing-replies.mjs';
 import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed, questionLength } from './blocked-shape.mjs';
@@ -427,7 +427,7 @@ export function addPilotMessage(id, text, author, to, promise, files = [], rows)
     const message = { from: 'pilot', ...bylineOf(author), text, repliedAt, ...(promise && { promise }), ...(files.length ? { files } : {}) };
     // The pass and the message that says it are one write (A3): neither lands alone.
     if (to !== undefined) {
-      item.owner = to;
+      notePass(item, ownerOf(item), to); item.owner = to;
       // A user reply nobody has been handed goes with the thread (spec 5): fresh sequence
       // numbers put it past every cursor, so the new owner's next wait or read hands it
       // over, and the pass names what it carries so the state reads through to it.

@@ -4,6 +4,8 @@
 //! touches (spec 4), and which only a reply the deck took empties (ADR 0096). The draft lives in
 //! memory alone: nothing here writes it to disk.
 
+use std::time::SystemTime;
+
 use crate::theme::type_;
 use rune::tok;
 use rune::{Color, Cx, El, Key, ScrollSpec, TextEdit, Tx, col, el, row, text, text_input};
@@ -12,6 +14,8 @@ use serde::Deserialize;
 use crate::act::{self, Acted, Action};
 use crate::app::State;
 use crate::regions::media::{self, Chip};
+use crate::regions::queue::ago;
+use crate::regions::thread::note;
 use crate::table::Table;
 use crate::theme::{self, space};
 
@@ -68,6 +72,17 @@ struct CloseOpt {
 /// What Close is called in the box: the label its ask and its out press carry.
 const CLOSE: &str = "Close";
 
+/// Where a walkthrough's screenshots stand: `ready`, `taking` since a press, or `unfinished`.
+#[derive(Debug, Deserialize)]
+struct Pictures {
+    state: String,
+    #[serde(default)]
+    since: Option<String>,
+}
+
+/// The screenshots button's words, and the label its out press carries.
+const PICTURES: &str = "Get screenshots for me";
+
 #[derive(Debug, Default, Deserialize)]
 struct Reply {
     mode: String,
@@ -81,6 +96,8 @@ struct Reply {
     dismiss: bool,
     #[serde(default)]
     close: Option<CloseOpt>,
+    #[serde(default)]
+    pictures: Option<Pictures>,
 }
 
 #[derive(Debug, Default)]
@@ -502,6 +519,11 @@ impl Local {
         self.out(label, action)
     }
 
+    /// "Get screenshots for me" pressed: one press posts once, and the box keeps whatever it holds.
+    pub fn pictures(&mut self, id: &str) -> Option<Action> {
+        self.plain(PICTURES, Action::Pictures { id: id.to_string() })
+    }
+
     /// The deck's answer. Taken empties the box only while it still holds the text that was posted, so
     /// words typed since, or beside a Close, stay; refused keeps every typed word beside the reason.
     pub fn acted(&mut self, acted: Acted) {
@@ -629,6 +651,59 @@ fn button(label: &str, key: String, ink: Color, fill: Color) -> El {
         .child(text(label).font(type_::BODY).color(ink))
 }
 
+/// Every button is the page's: its ink and a hairline, never a fill unless pressed in. The press that
+/// is out draws `pressed` in the frame of its press, before the deck answers (spec 6c).
+fn face(label: &str, key: String, pressed: bool, dark: bool) -> El {
+    let (t, k) = (tok::theme(dark), theme::tokens(dark));
+    let (ink, fill) = if pressed {
+        (theme::pressed_ink(dark), k.state.pilot)
+    } else {
+        (t.text, Color::TRANSPARENT)
+    };
+    theme::control(button(label, key, ink, fill).border(1.0, k.rule), dark)
+}
+
+/// "Get screenshots for me" on an open walkthrough, in the words of the page's `renderPicturesForm`, or
+/// none when the view lists no `pictures` (E18). The thread draws it, under its body as the page does.
+pub fn pictures(v: &serde_json::Value, local: &Local, dark: bool) -> Option<El> {
+    let Reply { id, pictures, .. } = Reply::deserialize(v).ok()?;
+    let Pictures { state, since } = pictures?;
+    let taking = state == "taking";
+    let (label, said) = match state.as_str() {
+        "taking" => {
+            let age = ago(since.as_deref()?, SystemTime::now());
+            let said = format!("Started {age}. Stops after 10 minutes at most.");
+            ("Getting screenshots", said)
+        }
+        "unfinished" => (PICTURES, "The last try did not finish.".to_string()),
+        _ => (
+            PICTURES,
+            "An agent does the steps it safely can. This doesn't sign anything.".to_string(),
+        ),
+    };
+    let pressed = local.sent.as_deref() == Some(PICTURES);
+    let button = face(label, "pictures".into(), pressed, dark);
+    let button = if taking {
+        button.disabled(true)
+    } else {
+        button.on_press(move |s: &mut State| {
+            let action = s.regions.reply.pictures(&id);
+            post(s, action);
+        })
+    };
+    let mut note = note(&said, theme::tokens(dark).quiet, dark).key("pictures-note");
+    if let (true, Some(since)) = (taking, &since) {
+        note = note.help(since.as_str());
+    }
+    Some(
+        col()
+            .items_start()
+            .gap(space::within)
+            .child(button)
+            .child(note),
+    )
+}
+
 /// A field of the box editing `edit` in `font`: its markdown painted over it, never written into
 /// it (L2), in the page's hairline at the button's corner.
 fn field(edit: &TextEdit, font: rune::TextStyle, dark: bool) -> El {
@@ -651,27 +726,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
     };
     let dark = cx.system_dark();
     let (t, k) = (tok::theme(dark), theme::tokens(dark));
-    // The press that is out, or the option whose confirm is showing, draws pressed in the frame of
-    // its press, before the deck answers (spec 6c).
-    let ink = |pressed: bool| {
-        if pressed {
-            theme::pressed_ink(dark)
-        } else {
-            t.text
-        }
-    };
-    // Every button is the page's: its ink and a hairline, never a fill unless pressed in.
-    let btn = |label: &str, key: String, pressed: bool| {
-        let fill = if pressed {
-            k.state.pilot
-        } else {
-            Color::TRANSPARENT
-        };
-        theme::control(
-            button(label, key, ink(pressed), fill).border(1.0, k.rule),
-            dark,
-        )
-    };
+    let btn = |label: &str, key: String, pressed: bool| face(label, key, pressed, dark);
     let pressed = |label: &str| local.sent.as_deref() == Some(label);
     let id = reply.id;
     let drop_at = id.clone();

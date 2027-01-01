@@ -30,6 +30,8 @@ const EVENT = Object.freeze({
   replanned: 'replanned',
   reportDue: 'report-due',
   resumed: 'resumed',
+  screenshots: 'screenshots',
+  screenshotsAsked: 'screenshots-asked',
   selfRightCase: 'self-right-case',
   serversStopped: 'servers-stopped',
   stashed: 'stashed',
@@ -61,6 +63,8 @@ const EVENTS = Object.freeze({
   [EVENT.replanned]: quiet('replanned', 'replanned'),
   [EVENT.reportDue]: waking('awaiting findings', 'report due', 'Answer it with one deck_reply on the report that starts "Findings:"; the deck adds it to the report.'),
   [EVENT.resumed]: waking('resumed', 'resumed', 'Take the ticket up again from the head of its lane.'),
+  [EVENT.screenshots]: quiet('screenshots', 'screenshots'),
+  [EVENT.screenshotsAsked]: waking('screenshots asked for', 'screenshots asked for', 'Follow skills/pilot-walkthrough/pictures.md, answer with one deck_reply that starts "Screenshots:", then wait again.'),
   [EVENT.selfRightCase]: waking('self-right case', 'self-right case', 'Read it with deck_read, spawn the opportunity analyst on it, then close it with deck_resolve.'),
   [EVENT.serversStopped]: quiet('servers stopped', 'servers stopped'),
   [EVENT.stashed]: waking('paused', 'stashed', "Unless the deck is paused, give its lane the next ticket; the user's answer resumes this one."),
@@ -100,6 +104,7 @@ const isSignOff = (message) => /^Sign off(\n\n|$)/.test(message.text);
  * on it, so it answers. It answers any other deck line before it too, a `lane-freed` at the press among them.
  */
 function isReadPast(message, index, messages) {
+  if (message?.from === 'deck' && (message.to ?? 'pilot') !== 'pilot') return true; // another agent's to take, so it holds nobody else
   if (!isQuiet(message)) return false;
   if (Object.hasOwn(EVENTS, message.event) && message.event !== EVENT.landingProgress) return true;
   const before = messages.slice(0, index).findLast((each) => !isQuiet(each));

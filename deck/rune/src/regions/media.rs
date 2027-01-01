@@ -726,6 +726,51 @@ pub(super) fn files_in(thread: &serde_json::Value) -> Vec<Descriptor> {
         .collect()
 }
 
+fn is_in_thread(s: &State, id: &str) -> bool {
+    let thread = s.view.regions.get("thread").map(files_in);
+    thread.is_some_and(|files| files.iter().any(|file| file.id == id))
+}
+
+/// Whether file `id` was opened in the chat: a file in both has a `chat-` key there (`file_el`).
+fn is_from_chat(s: &State, id: &str) -> bool {
+    !is_in_thread(s, id) || s.regions.media.opener.starts_with("chat-")
+}
+
+/// The pictures and videos the viewer steps through from file `id` (walkthrough-pictures spec 7), in order, each once:
+/// the thread's, or the chat's when it was opened there. None once neither holds it.
+pub fn shown_in(s: &State, id: &str) -> Vec<Descriptor> {
+    let part = if is_from_chat(s, id) {
+        "chat"
+    } else {
+        "thread"
+    };
+    let mut shown: Vec<Descriptor> = Vec::new();
+    for file in s.view.regions.get(part).map(files_in).unwrap_or_default() {
+        let seen = file.kind.starts_with("image/") || file.kind.starts_with("video/");
+        if seen && !shown.iter().any(|held| held.id == file.id) {
+            shown.push(file);
+        }
+    }
+    shown
+}
+
+/// Puts `to`, a neighbour of the file in front, in its place. A clip left is paused where it is, and none is started.
+pub(super) fn swap_front(s: &mut State, to: Descriptor) {
+    let Some(from) = s.regions.media.front.as_ref().map(|file| file.id.clone()) else {
+        return;
+    };
+    // Closing gives the keyboard back to what opens `to`, by the key `file_el` gives it in the thread or the chat.
+    let both = is_from_chat(s, &from) && is_in_thread(s, &to.id);
+    let prefix = if both { "chat-" } else { "" };
+    let control = if is_clip(&to) { "bigger" } else { "open" };
+    let media = &mut s.regions.media;
+    if let Some(player) = media.player(&from) {
+        player.pause();
+    }
+    media.opener = format!("{prefix}media-{}-{control}", to.id);
+    media.front = Some(to);
+}
+
 fn is_clip(file: &Descriptor) -> bool {
     file.kind.starts_with("audio/") || file.kind.starts_with("video/")
 }
@@ -1026,6 +1071,12 @@ pub fn poll(s: &mut State) -> bool {
             .find(|file| file.id == id)
             .map_or("a clip", |file| file.url.as_str());
         let clip = clip_of(answer, cache.sound(&id), &wake, url);
+        // Stepped away from while it loaded: another file is in front, so it does not start behind it.
+        if let Clip::Ready(played) = &clip
+            && front.as_ref().is_some_and(|at| *at != id)
+        {
+            played.player().pause();
+        }
         cache.clips.insert(id, clip);
         changed = true;
     }
@@ -1642,7 +1693,11 @@ pub(super) fn front_el(file: &Descriptor, cache: &MediaCache, room: [f32; 2], da
                 .h(h)
                 .pixels(image.pixels())
         }
-        _ => gone_line(file, cache, Gone::Broken, &key, dark),
+        // A step can reach a picture still on its way, or one removed.
+        _ => match cache.gone(file) {
+            Some(gone) => gone_line(file, cache, gone, &key, dark),
+            None => el().key(key).h(CAPTION_H),
+        },
     }
 }
 
