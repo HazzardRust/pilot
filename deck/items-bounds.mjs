@@ -122,6 +122,16 @@ export const KIND_TICKET = 'ticket';
  */
 export const KIND_STEPS = 'steps';
 
+/**
+ * A reminder (system-reminders L4): what to check later, why and when. Known but kept out of `POSTABLE_KINDS`: only a
+ * finished ticket makes one (`reminders.mjs`). Its bounds: the days and the finished tickets a follow-up may wait, and
+ * how many finished tickets make a round.
+ */
+export const KIND_REMINDER = 'reminder';
+export const MAX_FOLLOW_UP_DAYS = 30;
+export const MAX_FOLLOW_UP_TICKETS = 20;
+export const ROUND_TICKETS = 6;
+
 /** The most human steps a record keeps and a steps thread carries, and the longest one may be (human-steps L5). */
 export const MAX_HUMAN_STEPS = 20;
 export const MAX_HUMAN_STEP_CHARS = 300;

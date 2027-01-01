@@ -18,6 +18,7 @@ import {
 } from '../items.mjs';
 import { laneOf, runnableYellowOf } from '../lanes.mjs';
 import { partsWords } from '../../scripts/plan-size.mjs';
+import { remindersView } from '../reminders.mjs';
 import { landingFor, tabFor } from '../tabs.mjs';
 import { markWords, waitOf } from '../waiting.mjs';
 import { ticketLabelOf } from '../ui/render-rail.mjs';
@@ -36,7 +37,7 @@ export function ticketsView(reads, query = {}) {
   const { run = null } = query;
   const tabs = tabsIn(reads);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
-  if (!tab) return { repo: null, groups: [], running: [] };
+  if (!tab) return { repo: null, groups: [], running: [], reminders: [] };
   const { items } = reads;
   const { repo, switching, coPilot } = tab;
   const { sizeOf, running } = ticketMarks(repo, { records: tab.records, rights: tab.rights, limit: tab.limit });
@@ -90,7 +91,7 @@ export function ticketsView(reads, query = {}) {
     // The heading's count of rows with a step of their own, the tab's rule.
     return { colour, label, waiting: rows.filter((row) => row.waiting?.own).length, rows };
   }).filter(({ colour, rows }) => colour !== 'small' || rows.length > 0);
-  return { repo, groups, running };
+  return { repo, groups, running, reminders: remindersView(items, repo) };
 }
 
 export default ({ reads, query }) => ticketsView(reads, query);

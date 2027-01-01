@@ -368,7 +368,7 @@ const STORED = Object.freeze({ kind: 'ticket', field: 'ticket', coPilots: 'coPil
  * The standing kinds (L6): open, and never waiting on the user, so never holding
  * a turn. `deck/items.mjs` `STANDING_KINDS` spelled for the hooks; `join.test.js` pins both.
  */
-const STANDING_KINDS = [STORED.kind, 'report', 'steps'];
+const STANDING_KINDS = [STORED.kind, 'report', 'steps', 'reminder'];
 
 function isStanding(item) {
   return Boolean(item && STANDING_KINDS.indexOf(item.kind) !== -1);

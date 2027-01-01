@@ -6,6 +6,7 @@
 
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, isOneLine } from './items-bounds.mjs';
 import { CLOSED_BY_USER, KIND_STEPS, KIND_TICKET, isOpen, messagesOf, sameRepo, stateOf } from './items.mjs';
+import { ticketFinished } from './reminders.mjs';
 import { DeckRefusal, newItemId, readDeck, refuseCredentials, requireText, touchRuns, writeDeck } from './store-core.mjs';
 
 /** A ticket no longer held: neither live (L9) nor its walkthrough's to conclude (yellow-never-idle). */
@@ -25,10 +26,11 @@ function closeTicket(ticket, by, at) {
 /** The open steps thread naming a ticket, if any. */
 const openStepsOn = (items, ticketId) => items.find((each) => each?.kind === KIND_STEPS && each.ticket === ticketId && isOpen(each));
 
-/** A closing report's close of its ticket (L2): released and left green while an open steps thread names it, else closed. */
+/** A closing report's close of its ticket (L2): released and left green while an open steps thread names it, else closed. Either way the ticket has finished. */
 export function reportCloses(deck, ticket, report) {
   if (openStepsOn(deck.items, ticket.id)) releaseTicket(ticket);
   else closeTicket(ticket, report.id, report.postedAt);
+  ticketFinished(deck, ticket, report);
 }
 
 /**

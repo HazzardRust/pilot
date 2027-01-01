@@ -16,7 +16,7 @@ import { setImmediate } from 'node:timers/promises';
 
 import { fillLanes } from '../chain.mjs';
 import { closeCrewHandoffs, settleCrew } from '../crew-settle.mjs';
-import { KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_REPORT, KIND_STEPS, KIND_TICKET } from '../items.mjs';
+import { KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_REMINDER, KIND_REPORT, KIND_STEPS, KIND_TICKET } from '../items.mjs';
 import { ensureLanderSoon, reconcileLanders } from '../lander.mjs';
 import { adoptLandings, closeLandedAtStart, startLanding } from '../landing.mjs';
 import { createDeckHttpServer } from '../server.mjs';
@@ -487,7 +487,7 @@ test("a closing report posts its steps, itself, its line, its finish and its lan
   const { reads, writes } = await storeUse(post);
 
   assert.deepEqual([reads, writes], [0, 1], '[reads, writes]');
-  assert.deepEqual(listItems().slice(-2).map(({ kind }) => kind), [KIND_STEPS, KIND_REPORT], 'the steps before the report');
+  assert.deepEqual(listItems().slice(-3).map(({ kind }) => kind), [KIND_STEPS, KIND_REMINDER, KIND_REPORT], "the steps, the round's reminder, then the report");
   assert.equal(listItems().find((item) => item.id === ticket).state, 'green', 'left green under its open steps thread');
   assert.equal(on(KIND_REPORT)[0].replies.length, 1, 'its report due line');
   assert.equal(recordsFor(repo).find((record) => record.ticket === ticket).finished, 'closing report posted');
