@@ -74,7 +74,7 @@ const PRESSED = { pressedAt: '2027-01-01T11:00:00.000Z' };
 test('a waiting card offers Run for 24 hours, and names what is not plain ASCII', () => {
   const card = runCard(item(), at(24) - 1);
   assert.deepEqual([card.by, card.state, card.canRun, card.canStop], ['qa', 'waiting', true, false]);
-  assert.match(card.notes.join('\n'), /last argument[^]*é \(U\+00E9\)[^]*empty answer, which can mean yes/);
+  assert.match(card.notes.join('\n'), /last argument[^]*é \(U\+00E9\)[^]*as if you said yes/);
   assert.equal(runCard(item(), at(24)).canRun, false);
   assert.match(runCard(item(), at(24)).notes.join('\n'), /over 24 hours/);
   assert.equal(runCard(item(undefined, { postedAt: 'soon' }), at(1)).canRun, false, 'an unreadable date is too old');
