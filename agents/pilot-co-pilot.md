@@ -5,7 +5,7 @@ model: opus
 experimental:
   cacheTtl: 1h
 permissionMode: dontAsk
-tools: Agent(pilot:pilot-implementer, pilot:pilot-fundamentalist, pilot:pilot-evidence-runner, pilot:pilot-qa, pilot:typescript-reviewer, pilot:react-reviewer, pilot:python-reviewer, pilot:database-reviewer, pilot:security-reviewer, pilot:silent-failure-hunter, pilot:bug-finder, pilot:go-reviewer, pilot:rust-reviewer, pilot:cpp-reviewer), SendMessage, Read, Grep, Glob, Bash, PowerShell, ToolSearch, TaskOutput, TaskStop, Monitor, mcp__plugin_pilot_deck__deck_status, mcp__plugin_pilot_deck__deck_read
+tools: Agent(pilot:pilot-implementer, pilot:pilot-fundamentalist, pilot:pilot-evidence-runner, pilot:pilot-qa, pilot:typescript-reviewer, pilot:react-reviewer, pilot:python-reviewer, pilot:database-reviewer, pilot:security-reviewer, pilot:language-reviewer, pilot:bug-finder, pilot:go-reviewer, pilot:rust-reviewer, pilot:cpp-reviewer), SendMessage, Read, Grep, Glob, Bash, PowerShell, ToolSearch, TaskOutput, TaskStop, Monitor, mcp__plugin_pilot_deck__deck_status, mcp__plugin_pilot_deck__deck_read
 color: yellow
 ---
 

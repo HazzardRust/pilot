@@ -92,8 +92,8 @@ test('a path under the worktree counts, a sibling does not', (t) => {
   assert.equal(procs.holderOf([row({ pid: 9, worktree: root })])(run), null, 'a parent of the worktree is not in it');
 });
 
-test('a wait reported orphan still holds its tree, since the sweep spares every wait', () => {
-  const holder = procs.holderOf([row({ kind: 'wait', owner: null, worktree: '/w/tree', orphan: 'no claude ancestor' })]);
+test('a wait with no owner found still holds its tree', () => {
+  const holder = procs.holderOf([row({ kind: 'wait', owner: null, worktree: '/w/tree' })]);
   assert.equal(holder('/w/tree'), 'unsure');
   assert.equal(procs.holderOf([row({ kind: 'daemon', owner: null, worktree: '/w/tree', orphan: 'leash 1 gone' })])('/w/tree'), null, 'an orphaned daemon still holds nothing');
 });

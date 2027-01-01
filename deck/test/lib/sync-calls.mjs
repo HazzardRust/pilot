@@ -34,6 +34,7 @@ export const ON_MAIN = [
 export const IMPORTED_ONLY = [
   // Run by `offMain`, on a worker thread.
   { file: 'deck/procs.mjs', fn: 'defaultRun' },
+  { file: 'deck/process-facts.mjs', fn: 'defaultRun' },
   { file: 'deck/landing.mjs', fn: 'gitIn' },
   { file: 'deck/media-attach.mjs', fn: 'worktreesOf' },
   { file: 'deck/gate2-evidence.mjs', fn: 'featureChangedNames' },

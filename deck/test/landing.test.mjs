@@ -46,7 +46,7 @@ function aGate2(repo, { worktree, record = true } = {}) {
   const evidence = withTicket({ pr: '#250', sha: '0305827' }, repo, 'yellow');
   if (record) {
     const run = registerRun({ repo, pid: 4242 });
-    setSlices(run.id, [], undefined, { slug: 'x', ticket: evidence.ticket, ...(worktree ? { worktree } : {}) });
+    setSlices(run.id, [], undefined, { slug: `x-${evidence.ticket.slice(4)}`, ticket: evidence.ticket, ...(worktree ? { worktree } : {}) });
   }
   return postItem({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo, ...evidence });
 }

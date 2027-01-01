@@ -105,7 +105,7 @@ test('a status for a ticket with no gate1 spawns nothing', (t) => {
   const fake = aSpawn();
   const run = registerRun({ repo, pid: 4242 });
   const { ticket } = withTicket({}, repo);
-  callTool('deck_status', { run: run.id, slug: 'x', ticket, slices: [] }, { spawn: fake.spawn, env: {} });
+  callTool('deck_status', { run: run.id, slug: `x-${ticket.slice(4)}`, ticket, slices: [] }, { spawn: fake.spawn, env: {} });
   assert.equal(fake.calls.length, 0, 'no gate1, no write');
 
   // With a gate1, PILOT_DECK_NO_LAND stops both triggers.

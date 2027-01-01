@@ -67,7 +67,7 @@ import { PLUGIN_VERSION } from '../deck/version.mjs';
 import { main as listTickets } from '../deck/tickets.mjs';
 import { look } from '../deck/look.mjs';
 import { main as listProcesses, processTable } from '../deck/procs.mjs';
-import { main as collectGarbage, deckPidNow, landSweep } from '../deck/gc.mjs';
+import { main as collectGarbage, deckPidNow, sweep } from '../deck/gc.mjs';
 import { main as doctor, slugsWarning } from '../deck/doctor.mjs';
 import { main as restoreStore, mainWriteBack, storePid } from '../deck/store-restore.mjs';
 import { exportStore, importStore } from '../deck/store-move.mjs';
@@ -148,6 +148,10 @@ const usage = () => `pilot — the deck for piloted runs
                  tests reused: <where> <sha7> (<why>), else tests run: <why>
   pilot tools    print how pilot installs, tests and runs one test file in this repository, and the
                  setting or file each comes from; runs none of them; exit 1 outside a repository
+  pilot reviewers [<file>... | --since <ref>]
+                 print the one reviewer a change gets for its language and the rules folders it reads:
+                 for the diff since the merge base with <ref>, or for the files named; with neither,
+                 every rules folder and its reviewer; exit 1 nothing changed or an unknown <ref>
   pilot evidence --dir <abs worktree> --base <ref> --out <abs file>
                  diff coverage of the worktree's HEAD since <ref>, from the selected tests run in a
                  throwaway worktree it installs and removes; writes the result to <out>, its
@@ -341,7 +345,9 @@ const usage = () => `pilot — the deck for piloted runs
                  <pid> <kind> owner <pid|-> age <h:mm> <worktree|-> <orphan: why|live>
   pilot gc       stop the orphans \`pilot ps\` names, and only those, one line each as
                  stopped <pid> <kind> <worktree|-> (<why>) or could not stop <pid>: <reason>;
-                 exit 0 always. \`pilot land\` runs it once it has landed
+                 exit 0. A \`pilot wait\` is never one. --help prints its usage and any other
+                 argument is refused with exit 2, and neither stops anything.
+                 \`pilot land\` runs it once it has landed
   pilot store restore
                  with the deck stopped: swap the store and deck.json.bak, the backup of at
                  most an hour ago, keeping the replaced store as deck.json.replaced-<date>;
@@ -397,6 +403,7 @@ const usage = () => `pilot — the deck for piloted runs
                  printing "timed out …" at the deadline; --timeout is required, at most 50
 
 Any command can be given as \`pilot --dir <path> <command> …\` to run it in <path>.
+\`--help\` or \`-h\` after a command prints its help and exits 0, without running it.
 
 The deck is normally started by the first Claude session that needs it; run it by
 hand when you want to watch it. Nine environment variables change how it behaves:
@@ -411,6 +418,24 @@ hand when you want to watch it. Nine environment variables change how it behaves
   PILOT_SELF_RIGHT_AGENT  the deck sets it on a self-right's agent: its own context texts, no Stop hold; never set it yourself
   PILOT_STOP_HOLD_MS   how long the Stop hook holds for a reply (default 570000 ms; raise it with the hook timeout in hooks/hooks.json)
 `;
+
+/** The commands with a longer help of their own, each asked with `--help` alone, which runs nothing. */
+const OWN_HELP = {
+  plugins: () => pluginsMain(['--help'], { out: (text) => process.stdout.write(text), err: (text) => process.stderr.write(text) }),
+  ready: () => ready(['--help']),
+  state: () => state(['--help']),
+  stop: () => stopSessions(['--help']),
+};
+
+/** The usage's blocks for one command, each its `  pilot <name>` line and the deeper lines under it; '' for none. */
+function commandHelp(name) {
+  let mine = false;
+  const lines = usage().split('\n').filter((line) => {
+    if (!line.startsWith('   ')) mine = line === `  pilot ${name}` || line.startsWith(`  pilot ${name} `);
+    return mine;
+  });
+  return lines.map((line) => `${line}\n`).join('');
+}
 
 /** One word of a POSIX shell line: as it is when it is plain, else single-quoted with each `'` closed and escaped. */
 const shellWord = (word) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`);
@@ -496,6 +521,24 @@ export async function run(argv, deps) {
     return run(argv.slice(2), deps);
   }
   const [command, flag] = argv;
+
+  // Help never runs a command: asked before any command's own code, and before any reads stdin. The word counts up to
+  // a bare `--`; gh-stub stands in for gh, whose own words come later, so there only as its first argument.
+  const rest = argv.slice(1);
+  const end = rest.indexOf('--');
+  const words = rest.slice(0, command === 'gh-stub' ? 1 : end === -1 ? rest.length : end);
+  if (words.includes('--help') || words.includes('-h')) {
+    if (Object.hasOwn(OWN_HELP, command)) {
+      process.exitCode = await OWN_HELP[command]();
+      return undefined;
+    }
+    // None for a word that is no command: it falls through to "there is no such command".
+    const help = commandHelp(command === 'usage' ? 'logging' : command);
+    if (help) {
+      process.stdout.write(help);
+      return undefined;
+    }
+  }
 
   if (command === 'start') return start(argv.slice(1), deps);
 
@@ -640,7 +683,7 @@ export async function run(argv, deps) {
   if (command === 'land') {
     // The deck's pid is read at the sweep, not before the landing: a deck restarted meanwhile is not an orphan.
     // `read` is the one table read clear's holder and the sweep share (landing-keeps-worktrees L4).
-    process.exitCode = land(argv.slice(1), { read: processTable, gc: (read) => landSweep({ userDeckPid: deckPidNow(), read }) });
+    process.exitCode = land(argv.slice(1), { read: processTable, gc: (read) => sweep({ userDeckPid: deckPidNow(), read }) });
     return undefined;
   }
 
@@ -719,6 +762,12 @@ export async function run(argv, deps) {
   if (command === 'review-stats') {
     const { main: reviewStats } = await import('../scripts/review-stats.mjs');
     process.exitCode = reviewStats(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'reviewers') {
+    const { main: reviewers } = await import('../scripts/reviewers.mjs');
+    process.exitCode = await reviewers(argv.slice(1));
     return undefined;
   }
 
@@ -885,7 +934,7 @@ export async function run(argv, deps) {
   }
 
   if (command === 'gc') {
-    process.exitCode = await collectGarbage();
+    process.exitCode = await collectGarbage({ args: argv.slice(1) });
     return undefined;
   }
 

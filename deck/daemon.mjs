@@ -57,6 +57,7 @@ import { startLoopSampler } from './slow-read.mjs';
 import { startProgram } from './starter.mjs';
 import { startCallLog } from './call-log.mjs';
 import { startUsageLog } from './telemetry.mjs';
+import { tickServers } from './ticket-servers.mjs';
 import { readUsageSwitch } from './usage-switch.mjs';
 import { startViews } from './view-pool.mjs';
 import { startTurns } from './write-line.mjs';
@@ -331,6 +332,10 @@ export async function main() {
   const selfRights = () => tickRights(rights).then(tellWait);
   void turn('self-rights').then(selfRights);
   timed('self-rights', setInterval)(selfRights, LANDER_RECONCILE_MS).unref();
+  // A stopped ticket's dev servers stop on the same clock, at the start too for a stop no deck saw (stop-dev-servers L1, L2).
+  const servers = () => tickServers({ scratch: Boolean(leash), announce: announceChange });
+  void turn('servers').then(servers);
+  timed('servers', setInterval)(servers, LANDER_RECONCILE_MS).unref();
   // Red CI that nobody holds opens a right (self-right spec 2): at the start too, since no deck was up to see it (E11).
   const scan = () => tickScan({ scratch: rights.scratch });
   void turn('red-scan').then(scan);

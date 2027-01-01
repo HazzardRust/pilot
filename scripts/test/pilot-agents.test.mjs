@@ -49,13 +49,13 @@ const TOOLBOX = [
   'database-reviewer',
   'docs-lookup',
   'go-reviewer',
+  'language-reviewer',
   'pilot-evidence-runner',
   'python-reviewer',
   'react-build-resolver',
   'react-reviewer',
   'rust-reviewer',
   'security-reviewer',
-  'silent-failure-hunter',
   'typescript-reviewer',
 ];
 

@@ -109,11 +109,10 @@ check, lint, tests, build.
 
 ## Review
 
-Then a fresh-context review of the final diff by every reviewer the slice file's Reviewers line names, plus
-the one matching a language it omits (`pilot:typescript-reviewer`, `pilot:react-reviewer`,
-`pilot:python-reviewer`, `pilot:go-reviewer`, `pilot:rust-reviewer`, `pilot:cpp-reviewer`, otherwise
-`pilot:silent-failure-hunter`), and `pilot:database-reviewer` for SQL or a migration. Security is reviewed
-once on the whole feature, not here. Give each your worktree's path, the diff command
+Then a fresh-context review of the final, committed diff by the one language reviewer
+`pilot reviewers --since <remote>/feat/<slug>` prints, given the printed lines. It replaces any language reviewer the
+slice file's Reviewers line names; that line's other reviewers stay, and so does `pilot:database-reviewer` for SQL or a
+migration. Security is reviewed once on the whole feature, not here. Give each your worktree's path, the diff command
 `git diff <remote>/feat/<slug>...HEAD`, the slice file's path and your evidence rows. For a
 slice with a picture, also give the pair, the picture, the reference itself (where it runs and where its code is), the
 plan's path, and `${CLAUDE_PLUGIN_ROOT}/skills/ui-design/checklists/parity.md` to work through: functions are checked
@@ -128,8 +127,8 @@ verified. The report carries `Refuted: <n> of <m> blocking`, m counting the CRIT
 reviewers.
 
 Children are Sonnet, get one question each and do not spawn. At most five at once, and only these types:
-`Explore`, the language reviewers, `pilot:database-reviewer`, `pilot:silent-failure-hunter`, and
-`pilot:build-error-resolver` or `pilot:react-build-resolver` when a build breaks.
+`Explore`, the language reviewer, `pilot:database-reviewer`, and, only when a TypeScript, JavaScript or React build
+breaks, `pilot:build-error-resolver` or `pilot:react-build-resolver`. Any other broken build you fix yourself.
 
 ## Commit, push, report
 
