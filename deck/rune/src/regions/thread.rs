@@ -14,11 +14,12 @@ use crate::client::Query;
 use crate::regions::media::{Descriptor, MediaCache, media_el};
 use crate::regions::queue::ago;
 use crate::regions::reply;
+use crate::regions::run_card::{self, RunCard, run_card};
 use crate::theme::{self, space};
 use std::time::SystemTime;
 
 /// A message's left rule and its dashes: a stroke's width, not a spacing (so off the 4 grid, like the graph's).
-const RULE: f32 = 2.0;
+pub(super) const RULE: f32 = 2.0;
 /// The least a cut deck name keeps, the width of eight mono letters, so a shorter one is never cut: as
 /// the tab strip keeps (`tabs.rs` `KEPT_CH`).
 const CODE_MIN: f32 = 64.0;
@@ -150,6 +151,8 @@ struct Thread {
     messages: Vec<Message>,
     resolution: Option<String>,
     steps: Option<Steps>,
+    /// A Run card's command (run-from-deck S5), parsed alone so one this Rune cannot read never stops the thread.
+    run: Option<serde_json::Value>,
     walkthrough: Option<Walkthrough>,
 }
 
@@ -240,7 +243,7 @@ fn thread_linked(words: &str, id: &str) -> String {
 
 /// The page's `.detail` block: a rule down the left, the labels one quiet column in capitals, each value beside
 /// its own.
-fn detail(key: &str, rows: Vec<(String, El)>, k: &theme::Tokens) -> El {
+pub(super) fn detail(key: &str, rows: Vec<(String, El)>, k: &theme::Tokens) -> El {
     let caps = type_::spaced(type_::BODY);
     let wide = |label: &str| rune::text::measure(&label.to_uppercase(), &[], caps, None).0;
     let label_w = rows
@@ -527,6 +530,13 @@ impl Fit {
 
 /// The key Done posts under, before the thread's id: one press in flight at a time on each.
 pub const DONE: &str = "done-";
+
+/// The thread a press of this page's own was sent for: Done, or a card's Run or Stop.
+pub fn pressed_on(key: &str) -> Option<&str> {
+    [DONE, run_card::RUN, run_card::STOP]
+        .iter()
+        .find_map(|press| key.strip_prefix(press))
+}
 
 /// Done (L6): the thread on screen closed at once, no confirm, as the HTML deck's Done posts; the
 /// deck closes its ticket in the same write and the live reader brings the closed thread back.
@@ -920,7 +930,18 @@ pub fn draw(
         let name = text(name).key("author").font(type_::BODY).color(ink);
         body = body.child(theme::content(name, dark));
     }
-    page = page.child(body.child(theme::markdown_as_typed(&th.body, dark).key("body")));
+    // Under a Run card's reason the body repeats its command, for a Rune that draws no card: this one draws
+    // the reason alone, and the body whole only when it cannot read the card.
+    let run = th.run.and_then(|run| RunCard::deserialize(run).ok());
+    let said = match &run {
+        Some(_) => th.body.lines().next().unwrap_or_default(),
+        None => th.body.as_str(),
+    };
+    page = page.child(body.child(theme::markdown_as_typed(said, dark).key("body")));
+    // Above the messages, as on the page: a press adds one, and Stop must not move under the pointer.
+    if let Some(run) = &run {
+        page = page.child(run_card(run, dark));
+    }
     // The post's own files under its body (deck-media spec 3, 4), as a message's are under its words.
     for file in &th.files {
         if let Ok(file) = Descriptor::deserialize(file) {
@@ -1007,6 +1028,11 @@ pub fn draw(
         if let Some(at) = &message.at {
             who = who.help(at.as_str());
         }
+        let output = run.as_ref().and_then(|run| run.output.as_deref());
+        let words = match output {
+            Some(output) if message.by == "deck" => run_card::less_output(&message.text, output),
+            _ => &message.text,
+        };
         // deck.css's `.reply`: a 2 px rule down the left, solid for the user, dashed for an agent.
         let mine = message.by == "you";
         let mut rule = el()
@@ -1019,10 +1045,9 @@ pub fn draw(
         rule = if mine {
             rule.fill(k.rule)
         } else {
-            rule.clip_soft(space::s0)
-                .child(dashes(&message.text, k.rule))
+            rule.clip_soft(space::s0).child(dashes(words, k.rule))
         };
-        let said = theme::markdown_as_typed(&message.text, dark);
+        let said = theme::markdown_as_typed(words, dark);
         let mut body = col()
             .grow(1.0)
             .min_w(space::s0)
