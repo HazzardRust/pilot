@@ -237,7 +237,7 @@ It opens with `## Overview`, written per `skills/pr-overview`. Sections, in orde
    ADR is `docs/adr/NNNN-<slug>.md`, cited `ADR NNNN`; the landing numbers it.
 6. **Assumed decisions** awaiting the user, each with the default taken.
 7. **Out of scope**.
-8. **Slices**: the plan is one layer, one agent building the whole piece, unless a
+8. **Slices**: the plan is one layer unless a
    reason in the preloaded `vertical-slicing` skill splits it. A table, one row per part, headed
    `Slice | Title | Spec | Files owned | After | Why separate | Reviewers | File`: `Why separate` opens with
    `too big`, `independent`, `risky first`, `shared part` or `join`, then why (– when there is one part);
@@ -248,8 +248,8 @@ It opens with `## Overview`, written per `skills/pr-overview`. Sections, in orde
    column and the slice file's header. Above the table, each on its own line, put
    `Expected size: 640 changed lines in 1 layer` (or `in 2 layers and 1 slice`) with your own numbers, the design files left out,
    and `Width <n>; longest stem <m>`: the most parts that can run at once, and the longest
-   chain of `after`. The spec, locked decisions, parts and seams bind the co-pilot; order, width and route are
-   advice. Each part also gets its own file, carrying the fields the
+   chain of `after`; and `Fixed: the spec, the locked decisions and each part's behaviours. The split below is advice, and
+   may change during the build without a new sign-off.` Each part also gets its own file, carrying the fields the
    preloaded `vertical-slicing` skill names: Behaviours in its grammar, no red-step list, each
    with the kind you mark so Gate 1 sees where tests go, a `Model: sonnet|opus — <reason>` line under the header, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-slices.mjs"` passes on `slices/` and on `architecture.md`. **L8**: nothing a Gate 1 sign-off needs
    lives only in a slice file — the spec, the decisions, the DAG, and each
@@ -263,7 +263,7 @@ It opens with `## Overview`, written per `skills/pr-overview`. Sections, in orde
 9. **Acceptance evidence** for the feature as a whole: what the user will
    watch happen where the feature runs, which is the spec's evidence column in the order a user meets it.
 10. **Status table**: one row per slice, columns slice, state, branch, PR,
-    worktree, the blockers (the slices it comes after, from the DAG), and the
+    worktree, the blockers (from the DAG), and the
     spec lines it delivers, and a last row for the feature itself. The pilot owns this table afterwards and mirrors it to
     the deck, the feature's name as `feature`.
 

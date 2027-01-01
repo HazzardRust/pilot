@@ -23,7 +23,7 @@ for each slice in the DAG (blockers first):
 A slice waits for its blockers' gates. Its riskiest connection is
 proved early on real data. `test-design` says when to write a
 test, over a coverage target in a language's rules.
-One that outgrows its agent is **finished by a fresh one on the same branch**.
+One outgrowing its agent is **finished by a fresh one on its branch**, or cut.
 
 ## 3. The phase gate
 

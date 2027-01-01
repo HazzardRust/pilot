@@ -5,10 +5,14 @@
  * again, refuses the post when it moved, and reads in place when it was given nothing. So no check can be skipped.
  */
 
+import fs from 'node:fs';
 import path from 'node:path';
+import { isMainThread } from 'node:worker_threads';
 
 import { firstLine, git as gitAt } from '../scripts/pilot-branch.mjs';
+import { signedGaps } from '../scripts/signed-parts.mjs';
 import { signedSize } from '../scripts/small-diff.mjs';
+import { recordIn } from '../scripts/worktrees.mjs';
 import { fillOf, worktreesLeft } from './closing-report.mjs';
 import { cleanOnPilot, cleanRefusal } from './gate2-base.mjs';
 import { checksRefusal } from './gate2-checks.mjs';
@@ -19,7 +23,7 @@ import { LANDING_KINDS, LAND_AGAIN, uncheckedLanding } from './landing-replies.m
 import { assertOnPilotTip, assertTested, assertVerdicts } from './lineage.mjs';
 import { offMain, readTable } from './off-main.mjs';
 import { repoOf } from './runs.mjs';
-import { DeckRefusal } from './store-core.mjs';
+import { DeckRefusal, readOnlyStore } from './store-core.mjs';
 import { refusePoster } from './store-items.mjs';
 import { recordForTicket } from './store-runs.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
@@ -50,13 +54,16 @@ function gate2Ask({ ticket: given, repo, sha, checks, author }) {
   const deck = deckSnapshot();
   const id = typeof given === 'string' ? given.trim() : given; // as the store will store it
   const ticket = deck.items.find((item) => item.id === id && item.kind === KIND_TICKET);
-  const record = recordNaming(deck.records, repo, id);
+  const record = recordNaming(deck.records, ticket?.repo ?? repo, id); // the ticket's, wherever the post came from
   const base = record?.base;
   // Only QA's gate2 is held to its plan's edge cases (`qaRowGaps`).
   const signed = authorKind(author) === 'qa' ? ticket?.plan : undefined;
   const plan = signed && { repo: ticket.repo ?? repo, sha: signed.sha, planVersion: signed.planVersion, artefact: signed.artefact };
+  // Where the run's current parts are read, against the plan as signed (co-pilot-splits L3).
+  const branch = record?.branch ?? `feat/${record?.slug}`;
+  const split = ticket?.plan?.signed && record?.worktree && { ticket: id, worktree: record.worktree, branch };
   // A small job's size is measured here, from the diff the user signs (small.mjs).
-  return { kind: KIND_GATE2, repo, sha, checks, base, plan, ...(ticket && stateOf(ticket) === 'small' && { small: record?.branch ?? `feat/${record?.slug}` }) };
+  return { kind: KIND_GATE2, repo, sha, checks, base, plan, ...(split && { split }), ...(ticket && stateOf(ticket) === 'small' && { small: branch }) };
 }
 
 /** A `Land again` the store would check a living pid for; a dead one needs no list. */
@@ -81,10 +88,32 @@ export function readGate(ask) {
     assertCleanOnPilot(repo, sha);
     const unchecked = checksRefusal(repo, sha, checks);
     if (unchecked !== null) throw new DeckRefusal(unchecked);
+    if (ask.split) assertAllBuilt(ask.split);
     return { ...changedNames(ask), ...(ask.small && { size: measured(ask) }), ...(plan && { plan: planAt(plan.repo, plan) }) };
   }
   if (ask.kind === KIND_REPORT) return { left: worktreesLeft(ask.repo, ask.slug) };
   return {};
+}
+
+/**
+ * Refuses a gate2 while a name its plan was signed with stands in no built part, or a built part shows no evidence for a
+ * behaviour (co-pilot-splits spec 4): a part dropped after the last merge meets no other check. Not checked once the
+ * feature's worktree is gone, as each merge already was (A3); a folder git no longer knows is gone too. A run record
+ * that is missing there or is not `ticket`'s refuses, since nothing was checked.
+ */
+function assertAllBuilt({ ticket, worktree, branch }) {
+  if (!fs.existsSync(path.join(worktree, '.git'))) return;
+  if (!isMainThread) readOnlyStore(); // only the deck's main thread recovers a corrupt store
+  let gaps;
+  try {
+    const found = recordIn(worktree, branch);
+    if (!found) throw new Error(`no run record for ${branch} in ${worktree}`);
+    if (found.record.ticket !== ticket) throw new Error(`the run record in ${found.dir} names ${found.record.ticket ? `the ticket ${found.record.ticket}` : 'no ticket'}, not ${ticket}`);
+    gaps = signedGaps({ cwd: worktree, found, built: true });
+  } catch (err) {
+    throw new DeckRefusal(`the signed plan was not checked: ${firstLine(err)}`);
+  }
+  if (gaps.length) throw new DeckRefusal(`a gate2 waits until everything signed is built: ${gaps.join('; ')}`);
 }
 
 /** A small job's size, or why it could not be measured, which refuses its gate2. */
