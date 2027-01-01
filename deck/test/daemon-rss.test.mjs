@@ -16,6 +16,8 @@ const DAEMON = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 
 // Idle rss rose as the start graph grew (195 files on 2026-12-23, 238 a week later) and with node 26.15.0: loading
 // that code grows V8's young space, which an idle deck never gives back. `DAEMON_FLAGS` holds it down. On Linux, node
 // 26.15.0, 2026-12-30, at ff3b1554: 92.0 to 92.3 MB without the flag, 84.3 to 85.5 with it.
+// 2027-01-01, ubuntu 24.04 in a container: 93.8 to 94.8 MB on node 26.15.0 and 92.6 to 97.1 on 22.13.0; with no fetch
+// client loaded (http.mjs) and the idle starter thread ended, 84.4 to 85.4 and 76.8 to 84.6.
 const CEILING_MB = process.env.CI ? 96 : 104;
 const CEILING = CEILING_MB * 1024 * 1024;
 
