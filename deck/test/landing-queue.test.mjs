@@ -51,7 +51,7 @@ function aGate2({ repo }) {
 /** The run record that names `worktree` for `gate`'s ticket. */
 function recorded(gate, { worktree }) {
   const run = registerRun({ repo: gate.repo, pid: 4242 });
-  setSlices(run.id, [], undefined, { slug: 'x', ticket: gate.ticket, worktree });
+  setSlices(run.id, [], undefined, { slug: `x-${gate.ticket.slice(4)}`, ticket: gate.ticket, worktree });
 }
 
 /** `spawn` as the tests drive it: every child kept, each exited by the test. */

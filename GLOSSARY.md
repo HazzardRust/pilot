@@ -632,6 +632,14 @@ _Avoid_: Spawner, worker pool
 The 15 minutes after the Claude usage limit refused an agent the deck started, in which the deck starts none of its own; a refusal is not a failed try, and the Tickets list says when the next one is.
 _Avoid_: Backoff, cooldown
 
+**Stop moment**:
+When a ticket landed, was closed, was parked or was paused, the latest of them; from it the deck counts the wait before it stops the ticket's dev servers. A walkthrough closed later has the deck look again.
+_Avoid_: End time, release
+
+**Agent's mark**:
+`CLAUDECODE=1` in a process's environment, which every process an agent starts from Claude Code carries; the deck never stops a server without it.
+_Avoid_: Tag, session id
+
 **Summons**:
 The deck starting one headless `pilot-explorer` in a steps thread's repository on a user reply from its own page, handing it the reply once it runs. It may run any command; common slips are blocked, a guard and not a lock (ADR 0300). At most one per thread and two per deck.
 _Avoid_: Launch, wake, spawn the explorer
