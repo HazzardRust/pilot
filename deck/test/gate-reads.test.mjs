@@ -197,7 +197,8 @@ test('a part dropped after the last merge stops the gate2', async (t) => {
   const sha = git(work, 'rev-parse', 'HEAD');
   /** A gate2's arguments with `ticket` its plan, its run's record in the worktree holding `rows` and `lines`. */
   const post = (signed, worktree = work) => {
-    const args = gate2(work, at, 'feat/x', { plan: { artefact: ARTEFACT, sha, sliceCount: 2, ...signed } });
+    // The plan names slug x, so each later ticket may take the record an open ticket holds (record-ticket.mjs).
+    const args = gate2(work, at, 'feat/x', { plan: { slug: 'x', artefact: ARTEFACT, sha, sliceCount: 2, ...signed } });
     setSlices(registerRun({ repo: work, pid: process.pid }).id, [{ slice: 'S1 Part', state: 'integrated' }], undefined, { slug: 'x', ticket: args.ticket, base: 'pilot', branch: 'feat/x', worktree });
     return args;
   };
@@ -231,9 +232,11 @@ test('a part dropped after the last merge stops the gate2', async (t) => {
   part('S1', ['a draft is saved']);
   const old = post({});
   mirror([S1], [], old.ticket);
+  assert.equal(gateAsk('deck_post', old).base, 'pilot', 'its record is found');
   assert.ok((await gateReads('deck_post', old)).found, 'a plan with no signed version');
   const gone = post({ signed: { sha } }, path.join(work, 'gone'));
   mirror([S1], [], gone.ticket);
+  assert.equal(gateAsk('deck_post', gone).split.worktree, path.join(work, 'gone'), 'its record is found');
   assert.ok((await gateReads('deck_post', gone)).found, 'a worktree that is gone');
 });
 
