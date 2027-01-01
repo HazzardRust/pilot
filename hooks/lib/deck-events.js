@@ -94,6 +94,9 @@ function readDeckLine(message, item) {
  */
 const isForOwner = (message) => message?.from === 'deck' && (message.default === true || message.event === EVENT.commandEnded);
 
+/** A message's words for a deck that draws the card: how a command ended, without the output under it (run-from-deck spec 16). */
+const wordsOf = (message) => (message.event === EVENT.commandEnded ? message.text.split('\n\n')[0] : message.text);
+
 /** The label a thread shows on a message: a deck message's, or null, one stored before events among them. */
 const labelOf = (message) => (typeof message.event === 'string' ? readDeckLine(message).says : null);
 
@@ -118,4 +121,4 @@ function isReadPast(message, index, messages) {
   return said?.from === 'user' && !isSignOff(said);
 }
 
-module.exports = { EVENT, EVENTS, REPORT_DUE, isForOwner, isReadPast, labelOf, readDeckLine };
+module.exports = { EVENT, EVENTS, REPORT_DUE, isForOwner, isReadPast, labelOf, readDeckLine, wordsOf };

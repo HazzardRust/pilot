@@ -7,7 +7,7 @@
 
 import { pressRun, stopRun } from './run-command.mjs';
 import { THREAD_PATH, announceChange, backPath, landRefusedPress, readFormBody, send } from './server-wait.mjs';
-import { DeckRefusal, listItems } from './store.mjs';
+import { listItems } from './store.mjs';
 
 export const RUN_ROUTES = ['/run', '/run/stop'];
 
@@ -34,10 +34,7 @@ export async function runRoute(request, response, pathname) {
     // Not waited for: Stop can take 10 seconds, and the card says it was pressed.
     else stopRun(id).catch((err) => console.error(`[deck] the Stop on ${id} failed:`, err));
   } catch (err) {
-    if (!(err instanceof DeckRefusal)) throw err;
-    if (request.headers['sec-fetch-mode'] !== 'navigate') return send(response, 409, 'text/plain; charset=utf-8', `${err.message}\n`);
-    const item = listItems().find((each) => each.id === id);
-    return item ? landRefusedPress(request, response, item, err) : send(response, 409, 'text/plain; charset=utf-8', `${err.message}\n`);
+    return landRefusedPress(request, response, listItems().find((each) => each.id === id), err);
   }
   response.writeHead(303, { location: backPath(form.get('back')) ?? `${THREAD_PATH}${encodeURIComponent(String(id))}`, 'cache-control': 'no-store' });
   return response.end();
