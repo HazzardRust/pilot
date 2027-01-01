@@ -25,6 +25,7 @@ pub fn thread_only(s: &State, cx: &mut rune::Cx<State>) -> rune::El {
         .child(pilot_deck::regions::thread::draw(
             v,
             &s.regions.reply,
+            None,
             &s.regions.media,
             cx,
         ))

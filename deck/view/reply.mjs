@@ -10,6 +10,7 @@ import {
   lastSaid, pressLock,
 } from '../items.mjs';
 import { hasDefault } from '../blocked-shape.mjs';
+import { picturesOf } from '../pictures-state.mjs';
 import { closeAsk, promptOf } from '../ui/render-parts.mjs';
 
 const NONE = { mode: 'none', options: [], dismiss: false };
@@ -71,7 +72,9 @@ export function replyView(reads, { id }) {
   if (isRecord(item)) return NONE;
   const { label, placeholder } = promptOf(item);
   const options = optionsOf(item).map((each) => (each.confirm ? { ...each, ask: confirmWords(item, each.label).ask } : each));
-  const view = { mode: 'reply', id, prompt: { label, placeholder }, options, dismiss: !isKnownKind(item.kind) || isGate(item.kind) };
+  // Only an open, unsigned walkthrough has the page's "Get screenshots for me" (`renderPicturesForm`).
+  const pictures = picturesOf(item);
+  const view = { mode: 'reply', id, prompt: { label, placeholder }, options, dismiss: !isKnownKind(item.kind) || isGate(item.kind), ...(pictures && { pictures }) };
   // A steps thread's box draws no Close: its Done, which the Rune deck draws from `steps`, is its one close (ADR 0278).
   return CLOSABLE_KINDS.includes(item.kind) && item.kind !== KIND_STEPS ? { ...view, close: { confirm: true, ask: closeAsk(item) } } : view;
 }

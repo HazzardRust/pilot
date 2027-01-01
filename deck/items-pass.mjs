@@ -34,6 +34,30 @@ export function passedAt(item, index) {
 }
 
 /**
+ * Records a pass on the user's last run of messages, for "Seen by" (walkthrough-pictures spec 5, A8): each one `from`, the
+ * owner until now, had taken or been passed. Asked before the pass unhands a reply. Agents may have written since the run;
+ * a line of the deck's own does not split it.
+ */
+export function notePass(item, from, to) {
+  if (from === to) return;
+  const said = messagesOf(item).filter((message) => message.from !== 'deck' && message.author !== 'deck');
+  const last = said.findLastIndex((message) => message.from === 'user');
+  for (let at = last; said[at]?.from === 'user'; at -= 1) {
+    const reply = said[at];
+    if (reply.passedOn?.at(-1) === from) reply.passedOn.push(to);
+    else if ([reply.deliveredTo].flat().includes(from)) reply.passedOn = [...(reply.passedOn ?? [from]), to];
+  }
+}
+
+/** Who took a user's reply, and each agent it was then passed to, oldest first. Names of `OWNER_KINDS` only, so a hand-edited store draws nothing else. */
+export function seenChain(reply) {
+  const known = (names) => names.filter((name) => OWNER_KINDS.includes(name));
+  const [first, ...passed] = known(Array.isArray(reply.passedOn) ? reply.passedOn : []);
+  if (passed.length) return { by: [first], passed };
+  return { by: reply.deliveredAt ? known([...new Set([reply.deliveredTo].flat())]) : [], passed: [] };
+}
+
+/**
  * Null when `writer` (an author kind) may pass `item` to `to`, else the refusal's text.
  * A refusal for the writer names the owner, so the agent refused knows where its point goes.
  */

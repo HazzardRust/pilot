@@ -90,6 +90,9 @@ post('archived', 'question', 'Should the chart name every rock?', 70 * 24, { rep
 post('ticket-closed', 'ticket', 'Harbour search', 28, { state: 'closed', resolvedAt: now, resolution: 'Landed.' });
 // A second in its queue, so both have an arrow to press.
 post('ticket-red-next', 'ticket', 'Rounder harbour dots', 61, { state: 'red' });
+// Its screenshots stopped half way; `walkthrough` still has them to ask for. One taking them has a form nobody can
+// post, its button off, which `parity.rs` would read as a route Rune lacks.
+post('walkthrough-unfinished', 'walkthrough', 'Walk through the rocks', 21, { pictures: { startedAt: ago(20) } });
 
 const wav = Buffer.alloc(44 + 8000, 128);
 wav.write('RIFF', 0, 'latin1');

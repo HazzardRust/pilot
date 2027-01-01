@@ -94,14 +94,15 @@ function refusalOf(deck) {
 
 /**
  * How the agent whose output `id` names ended: `limited` when the usage limit refused it, which also starts the deck's
- * wait, and its last `words`, one line of at most 300 characters, null when it left none or no file. A wait that cannot
- * be stored throws: the caller would otherwise start again at once.
+ * wait, its last `words`, one line of at most 300 characters, null when it left none or no file, and its whole `answer`,
+ * '' when it left no result. A wait that cannot be stored throws: the caller would otherwise start again at once.
  */
 export function endingOf(id) {
   const end = ENDING_ID.test(String(id)) ? readEnd(id) : null;
-  if (end === null) return { limited: false, words: null };
+  if (end === null) return { limited: false, words: null, answer: '' };
   const said = resultIn(end.text);
-  const words = oneLine(tailOf(typeof said?.result === 'string' && said.result.trim() !== '' ? said.result.trim() : rawWords(end.text.trim()))).toWellFormed() || null;
+  const answer = typeof said?.result === 'string' ? said.result : '';
+  const words = oneLine(tailOf(answer.trim() || rawWords(end.text.trim()))).toWellFormed() || null;
   const limited = isRefusal(said);
   if (limited) {
     const deck = readDeck();
@@ -112,7 +113,7 @@ export function endingOf(id) {
       writeDeck(deck);
     }
   }
-  return { limited, words };
+  return { limited, words, answer };
 }
 
 /** The stored refusal while `now` is less than `most` past it. One dated ahead, by a clock set back since, holds no longer. */
