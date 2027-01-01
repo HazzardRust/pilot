@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 
+import { isWindows } from '../hooks/lib/platform.js';
 import { localStamp } from './archive-time.mjs';
 import { isBlockedTitle } from './blocked-shape.mjs';
 import { findCredential } from './credential.mjs';
@@ -54,9 +55,9 @@ const isNetwork = (dir) => /^[\\/]{2}/.test(dir);
 function requireFolder(dir) {
   requireLine("run's dir", dir);
   refuseHidden('dir', dir);
-  if (process.platform === 'win32' && isNetwork(dir)) throw new DeckRefusal(NETWORK);
+  if (isWindows() && isNetwork(dir)) throw new DeckRefusal(NETWORK);
   // `path.isAbsolute` passes `\foo` on Windows, which hangs on the deck's own drive.
-  if (process.platform === 'win32' ? !/^[A-Za-z]:[\\/]/.test(dir) : !path.isAbsolute(dir)) throw new DeckRefusal("run's dir is a full path");
+  if (isWindows() ? !/^[A-Za-z]:[\\/]/.test(dir) : !path.isAbsolute(dir)) throw new DeckRefusal("run's dir is a full path");
   let real;
   try {
     real = isFolder(dir) ? realpathSync.native(dir) : undefined;
@@ -65,7 +66,7 @@ function requireFolder(dir) {
   }
   if (real === undefined) throw new DeckRefusal("run's dir is not a folder the deck can open");
   // A mapped drive's letter resolves to its share.
-  if (process.platform === 'win32' && isNetwork(real)) throw new DeckRefusal(NETWORK);
+  if (isWindows() && isNetwork(real)) throw new DeckRefusal(NETWORK);
 }
 
 /**
@@ -128,7 +129,7 @@ function namedCharacters({ command, program, args, dir }) {
 }
 
 /** What Stop and the end of a run can't reach (spec 7, E10). */
-const UNSEEN_PROGRAMS = process.platform === 'win32'
+const UNSEEN_PROGRAMS = isWindows()
   ? "The deck can't see a program Windows started for it: a service, a scheduled task or one with administrator rights."
   : "The deck can't see a program that left the command's group.";
 
@@ -145,7 +146,7 @@ function progressOf(item, now) {
     if (!isOpen(item)) return ['Never run: the thread closed first.'];
     if (!isFresh(item, now)) return ['This card is over 24 hours old, so it no longer offers Run. You can still copy the command.'];
     return [
-      "You can't type into it while it runs. A question it asks gets an empty answer, which can mean yes.",
+      "You can't type into it while it runs. A question it asks gets an empty answer or none, and the command may carry on as if you said yes.",
       'A program it leaves running ends with it.',
     ];
   }
@@ -168,7 +169,7 @@ function progressOf(item, now) {
         ...outputNotes(ran),
       ];
     case 'unconfirmed':
-      return [pressed, `Stop could not be confirmed ${ended}. The command may still be running: look in ${process.platform === 'win32' ? 'Task Manager' : 'the process list'}.`];
+      return [pressed, `Stop could not be confirmed ${ended}. The command may still be running: look in ${isWindows() ? 'Task Manager' : 'the process list'}.`, ...outputNotes(ran)];
     case 'not-started':
       return [pressed, `Not started: ${ran.why}`, 'Ask the agent for a new card.'];
     default:

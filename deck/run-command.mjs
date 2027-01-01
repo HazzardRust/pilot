@@ -75,8 +75,9 @@ function keptOf(printed) {
   const own = ensureSecret(storeDir());
   const withheld = [printed, shown].some((text) => text.replace(/\s/g, '').includes(own)) ? "the deck's own key" : (findCredential(printed) ?? findCredential(shown));
   if (withheld) return { withheld };
-  if (shown.length <= MAX_RUN_OUTPUT) return { output: shown };
-  return { output: shown.slice(-MAX_RUN_OUTPUT).replace(/^[\uDC00-\uDFFF]/, ''), cut: true };
+  const text = shown.trimEnd(); // PowerShell ends a table with blank lines
+  if (text.length <= MAX_RUN_OUTPUT) return { output: text };
+  return { output: text.slice(-MAX_RUN_OUTPUT).replace(/^[\uDC00-\uDFFF]/, ''), cut: true };
 }
 
 /** `{ code, output }` or `{ notStarted }`, as the host says a run ended, written on its item. */
@@ -87,6 +88,8 @@ function settle(id, run, result, stopped = false) {
     const kept = result?.output === undefined ? {} : keptOf(result.output);
     if (stopped) return end(deck, item, 'stopped', kept);
     if (result.notStarted !== undefined) return end(deck, item, 'not-started', { why: result.notStarted });
+    // Stop was pressed and nothing says how the command ended, so it may still be running.
+    if (item.ran.stopAt !== undefined && !Number.isInteger(result.code)) return end(deck, item, 'unconfirmed', kept);
     return end(deck, item, result.code === 0 ? 'finished' : 'failed', { ...kept, ...(Number.isInteger(result.code) ? { code: result.code } : {}) });
   });
 }

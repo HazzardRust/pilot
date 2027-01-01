@@ -319,7 +319,9 @@ export async function main() {
   // the queued ones start after it. A press while its list is read lands as any other (deck-never-blocks L8).
   void adoptLandings({ announce: announceChange, table: readTable, turn });
   // A command the last deck started ended with it, and never starts again (run-from-deck spec 10).
-  void turn('lost-runs').then(() => loseRuns().length > 0 && announceChange('run'));
+  turn('lost-runs')
+    .then(() => loseRuns().length > 0 && announceChange('run'))
+    .catch((err) => console.error('[deck] the commands the last deck left could not be marked:', err?.message ?? err));
   // The recorded lander is adopted, never doubled, and a hung one killed by its pid; each minute after, the same pass
   // hears an exit this daemon has no listener for (standing-lander spec 10, A4), after a try for each explorer the usage limit held back.
   const tellWait = waitTeller(announceChange);

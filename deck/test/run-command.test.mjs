@@ -25,6 +25,11 @@ const postRun = (run = {}, beside = {}) => postStored({ kind: 'question', title:
 const read = (id) => listItems().find((item) => item.id === id);
 const endedLines = (id) => read(id).replies.filter((reply) => reply.event === 'command-ended');
 
+/** Waits for the real commands of this test to end. */
+async function untilEnded() {
+  for (const until = Date.now() + 30_000; commandsRunning() > 0 && Date.now() < until; ) await new Promise((resolve) => setTimeout(resolve, 50));
+}
+
 /** A host that starts nothing: the test says when it is ready, how it ends and how Stop goes. */
 function aHost(confirmed = true) {
   const seen = { starts: [] };
@@ -90,6 +95,17 @@ test('a credential reaches neither page nor store', (t) => {
   }
 });
 
+test('a key printed in two parts by a real program is withheld', async (t) => {
+  tempDeck(t);
+  const [first, rest] = ['ghp_a1a1a1', 'b2'.repeat(15)];
+  const { id, run } = postRun({ command: `process.stdout.write('${first}'); setTimeout(() => process.stdout.write('${rest}\\n'), 700)` });
+  pressRun(id, printOf(run));
+  await untilEnded();
+  const { ran } = read(id);
+  assert.deepEqual([ran.state, ran.withheld, ran.output], ['finished', 'a GitHub token', undefined]);
+  assert.equal(JSON.stringify([ran, endedLines(id)]).includes(rest), false);
+});
+
 test('the owner hears the result once', (t) => {
   tempDeck(t);
   const seen = aHost();
@@ -99,7 +115,7 @@ test('the owner hears the result once', (t) => {
   seen.ready();
   assert.equal(runCard(read(id), Date.now()).state, 'running');
   assert.equal(repliesSince(0).replies.length, 0, 'the press wakes nobody');
-  seen.ended({ code: 3, output: `${'x'.repeat(3_000)}\r\nlast` });
+  seen.ended({ code: 3, output: `${'x'.repeat(3_000)}\r\nlast\r\n\r\n` });
   assert.equal(commandsRunning(), 0);
   const { replies } = repliesSince(0);
   assert.equal(replies.length, 1);
@@ -143,6 +159,18 @@ test('stopped is said only once it is confirmed', async (t) => {
   assert.deepEqual([state(b), commandsRunning()], ['unconfirmed', 0]);
   unsure.ended({ code: 0, output: 'late' });
   assert.deepEqual([state(b), endedLines(b).length], ['finished', 1], 'the card is corrected, the agent told once');
+
+  const blind = aHost(false);
+  const f = start(blind);
+  blind.atStop = () => blind.ended({ code: null, output: 'half' });
+  await stopRun(f);
+  assert.deepEqual([state(f), read(f).ran.output, endedLines(f).length], ['unconfirmed', 'half', 1], 'an end no one saw is no proof');
+
+  const slow = aHost(false);
+  const g = start(slow);
+  await stopRun(g);
+  slow.ended({ code: null, output: '' });
+  assert.deepEqual([state(g), endedLines(g).length], ['unconfirmed', 1], 'nor is one heard after the wait');
 
   const early = aHost();
   const c = start(early);
@@ -256,8 +284,7 @@ test('only the page can press', async (t) => {
   }
   const both = await Promise.all([ask('/run', pressed, page), ask('/run', pressed, page)]);
   assert.deepEqual(both.map(({ status }) => status).sort(), [303, 409]);
-  const until = Date.now() + 30_000;
-  while (commandsRunning() > 0 && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 50));
+  await untilEnded();
   assert.equal(read(good.id).ran.state, 'finished', JSON.stringify(read(good.id).ran));
   assert.equal(fs.existsSync(file), true, 'the same command does leave the file when the page presses');
 });

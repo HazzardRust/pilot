@@ -46,6 +46,7 @@ test('each exception and each retired pattern has a case', () => {
   for (const word of [t + 'kill', t + 'list', 'queueMicro' + t, 'micro' + t]) assert.deepEqual(retiredHits(`run ${word} now`, 'deck/items.mjs'), [], word);
   assert.deepEqual(retiredHits(`Co${T}MemFree(path)`, 'deck/rune/src/download.rs'), []);
   assert.equal(hits(`Co${T}MemFree(path)`, 'deck/items.mjs'), 1);
+  for (const name of [`a scheduled ${t}`, `${T} Manager`]) assert.deepEqual([hits(name, 'deck/run-post.mjs'), hits(name, 'deck/items.mjs')], [0, 1], name);
   for (const dir of ['rules/fsharp/', 'rules/swift/']) assert.deepEqual(retiredHits(`a ${T} runs`, dir + 'x.md'), [], dir);
   assert.equal(hits(`a ${T} runs`, 'rules/go/x.md'), 1);
   assert.deepEqual(retiredHits(`unless required by the ${t}`, 'agents/x.md'), []);

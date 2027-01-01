@@ -32,6 +32,8 @@ const EXCEPTIONS = Object.freeze([
   { pattern: new RegExp(String.raw`System\.Threading\.${T}s|\b${T}Group\b|\b${T}\b|\b${t} \{`, 'g'), paths: ['rules/csharp/', 'rules/fsharp/', 'rules/swift/'] },
   // Windows' own name for the call that frees a path it gave.
   { pattern: new RegExp(String.raw`\bCo${T}MemFree\b`, 'g'), paths: ['deck/rune/src/download.rs'] },
+  // Windows' own names, as a Run card's notes tell the user where to look.
+  { pattern: new RegExp(String.raw`\bscheduled ${t}\b|\b${T} Manager\b`, 'g'), paths: ['deck/run-post.mjs'] },
   { pattern: new RegExp(`unless required by the ${t}`, 'g'), paths: ['agents/'] },
   { pattern: new RegExp(`wider than the ${t} needs`, 'g'), paths: ['agents/security-reviewer.md'] },
   // A10: the user's own words stay theirs, so ADR 0152 (its title is their request) is exempt whole, with its index row.
