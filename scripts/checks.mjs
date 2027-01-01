@@ -4,7 +4,7 @@
  * starts a process of its own. A host that cannot answer is **Unread**, never green.
  *
  * @typedef {{ state: 'green'|'red'|'pending'|'none'|'unread', sha: string, failed: string[], pending: string[],
- *   why?: string, leg?: string }} Verdict
+ *   skipped: string[], cancelled: string[], why?: string, leg?: string }} Verdict
  */
 
 import { FULL_SHA } from '../deck/host-github.mjs';
@@ -29,7 +29,9 @@ function fullSha(sha) {
 const firstLine = (err) => String(err?.stderr?.trim() || (err?.message ?? err)).split(/\r?\n/)[0] || 'no answer';
 
 /**
- * The **Verdict** on `sha` (L3): red if any check failed, else pending if any is, else green; none at zero. With a
+ * The **Verdict** on `sha` (L3; honest-checks L1): red if any check failed, else pending if any is, else none if one was
+ * called off or none passed, else green. A check called off or skipped judged nothing: it is in `cancelled` or `skipped`,
+ * and in neither where its name passed in another run. With a
  * `leg`, only the check named `gate (<leg>)` counts (or, with none, the bare `gate` of a gate skipped whole) and the
  * verdict carries the leg, so its line marks itself; where checks ran but no gate job of any leg did, the whole verdict
  * answers without the leg. The leg is matched here, after the read: it never reaches the host.
@@ -38,10 +40,10 @@ export function checksAt({ host, sha, leg: asked }) {
   fullSha(sha);
   if (asked !== undefined && (typeof asked !== 'string' || !LEG.test(asked))) throw new TypeError(`checks: ${JSON.stringify(asked)} is not a leg`);
   let leg = asked;
-  const verdict = (state, failed = [], pending = [], why = undefined) => ({
-    state, sha, failed, pending, ...(why === undefined ? {} : { why }), ...(leg === undefined ? {} : { leg }),
+  const verdict = (state, { failed = [], pending = [], skipped = [], cancelled = [], why } = {}) => ({
+    state, sha, failed, pending, skipped, cancelled, ...(why === undefined ? {} : { why }), ...(leg === undefined ? {} : { leg }),
   });
-  if (host === null) return verdict('none', [], [], 'no host');
+  if (host === null) return verdict('none', { why: 'no host' });
   let checks;
   try {
     checks = host.checks(sha);
@@ -49,7 +51,7 @@ export function checksAt({ host, sha, leg: asked }) {
       throw new Error('checks: an answer that is not the shape');
     }
   } catch (err) {
-    return verdict('unread', [], [], firstLine(err));
+    return verdict('unread', { why: firstLine(err) });
   }
   if (leg !== undefined && checks.length > 0 && !checks.some((check) => GATE_JOB.test(check.name))) {
     // No gate job of any leg (gate-tooling L6, A4): a self-hosted repository's own jobs; the whole verdict answers, plain.
@@ -59,10 +61,22 @@ export function checksAt({ host, sha, leg: asked }) {
     // No such leg, but the whole `gate` job ran as one check (skipped by gate.yml's `if`): that check is the answer.
     checks = legChecks.length > 0 ? legChecks : checks.filter((check) => check.name === 'gate');
   }
-  const named = (outcome) => checks.filter((check) => check.outcome === outcome).map((check) => check.name);
-  const [failed, pending] = [named('fail'), named('pending')];
-  return verdict(failed.length > 0 ? 'red' : pending.length > 0 ? 'pending' : checks.length > 0 ? 'green' : 'none', failed, pending);
+  const named = (is) => checks.filter(is).map((check) => check.name);
+  const passed = new Set(named((check) => check.outcome === 'pass' && !check.skipped));
+  const unjudged = (is) => [...new Set(named(is))].filter((name) => !passed.has(name));
+  const found = {
+    failed: named((check) => check.outcome === 'fail' && !check.cancelled),
+    pending: named((check) => check.outcome === 'pending'),
+    skipped: unjudged((check) => check.skipped),
+    cancelled: unjudged((check) => check.cancelled),
+  };
+  if (found.failed.length > 0) return verdict('red', found);
+  if (found.pending.length > 0) return verdict('pending', found);
+  return verdict(passed.size > 0 && found.cancelled.length === 0 ? 'green' : 'none', found);
 }
+
+/** True of a none on a commit no check has reached: one that names a job skipped or called off is an answer. */
+export const isUnreached = ({ state, skipped, cancelled }) => state === 'none' && skipped.length + cancelled.length === 0;
 
 /** True when the tree at `sha` holds a workflow file or `.gitlab-ci.yml` (**CI configured**). `git` is argv only. */
 export function ciConfigured(git, sha) {
@@ -75,14 +89,14 @@ export function ciConfigured(git, sha) {
 export const passes = ({ state, why }) => state === 'green' || (state === 'none' && why === 'no host');
 
 /**
- * The land gate (L4, A2): ok on green, and on none only with no host or where CI is not configured,
- * noted in the line. An unreadable tree counts as configured, so the gate stays shut.
+ * The land gate (L4, A2): ok on green, and on none only with no host or where CI is not configured and no job was
+ * skipped or called off, noted in the line. An unreadable tree counts as configured, so the gate stays shut.
  */
 export function checksGate({ host, git, sha }) {
   const verdict = checksAt({ host, sha });
   const pass = (said) => ({ ok: true, line: checkLine(said) });
   if (passes(verdict)) return pass(verdict);
-  if (verdict.state === 'none') {
+  if (isUnreached(verdict)) {
     let configured = true;
     try {
       configured = ciConfigured(git, sha);
@@ -178,7 +192,7 @@ export function checkedTip({ host, git, sha, slug }) {
   if (ancestors[0] !== sha) return refused;
   for (const at of ancestors.slice(1)) {
     if (!FULL_SHA.test(at)) return refused;
-    if (checksAt({ host, sha: at }).state === 'none') continue;
+    if (isUnreached(checksAt({ host, sha: at }))) continue;
     if (!runRecordOnly(git, at, sha, slug)) return refused;
     const there = checksGate({ host, git, sha: at });
     const line = `${there.line} (run record to ${sha.slice(0, 7)})`;
@@ -232,12 +246,37 @@ export function provenTree({ host, git, sha, base }) {
 }
 
 /**
- * The **Check line**: `checks <state> at <sha7>[: <names>]`, the failed or pending names, else the why. A verdict read
+ * The most characters of a **Check line**: what a gate2's `checks` field takes. Its own number, not that field's
+ * import: this file judges a self-right's fix, so it imports nothing such a fix may edit.
+ */
+const LINE_MAX = 600;
+
+/** What would break a **Check line** in two: a job's name is its workflow's to choose, and the deck reads a landing by its lines. */
+const BREAKS = /[\p{Cc}\p{Zl}\p{Zp}]+/gu;
+
+/** `groups`, each `[label, names]`, as one text on one line of at most `room` characters, the names past it counted. */
+function namesIn(groups, room) {
+  const pieces = groups.filter(([, names]) => names.length > 0)
+    .flatMap(([label, names], group) => names.map((name, at) => (at > 0 ? `, ${name}` : `${group > 0 ? '; ' : ''}${label}${name}`).replace(BREAKS, ' ')));
+  if (pieces.join('').length <= room) return pieces.join('');
+  const spare = `, and ${pieces.length} more`.length;
+  let shown = '';
+  let at = 0;
+  while (shown.length + pieces[at].length + spare <= room) shown += pieces[at++];
+  return `${shown}${at > 0 ? ', ' : ''}and ${pieces.length - at} more`;
+}
+
+/**
+ * The **Check line**: `checks <state> at <sha7>[: <names>]`, the failed or pending names, else the why, else the names a
+ * none or a green has of jobs called off and skipped; at most `LINE_MAX` characters. A verdict read
  * with a leg prints the **leg line**, ` on <leg>` after the sha7, which `parseCheckLine` refuses (L2).
  */
-export function checkLine({ state, sha, failed = [], pending = [], why, leg }) {
-  const names = state === 'red' ? failed : state === 'pending' ? pending : why === undefined ? [] : [why];
-  return `checks ${state} at ${sha.slice(0, 7)}${leg === undefined ? '' : ` on ${leg}`}${names.length > 0 ? `: ${names.join(', ')}` : ''}`;
+export function checkLine({ state, sha, failed = [], pending = [], skipped = [], cancelled = [], why, leg }) {
+  const head = `checks ${state} at ${sha.slice(0, 7)}${leg === undefined ? '' : ` on ${leg}`}`;
+  if (why !== undefined) return `${head}: ${why}`.slice(0, LINE_MAX);
+  const groups = state === 'red' ? [['', failed]] : state === 'pending' ? [['', pending]] : [['cancelled: ', cancelled], ['skipped: ', skipped]];
+  const names = namesIn(groups, LINE_MAX - head.length - 2);
+  return names === '' ? head : `${head}: ${names}`;
 }
 
 /** A **Check line** read back, or null when `line` is not one. A name holding `, ` reads back as two. */
