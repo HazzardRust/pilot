@@ -77,18 +77,18 @@ test('no writer goes untagged', () => {
   }
   const eventOf = (call) => /^\w+\([^,]+, EVENT\.(\w+), /.exec(call)?.[1];
   assert.deepEqual(calls.filter(({ call }) => !Object.hasOwn(EVENT, eventOf(call) ?? '')), [], 'each passes an EVENT');
-  assert.equal(calls.length, 28);
+  assert.equal(calls.length, 29);
 });
 
 test('every event has its labels', () => {
   assert.deepEqual(Object.values(EVENT).sort(), Object.keys(EVENTS).sort());
-  assert.equal(Object.keys(EVENTS).length, 25);
+  assert.equal(Object.keys(EVENTS).length, 26);
   for (const [name, { state, says, next }] of Object.entries(EVENTS)) {
     for (const label of [state, says, next]) assert.ok(typeof label === 'string' && label.trim() !== '', name);
     assert.equal(`${state} ${says} ${next}`.includes(SHORT), name === 'landing-short', name);
   }
   const quiet = Object.keys(EVENTS).filter((name) => !EVENTS[name].wakes).sort();
-  assert.deepEqual(quiet, ['command-pressed', 'drift-kept', 'landing-progress', 'limit-wait', 'plan-changed', 'pr-opened', 'pr-waiting', 'replanned', 'worktrees-pruned']);
+  assert.deepEqual(quiet, ['command-pressed', 'drift-kept', 'landing-progress', 'limit-wait', 'plan-changed', 'pr-opened', 'pr-waiting', 'replanned', 'servers-stopped', 'worktrees-pruned']);
 });
 
 test('the next step of a stashed ticket starts nothing on a paused deck', () => {

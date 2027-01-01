@@ -321,9 +321,7 @@ without one, so a script can use it.
 
 `pilot ps` lists the processes the pilot started on this machine (deck daemons, waits, test
 runs), one per line, each marked `live` or `orphan` with the reason. `pilot gc` stops the orphans
-`pilot ps` names, and only those. It never stops a live deck. Read the reasons `pilot ps` gives first:
-a `wait` marked `no claude ancestor` can belong to a live session whose process chain is broken, and
-`pilot gc` stops it. If the deck itself will not answer, the pid in the `[deck] serving` line of
+`pilot ps` names, and only those. It never stops a live deck. If the deck itself will not answer, the pid in the `[deck] serving` line of
 `deck.log` is the deck's, and ending that process lets the next session start a fresh one.
 
 ### Port 4321 is held
