@@ -151,12 +151,22 @@ struct Running {
     line: String,
 }
 
+/// A waiting reminder (system-reminders spec 5): `when` is the view's words, drawn as given.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct Reminder {
+    id: String,
+    title: String,
+    when: String,
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 struct Tickets {
     repo: Option<String>,
     groups: Vec<Group>,
     running: Vec<Running>,
+    reminders: Vec<Reminder>,
 }
 
 /// Sends a write under `key`, shown sent until the deck answers; the live reader brings the view
@@ -757,6 +767,28 @@ fn held(g: &Group) -> bool {
     g.rows.iter().any(|r| r.mark.is_some())
 }
 
+/// The waiting reminders under a queue's heading in the quiet grey (deck.css `.reminders`), each opening its
+/// thread, whose Close cancels it; nothing with none waiting.
+fn reminders_of(reminders: &[Reminder], t: &tok::Theme, dark: bool) -> Option<El> {
+    if reminders.is_empty() {
+        return None;
+    }
+    let heading = text("REMINDERS")
+        .key("tickets-reminders")
+        .ml(space::s3)
+        .font(type_::HEADER)
+        .color(t.text_secondary);
+    let list = col().gap(space::within).child(heading);
+    Some(list.children(reminders.iter().map(|one| {
+        let key = format!("reminder-{}", one.id);
+        col()
+            .gap(space::s2)
+            .pl(space::s3)
+            .child(link(&one.title, &one.id, t.text, dark).key(key.clone()))
+            .child(said(&one.when, t.text_secondary).key(format!("{key}-when")))
+    })))
+}
+
 pub fn draw(
     v: &serde_json::Value,
     local: &Local,
@@ -790,7 +822,9 @@ pub fn draw(
     // The page's `tickets.length ? queues : "no tickets"`: with every queue empty, the sentence stands
     // in place of the folds.
     if view.groups.iter().all(|g| g.rows.is_empty()) {
-        return panel.child(theme::empty(NONE, "tickets-none", dark));
+        return panel
+            .child(theme::empty(NONE, "tickets-none", dark))
+            .children(reminders_of(&view.reminders, &t, dark));
     }
     for (n, g) in view.groups.iter().enumerate() {
         // A group's line between Red, Yellow and Green, none above the first.
@@ -857,5 +891,5 @@ pub fn draw(
         }
         panel = panel.child(fold);
     }
-    panel
+    panel.children(reminders_of(&view.reminders, &t, dark))
 }

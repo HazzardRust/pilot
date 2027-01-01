@@ -30,6 +30,7 @@ import {
 } from '../items.mjs';
 import { laneOf, runnableYellowOf } from '../lanes.mjs';
 import { partsWords } from '../../scripts/plan-size.mjs';
+import { remindersView } from '../reminders.mjs';
 import { yoursIndex } from '../status.mjs';
 import { tabFor } from '../tabs.mjs';
 import { markWords, waitOf, waitingCount } from '../waiting.mjs';
@@ -241,6 +242,13 @@ function renderTicketQueue([state, heading, tickets], head, marked, back, items,
     '</details>';
   return fold;
 }
+
+/** The reminders waiting in this repository, below the queues (system-reminders spec 5): each opens its thread, whose Close cancels it. */
+const renderReminders = (reminders) =>
+  reminders.length === 0 ? '' :
+    '<section class="reminders"><h3>Reminders</h3><ul class="tickets-list">' +
+    reminders.map(({ id, title, when }) => `<li><a href="/thread/${encodeURIComponent(id)}">${escapeHtml(title)}</a><span class="when">${escapeHtml(when)}</span></li>`).join('') +
+    '</ul></section>';
 
 /**
  * A closing report: its title, marked while the pilot has not closed it, and the
@@ -617,6 +625,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
         renderMakeTickets(ticketRepo) +
         running.map(({ line }) => `<p class="self-right">${escapeHtml(line)}</p>`).join('') +
         (tickets.length ? queues.map(renderQueue).join('') : renderStandingPanel([], 'no tickets')) +
+        renderReminders(remindersView(items, ticketRepo)) +
         '</div>'
       : '',
     REPORTS_SUMMARY: renderTabSummary('Closing reports', openReports),

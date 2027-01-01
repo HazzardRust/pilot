@@ -93,6 +93,7 @@ post('ticket-red-next', 'ticket', 'Rounder harbour dots', 61, { state: 'red' });
 // Its screenshots stopped half way; `walkthrough` still has them to ask for. One taking them has a form nobody can
 // post, its button off, which `parity.rs` would read as a route Rune lacks.
 post('walkthrough-unfinished', 'walkthrough', 'Walk through the rocks', 21, { pictures: { startedAt: ago(20) } });
+post('reminder', 'reminder', 'Check that tide times still match the tables', 20, { author: undefined, body: 'Why: the tables change each year.', when: { days: 3 }, finished: [] });
 
 const wav = Buffer.alloc(44 + 8000, 128);
 wav.write('RIFF', 0, 'latin1');
