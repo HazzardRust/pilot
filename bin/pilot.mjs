@@ -399,6 +399,7 @@ const usage = () => `pilot — the deck for piloted runs
                  printing "timed out …" at the deadline; --timeout is required, at most 50
 
 Any command can be given as \`pilot --dir <path> <command> …\` to run it in <path>.
+\`--help\` or \`-h\` after a command prints its help and exits 0, without running it.
 
 The deck is normally started by the first Claude session that needs it; run it by
 hand when you want to watch it. Nine environment variables change how it behaves:
@@ -413,6 +414,24 @@ hand when you want to watch it. Nine environment variables change how it behaves
   PILOT_SELF_RIGHT_AGENT  the deck sets it on a self-right's agent: its own context texts, no Stop hold; never set it yourself
   PILOT_STOP_HOLD_MS   how long the Stop hook holds for a reply (default 570000 ms; raise it with the hook timeout in hooks/hooks.json)
 `;
+
+/** The commands with a longer help of their own, each asked with `--help` alone, which runs nothing. */
+const OWN_HELP = {
+  plugins: () => pluginsMain(['--help'], { out: (text) => process.stdout.write(text), err: (text) => process.stderr.write(text) }),
+  ready: () => ready(['--help']),
+  state: () => state(['--help']),
+  stop: () => stopSessions(['--help']),
+};
+
+/** The usage's blocks for one command, each its `  pilot <name>` line and the deeper lines under it; '' for none. */
+function commandHelp(name) {
+  let mine = false;
+  const lines = usage().split('\n').filter((line) => {
+    if (!line.startsWith('   ')) mine = line === `  pilot ${name}` || line.startsWith(`  pilot ${name} `);
+    return mine;
+  });
+  return lines.map((line) => `${line}\n`).join('');
+}
 
 /** One word of a POSIX shell line: as it is when it is plain, else single-quoted with each `'` closed and escaped. */
 const shellWord = (word) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`);
@@ -498,6 +517,24 @@ export async function run(argv, deps) {
     return run(argv.slice(2), deps);
   }
   const [command, flag] = argv;
+
+  // Help never runs a command: asked before any command's own code, and before any reads stdin. The word counts up to
+  // a bare `--`; gh-stub stands in for gh, whose own words come later, so there only as its first argument.
+  const rest = argv.slice(1);
+  const end = rest.indexOf('--');
+  const words = rest.slice(0, command === 'gh-stub' ? 1 : end === -1 ? rest.length : end);
+  if (words.includes('--help') || words.includes('-h')) {
+    if (Object.hasOwn(OWN_HELP, command)) {
+      process.exitCode = await OWN_HELP[command]();
+      return undefined;
+    }
+    // None for a word that is no command: it falls through to "there is no such command".
+    const help = commandHelp(command === 'usage' ? 'logging' : command);
+    if (help) {
+      process.stdout.write(help);
+      return undefined;
+    }
+  }
 
   if (command === 'start') return start(argv.slice(1), deps);
 
