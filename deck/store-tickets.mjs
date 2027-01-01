@@ -168,9 +168,15 @@ export function parkTicket(id) {
   refuseSmall(item);
   refuseLaneSwitch(deck, item.repo, switchLaneOf(item));
   if (item.live !== true) throw new DeckRefusal(`item ${id} is not live, so there is nothing to park`);
-  delete item.live;
+  putDown(item, new Date().toISOString());
   writeDeck(deck);
   return item;
+}
+
+/** A live ticket parked as of `at`: `parkedAt` tells it from a queued one (stop-dev-servers spec 10), until it is taken or its stage moves on. */
+function putDown(ticket, at) {
+  delete ticket.live;
+  ticket.parkedAt = at;
 }
 
 /** The switch lane a ticket's stage names (three-lanes L4): planning or concluding, else `main`, either stage lane. */
@@ -189,7 +195,8 @@ function refusePaused(ticket) {
 function takeIn(deck, ticket, at) {
   refusePaused(ticket);
   const live = liveTicketOf(deck.items, ticket.repo, stateOf(ticket));
-  if (live) delete live.live;
+  if (live) putDown(live, at);
+  delete ticket.parkedAt;
   ticket.live = true;
   ticket.takenAt = at;
 }

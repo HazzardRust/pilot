@@ -12,7 +12,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import './no-open.mjs';
-import { deckPidNow, gc, landSweep, stopper, sweep } from '../gc.mjs';
+import { deckPidNow, gc, main, stopper, sweep } from '../gc.mjs';
 import { pilotProcesses, processTable } from '../procs.mjs';
 
 const proc = (pid, ppid, command, name = 'node.exe') => ({ pid, ppid, name, command, ageS: 60 });
@@ -115,25 +115,47 @@ test('gc never stops itself or an ancestor it runs under', () => {
 test('no sweep stops a lander, even one whose deck is gone', () => {
   const lander = proc(50, 77, 'claude.exe -p --restricted --agent pilot:pilot-lander --permission-mode dontAsk', 'claude.exe');
   const calls = [];
-  for (const run of [sweep, landSweep]) run({ userDeckPid: 10, read: () => [lander], kill: killsInto(calls) });
+  sweep({ userDeckPid: 10, read: () => [lander], kill: killsInto(calls) });
   assert.deepEqual(calls, []);
 });
 
-test("land's sweep never stops a wait, even one read as an orphan", () => {
-  // A `pilot wait` under the Bash tool: its chain is broken and no claude is above it.
-  const table = [
-    proc(31, 999, 'bash -c pilot wait', 'bash.exe'),
-    proc(33, 31, 'node /p/bin/pilot.mjs wait'),
-    proc(40, 1, 'node /w/gone/deck/daemon.mjs --leash 41'),
-  ];
-  assert.equal(pilotProcesses(table, { userDeckPid: 10 }).find((row) => row.pid === 33).orphan, 'no claude ancestor');
-  const calls = [];
+/** A `pilot wait` under the Bash tool, its chain broken and no claude above it, beside a daemon whose leash is gone. */
+const PLANTED = [
+  proc(31, 999, 'bash -c pilot wait', 'bash.exe'),
+  proc(33, 31, 'node /p/bin/pilot.mjs wait'),
+  proc(40, 1, 'node /w/gone/deck/daemon.mjs --leash 41'),
+];
 
-  const lines = landSweep({ userDeckPid: 10, read: () => table, kill: killsInto(calls) });
+/** `pilot gc <args>` over the planted list with a fake kill: its exit code, what it printed on each stream, what it stopped. */
+async function gcRun(t, args) {
+  const calls = [];
+  const said = { out: [], err: [] };
+  t.mock.method(console, 'log', (line) => said.out.push(line));
+  t.mock.method(console, 'error', (line) => said.err.push(line));
+  const code = await main({ args, probe: async () => 10, read: () => PLANTED, kill: killsInto(calls) });
+  t.mock.restoreAll();
+  return { code, calls, out: said.out.join('\n'), err: said.err.join('\n') };
+}
+
+test('pilot gc stops no listener, whatever its parent chain says', async (t) => {
+  const { code, calls, out } = await gcRun(t, []);
 
   assert.deepEqual(calls, [[40, false]], 'the orphan daemon is stopped, the wait is not');
-  assert.deepEqual(lines, ['stopped 40 daemon /w/gone (leash 41 gone)']);
-  calls.length = 0;
-  sweep({ userDeckPid: 10, read: () => table, kill: killsInto(calls) });
-  assert.deepEqual(calls.map(([pid]) => pid).sort(), [33, 40], '`pilot gc` still stops both');
+  assert.equal(out, 'stopped 40 daemon /w/gone (leash 41 gone)');
+  assert.equal(code, 0);
+});
+
+test('pilot gc reads its arguments before it stops anything', async (t) => {
+  const help = await gcRun(t, ['--help']);
+  assert.deepEqual(help.calls, [], '--help stops nothing');
+  assert.equal(help.code, 0);
+  assert.match(help.out, /usage: pilot gc/);
+
+  for (const args of [['--dry-run'], ['--help', 'now'], ['']]) {
+    const refused = await gcRun(t, args);
+    assert.deepEqual(refused.calls, [], `${JSON.stringify(args)} stops nothing`);
+    assert.equal(refused.code, 2);
+    assert.match(refused.err, /usage: pilot gc/);
+    assert.equal(refused.out, '');
+  }
 });
