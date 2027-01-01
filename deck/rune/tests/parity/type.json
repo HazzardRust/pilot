@@ -1,0 +1,18 @@
+[
+  { "what": ".back: size 1.5rem", "why": "A sign, not words: Rune draws the arrow at 13 px in a square a row high, as large to press." },
+  { "what": ".blocking, .recut: size 0.8em", "why": "10.4 px on the page; Rune's smallest is 11 px, the size of its notes." },
+  { "what": ".day > summary .tally: weight 700", "why": "Rune's one bold is 600, the page's title weight." },
+  { "what": ".graph .dot text: size 0.8rem", "why": "12.8 px on the page; Rune draws its 11 or 13 px rather than a size 0.2 px from one it has." },
+  { "what": ".graph-name: size 0.8rem", "why": "12.8 px on the page; Rune draws its 11 or 13 px rather than a size 0.2 px from one it has." },
+  { "what": ".panel::before: size 0.85rem", "why": "13.6 px on the page; Rune draws 13 px rather than a size 0.6 px from one it has." },
+  { "what": ".pilot-state: size 0.875rem", "why": "14 px on the page; Rune draws 13 px rather than a size 1 px from one it has." },
+  { "what": ".reminders > h3: size 0.8rem", "why": "12.8 px on the page; Rune draws 13 px rather than a size 0.2 px from one it has." },
+  { "what": ".tab > summary[data-count]::after: weight 700", "why": "Drawn at the page's 700 by the count's own span (`edge_tab::said`), not by a weight of theme.json's." },
+  { "what": ".tab > summary[data-highlight]::before: size 0.7em", "why": "A dot, not words: Rune draws it as a filled circle." },
+  { "what": ".threads > :is(a, span):first-child, .threads > :is(a, span):last-child: size 1.25rem", "why": "A sign, not words: Rune draws the arrow at 13 px in a square a row high, as large to press." },
+  { "what": ".ticket-queue > summary: size 0.8rem", "why": "12.8 px on the page; Rune draws 13 px rather than a size 0.2 px from one it has." },
+  { "what": ".tickets-list .lane-label: size 0.7rem", "why": "11.2 px on the page; Rune draws its 11 px." },
+  { "what": ".usage strong: weight 700", "why": "Rune's one bold is 600, the page's title weight." },
+  { "what": "body[data-item] header::after: size 1.5rem", "why": "An unseen copy of the back arrow that keeps the page's heading centred." },
+  { "what": "button.copy: size 0.8rem", "why": "12.8 px on the page; Rune draws 13 px rather than a size 0.2 px from one it has." }
+]

@@ -1,8 +1,10 @@
 /**
  * The hold log (deck-never-blocks spec 3): work that keeps the main thread over 200 ms leaves one line in `deck.log`
- * through the daemon's stderr tee, `[deck] held <ms> ms by <name>`. Each dispatch point marks main with its name; the
- * loop sampler's tick (`slow-read.mjs`) ends the hold and says its longest segment, whose own ms the line carries.
- * A name is always this code's own word, never a request's text: a path or tool it does not know is `other`.
+ * through the daemon's stderr tee, `[deck] <ISO time> held <ms> ms by <name>, <route or nobody> waited`. Each dispatch
+ * point marks main with its name; the loop sampler's tick (`slow-read.mjs`) ends the hold and says its longest segment,
+ * whose own ms the line carries. Who waited is the first request served after that segment, up to the end of the loop
+ * pass the tick ran in, since the loop may serve one the hold kept waiting before the tick or just after it. A name is
+ * always this code's own word, never a request's text: a path or tool it does not know is `other`.
  */
 const HOLD_MS = 200;
 /** The sampler's interval: a tick that comes later than this waited on a hold. */
@@ -17,11 +19,15 @@ let name = UNNAMED;
 let since = Infinity;
 /** When the hold began: at its first mark, or when the tick it delayed was due. The idle wait before either is no hold. */
 let began = Infinity;
-let longest = { name, ms: 0 };
+/** The longest segment so far, and in `waited` the route of the first request that came after it. */
+const noSegment = () => ({ name: UNNAMED, ms: 0, waited: undefined });
+let longest = noSegment();
+/** The segment of a hold that ended and is not said yet, while a request it kept waiting may still be served. */
+let unsaid;
 
 function closeSegment(now) {
   const ms = now - since;
-  if (ms > longest.ms) longest = { name, ms };
+  if (ms > longest.ms) longest = { name, ms, waited: undefined };
 }
 
 /** From here main is charged to `next`, until the next mark or tick. */
@@ -47,23 +53,34 @@ export function held(next, fn) {
   }
 }
 
-/** The sampler's: says the hold since the last tick when it was over `HOLD_MS`, and starts the next. The first only starts. */
-export function tick(now) {
+/**
+ * The sampler's: says the hold since the last tick when it was over `HOLD_MS`, and starts the next. The first only starts.
+ * `later` runs the saying once the requests that waited are served; without one it is said in place.
+ */
+export function tick(now, later = (say) => say()) {
   closeSegment(now);
-  if (sampling && now - began > HOLD_MS) console.error(`[deck] held ${Math.round(longest.ms)} ms by ${longest.name}`);
+  if (sampling && now - began > HOLD_MS) {
+    const hold = longest;
+    const at = new Date().toISOString();
+    unsaid = hold;
+    later(() => {
+      if (unsaid === hold) unsaid = undefined;
+      console.error(`[deck] ${at} held ${Math.round(hold.ms)} ms by ${hold.name}, ${hold.waited ?? 'nobody'} waited`);
+    });
+  }
   sampling = true;
   name = UNNAMED;
   since = now + TICK_MS;
   began = since;
-  longest = { name, ms: 0 };
+  longest = noSegment();
 }
 
 /** The deck's routes by whole path, and those that carry an id by their prefix, which is all a line shows of them. */
 const PATHS = new Set([
   '/', '/add-deck', '/alerts', '/clear-notice', '/clear-notices', '/close', '/create', '/dismiss', '/dismiss-item', '/events',
-  '/items', '/move', '/open', '/pause', '/remove-deck', '/reopen', '/reply', '/start-session', '/step', '/switch', '/switch-cancel',
+  '/items', '/move', '/open', '/pause', '/pictures', '/remove-deck', '/reopen', '/reply', '/start-session', '/step', '/switch', '/switch-cancel',
   '/api/agents', '/api/budget', '/api/crew-hold', '/api/exit', '/api/fact', '/api/health', '/api/items', '/api/landing', '/api/media',
-  '/api/pause', '/api/record', '/api/release-wait', '/api/runs', '/api/started', '/api/tickets', '/api/tool', '/api/usage', '/api/view',
+  '/api/pause', '/api/record', '/api/release-wait', '/api/runs', '/api/started', '/api/steps', '/api/tickets', '/api/tool', '/api/usage', '/api/view',
 ]);
 const PREFIXES = ['/thread/', '/media/', '/ui/'];
 const METHODS = new Set(['GET', 'HEAD', 'POST']);
@@ -81,6 +98,7 @@ function routeName({ method, url }) {
 export function markRequest(request, response) {
   const route = routeName(request);
   mark(route);
+  (unsaid ?? longest).waited ??= route;
   request.once('end', () => {
     if (!response.writableEnded) mark(route);
   });

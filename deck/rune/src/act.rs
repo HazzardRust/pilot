@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use rune::Waker;
+use rune::{Tracked, Waker};
 
 use crate::client::{Client, Error, Result};
 use crate::speed;
@@ -21,7 +21,7 @@ pub struct Pending {
     pub deck: Option<Arc<Client>>,
     /// Wakes the window when an answer is left; `app::setup` sets it.
     pub wake: Option<Waker>,
-    sent: BTreeSet<String>,
+    sent: Tracked<BTreeSet<String>>,
     answers: (Sender<Answer>, Receiver<Answer>),
 }
 
@@ -30,7 +30,7 @@ impl Default for Pending {
         Pending {
             deck: None,
             wake: None,
-            sent: BTreeSet::new(),
+            sent: Tracked::default(),
             answers: mpsc::channel(),
         }
     }
@@ -57,6 +57,11 @@ impl Pending {
     /// Whether a post under `key` is in flight: its control is drawn disabled until it is answered.
     pub fn is_sent(&self, key: &str) -> bool {
         self.sent.contains(key)
+    }
+
+    /// Whether any post is in flight.
+    pub fn is_waiting(&self) -> bool {
+        !self.sent.is_empty()
     }
 }
 
@@ -150,6 +155,10 @@ pub enum Action {
         n: u32,
         done: bool,
     },
+    /// "Get screenshots for me" on an open walkthrough: an agent takes them, and nothing is signed.
+    Pictures {
+        id: String,
+    },
 }
 
 impl Form for Action {
@@ -161,6 +170,7 @@ impl Form for Action {
             Action::DismissItem { .. } => "/dismiss-item",
             Action::DismissRun { .. } => "/dismiss",
             Action::Tick { .. } => "/step",
+            Action::Pictures { .. } => "/pictures",
         }
     }
 
@@ -184,7 +194,8 @@ impl Form for Action {
             Action::Close { id }
             | Action::Reopen { id }
             | Action::DismissItem { id }
-            | Action::DismissRun { id } => vec![("id", id.clone())],
+            | Action::DismissRun { id }
+            | Action::Pictures { id } => vec![("id", id.clone())],
             Action::Tick { id, n, done } => vec![
                 ("id", id.clone()),
                 ("n", n.to_string()),

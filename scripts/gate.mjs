@@ -1,6 +1,6 @@
 /**
  * The pilot's own gate (process-gc spec 5, 7; L7, L8): `npm test`, `npm run test:quiet` and
- * `npm run coverage` run `node scripts/gate.mjs <flags>`. It takes a gate slot (a full run only; a `--since` selection takes none but names one), then runs
+ * `npm run coverage` run `node scripts/gate.mjs <flags>`. It takes a gate slot (a full run, or a selection past `TURN_FILES`; a smaller one takes none but names one), then runs
  * `node --test` no wider than `MAX_CONCURRENCY` files at once, each child's heap capped at
  * `CHILD_HEAP_MB`, with the caller's flags after the caps; it frees the slot red or green and
  * exits with the suite's status. The suite inherits `PILOT_GATE_SLOT`, so a test that starts
@@ -19,6 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { syntaxErrors } from './check-syntax.mjs';
+import { withoutPushCheck } from '../hooks/push-check.js';
 import { spawnCount } from './count-spawns.mjs';
 import { hostPlatform, onSearchPath } from '../hooks/lib/platform.js';
 import { deckPidNow, stopper } from '../deck/gc.mjs';
@@ -32,6 +33,8 @@ import { costTable } from './test-cost.mjs';
 
 export const MAX_CONCURRENCY = 4;
 export const CHILD_HEAP_MB = 512;
+/** The most test files a selection runs without taking the machine's turn (test-turns spec 1). */
+export const TURN_FILES = 200;
 /** How long the census waits for a leftover to end by itself, and again after the gate stops it. */
 const GRACE_MS = 10_000;
 const POLL_MS = 1_000;
@@ -281,8 +284,12 @@ export function gateArgv(args, cores, root, { short = false } = {}) {
  */
 export function gateEnv(given, slot, spawns, guard) {
   // The scope is this gate's own; a gate the suite starts under test runs wide (tested-once S1).
+  // A push inside the suite goes to a throwaway remote, so it is not read for personal text (push-check A8).
   // The clock is the landing's (landing-fixes A13): a test that waits for a slot of its own never touches it.
-  const { PILOT_TEST_SCOPE: _scope, PILOT_CLOCK: _clock, ...env } = given;
+  // The deck's marks on an agent it starts change what a client or hook does, so no test inherits them.
+  const { PILOT_TEST_SCOPE: _scope, PILOT_CLOCK: _clock, PILOT_DECK_NO_RUN: _noRun, ...env } = withoutPushCheck(given);
+  // An agent's marker is its own: a suite the lander or a self-right's agent starts is neither. Windows names have no case.
+  for (const name of Object.keys(env)) if (['PILOT_LANDER', 'PILOT_SELF_RIGHT_AGENT'].includes(name.toUpperCase())) delete env[name];
   const cap = `--max-old-space-size=${CHILD_HEAP_MB}`;
   const options = [];
   const inherited = (env.NODE_OPTIONS ?? '').split(/\s+/).filter(Boolean);
@@ -505,7 +512,7 @@ export function cargoStep(env, which = (cmd) => onSearchPath(`${cmd}.exe`, env, 
   if (cargo === null) return { skip: CARGO_MISSING };
   const manifest = ['--manifest-path', 'deck/rune/Cargo.toml'];
   return {
-    steps: [{ command: cargo, args: ['fmt', '--check', ...manifest] }, { command: cargo, args: ['test', ...manifest] }],
+    steps: [{ command: cargo, args: ['fmt', '--check', ...manifest] }, { command: cargo, args: ['test', '--no-fail-fast', ...manifest] }],
     env: { CARGO_TARGET_DIR: runeTargetDir(env, platform) },
   };
 }
@@ -590,7 +597,7 @@ function writerLines(log) {
 /**
  * Checks every file's syntax first (audit-f6 L1), red without the ledgers or the suite on a fault.
  * Rebuilds the ledgers next, red without the suite when one was stale or could not build; then
- * runs the suite, a full run in a gate slot, between two censuses and returns its exit status: 1 when it was
+ * runs the suite, a big run in a gate slot, between two censuses and returns its exit status: 1 when it was
  * killed, could not start, or left a process running; one over `ceiling` or `gitCeiling` only warns; a
  * process table that cannot be read is red. The count goes to `spawns`, or a temporary file.
  * With `--since=<ref>` (suite-at-landing S1; L7) it prints the scope line first and runs only the
@@ -634,9 +641,9 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
   }
   // `node --test` reads a file argument as a glob, so a metacharacter in the checkout's path is escaped.
   if (selection?.files) args = [...args, ...(selection.argv ?? selection.files).map(escapeGlob)];
-  // Only a full run takes a slot (suite-at-landing S4; L9): a selected run is cheap and starts at once,
+  // A full run or a selection past TURN_FILES takes a slot (test-turns spec 1): a smaller one is cheap and starts at once,
   // and names `selected` for its suite (R9), so a gate its tests start takes no slot either.
-  const held = selection?.files || named ? { slot: process.env.PILOT_GATE_SLOT || 'selected', release() {} } : slot({ cwd, env: process.env });
+  const held = selection?.files?.length <= TURN_FILES || named ? { slot: process.env.PILOT_GATE_SLOT || 'selected', release() {} } : slot({ cwd, env: process.env });
   let scratch;
   try {
     if (spawns === undefined || homeStore !== undefined || cost) scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-gate-spawns-'));

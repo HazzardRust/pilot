@@ -4,14 +4,18 @@
 //! touches (spec 4), and which only a reply the deck took empties (ADR 0096). The draft lives in
 //! memory alone: nothing here writes it to disk.
 
+use std::time::SystemTime;
+
 use crate::theme::type_;
 use rune::tok;
-use rune::{Color, Cx, El, Key, TextEdit, Tx, col, el, row, text, text_input};
+use rune::{Color, Cx, El, Key, ScrollSpec, TextEdit, Tx, col, el, row, text, text_input};
 use serde::Deserialize;
 
 use crate::act::{self, Acted, Action};
 use crate::app::State;
 use crate::regions::media::{self, Chip};
+use crate::regions::queue::ago;
+use crate::regions::thread::note;
 use crate::table::Table;
 use crate::theme::{self, space};
 
@@ -37,16 +41,47 @@ pub struct Opt {
     pub locked: bool,
     /// The pilot's recommended answer: drawn with the page's quiet "(recommended)" mark. No default either.
     pub recommended: bool,
+    /// What its confirm asks, in the page's words; an older view sends none.
+    #[serde(default)]
+    pub ask: Option<String>,
+    /// The deck's own offer beside the pilot's answers (`teach`, `assume`), drawn dashed.
+    #[serde(default)]
+    pub offer: Option<String>,
+    /// The press the thread holds, marked as on the page.
+    #[serde(default)]
+    pub sent: bool,
+}
+
+/// The dash of an offered option's border, on and off.
+const DASH: f32 = 3.0;
+
+/// The page's words over the box, and in it while it is empty.
+#[derive(Debug, Default, Deserialize)]
+struct Prompt {
+    label: String,
+    placeholder: String,
 }
 
 /// Close beside Reply, where the page draws it (a question, a user thread).
 #[derive(Debug, Deserialize)]
 struct CloseOpt {
     confirm: bool,
+    ask: Option<String>,
 }
 
 /// What Close is called in the box: the label its ask and its out press carry.
 const CLOSE: &str = "Close";
+
+/// Where a walkthrough's screenshots stand: `ready`, `taking` since a press, or `unfinished`.
+#[derive(Debug, Deserialize)]
+struct Pictures {
+    state: String,
+    #[serde(default)]
+    since: Option<String>,
+}
+
+/// The screenshots button's words, and the label its out press carries.
+const PICTURES: &str = "Get screenshots for me";
 
 #[derive(Debug, Default, Deserialize)]
 struct Reply {
@@ -54,11 +89,15 @@ struct Reply {
     /// The thread this box is drawn for: every press posts here, never to a thread moved to since.
     id: String,
     #[serde(default)]
+    prompt: Option<Prompt>,
+    #[serde(default)]
     options: Vec<Opt>,
     #[serde(default)]
     dismiss: bool,
     #[serde(default)]
     close: Option<CloseOpt>,
+    #[serde(default)]
+    pictures: Option<Pictures>,
 }
 
 #[derive(Debug, Default)]
@@ -69,6 +108,8 @@ pub struct Local {
     pub tables: Vec<(Table, TextEdit)>,
     /// The verdict option whose confirm is showing.
     pub confirming: Option<String>,
+    /// The thread's folded steps are open: kept here, as the box's state is, for as long as the thread shows.
+    pub steps_open: bool,
     /// The deck's own words for the last press it refused.
     pub refused: Option<String>,
     /// The press that is out: drawn pressed until the deck answers, and no second press posts.
@@ -413,6 +454,9 @@ impl Local {
                 confirm: true,
                 locked: false,
                 recommended: false,
+                ask: None,
+                offer: None,
+                sent: false,
             },
         )
     }
@@ -473,6 +517,11 @@ impl Local {
             return None;
         }
         self.out(label, action)
+    }
+
+    /// "Get screenshots for me" pressed: one press posts once, and the box keeps whatever it holds.
+    pub fn pictures(&mut self, id: &str) -> Option<Action> {
+        self.plain(PICTURES, Action::Pictures { id: id.to_string() })
     }
 
     /// The deck's answer. Taken empties the box only while it still holds the text that was posted, so
@@ -596,17 +645,71 @@ fn button(label: &str, key: String, ink: Color, fill: Color) -> El {
         .key(key)
         .role("button")
         .label(label)
-        .padding(space::pad)
+        .px(space::s5)
+        .py(space::pad)
         .fill(fill)
-        .child(text(label).font(type_::CAPTION).color(ink))
+        .child(text(label).font(type_::BODY).color(ink))
+}
+
+/// Every button is the page's: its ink and a hairline, never a fill unless pressed in. The press that
+/// is out draws `pressed` in the frame of its press, before the deck answers (spec 6c).
+fn face(label: &str, key: String, pressed: bool, dark: bool) -> El {
+    let (t, k) = (tok::theme(dark), theme::tokens(dark));
+    let (ink, fill) = if pressed {
+        (theme::pressed_ink(dark), k.state.pilot)
+    } else {
+        (t.text, Color::TRANSPARENT)
+    };
+    theme::control(button(label, key, ink, fill).border(1.0, k.rule), dark)
+}
+
+/// "Get screenshots for me" on an open walkthrough, in the words of the page's `renderPicturesForm`, or
+/// none when the view lists no `pictures` (E18). The thread draws it, under its body as the page does.
+pub fn pictures(v: &serde_json::Value, local: &Local, dark: bool) -> Option<El> {
+    let Reply { id, pictures, .. } = Reply::deserialize(v).ok()?;
+    let Pictures { state, since } = pictures?;
+    let taking = state == "taking";
+    let (label, said) = match state.as_str() {
+        "taking" => {
+            let age = ago(since.as_deref()?, SystemTime::now());
+            let said = format!("Started {age}. Stops after 10 minutes at most.");
+            ("Getting screenshots", said)
+        }
+        "unfinished" => (PICTURES, "The last try did not finish.".to_string()),
+        _ => (
+            PICTURES,
+            "An agent does the steps it safely can. This doesn't sign anything.".to_string(),
+        ),
+    };
+    let pressed = local.sent.as_deref() == Some(PICTURES);
+    let button = face(label, "pictures".into(), pressed, dark);
+    let button = if taking {
+        button.disabled(true)
+    } else {
+        button.on_press(move |s: &mut State| {
+            let action = s.regions.reply.pictures(&id);
+            post(s, action);
+        })
+    };
+    let mut note = note(&said, theme::tokens(dark).quiet, dark).key("pictures-note");
+    if let (true, Some(since)) = (taking, &since) {
+        note = note.help(since.as_str());
+    }
+    Some(
+        col()
+            .items_start()
+            .gap(space::within)
+            .child(button)
+            .child(note),
+    )
 }
 
 /// A field of the box editing `edit` in `font`: its markdown painted over it, never written into
-/// it (L2), on the rule fill at the button's corner.
+/// it (L2), in the page's hairline at the button's corner.
 fn field(edit: &TextEdit, font: rune::TextStyle, dark: bool) -> El {
     bare_field(edit, font, dark)
         .radius(theme::radius::button)
-        .fill(theme::tokens(dark).rule)
+        .border(1.0, theme::tokens(dark).rule)
 }
 
 /// A field with no box of its own: a table cell, which the grid's outline and rules hold.
@@ -623,44 +726,27 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
     };
     let dark = cx.system_dark();
     let (t, k) = (tok::theme(dark), theme::tokens(dark));
-    // The press that is out, or the option whose confirm is showing, draws pressed in the frame of
-    // its press, before the deck answers (spec 6c).
-    let ink = |pressed: bool| {
-        if pressed {
-            theme::pressed_ink(dark)
-        } else {
-            t.text
-        }
-    };
-    let r = theme::roles(dark);
-    // Every button but Reply, as a queue card's options are (the walkthrough of 2026-11-21): the
-    // page's ink and a hairline, never a fill unless pressed in.
-    let btn = |label: &str, key: String, pressed: bool| {
-        let fill = if pressed {
-            k.state.pilot
-        } else {
-            Color::TRANSPARENT
-        };
-        theme::control(
-            button(label, key, ink(pressed), fill).border(1.0, k.rule),
-            dark,
-        )
-    };
+    let btn = |label: &str, key: String, pressed: bool| face(label, key, pressed, dark);
     let pressed = |label: &str| local.sent.as_deref() == Some(label);
     let id = reply.id;
     let drop_at = id.clone();
 
     if reply.mode == "reopen" {
         // Reopen at its own width, a button rather than a bar across the column (rune-polish S11).
-        let mut closed = col().key("reply").items_start().gap(space::within).child(
-            btn("Reopen", "reopen".into(), pressed("Reopen")).on_press(move |s: &mut State| {
-                let action = s
-                    .regions
-                    .reply
-                    .plain("Reopen", Action::Reopen { id: id.clone() });
-                post(s, action);
-            }),
-        );
+        let mut closed = col()
+            .key("reply")
+            .items_start()
+            .gap(space::within)
+            .child(theme::separator(dark))
+            .child(btn("Reopen", "reopen".into(), pressed("Reopen")).on_press(
+                move |s: &mut State| {
+                    let action = s
+                        .regions
+                        .reply
+                        .plain("Reopen", Action::Reopen { id: id.clone() });
+                    post(s, action);
+                },
+            ));
         // The words typed before the thread closed, read-only under Reopen, so they are not
         // thought lost; Reopen's view draws the box holding them again (A11).
         if !local.blank() {
@@ -678,75 +764,85 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         return el();
     }
 
-    let mut options = row().key("reply-options").gap(space::pad).items_center();
-    for (i, option) in reply.options.into_iter().enumerate() {
-        // An option locked since its ask (a refresh brought another surface's press) draws no Confirm.
-        let asking = !local.closing
+    // A confirm in place of the row that asked, as the page's: its sentence, Confirm, and the way back.
+    let ask = |row: &str, key: &str, words: String| {
+        let at = id.clone();
+        let yes = btn("Confirm", key.into(), false).on_press(move |s: &mut State| {
+            let action = s.regions.reply.confirm(&at);
+            post(s, action);
+        });
+        let no = btn("Cancel", format!("{key}-cancel"), false).on_press(|s: &mut State| {
+            s.regions.reply.escape();
+        });
+        theme::confirm_row(row, &words, yes, no, dark)
+    };
+    let row_of = |key: &str| row().key(key).gap(space::within).items_center().flex_wrap();
+    // An option locked since its ask (a refresh brought another surface's press) asks nothing.
+    let asking = reply.options.iter().find(|option| {
+        !local.closing
             && !option.locked
-            && local.confirming.as_deref() == Some(option.label.as_str());
-        let label = option.label.clone();
-        // A verdict's option and its confirm are one group: the ask and its Confirm sit beside it.
-        let lit = pressed(&label) || asking;
-        // Its Confirm is the option pressed again while armed, so `press`'s lock guard holds there too.
-        let again = option.clone();
-        let (at, again_at) = (id.clone(), id.clone());
-        // A locked option takes no press but is drawn as Close is, never greyed (the user's note).
-        let mut face = btn(&label, format!("option-{i}"), lit);
-        if option.recommended {
-            face = face.gap(space::within).child(
-                text("(recommended)")
-                    .key(format!("option-{i}-recommended"))
-                    .font(type_::BODY)
-                    .color(k.quiet),
-            );
-        }
-        face = if option.locked {
-            face.disabled(true)
-        } else {
-            face.on_press(move |s: &mut State| {
-                let action = s.regions.reply.press(&at, &option);
-                post(s, action);
-            })
-        };
-        let mut group = row().gap(space::within).items_center().child(face);
-        if asking {
-            group = group
-                .child(theme::content(
-                    text(format!("Send “{label}”?"))
+            && local.confirming.as_deref() == Some(option.label.as_str())
+    });
+    let options = if let Some(option) = asking {
+        let words = option
+            .ask
+            .clone()
+            .unwrap_or_else(|| format!("Send “{}”?", option.label));
+        ask("reply-options", "confirm", words)
+    } else {
+        let mut options = row_of("reply-options");
+        for (i, option) in reply.options.iter().cloned().enumerate() {
+            let label = option.label.clone();
+            // A locked option takes no press but is drawn as Close is, never greyed (the user's note).
+            let mut face = btn(&label, format!("option-{i}"), pressed(&label));
+            // What the deck offers beside the pilot's answers is dashed, as on the page.
+            if option.offer.is_some() {
+                face = face.border_dash(DASH, DASH);
+            }
+            if option.recommended {
+                face = face.gap(space::within).child(
+                    text("(recommended)")
+                        .key(format!("option-{i}-recommended"))
                         .font(type_::BODY)
-                        .color(t.text),
-                    dark,
-                ))
-                .child(
-                    btn("Confirm", "confirm".into(), false).on_press(move |s: &mut State| {
-                        let action = s.regions.reply.press(&again_at, &again);
-                        post(s, action);
-                    }),
+                        .color(k.quiet),
                 );
+            }
+            if option.sent {
+                face = face
+                    .gap(space::within)
+                    .fill(t.text.alpha(theme::opacity::picked))
+                    .child(text("— sent").font(type_::BODY).color(k.quiet));
+            }
+            face = if option.locked {
+                face.disabled(true)
+            } else {
+                let at = id.clone();
+                face.on_press(move |s: &mut State| {
+                    let action = s.regions.reply.press(&at, &option);
+                    post(s, action);
+                })
+            };
+            options = options.child(face);
         }
-        options = options.child(group);
-    }
+        options
+    };
 
     let (at, typed_at) = (id.clone(), id.clone());
-    // The walkthrough of 2026-11-21: Reply, the one primary button, then Close, each in one place on
-    // every thread, Reply the first stop on Tab from the box, as the page's `.send` row; every other
-    // button is one group of its own at the right, so options come and go without moving either.
+    // The page's order: the options, then Send with Close beside it, then Dismiss, each row its own.
     // While a file is on its way up, Reply says how far along it is and takes no press (E6).
     let (taken, flying) = local.uploads();
     let reply_button = {
-        let fill = if pressed("Reply") {
-            k.state.pilot
-        } else {
-            r.primary
-        };
         let label = if flying > 0 {
             format!("Uploading {} of {}…", taken + 1, taken + flying)
         } else {
-            "Reply".to_string()
+            // The user, 2026-12-29: "rename that button from reply to send". Its action stays "Reply".
+            "Send".to_string()
         };
-        theme::control(button(&label, "send".into(), r.surface, fill), dark)
-            .help(format!("Reply ({SEND_HINT})"))
+        btn(&label, "send".into(), pressed("Reply"))
+            .help(format!("Send ({SEND_HINT})"))
             .disabled(flying > 0)
+            // Still a Tab stop during an upload, as the chat's Send is; `Local::send` refuses the press.
+            .focusable(true)
             .on_press(move |s: &mut State| send_now(s, &at))
     };
     // Ctrl+Enter in a prose part is Reply pressed; any other key is the editor's.
@@ -755,23 +851,32 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             send_chord(s, ev, tx, |s| send_now(s, &id))
         }
     };
-    let mut fixed = row()
-        .key("reply-fixed")
-        .gap(space::pad)
-        .items_center()
-        .child(reply_button);
-    if let Some(close) = &reply.close {
-        let (confirm, at) = (close.confirm, id.clone());
-        fixed = fixed.child(
-            btn(CLOSE, "close".into(), pressed(CLOSE) || local.closing).on_press(
-                move |s: &mut State| {
-                    let action = s.regions.reply.close(&at, confirm);
-                    post(s, action);
-                },
-            ),
-        );
-    }
-    // Table, a group of its own in a row under Reply and Close (the user, 2026-11-24), out of the
+    // A paste into any field of the box attaches what the clipboard holds of files, a long text or a lone picture.
+    let pasted = |id: String| {
+        move |s: &mut State, content: &rune::ClipboardContent, _: &mut Tx| {
+            media::paste(s, &id, content, |r| (&mut r.reply.chips, &mut r.reply.note))
+        }
+    };
+    let send = match &reply.close {
+        Some(close) if local.closing => {
+            let words = close.ask.as_deref().unwrap_or("Close this thread?");
+            ask("reply-send", "close-confirm", words.to_string())
+        }
+        close => {
+            let mut send = row_of("reply-send").child(reply_button);
+            if let Some(close) = close {
+                let (confirm, at) = (close.confirm, id.clone());
+                send = send.child(btn(CLOSE, "close".into(), pressed(CLOSE)).on_press(
+                    move |s: &mut State| {
+                        let action = s.regions.reply.close(&at, confirm);
+                        post(s, action);
+                    },
+                ));
+            }
+            send
+        }
+    };
+    // Table, a group of its own in a row under the rest (the user, 2026-11-24), out of the
     // Tab order and never taking focus, so the prose part holding the caret still holds it when the
     // press lands (A5, A6); the caret then goes to the first cell.
     let insert = row().key("reply-insert").gap(space::pad).child(
@@ -783,24 +888,8 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                 tx.focus(cell_key(t, 0, 0), false);
             }),
     );
-    if reply.close.is_some() {
-        let confirm_at = id.clone();
-        if local.closing {
-            fixed = fixed
-                .child(theme::content(
-                    text("Close this thread?").font(type_::BODY).color(t.text),
-                    dark,
-                ))
-                .child(btn("Confirm", "close-confirm".into(), false).on_press(
-                    move |s: &mut State| {
-                        let action = s.regions.reply.confirm(&confirm_at);
-                        post(s, action);
-                    },
-                ));
-        }
-    }
-    if reply.dismiss {
-        options = options.child(
+    let dismiss = reply.dismiss.then(|| {
+        row().child(
             btn("Dismiss", "dismiss".into(), pressed("Dismiss")).on_press(move |s: &mut State| {
                 let action = s
                     .regions
@@ -808,18 +897,12 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                     .plain("Dismiss", Action::DismissItem { id: id.clone() });
                 post(s, action);
             }),
-        );
-    }
-    // Top-aligned, so a taller option ("(recommended)") never moves Reply or Close.
-    let send = row()
-        .key("reply-send")
-        .items_start()
-        .gap(space::between)
-        .child(fixed)
-        .child(el().grow(1.0).min_w(space::s0))
-        .child(options);
+        )
+    });
 
-    let mut box_ = col()
+    // The page's words over the box and in it; an older view sends none (E7).
+    let Prompt { label, placeholder } = reply.prompt.unwrap_or_default();
+    let box_ = col()
         .key("reply")
         .gap(space::within)
         .on_key(|s: &mut State, ev: &rune::KeyEvent, _: &mut Tx| {
@@ -834,14 +917,31 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             },
         )
         // The page's hairline above the box (deck.css:225).
-        .child(theme::separator(dark))
+        .child(theme::separator(dark));
+    // What is typed, which alone scrolls once the box is as tall as `app::center` lets it be (E3); inset by
+    // the ring's room, which its clip would cut, and out by as much, so it lines up with the rest.
+    let mut fields = col()
+        .key("reply-fields")
+        .shrink()
+        .min_h(space::s0)
+        .mx(-theme::RING_ROOM)
+        .padding(theme::RING_ROOM)
+        .gap(space::within)
+        .scroll(ScrollSpec {
+            stick_bottom: false,
+        })
+        .children((!label.is_empty()).then(|| {
+            theme::content(text(&label).font(type_::BODY).color(k.quiet).wrap(), dark)
+                .key("reply-label")
+        }))
         .child(
             field(&local.draft, type_::BODY, dark)
                 .key(prose_key(0))
-                .label("Reply")
-                .placeholder("Reply to the pilot.", k.quiet)
+                .label(if label.is_empty() { "Reply" } else { &label })
+                .placeholder(placeholder, k.quiet)
                 .on_edit(|s: &mut State| &mut s.regions.reply.draft)
                 .on_input_key(chord(typed_at.clone()))
+                .on_input_paste(pasted(typed_at.clone()))
                 // Plain Return makes a line, as Shift+Return does; Reply is pressed or Ctrl+Return
                 // typed (the user, 2026-11-24: "just normal enter"; rune's `text_input` doc).
                 .on_submit(|s: &mut State, _: &mut Tx| s.regions.reply.draft.insert("\n"))
@@ -900,6 +1000,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                     .key(cell_key(t, r, c))
                     .label(format!("Table cell, row {}, column {}", r + 1, c + 1))
                     .on_edit(move |s: &mut State| s.regions.reply.part(t, Some((r, c))))
+                    .on_input_paste(pasted(typed_at.clone()))
                     .on_input_key(move |s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx| {
                         // Ctrl+Return sends from a cell too; plain Return still steps (S5).
                         if send_chord(s, ev, tx, |s| send_now(s, &cell_at)) {
@@ -979,12 +1080,13 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             }
             grid = grid.child(line);
         }
-        box_ = box_.child(grid).child(
+        fields = fields.child(grid).child(
             field(prose, type_::BODY, dark)
                 .key(prose_key(t + 1))
                 .label("Reply, after the table")
                 .on_edit(move |s: &mut State| s.regions.reply.part(t, None))
                 .on_input_key(chord(typed_at.clone()))
+                .on_input_paste(pasted(typed_at.clone()))
                 .on_submit(move |s: &mut State, _: &mut Tx| {
                     s.regions.reply.part(t, None).insert("\n")
                 })
@@ -992,18 +1094,25 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         );
     }
     // The chips under the box, as the page draws them under its textarea (deck-media §2a).
-    if !local.chips.is_empty() || local.note.is_some() {
-        box_ = box_.child(media::chips_el(&local.chips, local.note.as_deref(), dark));
-    }
+    let chips = (!local.chips.is_empty() || local.note.is_some())
+        .then(|| media::chips_el(&local.chips, local.note.as_deref(), dark));
+    let mut below = col().gap(space::within);
     // The deck's refusal sits right above Reply, where the press was, not under the box, past the
     // window's foot at 800 px (QA, 2026-11-30).
     if let Some(reason) = &local.refused {
-        box_ = box_.child(
+        below = below.child(
             text(reason)
                 .key("refused")
                 .font(type_::BODY)
                 .color(k.accent.red),
         );
     }
-    box_.child(send).child(insert)
+    if reply.options.is_empty() {
+        below = below.child(send);
+    } else {
+        below = below.child(options).child(send);
+    }
+    box_.child(fields)
+        .child(media::chips_over(chips, below.children(dismiss)))
+        .child(insert)
 }

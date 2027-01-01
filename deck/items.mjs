@@ -12,45 +12,44 @@
  * generically, and `appearsInYours` says no — `Yours` is the user's next action
  * for a slice, and an item the pilot posted to itself is not one.
  *
- * The three kinds that are known differ only in what the pilot may attach and
- * what the deck asks the user back for. That is deliberately a small,
- * data-shaped difference: a table of specs, read by the store for validation
- * and by `ui/render.mjs` for layout, rather than a branch in each of them.
+ * The known kinds differ only in what the pilot may attach and what the deck asks the user back for: a table of
+ * specs, read by the store for validation and by `ui/render.mjs` for layout, rather than a branch in each of them.
  */
 
 import { isReadPast, readDeckLine } from '../hooks/lib/deck-events.js';
-import { pathKey as repoKey } from '../hooks/lib/platform.js';
+import { pathKey } from '../hooks/lib/platform.js';
 import { crewWaitingOf } from './crew-wait.mjs';
 import { liveIn, namingIn, ticketNamed, ticketsIn } from './item-index.mjs';
 import {
-  DISMISSED_BY_USER, KIND_STEPS, KIND_TICKET, SIGN_OFF, NOT_YET, SHA_FIELD, PLAN_VERSION_FIELD, URL_FIELD, LOGIN_FIELD, SCREENS_FIELD, SLICE_FIELD, REPO_FIELD, NEXT_FIELD, DIR_FIELD, WORKDIR_FIELD, SHELL_FIELD, COMMENT_FIELD, CHECKS_FIELD,
+  DISMISSED_BY_USER, KIND_REMINDER, KIND_STEPS, KIND_TICKET, SIGN_OFF, DROP_IT, NOT_YET, SHA_FIELD, PLAN_VERSION_FIELD, URL_FIELD, LOGIN_FIELD, SCREENS_FIELD, SLICE_FIELD, REPO_FIELD, NEXT_FIELD, DIR_FIELD, WORKDIR_FIELD, SHELL_FIELD, COMMENT_FIELD, CHECKS_FIELD,
 } from './items-bounds.mjs';
 
 export {
-  MAX_OPTIONS, MAX_SCREENS, SIGN_OFF, TEACH_ME, ASSUME_DEFAULT, CLOSED_WITH, REOPENED,
-  DISMISSED_BY_USER, CLOSED_BY_USER, CLOSED, NOT_YET, stepParts, MAX_SLICE_CHARS, KIND_STEPS, KIND_TICKET,
+  MAX_OPTIONS, MAX_SCREENS, SIGN_OFF, DROP_IT, TEACH_ME, ASSUME_DEFAULT, CLOSED_WITH, REOPENED,
+  DISMISSED_BY_USER, CLOSED_BY_USER, CLOSED, NOT_YET, stepParts, MAX_SLICE_CHARS, KIND_REMINDER, KIND_STEPS, KIND_TICKET,
 } from './items-bounds.mjs';
 
 export const KIND_QUESTION = 'question';
 export const KIND_WALKTHROUGH = 'walkthrough';
 export const KIND_SIGNOFF = 'signoff';
 
-/**
- * The two human gates as kinds of their own (thread-kinds L5, ADR 0057): the pilot's
- * Gate 1 and Gate 2 threads, their evidence carried as fields the store checks by name.
- * A `signoff` stays for every sign-off that is not a gate.
- */
+/** The two human gates as kinds of their own (thread-kinds L5, ADR 0057), their evidence in fields the store checks by name; a `signoff` is any other sign-off. */
 export const KIND_GATE1 = 'gate1';
 export const KIND_GATE2 = 'gate2';
 
 /** Whether a kind is one of the two human gates (`hooks/lib/deck.js` keeps its CommonJS copy). */
 export const isGate = (kind) => kind === KIND_GATE1 || kind === KIND_GATE2;
 
+/** The answer only the deck's own page may send, in words, or undefined: what passes a gate (merge-first L12) or drops a signed part (picture-first spec 10). */
+export function pageOnly(kind, chosen) {
+  if (isGate(kind) && chosen === SIGN_OFF) return "a gate's Sign off";
+  return kind === KIND_QUESTION && chosen === DROP_IT ? `a question's "${DROP_IT}"` : undefined;
+}
+
 /**
- * A repository's chat (spec 4-7 of deferred-ledger, L4, ADR 0031): one per
- * `repoKey`, made by the daemon at registration, never ended and never waiting.
- * A known kind, so no Dismiss is drawn or accepted for it, and deliberately not
- * in `POSTABLE_KINDS`, which is what `deck_post` advertises and accepts.
+ * A repository's chat (spec 4-7 of deferred-ledger, L4, ADR 0031): one per `repoKey`, made by the daemon at registration,
+ * never ended and never waiting. A known kind, so no Dismiss is drawn or accepted for it, and deliberately not in
+ * `POSTABLE_KINDS`, which is what `deck_post` advertises and accepts.
  */
 export const KIND_CHAT = 'chat';
 
@@ -113,7 +112,7 @@ export const POSTABLE_KINDS = [...KINDS, KIND_LESSON, KIND_HANDOFF, KIND_CREW_HA
  * never waiting on the user either, but for a steps thread, which is (`isQueued`; ADR 0216). The daemon's
  * one spelling; `hooks/lib/deck.js` is the hooks', and `join.test.js` pins both.
  */
-export const STANDING_KINDS = [KIND_TICKET, KIND_REPORT, KIND_STEPS];
+export const STANDING_KINDS = [KIND_TICKET, KIND_REPORT, KIND_STEPS, KIND_REMINDER];
 
 export function isStanding(item) {
   return STANDING_KINDS.includes(item?.kind);
@@ -259,6 +258,7 @@ const SPECS = {
   // Known for the same reason: no Dismiss, and a card in Yours while open. Only Create makes one.
   [KIND_USER]: { options: false, fields: [REPO_FIELD] },
   [KIND_STEPS]: { options: false, fields: [REPO_FIELD, TICKET_ID_FIELD] }, // known, so no Dismiss: Done is its one close (human-steps L3)
+  [KIND_REMINDER]: { options: false, fields: [REPO_FIELD] }, // known, so no Dismiss: Close cancels it (system-reminders spec 5)
   // Both handoffs carry the deck's own button, stored as options at post (L2), and a note.
   [KIND_HANDOFF]: {
     options: false,
@@ -392,8 +392,11 @@ export function waiterKind(author) {
   return author === undefined ? 'pilot' : asOwner(authorKind(author));
 }
 
-/** A message a wait or a read hands `to` (three-lanes L7): the user's, a short landing's `deck` line to the pilot alone, and a taken default to whoever owns it (never-stuck spec 10). */
-export const handsTo = (reply, to) => reply?.from === 'user' || (reply?.from === 'deck' && (to === 'pilot' || reply.default === true));
+/** A message a wait or a read hands `to` (three-lanes L7): the user's, a `deck` line to its `to`, the pilot alone without one, and a taken default to whoever owns it (never-stuck spec 10). */
+export const handsTo = (reply, to) => reply?.from === 'user' || (reply?.from === 'deck' && (to === (reply.to ?? 'pilot') || reply.default === true));
+
+/** The kinds that are the pilot's whoever posted them. */
+export const PILOTS_OWN = Object.freeze([KIND_CHAT, KIND_USER, KIND_TICKET, KIND_GATE1]);
 
 /**
  * Whose thread this is. A chat and a user thread are the pilot's whoever
@@ -403,7 +406,7 @@ export const handsTo = (reply, to) => reply?.from === 'user' || (reply?.from ===
  * author kind of an item stored before owners existed (A2), else the pilot.
  */
 export function ownerOf(item) {
-  if ([KIND_CHAT, KIND_USER, KIND_TICKET, KIND_GATE1].includes(item?.kind)) return 'pilot';
+  if (PILOTS_OWN.includes(item?.kind)) return 'pilot';
   return asOwner(item?.owner) ?? asOwner(item?.author) ?? 'pilot';
 }
 
@@ -522,8 +525,8 @@ export function isQueued(item) {
   return item?.kind === KIND_STEPS || !isStanding(item);
 }
 
-/** The kinds the user may close from the thread page (spec 7; a user thread since 2026-09-28; a steps thread's Done, human-steps). */
-export const CLOSABLE_KINDS = [KIND_QUESTION, KIND_USER, KIND_STEPS];
+/** The kinds the user may close from the thread page (spec 7; a user thread since 2026-09-28; a steps thread's Done, human-steps; a reminder's cancel, system-reminders). */
+export const CLOSABLE_KINDS = [KIND_QUESTION, KIND_USER, KIND_STEPS, KIND_REMINDER];
 
 /**
  * Whether two paths name one repository: the daemon's one spelling, and
@@ -736,12 +739,23 @@ export function unansweredBlockers(items, ticketId) {
   return namingIn(items, ticketId).filter((item) => isBlocking(item) && item.ticket === ticketId && !isAnswered(item)).map((item) => item.id);
 }
 
+/** `repoKey`'s keys by spelling: a view asks tens of thousands of times for a few dozen folders, and `pathKey` resolves each time. Kept a second only, so a missing folder later made as a link gets its target's key. */
+const KEPT = { ms: 1000, max: 1024, keys: new Map() };
+
 /**
  * The key two paths share exactly when they are one repository; a deck's number is stored against it (L2).
  * It is `pathKey` (mac-linux L3), so a key stored before S3 through a symlink is not migrated and stops matching.
  * Here and not in `runs.mjs`: status -> runs -> tools -> status is a cycle that reads `MAX_STATE_CHARS` in its TDZ.
  */
-export { repoKey };
+export function repoKey(dir) {
+  const now = performance.now();
+  const held = KEPT.keys.get(dir);
+  if (held && now - held.at < KEPT.ms) return held.key;
+  const key = pathKey(dir);
+  if (KEPT.keys.size >= KEPT.max) KEPT.keys.clear();
+  KEPT.keys.set(dir, { key, at: now });
+  return key;
+}
 
 /**
  * Whether this item is the user's next action — what slice 4's `Yours` column

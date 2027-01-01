@@ -6,7 +6,6 @@ use crate::support;
 use pilot_deck::app::State;
 use pilot_deck::client::{Client, Query, View};
 use pilot_deck::live::{self, Feed};
-use pilot_deck::regions;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
@@ -76,7 +75,7 @@ fn a_thread_reads_whole_and_escape_or_left_goes_back_to_its_deck() {
             .into_iter()
             .filter_map(|element| element.text)
             .collect();
-        for said in ["Which port?", "A or B", "question", "posted"] {
+        for said in ["Which port?", "A or B", "QUESTION", "POSTED"] {
             assert!(
                 texts.iter().any(|text| text.contains(said)),
                 "no {said:?} among {texts:?}"
@@ -403,21 +402,18 @@ fn the_back_arrow_leaves_the_thread_as_the_html_deck_does() {
     );
 }
 
-/// The user, 2026-11-21: the "not picked up yet" status line "needs to be as big as what is above
-/// it", with the rest of that line kept centred. Since rune-polish S11 a status too long for the
+/// The status is body text under the 16 px title, as on the page (rune-web-parity spec 10, in place of the
+/// user's 2026-11-21 "as big as what is above it"), with the rest of that line kept centred. Since rune-polish S11 a status too long for the
 /// header stays on its one line, cut with "…" and whole on hover, rather than wrapping.
 #[test]
-fn the_kind_line_is_as_big_as_the_title_and_holds_one_line_with_the_nav_centred() {
+fn the_kind_line_is_body_text_and_holds_one_line_with_the_nav_centred() {
     let rt = drawn("not picked up yet", "pilot", 1280.0);
-    let (state, title) = (
-        rect_of(&rt, "not picked up yet"),
-        rect_of(&rt, "Which port?"),
-    );
+    let state = rect_of(&rt, "NOT PICKED UP YET");
+    let line = pilot_deck::theme::type_::BODY.line_height;
     assert!(
-        (state[3] - title[3]).abs() < 0.5,
-        "the status is {} tall, the title {}",
-        state[3],
-        title[3]
+        (state[3] - line).abs() < 0.5,
+        "the status is {} tall, body text {line}",
+        state[3]
     );
 
     let long = "not picked up yet by anyone on the crew, this long status runs past its line";
@@ -429,14 +425,14 @@ fn the_kind_line_is_as_big_as_the_title_and_holds_one_line_with_the_nav_centred(
         .expect("the kind line")
         .rect;
     assert!(
-        kind[3] < 1.5 * title[3],
+        kind[3] < 1.5 * line,
         "a long kind line holds one line: {} tall",
         kind[3]
     );
     let cut = rt
         .elements()
         .into_iter()
-        .find(|e| e.text.as_deref() == Some(long))
+        .find(|e| e.text.as_deref() == Some(long.to_uppercase().as_str()))
         .expect("the long status");
     assert_eq!(cut.help.as_deref(), Some(long), "the whole status on hover");
     assert!(
@@ -583,6 +579,18 @@ fn the_kind_line_holds_in_the_real_window() {
         kind[0] + kind[2] <= nav[0],
         "the kind line {kind:?} runs into the nav {nav:?}"
     );
+    // Between the two, on one line or wrapped, no word of the kind line reaches the nav, however long the code.
+    for width in [900.0, 1000.0, 1100.0, 1200.0] {
+        let rt = named(&code.repeat(3), width);
+        let nav = rect_of(&rt, "‹");
+        for words in ["WAITING ON YOU", "QUESTION", "PILOT"] {
+            let r = rect_of(&rt, words);
+            assert!(
+                r[0] + r[2] <= nav[0],
+                "{words} {r:?} runs into the nav {nav:?} at {width}"
+            );
+        }
+    }
     // Each part of the kind line inside it on its one line, on the state's centre: the state, kind,
     // time (found by its whole stamp on hover) and owner, each the one in the header.
     let head = live("thread-head");
@@ -595,7 +603,7 @@ fn the_kind_line_holds_in_the_real_window() {
             .find(|e| found(e))
             .unwrap_or_else(|| panic!("no {name} in the header"))
     };
-    let state = part(&|e| e.text.as_deref() == Some("waiting on you"), "state");
+    let state = part(&|e| e.text.as_deref() == Some("WAITING ON YOU"), "state");
     assert_eq!(
         state.help.as_deref(),
         Some("waiting on you"),
@@ -605,7 +613,7 @@ fn the_kind_line_holds_in_the_real_window() {
         ("state", state),
         (
             "kind",
-            part(&|e| e.text.as_deref() == Some("question"), "kind"),
+            part(&|e| e.text.as_deref() == Some("QUESTION"), "kind"),
         ),
         (
             "time",
@@ -613,7 +621,7 @@ fn the_kind_line_holds_in_the_real_window() {
         ),
         (
             "owner",
-            part(&|e| e.text.as_deref() == Some("pilot"), "owner"),
+            part(&|e| e.text.as_deref() == Some("PILOT"), "owner"),
         ),
     ] {
         let r = e.rect;
@@ -636,7 +644,7 @@ fn the_kind_line_holds_in_the_real_window() {
     };
     let shown = code_at(&rt);
     assert!(
-        state.rect[2] < rect_of(&wide, "waiting on you")[2],
+        state.rect[2] < rect_of(&wide, "WAITING ON YOU")[2],
         "the state is not cut: {:?}",
         state.rect
     );
@@ -656,8 +664,7 @@ fn the_kind_line_holds_in_the_real_window() {
     );
     // The code's whole width in the fonts these windows draw with, `Runtime::new`'s own text system.
     // A bare `measure` takes the fonts of whichever window was opened last in the process, and a test
-    // on another thread opening the app's (JetBrains Mono for mono) makes it 202.8 against the
-    // window's 155.3 in Inter.
+    // on another thread opening the app's could measure it in another face.
     let full = rune::text::lend(&mut rune::text::TextSystem::default(), || {
         rune::text::measure(code, &[], pilot_deck::theme::type_::BODY.mono(), None).0
     });
@@ -804,14 +811,14 @@ fn a_steps_thread_lists_its_steps_and_done_closes_it_and_its_ticket() {
 fn an_agent_name_is_drawn_in_its_own_colour() {
     let by = pilot_deck::theme::tokens(true).by;
     let rt = drawn("waiting on you", "qa", 1280.0);
-    // A name alone (the owner) or a byline, `<name> · <time>`, the time in the name's ink.
+    // A name alone in capitals (the owner) or a byline, `<name> · <time>`, the time in the name's ink.
     let ink = |name: &str| {
         rt.elements()
             .into_iter()
             .filter(|e| {
-                e.text
-                    .as_deref()
-                    .is_some_and(|t| t == name || t.starts_with(&format!("{name} · ")))
+                e.text.as_deref().is_some_and(|t| {
+                    t == name.to_uppercase() || t.starts_with(&format!("{name} · "))
+                })
             })
             .map(|e| e.text_color.expect("an ink"))
             .collect::<Vec<_>>()
@@ -912,14 +919,11 @@ fn a_delivered_reply_draws_seen_by_under_it() {
         .filter_map(|e| e.text)
         .filter(|t| t.starts_with("Seen by"))
         // The age moves with the clock; the receipt's words are what is pinned.
-        .map(|t| {
-            t.trim_end_matches(|c: char| c.is_ascii_digit() || "dhm".contains(c))
-                .to_string()
-        })
+        .map(|t| t.split(" · ").next().unwrap_or_default().to_string())
         .collect();
     assert_eq!(
         seen,
-        vec!["Seen by pilot · ", "Seen by qa and pilot"],
+        vec!["Seen by pilot", "Seen by qa and pilot"],
         "one receipt per delivered reply, none under the undelivered one"
     );
 }
@@ -948,26 +952,36 @@ fn a_reply_the_pilot_read_draws_seen_by_from_the_deck() {
     );
     let query = Query {
         screen: "thread".into(),
-        id: Some(id),
+        id: Some(id.clone()),
         ..Query::default()
     };
-    let s = State {
-        view: client.view(&query).expect("the scratch deck's view"),
-        ..State::default()
+    let receipts = || -> Vec<String> {
+        let s = State {
+            view: client.view(&query).expect("the scratch deck's view"),
+            ..State::default()
+        };
+        let mut rt = Runtime::new(s, thread_only, (1280.0, 800.0), Env::new(true, 1.0));
+        rt.frame(0.0);
+        let texts = rt.elements().into_iter().filter_map(|e| e.text);
+        texts.filter(|t| t.starts_with("Seen by")).collect()
     };
-    let mut rt = Runtime::new(s, thread_only, (1280.0, 800.0), Env::new(true, 1.0));
-    rt.frame(0.0);
-    let seen: Vec<String> = rt
-        .elements()
-        .into_iter()
-        .filter_map(|e| e.text)
-        .filter(|t| t.starts_with("Seen by"))
-        .collect();
+    let seen = receipts();
     assert_eq!(seen.len(), 1, "one receipt: {seen:?}");
     assert!(
-        seen[0].starts_with("Seen by pilot · ") && seen[0].ends_with('m'),
+        ["now", "1 min ago"]
+            .iter()
+            .any(|age| seen[0] == format!("Seen by pilot · {age}")),
         "the deck's delivery worded: {seen:?}"
     );
+    // walkthrough-pictures spec 5: passed on, it names each agent and no time, as the page does.
+    let pass = |author: &str, to: &str| {
+        let said = serde_json::json!({ "id": id, "text": "Yours.", "author": author, "to": to });
+        support::tool(&deck, "deck_reply", said);
+    };
+    pass("pilot", "qa");
+    assert_eq!(receipts(), ["Seen by pilot, passed to qa"]);
+    pass("pilot:pilot-qa", "pilot");
+    assert_eq!(receipts(), ["Seen by pilot, passed to qa, then pilot"]);
 }
 
 /// rune-read-receipts spec 11/12 (QA-F2): a reply typed over two lines draws on two lines, as it
@@ -1006,7 +1020,7 @@ fn a_user_reply_draws_its_line_breaks() {
 
 /// An ISO stamp `secs_before` seconds before the epoch second `base`, worked from the civil
 /// calendar (Hinnant's `civil_from_days`), not from the code under test.
-fn iso_at(base: u64, secs_before: u64) -> String {
+pub(crate) fn iso_at(base: u64, secs_before: u64) -> String {
     let t = base - secs_before;
     let (days, rem) = ((t / 86_400) as i64, t % 86_400);
     let z = days + 719_468;
@@ -1024,50 +1038,6 @@ fn iso_at(base: u64, secs_before: u64) -> String {
         rem % 3_600 / 60,
         rem % 60
     )
-}
-
-/// rune-read-receipts S6 (spec 6): the formatter's table.
-#[test]
-fn since_reads_the_age_as_a_value_alone() {
-    use std::time::{Duration, UNIX_EPOCH};
-    // 2026-11-21T12:00:00Z
-    let now = UNIX_EPOCH + Duration::from_secs(1_795_262_400);
-    let since = |iso: Option<&str>| regions::queue::since(iso, now);
-    assert_eq!(since(Some("2026-11-21T11:56:00.000Z")), "4m");
-    assert_eq!(since(Some("2026-11-21T09:55:00Z")), "2h5m");
-    assert_eq!(since(Some("2026-11-18T08:00:00.000Z")), "3d4h");
-    assert_eq!(since(Some("2026-11-21T11:59:30Z")), "0m", "under a minute");
-    assert_eq!(
-        since(Some("2026-11-21T12:30:00Z")),
-        "0m",
-        "a stamp in the future"
-    );
-    assert_eq!(
-        since(Some("2026-11-21T11:01:00Z")),
-        "59m",
-        "last minute form"
-    );
-    assert_eq!(
-        since(Some("2026-11-21T11:00:00Z")),
-        "1h0m",
-        "first hour form"
-    );
-    assert_eq!(since(Some("2026-11-20T12:01:00Z")), "23h59m");
-    assert_eq!(
-        since(Some("2026-11-20T12:00:00Z")),
-        "1d0h",
-        "first day form"
-    );
-    assert_eq!(since(None), "");
-    assert_eq!(since(Some("12:00")), "", "not a stamp the deck writes");
-    assert_eq!(since(Some("2026-13-45T25:00:00Z")), "", "out of range");
-    // 2026-03-01T00:00:00Z: a February stamp, the branch the calendar math starts the year in March for.
-    let march = UNIX_EPOCH + Duration::from_secs(1_772_323_200);
-    assert_eq!(
-        regions::queue::since(Some("2026-02-28T00:00:00Z"), march),
-        "1d0h",
-        "across the Feb/Mar edge"
-    );
 }
 
 /// rune-read-receipts S6 (spec 6): a message, the kind line and the receipt read an age, none a clock.
@@ -1099,12 +1069,71 @@ fn a_drawn_message_reads_an_age() {
     rt.frame(0.0);
     let texts: Vec<String> = rt.elements().into_iter().filter_map(|e| e.text).collect();
     let has = |want: &str| texts.iter().any(|t| t == want);
-    assert!(has("you · 4m"), "{texts:?}");
-    assert!(has("Seen by pilot · 2m"), "{texts:?}");
-    assert!(has("1h0m"), "{texts:?}");
+    assert!(has("you · 4 mins ago"), "{texts:?}");
+    assert!(has("Seen by pilot · 2 mins ago"), "{texts:?}");
+    assert!(has("1 HR AGO"), "{texts:?}");
     let clock = |t: &str| {
         let b = t.as_bytes();
         b.len() == 5 && b[2] == b':' && [0, 1, 3, 4].iter().all(|&i| b[i].is_ascii_digit())
     };
     assert_eq!(texts.iter().filter(|t| clock(t)).count(), 0, "{texts:?}");
+}
+
+/// rune-web-parity spec 5, 7: every field the view adds is drawn, its links as links, and an older deck's thread,
+/// which sends none of them, still reads (E7).
+#[test]
+fn a_gate_draws_its_evidence_and_what_it_waits_on() {
+    let mut thread = serde_json::json!({
+        "title": "Gate 2",
+        "kindLine": { "accent": "green", "state": "posted", "tone": "waiting", "kind": "GATE 2 · blocking",
+            "at": "2026-11-21T11:20:00Z", "owner": "pilot" },
+        "nav": {},
+        "body": "Straight answer.",
+        "messages": [{ "by": "you", "at": "2026-11-21T11:23:00Z", "text": "Handoff failed" }],
+    });
+    let bare = support::texts_of(thread.clone());
+    for words in ["Straight answer.", "BLOCKING"] {
+        assert!(bare.iter().any(|t| t == words), "{bare:?}");
+    }
+
+    let added = serde_json::json!({
+        "author": "qa",
+        "chainNote": "Typing `/clear` starts this run.",
+        "teaches": "itm_0000000000cc",
+        "evidence": [
+            { "label": "SHA", "text": "`5d6e7f8`" },
+            { "label": "Ticket", "text": "Rune [matches] *it*", "link": "/thread/itm_0000000000aa" },
+        ],
+        "waitsOn": [{ "id": "itm_0000000000bb", "title": "Which_face?", "standing": "(default: A)" }],
+        "skipped": [{ "id": "itm_0000000000dd", "command": "npm run live" }],
+        "resolution": "Done.",
+        "closedAt": "2026-11-21T11:30:00Z",
+        "archived": true,
+    });
+    for (key, value) in added.as_object().expect("an object") {
+        thread[key] = value.clone();
+    }
+    thread["messages"][0]["pickedUpAt"] = "2026-11-21T11:22:00Z".into();
+    let all = support::plain(&support::texts_of(thread).join("\n"));
+    for words in [
+        "ARCHIVED",
+        "qa",
+        "Typing /clear starts this run.",
+        "Teaches itm_0000000000cc",
+        "SHA",
+        "5d6e7f8",
+        "TICKET",
+        "Rune [matches] *it*",
+        "Waits on: Which_face? (default: A)",
+        "Skipped: npm run live (itm_0000000000dd)",
+        "by the pilot; nothing failed.",
+        "closed · ",
+        "Done.",
+    ] {
+        assert!(all.contains(words), "{words:?} is drawn: {all}");
+        assert!(
+            !bare.iter().any(|t| t.contains(words)),
+            "{words:?} is drawn unsent: {bare:?}"
+        );
+    }
 }

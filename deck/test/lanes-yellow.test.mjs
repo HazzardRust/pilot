@@ -17,7 +17,7 @@ const AT = '2026-10-11T10:00:00.000Z';
 const ticket = (id, state, more = {}) => ({ kind: 'ticket', id, title: id, repo: REPO, state, ...more });
 const handoff = (more = {}) => ({ kind: 'handoff', id: 'itm_h1', title: 'Handoff', repo: REPO, ...more });
 const lanes = (items, options = {}) => lanesFrom(items, REPO, { switching: {}, coPilot: null, ...options });
-const YELLOW = 'yellow lane empty; itm_y1 is planned — deck_ticket co-pilot it first';
+const YELLOW = 'yellow lane empty; itm_y1 is planned — deck_ticket co-pilot it first, or name the tickets it starts after with deck_ticket after';
 
 test('yellow with no co-pilot is refused', () => {
   assert.equal(lanes([ticket('itm_y1', 'yellow'), ticket('itm_y2', 'yellow')]).refusal, YELLOW);

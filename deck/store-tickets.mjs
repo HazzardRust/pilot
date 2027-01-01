@@ -50,6 +50,7 @@ import {
 import { resolveItem } from './store-items.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
 import { deckLine, enterStage } from './store-stage.mjs';
+import { chainOf, hostOf } from './waiting.mjs';
 
 /**
  * The parked green ticket whose walkthrough a reply is on, by id, or undefined (ticket-states spec
@@ -167,9 +168,15 @@ export function parkTicket(id) {
   refuseSmall(item);
   refuseLaneSwitch(deck, item.repo, switchLaneOf(item));
   if (item.live !== true) throw new DeckRefusal(`item ${id} is not live, so there is nothing to park`);
-  delete item.live;
+  putDown(item, new Date().toISOString());
   writeDeck(deck);
   return item;
+}
+
+/** A live ticket parked as of `at`: `parkedAt` tells it from a queued one (stop-dev-servers spec 10), until it is taken or its stage moves on. */
+function putDown(ticket, at) {
+  delete ticket.live;
+  ticket.parkedAt = at;
 }
 
 /** The switch lane a ticket's stage names (three-lanes L4): planning or concluding, else `main`, either stage lane. */
@@ -188,7 +195,8 @@ function refusePaused(ticket) {
 function takeIn(deck, ticket, at) {
   refusePaused(ticket);
   const live = liveTicketOf(deck.items, ticket.repo, stateOf(ticket));
-  if (live) delete live.live;
+  if (live) putDown(live, at);
+  delete ticket.parkedAt;
   ticket.live = true;
   ticket.takenAt = at;
 }
@@ -339,6 +347,9 @@ export function mergeTicket(id, author) {
   requireText('merged reply', text);
   if (!Array.isArray(host.replies)) host.replies = [];
   host.replies.push({ from: 'pilot', ...bylineOf(author), text, repliedAt: now });
+  // What the merged work waits for holds the host now (waiting-on-you L4).
+  const after = [...new Set([...(host.startsAfter ?? []), ...(merged.startsAfter ?? [])])].filter((each) => each !== host.id);
+  if (after.length) host.startsAfter = after;
   merged.state = 'closed';
   merged.mergedInto = host.id;
   merged.resolution = `merged into ${host.id}`;
@@ -346,6 +357,29 @@ export function mergeTicket(id, author) {
   touchRuns(deck, host.repo);
   writeDeck(deck);
   return { host, merged };
+}
+
+/**
+ * Set the whole list of tickets `id` starts after (waiting-on-you L2, A5), in one write: `[]` clears it. Every id is a
+ * ticket of the same repository, and none leads back to `id`, by itself or through others (L5). Returns the ticket.
+ */
+export function setAfter(id, after) {
+  if (!Array.isArray(after) || !after.every((each) => typeof each === 'string')) throw new DeckRefusal('after is the list of ticket ids it starts after, [] for none');
+  const deck = readDeck();
+  const ticket = openTicketOf(deck, id);
+  const listed = [...new Set(after)];
+  for (const each of listed) {
+    const ahead = hostOf(each, deck.items);
+    if (!ahead) throw new DeckRefusal(`no ticket ${each} on the deck`);
+    if (!sameRepo(ahead.repo, ticket.repo)) throw new DeckRefusal(`ticket ${each} is another repository's; a ticket starts after its own repository's only`);
+    if (ahead === ticket) throw new DeckRefusal(`ticket ${id} cannot start after itself${each === id ? '' : `: ${each} was merged into it`}`);
+    if (chainOf(ahead, deck.items).includes(ticket)) throw new DeckRefusal(`a circle: ${each} already starts after ${id}, directly or through another ticket`);
+  }
+  if (listed.length) ticket.startsAfter = listed;
+  else delete ticket.startsAfter;
+  touchRuns(deck, ticket.repo);
+  writeDeck(deck);
+  return ticket;
 }
 
 /**

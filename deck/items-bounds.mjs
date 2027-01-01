@@ -41,6 +41,8 @@ export const MAX_SCREENS = 40;
  * not both count.
  */
 export const SIGN_OFF = 'Sign off';
+/** The one option of a question that lets a slice lose a signed part (`scripts/signed-parts.mjs`). */
+export const DROP_IT = 'Drop it';
 
 /**
  * The deck's line on its own report (gate2-frees-lane spec 4): it wakes the pilot to add what only the pilot knows.
@@ -119,6 +121,16 @@ export const KIND_TICKET = 'ticket';
  * only `postSteps` makes one. Standing and a record, so nothing waits on it. Here for `items.mjs`'s bar.
  */
 export const KIND_STEPS = 'steps';
+
+/**
+ * A reminder (system-reminders L4): what to check later, why and when. Known but kept out of `POSTABLE_KINDS`: only a
+ * finished ticket makes one (`reminders.mjs`). Its bounds: the days and the finished tickets a follow-up may wait, and
+ * how many finished tickets make a round.
+ */
+export const KIND_REMINDER = 'reminder';
+export const MAX_FOLLOW_UP_DAYS = 30;
+export const MAX_FOLLOW_UP_TICKETS = 20;
+export const ROUND_TICKETS = 6;
 
 /** The most human steps a record keeps and a steps thread carries, and the longest one may be (human-steps L5). */
 export const MAX_HUMAN_STEPS = 20;

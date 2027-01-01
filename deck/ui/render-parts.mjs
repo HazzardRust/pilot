@@ -46,13 +46,14 @@ import {
   replyPrompt,
   repoKey,
   stepParts,
-  OWNER_KINDS,
 } from '../items.mjs';
 import { hasDefault, skippedSteps } from '../blocked-shape.mjs';
 import { gateHolds } from '../gate-holds.mjs';
-import { escapeHtml, renderMarkdown, renderMarkdownLine, renderUrl } from './markdown.mjs';
+import { seenChain } from '../items-pass.mjs';
+import { escapeHtml, renderMarkdown, renderMarkdownLine, renderUrl, safeHref } from './markdown.mjs';
 import { renderFiles } from './render-media.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
+import { holdsUpWords } from '../waiting.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -116,18 +117,16 @@ function renderByline(author, after = '') {
 }
 
 /**
- * Who has taken a user's reply (crew-waits spec 9, 10; L7): "Seen by qa · <time>" under it, or
- * "Seen by qa and pilot" for a Sign off both kinds took. Drawn from `deliveredTo` and
- * `deliveredAt`, which the store already holds. Every name is read back through
- * `OWNER_KINDS`, so a hand-edited store cannot put markup on the page, and a reply with no
- * known name left draws nothing.
+ * Who has taken a user's reply (crew-waits spec 9, 10; L7): "Seen by qa · <time>" under it, "Seen by qa and pilot" for a
+ * Sign off both kinds took, or "Seen by pilot, passed to qa, then pilot" for one passed on (walkthrough-pictures spec 5).
+ * The names are `seenChain`'s, never the store's own text; a reply with none draws nothing.
  */
 function renderSeenBy(message) {
-  if (message.from !== 'user' || !message.deliveredAt) return '';
-  const kinds = [...new Set([message.deliveredTo].flat())].filter((kind) => OWNER_KINDS.includes(kind));
-  if (kinds.length === 0) return '';
-  const names = kinds.length > 1 ? kinds.join(' and ') : `${kinds[0]} · ${renderTime(message.deliveredAt)}`;
-  return `<p class="type-note seen-by">Seen by ${names}</p>`;
+  if (message.from !== 'user') return '';
+  const { by, passed } = seenChain(message);
+  if (by.length === 0) return '';
+  const after = passed.length ? `, passed to ${passed.join(', then ')}` : by.length === 1 ? ` · ${renderTime(message.deliveredAt)}` : '';
+  return `<p class="type-note seen-by">Seen by ${by.join(' and ')}${after}</p>`;
 }
 
 /**
@@ -193,9 +192,11 @@ function renderSteps(screens, { shell, dir } = {}) {
 }
 
 /** QA's walkthrough folds its steps under `All N steps`, closed, so the thread opens on its overview; every other author's list stays open. */
+const foldsSteps = (item) => item.kind === KIND_WALKTHROUGH && authorKind(item.author) === 'qa';
+
 function renderStepsFold(item) {
   const steps = renderSteps(item.screens, item);
-  if (item.kind !== KIND_WALKTHROUGH || authorKind(item.author) !== 'qa') return steps;
+  if (!foldsSteps(item)) return steps;
   return `<details class="all-steps"><summary>All ${item.screens.length} steps</summary>${steps}</details>`;
 }
 
@@ -204,7 +205,7 @@ function renderWalkthroughDetail(item) {
   const rows = [
     item.dir === undefined ? '' : renderRow('working directory:', code(item.dir)),
     item.url === undefined ? '' : renderRow('URL', renderUrl(item.url)),
-    item.login === undefined ? '' : renderRow('Login', escapeHtml(item.login)),
+    item.login === undefined ? '' : renderRow('Login', renderMarkdownLine(item.login)),
     item.screens === undefined ? '' : renderRow('Steps', renderStepsFold(item)),
   ].join('');
   return rows ? `<dl class="detail">${rows}</dl>` : '';
@@ -254,51 +255,78 @@ function renderTicketStanding(item, items, lanes = { coPilots: {}, switches: {} 
   // A ticket stored without a repository has no co-pilot entry; `repoKey` would throw on it.
   const coPilot = typeof ticket.repo === 'string' ? lanes.coPilots[repoKey(ticket.repo)] ?? null : null;
   const standing = standingOf(ticket, items, coPilot);
-  return ` · ${ticketLink(ticket, 'ticket')} <span class="standing">${standing === 'paused' ? `paused on ${escapeHtml(waitingOn(ticket, items))}` : standing}</span>`;
+  const held = holdsUpWords(item, items);
+  return ` · ${ticketLink(ticket, 'ticket')} <span class="standing">${standing === 'paused' ? `paused on ${escapeHtml(waitingOn(ticket, items))}` : standing}</span>${held && ` · <span class="holds-up">${held}</span>`}`;
 }
 
+/** A value as data in a markdown code span, its fence longer than any run of backticks it holds. */
+const asCode = (value) => {
+  const said = String(value);
+  const fence = '`'.repeat(Math.max(0, ...(said.match(/`+/g) ?? []).map((run) => run.length)) + 1);
+  return { text: fence.length === 1 ? `\`${said}\`` : `${fence} ${said} ${fence}` };
+};
+const asText = (value) => ({ text: String(value) });
+const surfaceWords = (set) => (set ? 'yes: a walkthrough, or a reason line in the gate2' : 'no: its checks ride in the gate2');
+
 /**
- * How each gate field is drawn (thread-kinds spec 13, L5): its label and its value, every
- * value escaped. The slice table is the pilot's pipe table, drawn through `renderMarkdown`
+ * How each gate field is drawn (thread-kinds spec 13, L5): its label, its value as HTML, every
+ * value escaped, and its value as `gateEvidence` sends it to the Rune deck. The slice table is the pilot's pipe table, drawn through `renderMarkdown`
  * so it reads as a table; a PR posted as `#n` has no repository URL to link to.
  */
 const GATE_ROWS = {
-  artefact: ['Artefact', code],
-  sha: ['SHA', code],
-  locked: ['Locked', (count) => escapeHtml(String(count))],
-  slices: ['Parts', (table) => `<div class="md">${renderMarkdown(table)}</div>`],
-  sliceCount: ['Part count', (count) => escapeHtml(String(count))],
-  surface: ['Surface', (set) => (set ? 'yes: a walkthrough, or a reason line in the gate2' : 'no: its checks ride in the gate2')],
-  branch: ['Branch', code],
-  pr: ['PR', renderUrl],
-  walkthrough: ['Walkthrough', threadLink],
-  ticket: ['Ticket', (id, items) => { const ticket = ticketNamed(items, id); return ticket ? ticketLink(ticket) : threadLink(id); }],
+  artefact: ['Artefact', code, asCode],
+  sha: ['SHA', code, asCode],
+  locked: ['Locked', (count) => escapeHtml(String(count)), asText],
+  slices: ['Parts', (table) => `<div class="md">${renderMarkdown(table)}</div>`, asText],
+  sliceCount: ['Part count', (count) => escapeHtml(String(count)), asText],
+  surface: ['Surface', surfaceWords, (set) => asText(surfaceWords(set))],
+  branch: ['Branch', code, asCode],
+  pr: ['PR', renderUrl, (url) => ({ ...asText(url), ...(safeHref(url) !== null && { link: url }) })],
+  walkthrough: ['Walkthrough', threadLink, (id) => ({ text: id, link: `/thread/${id}` })],
+  ticket: [
+    'Ticket',
+    (id, items) => { const ticket = ticketNamed(items, id); return ticket ? ticketLink(ticket) : threadLink(id); },
+    (id, items) => ({ text: ticketNamed(items, id)?.title ?? id, link: `/thread/${id}` }),
+  ],
 };
+
+/** The fields of a gate that draw a row, in its kind's SPECS order: the one list behind the page's rows and the Rune deck's. */
+const gateFields = (item) => extraFieldsFor(item.kind).filter((name) => Object.hasOwn(GATE_ROWS, name) && item[name] !== undefined);
+
+/** A gate's rows as data (rune-web-parity S5): `text` is markdown, or plain words where a `link` stands beside it. */
+const gateEvidence = (item, items) =>
+  gateFields(item).map((name) => ({ label: GATE_ROWS[name][0], ...GATE_ROWS[name][2](item[name], items) }));
 
 /**
  * The open questions a gate's Sign off waits on (deck-press-feedback spec 4, L4; gate1-over-plain-questions L4, L6),
  * each a link to its thread, read from `gateHolds(...).press`, the rule the press reads, so one that
  * closes leaves the list. A plain question carries its default. Nothing for any other kind, or none open.
  */
-function renderAsked(item, items) {
+function askedOf(item, items) {
   const held = isOpen(item) ? gateHolds(items, item).press : []; // a closed gate waits on nothing (QA N1)
-  const asked = items.filter((each) => held.includes(each.id));
   // One the user has answered last is still open until its owner closes it, so it says so.
   const answered = (question) => (lastSaid(question)?.from === 'user' ? ' (answered, waiting on the pilot)' : '');
-  const standing = (question) => (isBlocking(question) ? '' : ` (${question.recommended ? `default: ${escapeHtml(question.recommended)}` : 'no default'})`);
-  const links = asked.map((question) =>
-    `${ticketLink(question)}${standing(question)}${answered(question)}`);
+  const standing = (question) => (isBlocking(question) ? '' : ` (${question.recommended ? `default: ${question.recommended}` : 'no default'})`);
+  return items.filter((each) => held.includes(each.id))
+    .map((question) => ({ id: question.id, title: question.title, standing: `${standing(question)}${answered(question)}`.trim() }));
+}
+
+/** The steps the deck skipped on a gate2's ticket (blocking-bar spec 6, L5), so the press is not blind to them. */
+const skippedOf = (item, items) => (item.kind === KIND_GATE2 ? skippedSteps(items, item.ticket) : []);
+
+/** `askedOf` and `skippedOf`, drawn. */
+function renderAsked(item, items) {
+  const asked = askedOf(item, items);
+  const links = asked.map((question) => `${ticketLink(question)}${question.standing && ` ${escapeHtml(question.standing)}`}`);
   const waits = asked.length ? `<div class="asked">Waits on: ${links.join(', ')}</div>` : '';
-  // Each step the deck skipped on this ticket (blocking-bar spec 6, L5), so the press is not blind to it.
-  const skipped = (item.kind === KIND_GATE2 ? skippedSteps(items, item.ticket) : []).map((step) =>
+  const skipped = skippedOf(item, items).map((step) =>
     `<div class="asked">Skipped: ${escapeHtml(step.command)} (<a class="ref" href="/thread/${encodeURIComponent(step.id)}">${escapeHtml(step.id)}</a>)</div>`);
   return waits + skipped.join('');
 }
 
 /** A gate's evidence, in its kind's SPECS order, as the block a walkthrough's fields are drawn in. */
 function renderGateDetail(item, items) {
-  const rows = extraFieldsFor(item.kind)
-    .filter((name) => Object.hasOwn(GATE_ROWS, name) && item[name] !== undefined)
+  const rows = gateFields(item)
     .map((name) => renderRow(GATE_ROWS[name][0], GATE_ROWS[name][1](item[name], items)))
     .join('');
   return (rows ? `<dl class="detail">${rows}</dl>` : '') + renderAsked(item, items);
@@ -419,9 +447,12 @@ const renderHandoffChoices = (item, extra = []) => {
 /** A lesson's trial press locks its row only until an agent answers it, so the next can be tried (ADR 0053). */
 const renderLessonChoices = (item) => renderOwnChoices(item, [], lastSaid(item)?.from === 'user' ? chosenOf(item) : null);
 
-/** The thread a lesson teaches, as a link to it: its body names the id (ADR 0053). */
+/** The id of the thread a lesson teaches: its body names it (ADR 0053). */
+const lessonSource = (item) => (item.kind === KIND_LESSON ? String(item.body ?? '').match(/\bitm_[0-9a-f]+\b/)?.[0] : undefined);
+
+/** That thread, as a link to it. */
 const renderLessonSource = (item) => {
-  const id = String(item.body ?? '').match(/\bitm_[0-9a-f]+\b/)?.[0];
+  const id = lessonSource(item);
   return id ? `<p class="quiet">Teaches <a href="/thread/${id}">${id}</a></p>` : '';
 };
 
@@ -450,8 +481,11 @@ const GENERIC_RENDERER = { detail: nothing, choices: nothing };
 
 const rendererFor = (kind) => KIND_RENDERERS[kind] ?? GENERIC_RENDERER;
 
+/** What Close asks. The pilot's default is one of the item's options, so it is named only where there are any (QA, 2026-10-10). */
+const closeAsk = (item) => (item.options?.length ? 'Close this thread? The pilot goes with its default.' : 'Close this thread?');
+
 /**
- * Close, on an open question, beside Reply in the reply form's own last row
+ * Close, on an open question, beside Send in the reply form's own last row
  * (spec 14, L17), confirmed in place (handoff-failed-confirm spec 6, L1): Close
  * is a trigger, the `.send` row its confirm row, and the hidden step its
  * sentence and a Confirm posting the close form. Hidden, so with no script
@@ -465,18 +499,16 @@ const rendererFor = (kind) => KIND_RENDERERS[kind] ?? GENERIC_RENDERER;
  */
 function renderCloseConfirm(item) {
   const to = `close-${escapeHtml(item.id)}`;
-  // The pilot's default is one of the item's options, so it is named only where there are any (QA, 2026-10-10).
-  const sentence = item.options?.length ? 'Close this thread? The pilot goes with its default.' : 'Close this thread?';
   return (
     `<button type="submit" form="${to}" data-confirm>Close</button>` +
-    `<div class="step sure" hidden><p>${sentence}</p><button type="submit" form="${to}">Confirm</button></div>`
+    `<div class="step sure" hidden><p>${closeAsk(item)}</p><button type="submit" form="${to}">Confirm</button></div>`
   );
 }
 
-/** The reply form's last line: Reply, and Close beside it on an open question or user thread; a steps thread's close is its own Done. */
+/** The reply form's last line: Send, and Close beside it on an open question or user thread; a steps thread's close is its own Done. */
 function renderSend(item) {
   const close = CLOSABLE_KINDS.includes(item.kind) && item.kind !== KIND_STEPS ? renderCloseConfirm(item) : '';
-  return `<div class="send"${close ? ' data-confirm-row' : ''}><button type="submit">Reply</button>${close}</div>`;
+  return `<div class="send"${close ? ' data-confirm-row' : ''}><button type="submit">Send</button>${close}</div>`;
 }
 
 /** A gate's reply box once its Sign off stands (gate-stays-signed spec 4, A2): still a box, now for a comment. */
@@ -486,10 +518,14 @@ const SIGNED_GATE_PLACEHOLDER = 'A comment for the pilot.';
 /** A steps thread's box (ADR 0278): the summoned explorer answers it, not the pilot. */
 const STEPS_PROMPT = { label: 'Your question', placeholder: 'Stuck on a step? Ask here; a read-only helper answers on this thread.', rows: 3 };
 
-function renderReplyForm(item) {
-  const prompt = isGate(item.kind) && chosenOf(item) === SIGN_OFF
+/** What the reply box says as this item stands. */
+const promptOf = (item) =>
+  (isGate(item.kind) && chosenOf(item) === SIGN_OFF
     ? { ...replyPrompt(item.kind), label: SIGNED_GATE_LABEL, placeholder: SIGNED_GATE_PLACEHOLDER }
-    : item.kind === KIND_STEPS ? STEPS_PROMPT : replyPrompt(item.kind);
+    : item.kind === KIND_STEPS ? STEPS_PROMPT : replyPrompt(item.kind));
+
+function renderReplyForm(item) {
+  const prompt = promptOf(item);
   return [
     '<form method="post" action="/reply" data-in-place>',
     `<input type="hidden" name="id" value="${escapeHtml(item.id)}" />`,
@@ -576,4 +612,5 @@ export {
   renderTime, renderByline, renderMessages, code, setOff, withTitles, titleOf,
   renderTicketStanding, renderAsked, renderChoice, renderChoiceRow, nothing, rendererFor, renderReplyForm,
   renderReopenForm, renderDismissForm, renderCloseForm, renderCardClose, renderSteps,
+  askedOf, closeAsk, foldsSteps, gateEvidence, lessonSource, promptOf, skippedOf,
 };

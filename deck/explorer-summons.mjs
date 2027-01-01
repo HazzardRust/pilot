@@ -19,20 +19,22 @@
  * 5 min after the hand-off. One live child per thread, two per deck (A4); a reply typed while its thread's child
  * lives waits for that child's exit, which summons again. A child still alive 5 min after its start is ended with
  * every command it started, and one deck line on the thread says so.
+ *
+ * One the usage limit refused, or whose start the deck's wait holds back, keeps its replies: one quiet line on the thread
+ * says so, the fallback leaves them alone, and the deck's look each minute tries again once the wait is over (usage-limit-wait spec 5).
  */
 
 import { randomUUID } from 'node:crypto';
 
+import { endingOf, limitHold } from './agent-ending.mjs';
 import { held } from './hold-log.mjs';
-import { headlessArgs, startHeadless } from './headless-start.mjs';
+import { headlessArgs, startHeadless, stopHeadless } from './headless-start.mjs';
 import { KIND_STEPS, OWNER_ANSWER_MS, isOpen, messagesOf, ownerOf } from './items.mjs';
-import { offMain, readTable } from './off-main.mjs';
 import { readDeck } from './store-core.mjs';
 import { noteDeck } from './store-items.mjs';
 import { markDelivered } from './store-runs.mjs';
 import { TOOLS } from './tools.mjs';
 import { EVENT } from '../hooks/lib/deck-events.js';
-import { isWindows } from '../hooks/lib/platform.js';
 import { LEGACY_PILOT } from '../scripts/pilot-branch.mjs';
 import { PLUGIN_ID } from '../scripts/reach.mjs';
 
@@ -72,11 +74,21 @@ const live = new Map();
 const endsBy = new WeakMap();
 
 /**
- * The fallback's `quietAt` with a live explorer counted busy until it is ended (A4): a reply typed while its thread's child
+ * The threads whose explorer waits for the usage limit, each until one ends without a refusal, by the `seq` of the replies
+ * an explorer took and could not answer. In memory only: after a restart the pilot has them (usage-limit-wait A7).
+ */
+const waits = new Map();
+/** How soon the fallback asks again about a thread that waits. */
+const ASK_AGAIN_MS = 60_000;
+
+/**
+ * The fallback's `quietAt` with a live explorer counted busy until it is ended (A4), and a thread that waits never due: a reply typed while its thread's child
  * lives waits for that child's exit, which summons again, and never falls to the pilot at reply + 30 s meanwhile.
  */
-export const withLiveExplorers = (quietAt) => (kind, itemId, reply) =>
-  (kind === 'explorer' && live.has(itemId) ? endsBy.get(live.get(itemId)) : undefined) ?? quietAt(kind, itemId, reply);
+export const withLiveExplorers = (quietAt) => (kind, itemId, reply) => {
+  if (kind !== 'explorer') return quietAt(kind, itemId, reply);
+  return endsBy.get(live.get(itemId)) ?? (waits.has(itemId) ? Date.now() + ASK_AGAIN_MS : quietAt(kind, itemId, reply));
+};
 
 /**
  * The explorer's start (L5) without the brief: the plugin enabled, and a deny rule for every deck tool but
@@ -106,7 +118,7 @@ const explorerSpec = () => ({
 export const explorerArgs = ({ home } = {}) => headlessArgs(explorerSpec(), home);
 
 /** A backtick fence longer than any run of backticks in `text`, so nothing inside can close it. */
-function fenceFor(text) {
+export function fenceFor(text) {
   const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
   return '`'.repeat(Math.max(4, longest + 1));
 }
@@ -158,23 +170,43 @@ export function explorerPrompt(item, asks) {
   ].join('\n');
 }
 
-/** The user replies on `item` never handed to anybody, which this summons will hand to the explorer. */
-const unhanded = (item) => messagesOf(item).filter((reply) => reply?.from === 'user' && Number.isInteger(reply.seq) && !reply.deliveredAt);
+/** The user replies on `item` this summons will hand to the explorer: those never handed to anybody, and those a refused one could not answer. */
+const unanswered = (item) => messagesOf(item)
+  .filter((reply) => reply?.from === 'user' && Number.isInteger(reply.seq) && (!reply.deliveredAt || waits.get(item.id)?.has(reply.seq)));
 
 /** A summons on the same thread once a child exits, for a reply typed while it lived; a failure is the daemon's log line, never a crash. */
 function summonAgain(itemId, deps) {
   try {
-    summonExplorer(itemId, deps);
+    return summonExplorer(itemId, deps);
   } catch (err) {
     console.error(`[deck] could not summon an explorer again on ${itemId}:`, err.message);
+    return { started: false, why: err.message };
   }
+}
+
+/** The deck's look each minute: a try on every thread that waits. One that can start nothing waits no more, and its replies are the fallback's. */
+export function retryExplorers(deps) {
+  for (const itemId of [...waits.keys()].filter((id) => !live.has(id))) {
+    const { started, limited, busy } = summonAgain(itemId, deps);
+    if (!started && !limited && !busy) waits.delete(itemId);
+  }
+}
+
+/** Keep `replies` on `itemId` for `retryExplorers`; the thread is told once, however many tries that takes. */
+function keepWaiting(itemId, replies, deps) {
+  const hold = limitHold();
+  const isTold = waits.has(itemId);
+  if (hold === null && !isTold) return; // it ended between the refusal and here
+  waits.set(itemId, new Set(replies.map(({ seq }) => seq)));
+  if (isTold) return;
+  noteDeck(itemId, EVENT.limitWait, `The explorer is waiting for the usage limit${hold.words === '' ? '' : ` (${hold.words})`}. It tries again every 15 minutes and answers here once it can.`);
+  deps.announce?.('limit-wait');
 }
 
 /** The variable that marks a start (S2): everything an explorer runs inherits its value, a new one per start. */
 const START_MARK = 'PILOT_EXPLORER_START';
 
-/** End `pid` and everything it started, off main. Off Windows the tree is read from the process table; there `mark` finds what `taskkill` misses. */
-const stopStart = async (pid, mark, startedAt) => offMain('../hooks/lib/platform.js', 'killStart', pid, `${START_MARK}=${mark}`, { startedAt, table: isWindows() ? undefined : await readTable() });
+const stopStart = (pid, mark, startedAt) => stopHeadless(pid, `${START_MARK}=${mark}`, startedAt);
 
 /** At the limit: end the child's tree, then say on the thread which way that went. Never rejects, since it runs on a timer in the daemon. */
 async function endAtLimit(itemId, child, { mark, startedAt, stop }) {
@@ -196,23 +228,27 @@ async function endAtLimit(itemId, child, { mark, startedAt, stop }) {
 /**
  * Start one explorer on steps thread `itemId` (L4-L6, A4). Refuses while a child lives on the thread, at the deck
  * cap, for a thread that is not an open explorer-owned steps thread, with no reply waiting, and as `startHeadless`
- * does (`PILOT_DECK_NO_START`, no absolute `claude`). A refused reply stays unhanded, for the fallback.
+ * does (`PILOT_DECK_NO_START`, no absolute `claude`). A refused reply stays unhanded, for the fallback; one the usage
+ * limit's wait refuses is kept for the next try. `deps.announce` tells the pages of the line that says so.
  */
 export function summonExplorer(itemId, deps = {}) {
   if (live.has(itemId)) return { started: false, why: 'an explorer is already answering this thread' };
-  if (live.size >= MAX_LIVE_EXPLORERS) return { started: false, why: `two explorers are already running on this deck` };
+  if (live.size >= MAX_LIVE_EXPLORERS) return { started: false, busy: true, why: `two explorers are already running on this deck` };
   const item = readDeck().items.find((candidate) => candidate?.id === itemId);
   if (item?.kind !== KIND_STEPS || !isOpen(item) || ownerOf(item) !== 'explorer') {
     return { started: false, why: 'only an open steps thread the explorer owns summons one' };
   }
-  const waiting = unhanded(item);
+  const waiting = unanswered(item);
   if (waiting.length === 0) return { started: false, why: 'no reply is waiting' };
   // The fixed argv, the brief on stdin, the env, `NO_START` and the absolute `claude` are `startHeadless`'s.
   const mark = randomUUID();
   const startedAt = Date.now();
   const start = startHeadless({ ...explorerSpec(), extraEnv: { [START_MARK]: mark }, cwd: item.repo, brief: explorerPrompt(item, waiting) }, deps);
-  if (!start.started) return start;
-  const { child } = start;
+  if (!start.started) {
+    if (start.limited) keepWaiting(itemId, waiting, deps);
+    return start;
+  }
+  const { child, ending } = start;
   const { stop = stopStart, limitMs = OWNER_ANSWER_MS } = deps;
   live.set(itemId, child);
   endsBy.set(child, Date.now() + limitMs);
@@ -234,11 +270,18 @@ export function summonExplorer(itemId, deps = {}) {
   });
   child.on('error', (err) => {
     release();
+    waits.delete(itemId);
     console.error(`[deck] could not start an explorer on ${itemId}:`, err.message);
   });
   child.on('exit', (code) => {
     if (!release() || !spawned) return;
     if (code !== 0) console.error(`[deck] the explorer on ${itemId} exited with ${code}`);
+    try {
+      if (endingOf(ending).limited) return keepWaiting(itemId, waiting, deps);
+    } catch (err) {
+      console.error(`[deck] the explorer's wait on ${itemId} could not be kept:`, err.message);
+    }
+    waits.delete(itemId);
     summonAgain(itemId, deps);
   });
   return { started: true };

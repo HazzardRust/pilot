@@ -15,7 +15,7 @@ import path from 'node:path';
 import { landingStep } from '../../scripts/limited-run.mjs';
 import { closingReportOf } from '../closing-report.mjs';
 import { KIND_GATE2, SIGN_OFF, threadState } from '../items.mjs';
-import { clockOf, holdLanding, landDir, postSteps } from '../land-child.mjs';
+import { clockOf, holdLanding, landDir, postSteps, readClock } from '../land-child.mjs';
 import { landerWait } from '../lander.mjs';
 import { adoptLandings, startLanding } from '../landing.mjs';
 import { addReply, beginLanding, interruptLandings, listItems, ownerFilter, postItem, registerRun, repliesSince, setSlices, settleLanding } from '../store.mjs';
@@ -23,7 +23,7 @@ import { tempDeck, withTicket } from '../testUtils.mjs';
 
 const MAIN = 'test run starting: the merge of main into your pilot branch';
 const FEATURE = 'test run starting: this feature on your pilot branch';
-const WAITING = 'waiting for a turn to test: other test runs are using every place';
+const WAITING = 'waiting for a turn to test: another test run has it';
 const TURN = 'its turn came: testing now';
 const LANDED = 'landed feat/x on pilot at 1a2b3c4';
 
@@ -55,11 +55,11 @@ function running({ id, worktree }) {
   fs.mkdirSync(landDir(id), { recursive: true });
 }
 
-/** A deck's timers, fired by the test: `tick()` is one round of its intervals. */
+/** A deck's timers, fired by the test: `tick()` is one round of its intervals, their looks done. */
 function aClock() {
   const every = [];
   const clock = { setTimeout: () => undefined, clearTimeout: () => undefined, setInterval: (fn, ms) => every.push({ fn, ms }), clearInterval: () => undefined };
-  return { clock, every, tick: () => every.forEach(({ fn }) => fn()) };
+  return { clock, every, tick: () => Promise.all(every.map(({ fn }) => fn())) };
 }
 
 /** `startLanding` on a stand-in child, whose land ends with `end()`. */
@@ -72,22 +72,65 @@ function aLanding({ id }) {
   return { ...timers, end, repaints: () => repaints };
 }
 
-test('each test run says so when it starts', (t) => {
+test('each test run says so when it starts', async (t) => {
   const gate = aGate2(t);
   const { every, tick, end, repaints } = aLanding(gate);
   assert.ok(every.length === 1 && every[0].ms <= 4000, 'looked for within 5 seconds, a second of it the runner\'s');
 
   step(gate.id, 'testing main');
-  tick();
+  await tick();
   assert.deepEqual([said(gate.id), repaints()], [[MAIN], 1]);
-  tick();
+  await tick();
   step(gate.id, 'testing feature');
-  tick();
+  await tick();
   assert.deepEqual([said(gate.id), repaints()], [[MAIN, FEATURE], 2], 'an open page is repainted only for a line');
 
   step(gate.id, 'waiting');
   end();
   assert.deepEqual(said(gate.id), [MAIN, FEATURE, WAITING, LANDED], 'one written just before the end is above the end');
+});
+
+test('the look is cheap', async (t) => {
+  const gate = aGate2(t);
+  const { tick, end } = aLanding(gate);
+  const stat = t.mock.method(fs, 'statSync');
+  /** Whether one look opened the store, which begins with its file's identity. */
+  const readsStore = async () => {
+    stat.mock.resetCalls();
+    await tick();
+    return stat.mock.calls.some(({ arguments: [file] }) => path.basename(String(file)) === 'deck.json');
+  };
+
+  assert.deepEqual(await readClock(gate.id), []);
+  assert.equal(await readsStore(), false, 'no line yet');
+  step(gate.id, 'testing main');
+  assert.equal(await readsStore(), true);
+  assert.equal(await readsStore(), false, 'the same line again');
+  fs.appendFileSync(clockOf(gate.id), 'testing fea');
+  assert.deepEqual(await readClock(gate.id), ['testing main'], 'a line half written is none yet');
+  assert.equal(await readsStore(), false);
+  fs.appendFileSync(clockOf(gate.id), 'ture\n');
+
+  const late = tick(); // a look still reading as land ends
+  end();
+  await late;
+  assert.deepEqual(said(gate.id), [MAIN, FEATURE, LANDED], 'each once, above the end line');
+
+  assert.deepEqual(await readClock(gate.id), [], 'a missing file, its land dir gone with the end');
+});
+
+test('a look whose write failed is tried again', async (t) => {
+  const gate = aGate2(t);
+  const { tick } = aLanding(gate);
+  step(gate.id, 'testing main');
+  const errors = t.mock.method(console, 'error', () => {});
+  const stat = t.mock.method(fs, 'statSync', () => { throw new Error('EBUSY'); });
+  await tick();
+  stat.mock.restore();
+  assert.equal(errors.mock.callCount(), 1);
+  assert.deepEqual(said(gate.id), []);
+  await tick();
+  assert.deepEqual(said(gate.id), [MAIN]);
 });
 
 test('the lines wake nobody', async (t) => {
@@ -112,7 +155,7 @@ test('the lines wake nobody', async (t) => {
   assert.ok(itemOf(gate.id).replies.every(({ author, seq }) => author !== 'deck' || seq === undefined));
 });
 
-test('a restarted deck posts the rest, once', (t) => {
+test('a restarted deck posts the rest, once', async (t) => {
   const gate = aGate2(t);
   running(gate);
   holdLanding(gate.id, process.pid);
@@ -123,15 +166,15 @@ test('a restarted deck posts the rest, once', (t) => {
   const { clock, tick } = aClock();
   const land = { pid: process.pid, ppid: 1, name: 'node', command: 'node /x/bin/pilot.mjs land', ageS: 0 };
   void adoptLandings({ clock, table: () => [land] });
-  tick();
+  await tick();
   assert.deepEqual(said(gate.id), [MAIN], 'not the first again');
   step(gate.id, 'testing feature');
-  tick();
-  tick();
+  await tick();
+  await tick();
   assert.deepEqual(said(gate.id), [MAIN, FEATURE]);
 });
 
-test('a landing begun again posts none of the lines an interrupted one left', (t) => {
+test('a landing begun again posts none of the lines an interrupted one left', async (t) => {
   const gate = aGate2(t);
   running(gate);
   step(gate.id, 'testing main');
@@ -141,10 +184,10 @@ test('a landing begun again posts none of the lines an interrupted one left', (t
   const before = said(gate.id);
 
   const { tick } = aLanding(gate);
-  tick();
+  await tick();
   assert.deepEqual(said(gate.id), before);
   step(gate.id, 'testing feature');
-  tick();
+  await tick();
   assert.deepEqual(said(gate.id), [...before, FEATURE], 'its first line, counted from 0 again');
 });
 
@@ -173,14 +216,14 @@ test('only known words reach the thread', (t) => {
   assert.deepEqual(said(gate.id), [TURN, WAITING], 'a line half written is read once it is whole');
 });
 
-test('a lost file costs the lines only', (t) => {
+test('a lost file costs the lines only', async (t) => {
   const gate = aGate2(t);
   const { tick, end } = aLanding(gate);
   fs.rmSync(clockOf(gate.id));
-  tick();
+  await tick();
   fs.mkdirSync(clockOf(gate.id)); // one that cannot be read, nor written
   step(gate.id, 'testing main');
-  tick();
+  await tick();
   end();
   assert.deepEqual([said(gate.id), itemOf(gate.id).landing.state], [[LANDED], 'landed']);
 });

@@ -114,6 +114,9 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-23 | deck-message-events | added | Waking message |
 | 2026-12-23 | deck-message-events | added | Deck pause |
 | 2026-12-23 | deck-message-events | changed | Idle |
+| 2026-12-23 | analyst-redesign | added | Redesign |
+| 2026-12-23 | analyst-redesign | added | Trim |
+| 2026-12-23 | analyst-redesign | added | Repair |
 | 2026-12-24 | status-line-tabs | changed | Deck number |
 | 2026-12-24 | status-line-tabs | added | Tab name |
 | 2026-12-24 | private-run-files | added | Run store |
@@ -137,3 +140,39 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-26 | merge-rules | removed | Suite proof |
 | 2026-12-26 | merge-rules | removed | CI proof |
 | 2026-12-26 | merge-rules | removed | Review stand-in |
+| 2026-12-27 | standard-steps | added | Standard step |
+| 2026-12-27 | thread-agents | added | Default agent |
+| 2026-12-28 | picture-first | changed | Seam change |
+| 2026-12-28 | picture-first | added | Drop |
+| 2026-12-28 | picture-first | added | Reference picture |
+| 2026-12-28 | picture-first | added | Pair |
+| 2026-12-28 | repo-tools | added | Repository's tools |
+| 2026-12-28 | test-turns | added | Turn |
+| 2026-12-28 | rune-memory | added | Held |
+| 2026-12-28 | rune-memory | added | Load |
+| 2026-12-28 | rune-memory | added | Mark |
+| 2026-12-28 | rune-memory | added | Kept pane |
+| 2026-12-28 | rune-memory | added | Stamp |
+| 2026-12-29 | push-check | added | Push check |
+| 2026-12-30 | waiting-on-you | added | Waiting on you |
+| 2026-12-30 | waiting-on-you | added | Starts after |
+| 2026-12-29 | paste-files | added | Download-only file |
+| 2026-12-30 | compaction-trial | added | Reset |
+| 2026-12-30 | compaction-trial | added | Left size |
+| 2026-12-30 | compaction-trial | added | Compaction mark |
+| 2026-12-31 | stop-command | added | Open session |
+| 2026-12-31 | stop-command | added | Session window |
+| 2026-12-28 | any-language-review | added | Language reviewer |
+| 2026-12-30 | usage-limit-wait | added | Limit wait |
+| 2026-12-30 | usage-limit-wait | added | Helper thread |
+| 2027-01-01 | stop-dev-servers | added | Stop moment |
+| 2027-01-01 | stop-dev-servers | added | Agent's mark |
+| 2026-12-31 | walkthrough-pictures | added | Pass |
+| 2026-12-31 | walkthrough-pictures | added | Screenshot helper |
+| 2026-12-31 | walkthrough-pictures | added | Expanded view |
+| 2027-01-01 | honest-checks | changed | Verdict |
+| 2027-01-01 | honest-checks | changed | Check line |
+| 2027-01-01 | honest-checks | added | Resolved merge |
+| 2026-12-30 | system-reminders | added | Reminder |
+| 2026-12-30 | system-reminders | added | Follow-up |
+| 2026-12-31 | pr-screenshots | added | PR picture |

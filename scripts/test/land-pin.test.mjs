@@ -42,7 +42,8 @@ test('the landing prints what it printed on the base and leaves the same merge o
 // 30 since private-run-files S6: the check for personal text before the push reads the range and the two settings.
 // 31 since landing-fixes S1 met it: the `ls-tree` that reads the placeholder records from the tested commit.
 const BASE_GIT = 36;
-const BAR_GIT = 31;
+// 32 since repo-tools S1: the one read of the settings, since `pilot.install` counts with no package.json too.
+const BAR_GIT = 32;
 
 test('one landing spawns fewer git than on the base', (t) => {
   const { gitIn, x } = repos(t, 'x');

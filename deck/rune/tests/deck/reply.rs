@@ -15,6 +15,9 @@ fn sign_off() -> Opt {
         confirm: true,
         locked: false,
         recommended: false,
+        ask: None,
+        offer: None,
+        sent: false,
     }
 }
 
@@ -76,6 +79,9 @@ fn an_option_with_no_confirm_posts_on_one_press() {
         confirm: false,
         locked: false,
         recommended: false,
+        ask: None,
+        offer: None,
+        sent: false,
     };
     assert_eq!(local.press(ID, &yes), Some(reply("", Some("Yes"))));
     assert_eq!(local.confirming, None);
@@ -650,7 +656,7 @@ fn box_of(
     let options: Vec<_> = labels.iter().map(|label| option(label)).collect();
     let reply = serde_json::json!({
         "mode": "reply", "id": ID, "options": options,
-        "close": { "confirm": true }, "dismiss": dismiss,
+        "close": { "confirm": true, "ask": "Close it? The pilot goes on." }, "dismiss": dismiss,
     });
     let mut state = State {
         view: View {
@@ -707,52 +713,35 @@ fn the_light_window_draws_the_draft_in_its_ink() {
     assert_eq!(at(&rt, "reply-text").text_color, Some(rune::Color::BLACK));
 }
 
-/// The walkthrough of 2026-11-21: under the input, Reply at the box's left edge and Close beside it,
-/// as the page's `.send` row; the options and Dismiss one group at the right, on the same line.
+/// rune-web-parity spec 3: under the input, the page's rows at the box's left edge: the options, then Send with
+/// Close beside it, then Dismiss, every button in one dress.
 #[test]
 fn reply_layout() {
     let rt = box_drawn(Local::default());
     let input = at(&rt, "reply-text");
     assert_eq!(input.radius, pilot_deck::theme::radius::button);
 
-    let (send, close, dismiss) = (at(&rt, "send"), at(&rt, "close"), at(&rt, "dismiss"));
-    let options = at(&rt, "reply-options");
-    for (name, e) in [("Reply", &send), ("Close", &close), ("options", &options)] {
+    let rows = ["reply-text", "option-0", "send", "dismiss", "table"].map(|key| at(&rt, key).rect);
+    for pair in rows.windows(2) {
         assert!(
-            e.rect[1] > input.rect[1] + input.rect[3] - 1.0
-                && e.rect[1] <= input.rect[1] + input.rect[3] + 40.0,
-            "{name} is in the row under the input"
+            pair[0][1] + pair[0][3] <= pair[1][1],
+            "one row under the other: {rows:?}"
+        );
+        assert!(
+            (pair[0][0] - pair[1][0]).abs() < 1.5,
+            "one left edge: {rows:?}"
         );
     }
-    assert!(
-        (send.rect[0] - input.rect[0]).abs() < 0.5,
-        "Reply is at the box's left edge"
-    );
-    assert!(
-        send.rect[0] < close.rect[0] && close.rect[0] < options.rect[0],
-        "Reply, then Close, then the rest"
-    );
-    assert!(
-        (dismiss.rect[0] + dismiss.rect[2] - (input.rect[0] + input.rect[2])).abs() < 0.5,
-        "the rest end at the box's right edge"
-    );
-
-    // Only Reply takes the primary role; every other button is the card's: one fill, one hairline.
-    let primary = pilot_deck::theme::roles(true).primary;
-    let others = ["close", "dismiss", "option-0", "option-1"].map(|key| at(&rt, key));
-    assert_eq!(send.fill, primary);
-    for e in &others {
+    let (send, close) = (at(&rt, "send"), at(&rt, "close"));
+    assert_eq!(send.rect[1], close.rect[1], "Close is on Send's row");
+    assert!(send.rect[0] + send.rect[2] < close.rect[0], "to its right");
+    for key in ["close", "dismiss", "option-0", "option-1"] {
+        let e = at(&rt, key);
         assert_eq!(
-            e.fill, others[0].fill,
-            "{:?} is not dressed as Close",
-            e.key
+            (e.fill, e.text_color),
+            (send.fill, send.text_color),
+            "{key} is dressed as Send"
         );
-        assert_eq!(
-            e.text_color, others[0].text_color,
-            "{:?} is not inked as Close",
-            e.key
-        );
-        assert_ne!(e.fill, primary, "{:?} is filled as Reply", e.key);
     }
 }
 
@@ -772,23 +761,9 @@ fn a_locked_option_is_drawn_as_close() {
     }
 }
 
-/// Close and Reply stand in one place whatever the thread offers besides them.
+/// Tab from the box goes through the rows as drawn, the first option first, as on the page.
 #[test]
-fn close_and_reply_do_not_move_with_the_options() {
-    let none = box_with(Local::default(), &[], false);
-    let many = box_with(
-        Local::default(),
-        &["ship", "hold", "Teach me", "later"],
-        true,
-    );
-    for key in ["send", "close"] {
-        assert_eq!(at(&none, key).rect, at(&many, key).rect, "{key} moved");
-    }
-}
-
-/// Tab from the box lands on Reply first, so a typed reply goes with Tab then Enter.
-#[test]
-fn tab_from_the_box_reaches_reply_first() {
+fn tab_from_the_box_reaches_the_first_option() {
     let mut rt = box_drawn(Local::default());
     let field = at(&rt, "reply-text");
     let (x, y) = (field.rect[0] + 4.0, field.rect[1] + field.rect[3] / 2.0);
@@ -806,26 +781,43 @@ fn tab_from_the_box_reaches_reply_first() {
         .into_iter()
         .find(|e| e.focused)
         .and_then(|e| e.key);
-    assert_eq!(focused.as_deref(), Some("send"));
+    assert_eq!(focused.as_deref(), Some("option-0"));
 }
 
+/// The page's confirm: the sentence, Confirm and the way back take the row that asked, in the words the view sent.
 #[test]
 fn inline_confirm() {
-    let mut local = Local::default();
-    assert_eq!(local.close(ID, true), None);
-    let rt = box_drawn(local);
-    let (close, confirm) = (at(&rt, "close"), at(&rt, "close-confirm"));
+    let draw = |confirming: bool| {
+        let mut local = Local::default();
+        if confirming {
+            assert_eq!(local.close(ID, true), None);
+        }
+        box_drawn(local)
+    };
+    let mut rt = draw(true);
+    let has = |rt: &rune::Runtime<pilot_deck::app::State>, key: &str| {
+        rt.elements()
+            .iter()
+            .any(|e| e.key.as_deref() == Some(key) && !e.exiting)
+    };
     assert!(
-        (close.rect[1] - confirm.rect[1]).abs() < 8.0
-            && confirm.rect[0] >= close.rect[0] + close.rect[2],
-        "the confirm sits on the Close button's row, to its right: {:?} {:?}",
-        close.rect,
-        confirm.rect
+        !has(&rt, "send") && !has(&rt, "close"),
+        "the row gives way to its question"
     );
-    assert_eq!(
-        confirm.parent, close.parent,
-        "a sibling of Close, in no new row"
+    assert!(has(&rt, "option-0"), "the options stay");
+    assert_eq!(shown(&rt, "Close it? The pilot goes on."), 1);
+    let (yes, was) = (at(&rt, "close-confirm").rect, at(&draw(false), "send").rect);
+    assert!(
+        (yes[1] - was[1]).abs() < 8.0,
+        "on the row Send was on: {yes:?} {was:?}"
     );
+
+    let (x, y) = rt.find("close-confirm-cancel").expect("the way back");
+    rt.pointer_move(x, y);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(1.0);
+    assert!(has(&rt, "send") && has(&rt, "close") && !has(&rt, "close-confirm"));
 }
 
 /// The user, 2026-11-21: the reply box "start with more lines, like 5, rather than just the
@@ -886,8 +878,11 @@ fn the_kind_line_is_dotted_and_the_pager_centred() {
         },
         ..State::default()
     };
+    // Longer than its half, the line wraps and the pager keeps the centre, as the page's does.
     let mut rt = rune::Runtime::new(state, app::view, (1280.0, 800.0), rune::Env::new(true, 1.0));
-    rt.frame(1.0);
+    for t in [0.0, 1.0, 2.0] {
+        rt.frame(t);
+    }
 
     let kind = at(&rt, "kind");
     let all = rt.elements();
@@ -973,6 +968,101 @@ fn holding_box(
     );
     rt.frame(1.0);
     rt
+}
+
+/// `holding_box`'s window on a walkthrough whose view lists `pictures`, or an older deck's that lists none.
+fn walkthrough(
+    pictures: serde_json::Value,
+    deck: &support::Scratch,
+    holding: &std::net::TcpListener,
+) -> rune::Runtime<pilot_deck::app::State> {
+    let mut rt = holding_box(typed("half a note"), deck, holding);
+    let mut reply = serde_json::json!({ "mode": "reply", "id": ID, "options": [] });
+    if !pictures.is_null() {
+        reply["pictures"] = pictures;
+    }
+    rt.state.view.regions.insert("reply".into(), reply);
+    rt.invalidate();
+    rt.frame(1.0 / 60.0);
+    rt
+}
+
+#[test]
+fn the_screenshots_button_posts_its_id_once() {
+    use std::io::Read;
+    use std::time::{Duration, Instant};
+
+    let deck = support::Scratch::start();
+    let holding = std::net::TcpListener::bind("127.0.0.1:0").expect("a socket");
+    let ready = serde_json::json!({ "state": "ready" });
+    let mut rt = walkthrough(ready, &deck, &holding);
+    let button = |e: &rune::runtime::ElementInfo| e.key.as_deref() == Some("pictures");
+    click(&mut rt, button);
+    click(&mut rt, button);
+
+    // Every post that comes in, up to a second past the first; the speed row's own reads are not posts.
+    let (mut posts, mut held) = (Vec::new(), Vec::new());
+    let mut until = Instant::now() + Duration::from_secs(10);
+    holding.set_nonblocking(true).expect("a poll");
+    while Instant::now() < until {
+        let Ok((mut stream, _)) = holding.accept() else {
+            std::thread::sleep(Duration::from_millis(10));
+            continue;
+        };
+        stream.set_nonblocking(false).expect("a blocking read");
+        stream
+            .set_read_timeout(Some(Duration::from_millis(300)))
+            .expect("a timeout");
+        let mut sent = Vec::new();
+        // Ends at the timeout, since the client waits for its answer; what came before it is kept.
+        let _ = stream.read_to_end(&mut sent);
+        let sent = String::from_utf8_lossy(&sent).into_owned();
+        if sent.starts_with("POST ") {
+            posts.push(sent);
+            until = until.min(Instant::now() + Duration::from_secs(1));
+        }
+        held.push(stream);
+    }
+    assert_eq!(posts.len(), 1, "two presses, one post: {posts:?}");
+    assert!(posts[0].starts_with("POST /pictures "), "{}", posts[0]);
+    assert!(posts[0].ends_with(&format!("\r\n\r\nid={ID}")));
+    assert_eq!(rt.state.regions.reply.text(), "half a note");
+}
+
+#[test]
+fn the_screenshots_button_says_where_they_stand() {
+    let deck = support::Scratch::start();
+    let holding = std::net::TcpListener::bind("127.0.0.1:0").expect("a socket");
+    let drawn = |pictures| walkthrough(pictures, &deck, &holding);
+    let since = "2026-11-30T10:00:00Z";
+
+    let ready = drawn(serde_json::json!({ "state": "ready" }));
+    assert_eq!(shown(&ready, "Get screenshots for me"), 1);
+    let said = "An agent does the steps it safely can. This doesn't sign anything.";
+    assert_eq!(shown(&ready, said), 1);
+
+    let mut taking = drawn(serde_json::json!({ "state": "taking", "since": since }));
+    assert_eq!(shown(&taking, "Getting screenshots"), 1);
+    let note = at(&taking, "pictures-note").text.expect("words");
+    assert!(
+        note.starts_with("Started ") && note.ends_with(" ago. Stops after 10 minutes at most."),
+        "{note}"
+    );
+    click(&mut taking, |e| e.key.as_deref() == Some("pictures"));
+    assert_eq!(taking.state.regions.reply.sent, None);
+
+    let unfinished = drawn(serde_json::json!({ "state": "unfinished", "since": since }));
+    assert_eq!(shown(&unfinished, "Get screenshots for me"), 1);
+    assert_eq!(shown(&unfinished, "The last try did not finish."), 1);
+
+    // An older deck says nothing of screenshots, so there is no button (E18).
+    let older = drawn(serde_json::Value::Null);
+    assert!(
+        !older
+            .elements()
+            .iter()
+            .any(|e| e.key.as_deref() == Some("pictures"))
+    );
 }
 
 /// Ctrl+Enter as Windows reports it: winit's control key sets `ctrl`, and `cmd` with it off macOS
@@ -1075,6 +1165,9 @@ fn only_reply_echoes() {
         confirm: false,
         locked: false,
         recommended: false,
+        ask: None,
+        offer: None,
+        sent: false,
     };
     let mut local = typed("with an option");
     assert!(local.press(ID, &yes).is_some());
@@ -1218,7 +1311,7 @@ fn enter_breaks_a_line_in_the_thread() {
 #[test]
 fn the_hover_says_so() {
     let rt = box_drawn(Local::default());
-    assert_eq!(at(&rt, "send").help.as_deref(), Some("Reply (Ctrl+Enter)"));
+    assert_eq!(at(&rt, "send").help.as_deref(), Some("Send (Ctrl+Enter)"));
 }
 
 /// A held Ctrl+Enter's repeats send nothing: only the press does, so a refused reply kept in the box

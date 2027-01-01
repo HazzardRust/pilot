@@ -147,7 +147,8 @@ fn the_x_and_mark_all_seen_clear_the_decks_notices() {
         closed(&deck, "C:/work/beta"),
     ];
     assert_eq!(notices(&client).len(), more.len(), "two more are listed");
-    taken(client.act(&DeckAction::ClearNotices).expect("an answer"));
+    let all = DeckAction::ClearNotices { ids: more.to_vec() };
+    taken(client.act(&all).expect("an answer"));
     assert!(notices(&client).is_empty(), "Mark all seen clears them all");
 }
 
@@ -186,6 +187,24 @@ fn press(rt: &mut Runtime<State>, key: &str) {
 
 fn texts(rt: &Runtime<State>) -> Vec<String> {
     rt.elements().into_iter().filter_map(|e| e.text).collect()
+}
+
+#[test]
+fn mark_all_seen_leaves_a_notice_it_never_drew() {
+    let deck = Scratch::start();
+    let drawn = closed(&deck, "C:/work/alpha");
+    let client = client_for(&deck);
+    let mut rt = window(&deck, client_for(&deck));
+    let late = closed(&deck, "C:/work/beta");
+
+    press(&mut rt, "notifications-mark-all");
+
+    let start = Instant::now();
+    while notices(&client).contains(&drawn) {
+        assert!(start.elapsed() < Duration::from_secs(5), "never cleared");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(notices(&client), [late], "the one never drawn stays");
 }
 
 #[test]
@@ -334,4 +353,40 @@ fn a_long_open_row_wraps_and_keeps_its_tab() {
         long_row > short_row * 1.5,
         "the long row is {long_row} tall, the one-line row {short_row}: cut to one line"
     );
+}
+
+#[test]
+fn opening_a_thread_marks_it_seen() {
+    let deck = Scratch::start();
+    let id = question(&deck, "C:/work/alpha");
+    let mut rt = window(&deck, client_for(&deck));
+    let client = client_for(&deck);
+    // Last: it holds the environment, which each client above is read from.
+    let _scratch = crate::archive_bar::ScratchPrefs::new("notifications-opened");
+    let count = |rt: &Runtime<State>| {
+        let tab = find(rt, "edge-notifications").expect("the tab");
+        tab.label.expect("its words")
+    };
+    assert_eq!(count(&rt), "Notifications, 1");
+
+    rt.update(|s, _| notifications::seen(s, &id));
+    rt.frame(1.0);
+    assert_eq!(count(&rt), "Notifications");
+
+    // The pilot writes on it again, and the window's next view says so.
+    tool(
+        &deck,
+        "deck_reply",
+        json!({ "id": id, "text": "one more thing", "author": "" }),
+    );
+    let view = client.view(&Query::default()).expect("a view");
+    rt.update(|s, _| s.view = view);
+    rt.frame(2.0);
+    assert_eq!(count(&rt), "Notifications, 1");
+
+    // The press on its row opens it, which is what sees it.
+    press(&mut rt, "open-0");
+    rt.frame(3.0);
+    assert_eq!(rt.state.query.id.as_deref(), Some(id.as_str()));
+    assert_eq!(count(&rt), "Notifications");
 }

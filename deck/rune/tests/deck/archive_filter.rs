@@ -280,9 +280,7 @@ fn typing_searches_the_deck_and_back_leaves_the_archive() {
         !rt.state.view.regions.is_empty()
     });
     rt.frame(1.0);
-    let (x, y) = rt
-        .find("icon-archive")
-        .expect("the Archive icon in the bar");
+    let (x, y) = rt.find("edge-archive").expect("the Archive tab");
     rt.pointer_move(x, y);
     rt.pointer_down(x, y);
     rt.pointer_up(x, y);
@@ -312,6 +310,10 @@ fn typing_searches_the_deck_and_back_leaves_the_archive() {
     rt.frame(0.0);
     rt.paste(" target");
     rt.frame(0.0);
+    // The answer comes when the machine lets it; the settle after it lets a late extra request be counted.
+    frame_until(&mut rt, "the deck leaving the other row out", |rt| {
+        !keys(rt).contains(&row(&ids[1]))
+    });
     settle(&mut rt);
 
     let drawn = keys(&rt);
@@ -331,6 +333,9 @@ fn typing_searches_the_deck_and_back_leaves_the_archive() {
     let before = requests.load(Ordering::SeqCst);
     click(&mut rt, "archive-sort-title", 1280.0);
     click(&mut rt, "archive-kind-log", 1280.0);
+    frame_until(&mut rt, "the deck keeping only the kind's rows", |rt| {
+        !keys(rt).contains(&row(&ids[0]))
+    });
     settle(&mut rt);
     let ask = &rt.state.query.archive;
     assert_eq!(ask.kind.as_deref(), Some("log"));

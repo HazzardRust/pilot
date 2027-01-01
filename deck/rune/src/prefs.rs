@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use rune::Tracked;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::app::ZOOMS;
@@ -19,21 +20,21 @@ pub struct Prefs {
     #[serde(deserialize_with = "zoom_or_one")]
     pub zoom: f32,
     /// Each open thread the user marked seen, at the pilot's write count it had then.
-    pub seen: BTreeMap<String, u32>,
+    pub seen: Tracked<BTreeMap<String, u32>>,
     /// Each repository's folded rows.
-    pub folds: BTreeMap<String, BTreeSet<String>>,
+    pub folds: Tracked<BTreeMap<String, BTreeSet<String>>>,
     pub open_panels: BTreeSet<String>,
     /// The side area's one width, every pane's; none until the user drags it. A file from before
     /// S28 carries per-panel `sizes` instead, which loading skips.
     pub side_width: Option<f32>,
-    /// The side area was dragged below its minimum, so only the icon bar shows.
+    /// The side area was dragged below its minimum, so only the word tabs show.
     pub side_hidden: bool,
     /// Each pane's height the user dragged its border to; a pane not here is as tall as its
     /// contents.
     pub pane_heights: BTreeMap<String, f32>,
     /// The open panes folded to their heading row; a pane shut and opened again keeps its fold.
     pub folded_panels: BTreeSet<String>,
-    pub hidden_reports: BTreeSet<String>,
+    pub hidden_reports: Tracked<BTreeSet<String>>,
     /// The archive list's sort as the user last pressed it; a file from before archive-page S18 has
     /// none, which is Date, newest first, as is one it cannot read (a column a later build added).
     #[serde(deserialize_with = "or_default")]
@@ -44,14 +45,14 @@ impl Default for Prefs {
     fn default() -> Prefs {
         Prefs {
             zoom: 1.0,
-            seen: BTreeMap::new(),
-            folds: BTreeMap::new(),
+            seen: Tracked::default(),
+            folds: Tracked::default(),
             open_panels: BTreeSet::new(),
             side_width: None,
             side_hidden: false,
             pane_heights: BTreeMap::new(),
             folded_panels: BTreeSet::new(),
-            hidden_reports: BTreeSet::new(),
+            hidden_reports: Tracked::default(),
             archive_sort: ArchiveSort::default(),
         }
     }

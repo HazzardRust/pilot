@@ -121,6 +121,11 @@ let heardAt = null;
 /** When any agent was last heard, as ms, or null when none has been since the start. */
 export const lastHeardAt = () => heardAt;
 
+/** Whether agent `agentId` is on the roster and was last heard after `at`, in ms: at work again after its recorded end. */
+export function heardSince(agentId, at) {
+  return [...decks.values()].some((agents) => agents.get(agentId)?.lastSeen > at);
+}
+
 /** Who to tell when membership changes. The daemon sets this; a test may too. */
 let announce = () => {};
 
@@ -350,6 +355,11 @@ export function heldWaits() {
     waits[repo] = Math.min(waits[repo] ?? since, since);
   }
   return waits;
+}
+
+/** Whether an agent of `kind` was seen in `repo` inside the roster's window, or holds a wait: a kind never seen is not live, whenever the daemon started. */
+export function seenLive(repo, kind, now = Date.now()) {
+  return held.has(heldKey(repo, kind)) || now - (activity.get(repoKey(repo))?.[kind] ?? -Infinity) < ROSTER_WINDOW_MS;
 }
 
 /** When `kind` counts as quiet in `repo` (L6, L7): a live window after its last activity. */

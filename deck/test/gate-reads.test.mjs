@@ -167,11 +167,12 @@ test('no reads is never no checks', async (t) => {
 test('a gate2 is judged on what was read', async (t) => {
   tempDeck(t);
   const { work, at } = scratch(t);
+  git(work, 'update-ref', '-d', 'refs/remotes/origin/pilot'); // the clone has no local pilot either, so the diff has no base to read
   const run = registerRun({ repo: work, pid: process.pid });
   const args = { ...gate2(work, at, 'feat/x', { plan: { artefact: ARTEFACT, sha: at['design/x'], sliceCount: 1, surface: false } }), author: 'pilot:pilot-qa', body: 'Security: not triggered' };
   recordBase(run, args.ticket, 'pilot');
   const reads = await gateReads('deck_post', args);
-  assert.deepEqual(reads.found, { namesError: `git diff pilot...${at['feat/x'].slice(0, 7)} failed`, plan: plan() }, 'no local pilot');
+  assert.deepEqual(reads.found, { namesError: `git diff pilot...${at['feat/x'].slice(0, 7)} failed`, plan: plan() }, 'no copy of pilot, remote or local');
   assert.deepEqual(gateAsk('deck_post', { ...args, ticket: ` ${args.ticket} ` }), reads.ask, 'a padded id, which the store trims, reads the same ticket');
   const inPlace = await refusalOf(() => callTool('deck_post', args));
   assert.match(inPlace, /no line for E1 of the plan's edge cases.*could not be read \(git diff pilot/);
@@ -180,6 +181,64 @@ test('a gate2 is judged on what was read', async (t) => {
   const judged = await refusalOf(() => callTool('deck_post', args, { reads: given }));
   assert.match(judged, /while the feature diff changes agents\/x\.md/);
   assert.doesNotMatch(judged, /edge cases/);
+});
+
+test('a part dropped after the last merge stops the gate2', async (t) => {
+  tempDeck(t);
+  const { work, at } = scratch(t);
+  const dir = path.join(work, 'docs', 'design', 'x');
+  const part = (n, names) => fs.writeFileSync(path.join(dir, 'slices', `${n}.md`), `# ${n} Part\n\n## Behaviours\n\n${names.map((name, i) => `${i + 1}. \`${name}\` (run): seen.\n`).join('')}`);
+  git(work, 'checkout', '-q', '-b', 'feat/split', at['design/x']);
+  fs.mkdirSync(path.join(dir, 'slices'), { recursive: true });
+  part('S1', ['a draft is saved']);
+  part('S2', ['the list opens a draft']);
+  fs.appendFileSync(path.join(dir, 'architecture.md'), '| S2 | the list |\n');
+  git(work, 'add', 'docs');
+  git(work, 'commit', '-qm', 'two parts');
+  const sha = git(work, 'rev-parse', 'HEAD');
+  /** A gate2's arguments with `ticket` its plan, its run's record in the worktree holding `rows` and `lines`. */
+  const post = (signed, worktree = work) => {
+    // The plan names slug x, so each later ticket may take the record an open ticket holds (record-ticket.mjs).
+    const args = gate2(work, at, 'feat/x', { plan: { slug: 'x', artefact: ARTEFACT, sha, sliceCount: 2, ...signed } });
+    setSlices(registerRun({ repo: work, pid: process.pid }).id, [{ slice: 'S1 Part', state: 'integrated' }], undefined, { slug: 'x', ticket: args.ticket, base: 'pilot', branch: 'feat/x', worktree });
+    return args;
+  };
+  const args = post({ signed: { sha } });
+  assert.deepEqual(gateAsk('deck_post', args).split, { ticket: args.ticket, worktree: work, branch: 'feat/x' });
+  assert.deepEqual(gateAsk('deck_post', { ...args, repo: path.join(work, 'elsewhere') }).split, { ticket: args.ticket, worktree: work, branch: 'feat/x' }, 'posted from another folder');
+  const mirror = (slices, lines, ticket = args.ticket) => fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({ slug: 'x', ticket, slices, trailers: { S1: { at: sha, lines } } }));
+  const saw = (n) => `Evidence: B${n} run: seen`;
+  const read = () => gateReads('deck_post', args);
+  const S1 = { slice: 'S1 Part', state: 'integrated' };
+
+  mirror([S1], [saw(1)]);
+  assert.match(await refusalOf(read), /S2 dropped the behaviour `the list opens a draft`: build it as signed$/);
+  mirror([S1, { slice: 'S2 Part', state: 'planned' }], [saw(1)]);
+  assert.match(await refusalOf(read), /S2 dropped the behaviour/, 'a part not started is not built');
+  part('S1', ['a draft is saved', 'the list opens a draft']);
+  mirror([S1], [saw(1)]);
+  assert.match(await refusalOf(read), /: S1: B2 has no --trailer "Evidence: B2 run/, 'written in after the merge, with nothing seen');
+  mirror([S1], [saw(1), saw(2)]);
+  assert.ok((await read()).found);
+
+  mirror([S1], [saw(1), saw(2)], null);
+  assert.match(await refusalOf(read), /^the signed plan was not checked: .*names no ticket/);
+  mirror([S1], [saw(1), saw(2)], 'itm_other');
+  assert.match(await refusalOf(read), /^the signed plan was not checked: .*names the ticket itm_other/);
+  fs.rmSync(path.join(dir, 'run.json'));
+  assert.match(await refusalOf(read), /^the signed plan was not checked: .*no run record/);
+  const unnamed = gate2(work, at, 'feat/x', { plan: { artefact: ARTEFACT, sha, signed: { sha } } });
+  assert.equal(gateAsk('deck_post', unnamed).split, undefined, 'no record names a worktree to read');
+
+  part('S1', ['a draft is saved']);
+  const old = post({});
+  mirror([S1], [], old.ticket);
+  assert.equal(gateAsk('deck_post', old).base, 'pilot', 'its record is found');
+  assert.ok((await gateReads('deck_post', old)).found, 'a plan with no signed version');
+  const gone = post({ signed: { sha } }, path.join(work, 'gone'));
+  mirror([S1], [], gone.ticket);
+  assert.equal(gateAsk('deck_post', gone).split.worktree, path.join(work, 'gone'), 'its record is found');
+  assert.ok((await gateReads('deck_post', gone)).found, 'a worktree that is gone');
 });
 
 test('a question posted meanwhile holds the gate', async (t) => {

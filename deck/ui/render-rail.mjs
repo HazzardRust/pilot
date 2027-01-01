@@ -30,8 +30,10 @@ import {
 } from '../items.mjs';
 import { laneOf, runnableYellowOf } from '../lanes.mjs';
 import { partsWords } from '../../scripts/plan-size.mjs';
+import { remindersView } from '../reminders.mjs';
 import { yoursIndex } from '../status.mjs';
 import { tabFor } from '../tabs.mjs';
+import { markWords, waitOf, waitingCount } from '../waiting.mjs';
 import { SIZED_AT_GATE_1, ticketMarks } from '../view/ticket-marks.mjs';
 import { escapeHtml, renderMarkdown } from './markdown.mjs';
 import { renderTemplate, renderTime, renderMessages, setOff, withTitles, titleOf } from './render-parts.mjs';
@@ -94,6 +96,16 @@ export function ticketLabelOf(item, state, items) {
 }
 
 /**
+ * What a ticket waits on (waiting-on-you spec 2, 3): the mark, a link to the step's thread, then the tickets it starts
+ * after. Nothing for a ticket that waits on neither.
+ */
+function renderWait(wait) {
+  const mark = wait.step ? `<a class="waiting-on-you" href="/thread/${encodeURIComponent(wait.step.id)}">${markWords(wait)}</a>` : '';
+  const links = wait.after.map(renderStandingLink).join(', ');
+  return mark + (links && `<p class="starts-after">after ${links}</p>`);
+}
+
+/**
  * A planned ticket's parts, never minutes (ticket-states spec 7 as amended at Gate 2),
  * and its artefact, a private one's version beside it, linked to the gate1 that carries it.
  */
@@ -147,6 +159,7 @@ function renderTicketRow(item, index, count, isHead, isInHand, back, items, isCo
     `<li data-state="${state}"${mark}>${isCoPilot ? '<span class="lane-label">co-pilot</span>' : ''}${isHead ? '<span class="next">next</span>' : ''}${isYellowHead ? '<span class="next" data-lane="co-pilot">next</span>' : ''}${renderStandingLink(item)}` +
     `${item.live === true && !isLanding(item, items) ? '<span class="live">live</span>' : ''}` +
     `<span class="ticket-state" data-state="${state}">${ticketLabelOf(item, state, items)}</span>` +
+    renderWait(waitOf(item, items)) +
     // A signed plan sent back to planning (never-stuck §9 item 1): the mark, its why on hover.
     `${item.recut && state === 'red' ? `<span class="recut" title="${escapeHtml(String(item.recut.why ?? ''))}">re-cut</span>` : ''}` +
     renderQuestionCount(asked) +
@@ -198,6 +211,9 @@ const QUEUES = [
   ['small', 'Small jobs'],
 ];
 
+/** A count and how many of them wait on the user, as a Tickets tab and its queues' headings say it; none at zero. */
+const countWords = (count, waiting) => `${count}${waiting > 0 ? `, ${waiting} waiting on you` : ''}`;
+
 /**
  * One queue: a fold served shut, its heading and count the summary (overview-one-ticket spec 12-14,
  * L9), its tickets in deck order inside, the arrows moving a ticket within it only. `data-repo` keys
@@ -215,8 +231,9 @@ function renderTicketQueue([state, heading, tickets], head, marked, back, items,
     state === 'small' ? '' : state === 'yellow'
       ? ticket.id === coPilot ? '' : ticket.id === coPilotPendingTo ? 'pending' : coPilotPendingTo ? 'locked' : 'idle'
       : marked.includes(ticket) || isLanding(ticket, items) ? '' : ticket.id === pendingTo ? 'pending' : isPaused(ticket) ? '' : pendingTo ? 'locked' : 'idle';
+  const waiting = tickets.filter((ticket) => waitOf(ticket, items).own).length;
   const fold =
-    `<details class="ticket-queue" data-queue="${state}" data-repo="${escapeHtml(repoKey(repo))}"${held ? ' data-in-hand open' : ''}><summary>${heading} <span class="count">${tickets.length}</span></summary>` +
+    `<details class="ticket-queue" data-queue="${state}" data-repo="${escapeHtml(repoKey(repo))}"${held ? ' data-in-hand open' : ''}><summary>${heading} <span class="count">${countWords(tickets.length, waiting)}</span></summary>` +
     renderStandingPanel(
       tickets.map((ticket, index) => renderTicketRow(ticket, index, tickets.length, ticket === head, marked.includes(ticket), back, items, isCoPilot(ticket), ticket === yellowHead, swapOf(ticket), state === 'small' || (state !== 'yellow' && pendingTo !== null), sizeOf(ticket))),
       'none',
@@ -225,6 +242,13 @@ function renderTicketQueue([state, heading, tickets], head, marked, back, items,
     '</details>';
   return fold;
 }
+
+/** The reminders waiting in this repository, below the queues (system-reminders spec 5): each opens its thread, whose Close cancels it. */
+const renderReminders = (reminders) =>
+  reminders.length === 0 ? '' :
+    '<section class="reminders"><h3>Reminders</h3><ul class="tickets-list">' +
+    reminders.map(({ id, title, when }) => `<li><a href="/thread/${encodeURIComponent(id)}">${escapeHtml(title)}</a><span class="when">${escapeHtml(when)}</span></li>`).join('') +
+    '</ul></section>';
 
 /**
  * A closing report: its title, marked while the pilot has not closed it, and the
@@ -243,10 +267,10 @@ const renderReportRow = (item) =>
  * already knows when it serves the page. Notifications' is its notices alone
  * (deck-press-feedback L8); `notifications.mjs` adds the open threads only this
  * browser can say it has not seen. No attribute at all past zero — an empty
- * `[data-count]` would still draw a bare space.
+ * `[data-count]` would still draw a bare space. Tickets' adds how many wait on the user (waiting-on-you spec 5).
  */
-const renderTabSummary = (name, count) =>
-  `<summary${count > 0 ? ` data-count="${count}"` : ''}>${escapeHtml(name)}</summary>`;
+const renderTabSummary = (name, count, waiting = 0) =>
+  `<summary${count > 0 ? ` data-count="${countWords(count, waiting)}"` : ''}>${escapeHtml(name)}</summary>`;
 
 /**
  * A standing kind's own panel content (spec 2, 6; L6, L13; QA F1, and the walkthrough
@@ -388,8 +412,9 @@ const renderNotice = (item, tab, items) =>
  * (deck-press-feedback spec 7-9, L6), newest close first.
  */
 export const renderNotifications = (items, tabs, back) => {
+  const noticed = noticesOf(items);
   const rows =
-    noticesOf(items).map((item) => renderClosedNotice(item, back, items)).join('') +
+    noticed.map((item) => renderClosedNotice(item, back, items)).join('') +
     items
       .filter(isQueued)
       .reverse()
@@ -399,6 +424,7 @@ export const renderNotifications = (items, tabs, back) => {
   return rows && (
     '<form method="post" action="/clear-notices" data-in-place class="mark-all-form">' +
     `<input type="hidden" name="back" value="${escapeHtml(back)}" />` +
+    `<input type="hidden" name="ids" value="${escapeHtml(noticed.map((item) => item.id).join(','))}" />` +
     '<button type="submit" class="mark-all">Mark all seen</button></form>' + rows
   );
 };
@@ -575,7 +601,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
   const live = Object.values(lanes).map((lane) => lane.ticket).filter(Boolean);
   const marked = live.length ? live : Object.values(lanes).map((lane) => lane.next).filter(Boolean);
   const back = tab ? hrefFor(tab) : '';
-  const { sizeOf, running } = ticketMarks(ticketRepo, { records: tab?.records ?? [], rights: tab?.rights ?? [] });
+  const { sizeOf, running } = ticketMarks(ticketRepo, { records: tab?.records ?? [], rights: tab?.rights ?? [], limit: tab?.limit });
   // Every lane's word (spec 10, 16; ADR 0106), inside the live region (L5); a `queued` co-pilot lane's yellow head gets the blue `next` (L22).
   const coPilotState = tab ? coPilotStateOf(items, ticketRepo, tab.coPilot, tab.switching) : '';
   const yellowHead = coPilotState === 'queued' ? runnableYellowOf(items, ticketRepo)[0] : undefined; // the lane's next (spec 2)
@@ -593,12 +619,13 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
     NOTIFICATIONS: renderNotifications(items, tabs, back || '/'),
     // The notices' count at first paint (spec 9, L8); `notifications.mjs` adds the unseen open threads.
     NOTIFICATIONS_SUMMARY: renderTabSummary('Notifications', noticesOf(items).length),
-    TICKETS_SUMMARY: renderTabSummary('Tickets', tickets.length),
+    TICKETS_SUMMARY: renderTabSummary('Tickets', tickets.length, tab ? waitingCount(items, ticketRepo) : 0),
     TICKETS: tab
       ? `<div class="tickets-state" data-planning-state="${lanes.red.state}" data-concluding-state="${lanes.green.state}" data-co-pilot-state="${coPilotState}">` +
         renderMakeTickets(ticketRepo) +
         running.map(({ line }) => `<p class="self-right">${escapeHtml(line)}</p>`).join('') +
         (tickets.length ? queues.map(renderQueue).join('') : renderStandingPanel([], 'no tickets')) +
+        renderReminders(remindersView(items, ticketRepo)) +
         '</div>'
       : '',
     REPORTS_SUMMARY: renderTabSummary('Closing reports', openReports),

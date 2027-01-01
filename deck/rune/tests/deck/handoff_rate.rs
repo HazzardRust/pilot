@@ -13,7 +13,11 @@ fn frame(regions: Value) -> Runtime<State> {
     let view = View {
         screen: "home".into(),
         seq: 1,
-        regions: regions.as_object().expect("an object of regions").clone(),
+        regions: regions
+            .as_object()
+            .expect("an object of regions")
+            .clone()
+            .into(),
     };
     let mut rt = Runtime::new(
         State {
@@ -73,7 +77,7 @@ fn the_handoff_rate_icon_opens_a_pane_of_day_rows() {
         "shut before the press"
     );
 
-    press(&mut rt, "icon-handoffs");
+    press(&mut rt, "edge-handoffs");
 
     assert!(height(&rt, "panel-handoffs-body") > 0.0, "the pane opened");
     assert!(
@@ -107,14 +111,14 @@ fn the_handoff_rate_icon_opens_a_pane_of_day_rows() {
     for want in ["Crew", "Ticket", "itm_aaaa00000001", "itm_bbbb00000002"] {
         assert!(shown.iter().any(|t| t == want), "no {want:?} in {shown:?}");
     }
-    // Every pane is drawn, shut ones closed to nothing: the reports list once is the Reports pane's own,
-    // twice would be the layout's fallback arm drawing it in the Hand-offs pane.
+    // The Reports pane is shut and builds none of its contents, so a reports list here would be the
+    // layout's fallback arm drawing it in the Hand-offs pane.
     let lists = rt
         .elements()
         .into_iter()
         .filter(|e| !e.exiting && e.key.as_deref() == Some("reports"))
         .count();
-    assert_eq!(lists, 1, "the Hand-offs pane drew the reports list");
+    assert_eq!(lists, 0, "the Hand-offs pane drew the reports list");
 }
 
 /// `key`'s height once its motion settles.
@@ -138,7 +142,7 @@ fn the_panel_lists_each_handoff_with_its_figure_and_marks_the_early_one() {
     ]);
     let mut rt = frame(json!({ "handoffRate": region }));
 
-    press(&mut rt, "icon-handoffs");
+    press(&mut rt, "edge-handoffs");
 
     for key in [
         "handoffs-row-itm_h0000000001",
@@ -175,7 +179,7 @@ fn a_bad_handoff_rate_region_draws_no_handoffs() {
     let _scratch = ScratchPrefs::new("handoff-rate-bad");
     let mut rt = frame(json!({ "handoffRate": { "days": "not a list" } }));
 
-    press(&mut rt, "icon-handoffs");
+    press(&mut rt, "edge-handoffs");
 
     assert!(
         texts(&rt).iter().any(|t| t == "no hand-offs"),

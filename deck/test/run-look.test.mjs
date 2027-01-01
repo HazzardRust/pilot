@@ -15,13 +15,14 @@ import os from 'node:os';
 import path from 'node:path';
 
 import './no-open.mjs';
-import { markIdleHandoff, sessionPid } from '../run-claim.mjs';
+import { laneMarked, markIdleHandoff, sessionPid } from '../run-claim.mjs';
 import { look, main } from '../run-look.mjs';
 import { isAuthorized } from '../server-wait.mjs';
 import { listeningRepo } from '../wait.mjs';
 import { bearer, ensureSecret, readSecret } from '../../hooks/lib/deck-secret.js';
 import { step, traceFile } from '../../hooks/lib/wrapper-log.js';
 import { failedReason, timeline, traceRows } from '../trace.mjs';
+import { boundary, call, SESSION, writeSession } from './lib/session-rows.mjs';
 
 const OURS = path.join(os.tmpdir(), 'pilot-look-repo');
 const PID = 4242;
@@ -98,11 +99,12 @@ async function deckHolding(t, items, { coPilot = null, released = false, recordS
     });
   });
   if (late) {
-    // A deck still starting: its port refuses until `late.afterMs`, then this deck answers on it.
-    process.env.PILOT_DECK_PORT = String(late.port);
-    const timer = setTimeout(() => server.listen(late.port, '127.0.0.1'), late.afterMs);
-    t.after(() => new Promise((resolve) => { clearTimeout(timer); server.closeAllConnections(); server.close(() => resolve()); }));
-    return calls;
+    // A deck still starting: a request is refused, as fetch words it, until `late.afterMs`. The server holds its port
+    // throughout, since a port freed until then can be taken by another test process.
+    const up = performance.now() + late.afterMs;
+    const real = globalThis.fetch;
+    t.mock.method(globalThis, 'fetch', (...args) =>
+      performance.now() < up ? Promise.reject(new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } })) : real(...args));
   }
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }));
@@ -253,7 +255,7 @@ test('a start with no co-pilot to release, or no deck, still reports in', async 
 // session-start-deck-wait S1: the start races the deck's own start, so a refused release waits for it (spec 2, 5).
 test("the look's start waits for a deck that comes up 2 s in, and releases once", async (t) => {
   const claims = scratchHome(t);
-  const calls = await deckHolding(t, [], { released: true, late: { port: await deadPort(), afterMs: 2000 } });
+  const calls = await deckHolding(t, [], { released: true, late: { afterMs: 2000 } });
 
   const outcome = await look('start', { repo: OURS }, session);
 
@@ -656,7 +658,7 @@ test('the failed op takes only its literals', async (t) => {
   assert.deepEqual(failedLines(), [], 'a refusal logs nothing');
 
   let count = 0;
-  for (const op of ['turn', 'cleared']) {
+  for (const op of ['turn', 'open', 'cleared', 'uncompacted']) {
     for (const why of ['exited', 'unparsed', 'threw']) {
       const { code, lines } = await cli(['failed', '--op', op, '--why', why]);
       count += 1;
@@ -822,4 +824,184 @@ test('the session pid is CLAUDE_PID, else the parent', () => {
   assert.equal(sessionPid({ CLAUDE_PID: '4242' }, 7), 4242);
   assert.equal(sessionPid({}, 7), 7);
   for (const CLAUDE_PID of ['', '0', '-3', '1.5', 'abc']) assert.equal(sessionPid({ CLAUDE_PID }, 7), 7);
+});
+
+// --- compaction-trial S1: compact in place of a clear ------------------------------------------------------
+
+/** A posted hand-off whose session's transcript holds `rows`, and the look on it. */
+function filled(t, rows = [call(230_000)], over = {}) {
+  const claims = scratchHome(t);
+  const repo = path.join(claims, 'repo'); // a real folder: the switch is read there
+  fs.mkdirSync(repo, { recursive: true });
+  const handoff = { ...handoffItem(), repo, ...over };
+  stampPosted(claims, handoff.id);
+  const transcript = writeSession(path.join(claims, 'transcripts'), rows);
+  const deps = { ...session, settleMs: 50, read: async () => [handoff] };
+  return {
+    claims, handoff, transcript, deps, repo,
+    turn: (args = { transcript }) => look('turn', { repo, ...args }, deps),
+    after: (op, args = {}) => look(op, { repo, id: handoff.id, ...args }, deps),
+    lane: (name) => fs.writeFileSync(path.join(claims, `${name}-${handoff.id}.claim`), ''),
+  };
+}
+
+const said = (claims, pattern) => logLines(claims).filter((line) => pattern.test(line));
+
+test('a full pilot session compacts, and its one line holds both sizes and its number', async (t) => {
+  const { claims, handoff, turn, after, lane } = filled(t);
+
+  assert.deepEqual(await turn(), { act: 'compact', id: handoff.id });
+  lane('compacted');
+  const outcome = await after('cleared', { before: '230000', after: '7071' });
+
+  assert.equal(outcome.act, 'submit');
+  assert.deepEqual(said(claims, /mod: compacted /).map((line) => /number .*7071/.exec(line)?.[0]), ['number 1, before 230000, after 7071']);
+  const [row] = traceRows().filter(({ step: name }) => name === 'compacted');
+  assert.deepEqual([row.item, row.session, row.tokens], [handoff.id, SESSION, 230_000]);
+  assert.equal(fs.existsSync(path.join(claims, `posted-${PID}.stamp`)), false, 'the hand-off is over');
+});
+
+test('a compaction whose sizes were not read says so and carries on', async (t) => {
+  const { claims, turn, after, lane } = filled(t);
+  await turn();
+  lane('compacted');
+
+  assert.equal((await after('cleared')).act, 'submit');
+  assert.equal(said(claims, /mod: compacted .*before unread, after unread/).length, 1);
+});
+
+test('everyone else keeps the clear', async (t) => {
+  const cases = {
+    'a hand-off that starts the next ticket': [undefined, { next: 'itm_aaaaaaaaaaaa' }],
+    'a size under the advisory mark': [[call(200_000)], {}],
+    'a third fill': [[call(230_000), boundary(), call(60_000), boundary('auto'), call(60_000), call(230_000)], {}],
+  };
+  for (const [name, [rows, over]] of Object.entries(cases)) {
+    await t.test(name, async (inner) => {
+      const { handoff, turn } = filled(inner, rows, over);
+      assert.deepEqual(await turn(), { act: 'clear', id: handoff.id });
+    });
+  }
+  await t.test('a mod that passes no transcript', async (inner) => {
+    const { handoff, turn } = filled(inner);
+    assert.deepEqual(await turn({}), { act: 'clear', id: handoff.id });
+  });
+  await t.test('an idle hand-off, which is then let go', async (inner) => {
+    const { handoff, turn, after } = filled(inner);
+    markIdleHandoff(handoff.id);
+    assert.equal((await turn()).act, 'clear');
+    assert.deepEqual(await after('cleared'), { act: 'letgo', id: handoff.id });
+  });
+  await t.test('a session that posted no hand-off, as a lander or a self-right agent', async (inner) => {
+    const { transcript, deps, repo } = filled(inner);
+    assert.equal((await look('turn', { repo, transcript }, { ...deps, ppid: PID + 1 })).act, 'none');
+  });
+});
+
+test('a hand-over that never came clears, and the clear is then waited for as today', async (t) => {
+  const { claims, handoff, turn, after, lane } = filled(t);
+  await turn();
+
+  assert.deepEqual(await after('cleared'), { act: 'clear', id: handoff.id });
+  assert.equal(said(claims, /nothing handed over/).length, 1);
+  lane('handoff');
+  assert.equal((await after('cleared')).act, 'submit');
+  assert.equal(said(claims, /mod: compacted /).length, 1, 'the clear is not logged as a compaction');
+});
+
+test('a failed compaction clears an open hand-off and leaves a closed one', async (t) => {
+  const { claims, handoff, turn, after, deps } = filled(t);
+  await turn();
+  assert.deepEqual(await after('uncompacted', { why: 'threw' }), { act: 'clear', id: handoff.id });
+  assert.equal(said(claims, /threw/).length, 1);
+
+  deps.read = async () => [{ ...handoff, resolvedAt: new Date().toISOString() }];
+  assert.equal((await after('uncompacted', { why: 'skipped' })).act, 'none');
+
+  deps.read = async () => { throw new Error('no deck'); };
+  assert.equal((await after('uncompacted', { why: 'threw' })).act, 'none');
+  assert.equal(said(claims, /not cleared, the deck did not answer/).length, 1);
+});
+
+test('a failed compaction does not clear for a hand-off another session has picked up', async (t) => {
+  const { claims, turn, after, lane } = filled(t);
+  await turn();
+  lane('handoff');
+
+  assert.equal((await after('uncompacted', { why: 'threw' })).act, 'none');
+  assert.equal(said(claims, /not cleared, another session has picked it up/).length, 1);
+});
+
+test('a compaction handed over takes the hand-off from every later start', async (t) => {
+  const { handoff, turn, after, lane } = filled(t);
+  await turn();
+  lane('compacted');
+
+  assert.equal((await after('cleared')).act, 'submit');
+  assert.ok(laneMarked(handoff.id));
+});
+
+test('a compaction whose hand-off another session took hands nothing over and does not clear', async (t) => {
+  const { claims, turn, after, lane } = filled(t);
+  await turn();
+  lane('handoff');
+
+  assert.equal((await after('cleared', { before: '230000' })).act, 'none');
+  assert.equal(said(claims, /mod: compacted .*another session has picked it up/).length, 1);
+  assert.equal(traceRows().filter(({ step: name }) => name === 'compacted').length, 0);
+});
+
+test('open says whether the hand-off is open and taken, and keeps a waiting compaction from going stale', async (t) => {
+  const { claims, handoff, turn, after, lane, deps } = filled(t);
+  await turn();
+  const mark = path.join(claims, `compact-${handoff.id}.stamp`);
+  fs.utimesSync(mark, new Date(0), new Date(0));
+
+  assert.deepEqual(await after('open'), { act: 'open', id: handoff.id, taken: false });
+  assert.ok(Date.now() - fs.statSync(mark).mtimeMs < 60_000, 'the mark is fresh again');
+  lane('handoff');
+  assert.equal((await after('open')).taken, true);
+  assert.equal(fs.existsSync(mark), false, 'a reset given up drops its mark');
+  deps.read = async () => [];
+  assert.equal((await after('open')).act, 'none');
+});
+
+test('a waiting compaction given up drops its mark, and one Claude Code made meanwhile is not made again', async (t) => {
+  await t.test('the deck did not answer', async (inner) => {
+    const { claims, handoff, turn, after, deps } = filled(inner);
+    await turn();
+    deps.read = async () => { throw new Error('no deck'); };
+    assert.equal((await after('open')).act, 'none');
+    assert.equal(fs.existsSync(path.join(claims, `compact-${handoff.id}.stamp`)), false);
+  });
+  await t.test('the lane has handed the record to a compaction already', async (inner) => {
+    const { handoff, turn, after, lane } = filled(inner);
+    await turn();
+    lane('compacted');
+    assert.equal((await after('open')).taken, true);
+    assert.ok(laneMarked(handoff.id), 'and no later start is handed it');
+  });
+});
+
+test('the switch turns the trial off from the next hand-off', async (t) => {
+  const { claims, handoff, turn } = filled(t);
+  fs.writeFileSync(path.join(process.env.HOME, '.gitconfig'), '[pilot]\n\tcompaction = off\n');
+
+  assert.deepEqual(await turn(), { act: 'clear', id: handoff.id });
+  assert.equal(said(claims, /mod: clears .*pilot\.compaction is off/).length, 1);
+});
+
+test('the compaction flags take only their shapes', async (t) => {
+  scratchHome(t);
+  const id = 'itm_0123456789ab';
+  const refused = [
+    ['turn', '--transcript', `${SESSION}.jsonl`],
+    ['turn', '--transcript', path.join(os.tmpdir(), 'other.jsonl')],
+    ['cleared', '--id', id, '--transcript', path.join(os.tmpdir(), `${SESSION}.jsonl`)],
+    ['cleared', '--id', id, '--before', '-1'],
+    ['uncompacted', '--id', id],
+    ['uncompacted', '--id', id, '--why', 'bored'],
+    ['open'],
+  ];
+  for (const argv of refused) assert.deepEqual(await cli(argv), { code: 2, lines: [] }, argv.join(' '));
 });

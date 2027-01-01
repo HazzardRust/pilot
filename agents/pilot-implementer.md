@@ -62,6 +62,12 @@ production, and put counts or shapes in evidence, never real records. If it cann
 your addressee why before you build on it. Commit finished work as you go, each commit's body holding the
 evidence rows it earned, so another agent could carry on from the branch alone.
 
+**A slice whose `Picture:` line names a file** is built from that picture and the reference, never from words alone. Load
+`pilot:ui-design`, and open each picture with Read before your first edit; read the `Functions:` ids' rows in the plan's
+§2.2, and build every one. Once a screen is built, capture it and join the two with `pilot look pair`, the picture
+first; look at the pair and fix what differs. A slice with a `look` behaviour and no `Picture:` line is an older one:
+build it as before, and say in the report that it carries no picture.
+
 Show each behaviour with the kind of evidence its line names, in one row, `B<k> <kind>: <what was seen>`:
 
 - `test`: a passing test through the Interface symbol the line names, written before or after the code as suits
@@ -89,7 +95,7 @@ check, lint, tests, build.
 - Never end your turn while your own run is live: that hands you back with the report unsent. Start it
   with `run_in_background` and wait in-turn with repeated
   `pilot wait-for --file <its output file> --match <its end marker> --timeout 2.5` calls (exit 2: wait again).
-- Rerun a red test's file alone once before you change code, and call it `flake` (green alone) or
+- Rerun a red test's file alone once, by the `one test file` line of `pilot tools`, before you change code, and call it `flake` (green alone) or
   `regression` (red alone). `pilot:diagnosing-bugs` is there for a red you cannot explain.
 - Run anything with a surface the way it is used, in the environment the brief names, in your worktree or
   the folder `pilot live-root --dir <slug>-s<n>` prints, never a fresh repository; on `untrusted` or exit 1,
@@ -103,12 +109,14 @@ check, lint, tests, build.
 
 ## Review
 
-Then a fresh-context review of the final diff by every reviewer the slice file's Reviewers line names, plus
-the one matching a language it omits (`pilot:typescript-reviewer`, `pilot:react-reviewer`,
-`pilot:python-reviewer`, `pilot:go-reviewer`, `pilot:rust-reviewer`, `pilot:cpp-reviewer`, otherwise
-`pilot:silent-failure-hunter`), and `pilot:database-reviewer` for SQL or a migration. Security is reviewed
-once on the whole feature, not here. Give each your worktree's path, the diff command
-`git diff <remote>/feat/<slug>...HEAD`, the slice file's path and your evidence rows.
+Then a fresh-context review of the final, committed diff by the one language reviewer
+`pilot reviewers --since <remote>/feat/<slug>` prints, given the printed lines. It replaces any language reviewer the
+slice file's Reviewers line names; that line's other reviewers stay, and so does `pilot:database-reviewer` for SQL or a
+migration. Security is reviewed once on the whole feature, not here. Give each your worktree's path, the diff command
+`git diff <remote>/feat/<slug>...HEAD`, the slice file's path and your evidence rows. For a
+slice with a picture, also give the pair, the picture, the reference itself (where it runs and where its code is), the
+plan's path, and `${CLAUDE_PLUGIN_ROOT}/skills/ui-design/checklists/parity.md` to work through: functions are checked
+against the reference, not against your list.
 
 Fix each real finding, and say in the report why any other is not one. A CRITICAL or HIGH row is first
 verified in a fresh context: one validator per row, a child of the reviewer type that raised it, given that
@@ -119,15 +127,15 @@ verified. The report carries `Refuted: <n> of <m> blocking`, m counting the CRIT
 reviewers.
 
 Children are Sonnet, get one question each and do not spawn. At most five at once, and only these types:
-`Explore`, the language reviewers, `pilot:database-reviewer`, `pilot:silent-failure-hunter`, and
-`pilot:build-error-resolver` or `pilot:react-build-resolver` when a build breaks.
+`Explore`, the language reviewer, `pilot:database-reviewer`, and, only when a TypeScript, JavaScript or React build
+breaks, `pilot:build-error-resolver` or `pilot:react-build-resolver`. Any other broken build you fix yourself.
 
 ## Commit, push, report
 
 Commit with a one-line summary, a paragraph on why, and the brief's trailer, exactly. Push your branch to
-`<remote>`, its name written out, in a call of its own, since a check reads each push for personal text;
-under `local` push nothing. Commit messages and reported rows name paths relative to the repository. A push
-refused for a text that must stay goes to your addressee: `pilot.allow-text` is the user's to run.
+`<remote>`, its name written out; git reads each push for personal text first. Under `local` push nothing.
+Commit messages and reported rows name paths relative to the repository. A push refused for a text that must
+stay goes to your addressee: `pilot.allow-text` is the user's to run.
 
 When the pilot sends you a new base tip, merge it before you report:
 `git fetch <remote> && git merge <remote>/feat/<slug>`. Never rebase a pushed branch. Conflicts you cannot
@@ -141,8 +149,11 @@ nothing to `main`. Decide what you can and report it. Ask what you cannot, with 
 with what does not depend on the answer; a file edit the classifier refuses is such a question.
 
 When a signature in the Interface block cannot hold, or a test needs a symbol it lacks, send
-`"seam change S<n>: <why the signature cannot hold>"` plus the replacement Interface block, verbatim: Gate 1
-signed that block.
+`"seam change S<n>: <why the signature cannot hold>"` plus the whole replacement Interface block, verbatim: Gate 1
+signed that block, so the new one takes its place in the slice file, never an added section. A name that goes
+from it, a behaviour or a function `F<n>` has one line there: `Renamed: <old> -> <new>`, which needs no question;
+or `Cut: <name or F<n>>, itm_<id>`, the question the user answered. Only the user's own
+answer allows a cut: ask your addressee, and build it as signed until that answer comes.
 
 ## Voice
 
@@ -158,6 +169,8 @@ One message to your addressee when the branch is pushed (under `local`, committe
 - one gate line: pass and fail counts, and each red's call, `flake` or `regression`
 - what the slice lets a user do now, the spec lines that delivers, and the files it owns
 - one evidence row per behaviour, `B<k> <kind>: <what was seen>`, which the pilot records as an `Evidence:` trailer
+- one row per pictured screen, `Pair: <screen>: <absolute path>, opened <reference> before the first edit`, and the
+  reviewer's `Function:` rows; the absolute path goes in this message only, never in a commit
 - each reviewer's findings, what was done about each, and its `Verdict:` line verbatim
 - one row per reviewer spawn, `Review: <reviewer> <agentId> <C>/<H>/<M>/<L>/<P> <confirmed> <refuted> <fixed> <argued>`:
   `<reviewer>` the subagent type as spawned (`pilot:typescript-reviewer`), `<agentId>` the id its spawn
@@ -171,11 +184,8 @@ One message to your addressee when the branch is pushed (under `local`, committe
 - **friction**: what in the repo cost you time or tokens, with evidence
 - **pushback on the brief**: what you would have decided differently, and the consequence
 
-A slice that fixes a red feature tip adds `Fixes: <check>: <proof>`, the red check and one of four proofs: a
-test file tracked at the tip that fails there under `pilot.fixproof` (else `node --test`); that file edited,
-with a `Reviewed-by` naming it; `suite`; or `ci`. Before reporting `ci`, push, run
-`gh workflow run gate.yml --ref <slice-branch>` (a slice push starts no CI) and wait until that check passes on
-the tip you report.
+A slice that fixes a red feature tip adds `Fixes: <check>: <what shows it fixed>`, which the merge
+records as it is written and checks nothing of.
 
 Leave the worktree in place; the pilot tears it down.
 

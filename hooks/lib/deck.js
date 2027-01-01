@@ -368,7 +368,7 @@ const STORED = Object.freeze({ kind: 'ticket', field: 'ticket', coPilots: 'coPil
  * The standing kinds (L6): open, and never waiting on the user, so never holding
  * a turn. `deck/items.mjs` `STANDING_KINDS` spelled for the hooks; `join.test.js` pins both.
  */
-const STANDING_KINDS = [STORED.kind, 'report', 'steps'];
+const STANDING_KINDS = [STORED.kind, 'report', 'steps', 'reminder'];
 
 function isStanding(item) {
   return Boolean(item && STANDING_KINDS.indexOf(item.kind) !== -1);
@@ -520,6 +520,11 @@ function recallStampPath(agentId) {
  */
 const deckDownClaim = function (sessionId) {
   return sessionKey(sessionId) + '-deck-down';
+};
+
+/** The lane's request that the guard warn this session again (compaction-trial A15), taken once a reading is under the advisory. */
+const rearmClaim = function (sessionId) {
+  return 'rearm-' + sessionKey(sessionId);
 };
 
 /**
@@ -825,6 +830,7 @@ module.exports = {
   isStanding: isStanding,
   isRecord: isRecord,
   pickupPath: pickupPath,
+  rearmClaim: rearmClaim,
   privateInbox: privateInbox,
   projectDir: projectDir,
   readPosted: readPosted,

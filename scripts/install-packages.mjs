@@ -1,25 +1,12 @@
-/** How a landing, an integration or the lander's gate installs a repository's packages, whatever its package manager, and why an install failed. */
+/** How a landing, an integration or the lander's gate installs a repository's packages, by the command `repo-tools.mjs` names, and why an install failed. */
 
 import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { findCredential } from '../deck/credential.mjs';
+import { toolsIn } from './repo-tools.mjs';
 
-export const PNPM_LOCK = 'pnpm-lock.yaml';
 /** The most characters of a tool's reason that are repeated. */
 const REASON_MOST = 300;
-
-/** This repository's own `git config <key>`, or null: local only, so no other file can name a command to run. */
-export function localConfig(cwd, key, env = process.env) {
-  const read = spawnSync('git', ['config', '--local', '--no-includes', '--get', key], { cwd, env, encoding: 'utf8', windowsHide: true });
-  return (read.status === 0 && read.stdout.trim()) || null;
-}
-
-/** How the repository in `cwd` installs: its `pilot.install`, for any other package manager, else its lockfile's exact install. */
-export function installCommand(cwd, env = process.env) {
-  return localConfig(cwd, 'pilot.install', env) ?? (fs.existsSync(path.join(cwd, PNPM_LOCK)) ? 'pnpm install --frozen-lockfile' : 'npm ci');
-}
 
 /** npm's mark on each line of a failure: `npm error`, `npm ERR!` before npm 10. */
 const NPM_ERROR = /^npm (?:error|ERR!)\s*/;
@@ -40,9 +27,12 @@ function reasonIn(stderr, stdout) {
   return why.length > REASON_MOST ? `${why.slice(0, REASON_MOST - 1)}…` : why;
 }
 
-/** Install the packages of the repository in `cwd` under `env`; throws `<command> exited <n>: <reason>`, one line. */
+/** Install the packages of the repository in `cwd` under `env`, if it has any; throws one line, `<command> exited <n>: <reason>` or the refusal of a repository whose install is not known. */
 export function installPackages(cwd, { env = process.env } = {}) {
-  const command = installCommand(cwd, env);
+  const { install } = toolsIn(cwd, env);
+  if (install === null) return;
+  if (install.missing) throw new Error(install.missing);
+  const { command } = install;
   // A command string and a shell: `npm` is `npm.cmd` on Windows. No output limit: Node would stop a talkative install at 1 MB.
   const run = spawnSync(command, { cwd, env, shell: true, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: Infinity, windowsHide: true });
   if (run.status === 0) return;

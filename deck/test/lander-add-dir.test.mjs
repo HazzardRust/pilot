@@ -8,7 +8,6 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -20,6 +19,7 @@ import { keptWorktree } from '../landing-replies.mjs';
 import { storeText } from '../store-text.mjs';
 import { addReply, listItems, postItem, settleLanding } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
+import { agentSpawn, begun } from './lib/agent-spawn.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CLAUDE = path.resolve(os.tmpdir(), 'no-such-claude', process.platform === 'win32' ? 'claude.exe' : 'claude');
@@ -66,19 +66,8 @@ const withConflictDir = (id, dir) => listItems().map((item) => (item.id === id
 const addDirsOf = (args) => args.flatMap((word, at) => (word === '--add-dir' ? [args[at + 1]] : []));
 
 function aSpawn(t) {
-  const calls = [];
-  let next = 50_000;
-  const live = new Set();
-  const spawn = (command, args, options) => {
-    const child = new EventEmitter();
-    child.pid = (next += 1);
-    live.add(child.pid);
-    const call = { command, args, options, brief: '', child };
-    child.stdin = { on() {}, end(text) { call.brief = text; } };
-    calls.push(call);
-    return child;
-  };
-  return { calls, deps: { spawn, env: { PATH: '' }, claude: CLAUDE, home: scratch(t, 'home'), alive: (pid) => live.has(pid) } };
+  const { calls, spawn, alive } = agentSpawn();
+  return { calls, deps: { spawn, env: { PATH: '' }, claude: CLAUDE, home: scratch(t, 'home'), alive } };
 }
 
 /** The `--add-dir` operands of the argv `ensureLander` starts with while the store holds `items`; the store is put back after. */
@@ -88,7 +77,7 @@ function addedFor(t, items, repo) {
   fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(was), items }));
   const { calls, deps } = aSpawn(t);
   try {
-    assert.deepEqual(ensureLander(repo, deps), { started: true });
+    assert.deepEqual(begun(ensureLander(repo, deps)), { started: true });
   } finally {
     fs.writeFileSync(file, was);
   }

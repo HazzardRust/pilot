@@ -30,8 +30,10 @@ windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem", "Win32
 [profile.dev]
 debug = "line-tables-only"
 
+# Optimised, or the tests lay out and shape text at a fraction of the speed: `tests/deck/parity.rs` draws some 1,700 windows.
 [profile.dev.package."*"]
 debug = false
+opt-level = 1
 
 # build.rs turns theme.json's space and motion into consts.
 [build-dependencies]

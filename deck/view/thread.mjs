@@ -7,14 +7,18 @@
 import { labelOf } from '../../hooks/lib/deck-events.js';
 import { itemNamed } from '../item-index.mjs';
 import {
-  KIND_REPORT, KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, OWNER_KINDS, accentOf, authorKind, isBlocking,isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
+  KIND_REPORT, KIND_SIGNOFF, KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, accentOf, authorKind, isBlocking, isGate, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
   standingOf, threadState, ticketWornBy, waitingOn,
 } from '../items.mjs';
-import { clearNotice, deckSnapshot } from '../store.mjs';
-import { tabFor, tabsOf } from '../tabs.mjs';
+import { seenChain } from '../items-pass.mjs';
+import { archivedItem, clearNotice, deckSnapshot } from '../store.mjs';
+import { tabFor } from '../tabs.mjs';
+import { holdsUpWords } from '../waiting.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
-import { GATE_NAMES, STATE_BUCKETS, stepsOwedOf } from '../ui/render-cards.mjs';
+import { GATE_NAMES, STATE_BUCKETS, chainNote, stepsKind, stepsOwedOf } from '../ui/render-cards.mjs';
 import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
+import { askedOf, foldsSteps, gateEvidence, lessonSource, skippedOf } from '../ui/render-parts.mjs';
+import { openWalkIn, tabsIn } from './derived.mjs';
 
 // An id, alone or as a thread's path; or a whole web address, taken first and kept as typed: a title put in place
 // of its path leaves an address that goes nowhere (links-open spec 6).
@@ -122,51 +126,54 @@ export function titled(text, items) {
   return out.join('\n');
 }
 
-/** The ticket line of `renderTicketStanding`, as words: the ticket's title and where it stands; a card's too (A2). */
-export function ticketLineOf(item, items, lanes) {
+/** The ticket line of `renderTicketStanding`, as words: the ticket's title and where it stands. */
+function ticketLineOf(item, items, lanes) {
   const ticket = item.kind === KIND_TICKET ? undefined : ticketWornBy(item, items);
   if (!ticket) return undefined;
   const coPilot = typeof ticket.repo === 'string' ? lanes.coPilots[repoKey(ticket.repo)] ?? null : null;
   const standing = standingOf(ticket, items, coPilot);
-  return `${ticket.title} ${standing === 'paused' ? `paused on ${waitingOn(ticket, items)}` : standing}`;
+  const held = holdsUpWords(item, items);
+  return `${ticket.title} ${standing === 'paused' ? `paused on ${waitingOn(ticket, items)}` : standing}${held && ` · ${held}`}`;
 }
 
 const kindOf = (item) =>
-  (item.kind === KIND_USER ? 'user generated' : GATE_NAMES[item.kind] ?? item.kind) + (isBlocking(item) ? ' · blocking' : '');
+  (item.kind === KIND_USER ? 'user generated' : item.kind === KIND_STEPS ? stepsKind(item) : GATE_NAMES[item.kind] ?? item.kind) + (isBlocking(item) ? ' · blocking' : '');
 
 const byOf = (message) =>
   message.from === 'user' ? 'you' : message.from === 'deck' || message.author === 'deck' ? 'deck' : message.author ?? 'pilot';
 
 /**
- * Who has taken a user's reply, as raw data (L3): the delivered kinds `OWNER_KINDS` knows and the `deliveredAt`
- * stamp; Rune words and times it. Undefined for a reply not delivered or with no known kind left.
+ * Who has taken a user's reply and each agent it was then `passed` to, as raw data (L3, `seenChain`), with the
+ * `deliveredAt` stamp; Rune words and times it. A pass takes that stamp off, and a passed reply shows no time: `at` is
+ * then when it was said, for a Rune that needs one. Undefined for a reply not delivered or with no known kind left.
  */
 export function seenOf(message) {
-  if (message.from !== 'user' || !message.deliveredAt) return undefined;
-  const by = [...new Set([message.deliveredTo].flat())].filter((kind) => OWNER_KINDS.includes(kind));
-  return by.length === 0 ? undefined : { by, at: message.deliveredAt };
+  if (message.from !== 'user') return undefined;
+  const { by, passed } = seenChain(message);
+  if (by.length === 0) return undefined;
+  return { by, at: message.deliveredAt ?? message.repliedAt, ...(passed.length > 0 && { passed }) };
 }
 
 /** A message's attachments as S1 stored them (deck-media S6): descriptors only, each url relative to the deck, never bytes. */
 export const filesOf = (message) => (Array.isArray(message.files) && message.files.length > 0 ? { files: message.files } : {});
 
-const step = (item) => (item ? { id: item.id, title: item.title } : undefined);
+/** A thread beside this one, `name` what the page calls the arrow to it. */
+const step = (item, name) => (item ? { id: item.id, title: item.title, name } : undefined);
 
 /**
  * A walkthrough's where and who, and its whole step list (deck-shows-every-ask spec 6, L5): each field
  * as posted, a missing one left out, so Rune draws a URL, login and dir line under the body and then
- * the numbered `screens`, before the messages. `login` names where the account is, never a credential: the
+ * the numbered `screens`, before the messages, `folded` where the page folds them (QA's). `login` names where the account is, never a credential: the
  * store refuses what looks like one before it is held (`store-items.mjs` `refuseCredentials`).
  */
 const walkthroughOf = (item) => {
-  // QA's walkthrough carries its steps in its overview, so it is sent no list (deck-media spec 20); `renderStepsFold`'s test.
-  const listed = item.kind === KIND_WALKTHROUGH && authorKind(item.author) === 'qa' ? [] : item.screens ?? [];
-  const steps = listed.map(String);
+  const steps = (item.screens ?? []).map(String);
   const where = ['shell', 'dir'].map((name) => item[name]).filter((part) => typeof part === 'string').join(' · ');
   return {
     ...Object.fromEntries(['url', 'login', 'dir'].filter((name) => typeof item[name] === 'string').map((name) => [name, item[name]])),
     ...(where === '' ? {} : { where }),
     steps,
+    folded: foldsSteps(item),
     // `stepCommandWord` stays here: Rune draws `where` before the steps this marks (fewest-user-steps S7).
     commands: steps.map((step) => stepCommandWord(step) !== null),
   };
@@ -178,15 +185,31 @@ const stepsView = (item) => {
   return { texts: steps.map((each) => String(each?.text ?? '')), done: steps.map((each) => typeof each?.done === 'string'), owed: stepsOwedOf(item).owed, open: isOpen(item) };
 };
 
-/** `query` is `{ id, all }`; null for an id the deck does not hold. */
-export function threadView(reads, { id, all = false }) {
+/** A gate's rows, what its Sign off waits on and what was skipped, each left out where the page draws none. */
+const evidenceOf = (item, items) => {
+  const gate = isGate(item.kind);
+  const [evidence, waitsOn, skipped] = [
+    gate ? gateEvidence(item, items) : [],
+    gate || item.kind === KIND_SIGNOFF ? askedOf(item, items) : [],
+    skippedOf(item, items),
+  ];
+  return Object.fromEntries(Object.entries({ evidence, waitsOn, skipped }).filter(([, rows]) => rows.length > 0));
+};
+
+/**
+ * `query` is `{ id, all }`; null for an id the deck does not hold. `archived` is the item read off a month file
+ * where the live deck holds none: its thread reads as any other, and `replyView` offers it no box.
+ */
+export function threadView(reads, { id, all = false }, archived = null) {
   const { items, lanes } = reads;
-  const item = itemNamed(items, id);
+  const item = itemNamed(items, id) ?? archived;
   if (!item) return null;
-  const tabs = tabsOf(reads.runs, items, reads.agents, reads.added, lanes);
+  const tabs = tabsIn(reads);
   const tab = tabFor(tabs, item.repo);
-  const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item));
+  const walk = openWalkIn(reads, tab);
+  const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item), tab ? walk : walk.filter((each) => each.id === id));
   const state = threadState(item);
+  const which = all ? 'thread' : 'open thread';
   return {
     title: item.title,
     kindLine: {
@@ -200,30 +223,35 @@ export function threadView(reads, { id, all = false }) {
     },
     // `run` is the owning deck's address, as the page's way back (`hrefFor(tab)`) carries it: Escape goes there.
     nav: {
-      prev: step(prev),
+      prev: step(prev, `Previous ${which}`),
       code: tab?.name,
       run: tab ? tab.repo : null,
-      next: step(next),
+      next: step(next, `Next ${which}`),
       position: at === -1 ? undefined : `${at + 1}/${list.length}`,
     },
     typeNote: noteFor(item) ?? undefined,
+    author: item.author === undefined ? 'pilot' : authorKind(item.author),
     body: titled(item.body, items),
     ...filesOf(item), // the post's own files (an agent's deck_post), under the body as a message's are under its words
+    chainNote: chainNote(item),
+    teaches: lessonSource(item),
+    ...evidenceOf(item, items),
     messages: messagesOf(item).map((message) => {
       const seen = seenOf(message);
       // A deck message's label leads its text, so a Rune of any age draws it (deck-message-events A2).
       const label = labelOf(message);
       const text = titled(message.text, items);
-      return { by: byOf(message), at: message.repliedAt, text: label === null ? text : `**${label}**\n\n${text}`, ...(seen && { seen }), ...filesOf(message) };
+      return { by: byOf(message), at: message.repliedAt, text: label === null ? text : `**${label}**\n\n${text}`, ...(typeof message.pickedUpAt === 'string' && { pickedUpAt: message.pickedUpAt }), ...(seen && { seen }), ...filesOf(message) };
     }),
     resolution: isOpen(item) ? undefined : titled(item.resolution, items),
+    closedAt: isOpen(item) ? undefined : item.resolvedAt,
     // A steps thread's list, with Done while it is open (L5): drawn by the thread region, not the reply box. `done` is each
     // step's tick, the user's alone (fewest-user-steps L4), beside its text.
     ...(item.kind === KIND_STEPS ? { steps: stepsView(item) } : {}),
     ...(item.kind === KIND_WALKTHROUGH || (item.kind === KIND_REPORT && (item.url !== undefined || (item.screens ?? []).length > 0))
       ? { walkthrough: walkthroughOf(item) }
       : {}),
-    archived: false,
+    archived: item === archived,
   };
 }
 
@@ -238,4 +266,7 @@ export function seeThread(id, announce) {
   announce('thread-seen');
 }
 
-export default ({ reads, query }) => (query.screen === 'thread' ? threadView(reads, query) : null);
+// An archived thread is read off its month file only when the live deck holds none (store-durability spec 8).
+const archivedOf = ({ items }, id) => (id && !itemNamed(items, id) ? archivedItem(id) : null);
+
+export default ({ reads, query }) => (query.screen === 'thread' ? threadView(reads, query, archivedOf(reads, query.id)) : null);

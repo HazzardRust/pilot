@@ -173,7 +173,6 @@ function gateIn(repo, kept, install = () => {}) {
 
 test('the gate installs first, in the kept folder, under the environment its tests get', (t) => {
   const { repo, kept } = fixture(t);
-  fs.writeFileSync(path.join(kept, 'package.json'), '{}\n');
   const { code, steps } = gateIn(repo, kept);
   assert.equal(code, 0);
   const env = { PATH: '/bin' };
@@ -182,20 +181,12 @@ test('the gate installs first, in the kept folder, under the environment its tes
 
 test('a failed install starts no tests, and says its reason', (t) => {
   const { repo, kept } = fixture(t);
-  fs.writeFileSync(path.join(kept, 'package.json'), '{}\n');
   const { code, steps, lines } = gateIn(repo, kept, () => {
     throw new Error('npm ci exited 1: out of step');
   });
   assert.equal(code, 1);
   assert.deepEqual(steps.map(({ step }) => step), ['install']);
   assert.deepEqual(lines, ['pilot lander: the install failed (npm ci exited 1: out of step)']);
-});
-
-test('no package.json, no install', (t) => {
-  const { repo, kept } = fixture(t);
-  const { code, steps } = gateIn(repo, kept);
-  assert.equal(code, 0);
-  assert.deepEqual(steps.map(({ step }) => step), ['test']);
 });
 
 test('git config, helper and repository variables never reach the child, and identity does', (t) => {

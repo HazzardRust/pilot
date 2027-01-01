@@ -15,7 +15,7 @@
  * under `deck/`, and the exit code it answers with is this process's.
  */
 
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -27,8 +27,10 @@ import { main as ghStub } from '../scripts/gh-stub.mjs';
 import { main as host } from '../scripts/host-setting.mjs';
 import { main as uninstall } from '../scripts/uninstall.mjs';
 import { main as update } from '../scripts/update.mjs';
+import { main as stopSessions } from '../deck/stop.mjs';
 import { main as reach } from '../scripts/apply-reach.mjs';
 import { budget } from '../deck/budget.mjs';
+import { steps } from '../deck/steps-command.mjs';
 import { ready } from '../deck/schedule.mjs';
 import { state } from '../deck/state-command.mjs';
 import { trace } from '../deck/trace.mjs';
@@ -37,7 +39,7 @@ import { fromLeash, startScratch, stopScratch } from '../deck/scratch.mjs';
 import { fromRoot } from '../deck/spawn-root.mjs';
 import { openFile, rotateSecret } from '../deck/launch.mjs';
 import { openDeck, PACKAGE_ROOT, runCopy } from '../deck/open.mjs';
-import { defaultGet, defaultRun, ensureRune } from '../deck/rune-bin.mjs';
+import { defaultGet, ensureRune, runeHost } from '../deck/rune-bin.mjs';
 import { main as serveDeck } from '../deck/daemon.mjs';
 import { storeDir } from '../deck/store.mjs';
 import { readUsageSwitch, setUsageSwitch } from '../deck/usage-switch.mjs';
@@ -65,7 +67,7 @@ import { PLUGIN_VERSION } from '../deck/version.mjs';
 import { main as listTickets } from '../deck/tickets.mjs';
 import { look } from '../deck/look.mjs';
 import { main as listProcesses, processTable } from '../deck/procs.mjs';
-import { main as collectGarbage, deckPidNow, landSweep } from '../deck/gc.mjs';
+import { main as collectGarbage, deckPidNow, sweep } from '../deck/gc.mjs';
 import { main as doctor, slugsWarning } from '../deck/doctor.mjs';
 import { main as restoreStore, mainWriteBack, storePid } from '../deck/store-restore.mjs';
 import { exportStore, importStore } from '../deck/store-move.mjs';
@@ -75,11 +77,13 @@ import { main as speed } from '../deck/speed-summary.mjs';
 import { main as stoppers } from '../deck/stoppers.mjs';
 import { openPilot } from '../deck/session.mjs';
 import { bypassedToplevel, bypassHint, main as bypassMain, recordHint } from '../scripts/bypass.mjs';
+import { logsMain } from '../scripts/logs.mjs';
 import { main as pluginsMain } from '../scripts/plugins.mjs';
 import { runSettings, startArgs } from '../deck/run-env.mjs';
 import { readReach } from '../scripts/reach.mjs';
 import { bearer } from '../hooks/lib/deck-secret.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
+import { pushCheckEnv, pushCheckGap } from '../hooks/push-check.js';
 
 // Before any git runs: no git this CLI spawns in a repository is one planted there (spec 7).
 searchPathOnly();
@@ -124,6 +128,13 @@ const usage = () => `pilot — the deck for piloted runs
   pilot bypass hint start|blocked
                  print the line naming pilot bypass on and its cost, once per repository
                  and place, or nothing where it was said or the repository chose; exit 0
+  pilot logs     print the command a check may read this repository's production logs with; exit 1
+                 when none is set, and then no log is read
+  pilot logs set "<command>"
+                 set it, one that only reads; refuses (exit 2) unless typed in a terminal
+                 outside Claude Code
+  pilot logs clear
+                 drop it
   pilot plugins [--proposal] [--json] | --declared
                  every plugin that would load in this repository: its scopes, source and
                  skill and MCP server counts; --proposal the scoped add and drop commands;
@@ -143,6 +154,12 @@ const usage = () => `pilot — the deck for piloted runs
                  run the repository's tests (the selection since <ref>) and record the run in
                  the test ledger; a green run that covers the same code is reused:
                  tests reused: <where> <sha7> (<why>), else tests run: <why>
+  pilot tools    print how pilot installs, tests and runs one test file in this repository, and the
+                 setting or file each comes from; runs none of them; exit 1 outside a repository
+  pilot reviewers [<file>... | --since <ref>]
+                 print the one reviewer a change gets for its language and the rules folders it reads:
+                 for the diff since the merge base with <ref>, or for the files named; with neither,
+                 every rules folder and its reviewer; exit 1 nothing changed or an unknown <ref>
   pilot evidence --dir <abs worktree> --base <ref> --out <abs file>
                  diff coverage of the worktree's HEAD since <ref>, from the selected tests run in a
                  throwaway worktree it installs and removes; writes the result to <out>, its
@@ -173,8 +190,9 @@ const usage = () => `pilot — the deck for piloted runs
                  deck runs, print its line; exit 0 landed, 1 not, 2 no deck or no such gate2
                  (gives up after 40 minutes)
   pilot checks [<ref>] [--wait [<min>]] [--leg <os>]
-                 print the CI on <ref> (default HEAD) as one check line; exit 0 green, 1 red,
-                 4 pending, 5 none, 6 unread, 2 usage; --wait polls every 30 s while pending,
+                 print the CI on <ref> (default HEAD) as one check line, skipped and cancelled jobs
+                 named; exit 0 green, 1 red, 4 pending, 5 none (no check, all skipped, or one
+                 cancelled), 6 unread, 2 usage; --wait polls every 30 s while pending,
                  up to <min> minutes (default 20, 1..60); --leg reads only the gate (<os>) job
                  and prints "at <sha7> on <os>", a line no gate2 accepts
   pilot worktrees [prune] [--repo <dir>] [--base <ref>] [--dry-run] [--run <slug>]
@@ -237,6 +255,9 @@ const usage = () => `pilot — the deck for piloted runs
   pilot timings [--repo <dir>]
                  print the median minutes from a Gate 1 press to the gate2 post over this
                  directory's run records
+  pilot compactions
+                 the pilot's compactions beside its clears before the first one: files read again and
+                 sizes after each, counted from the transcripts; from 10 on, what to do with the table
   pilot review-stats [--since <ref>] [--json]
                  per reviewer, before and after the bug finder: spawns, findings by severity,
                  confirmed, refuted, fixed, argued and tokens, from the Review: and Reviewed-by:
@@ -255,8 +276,16 @@ const usage = () => `pilot — the deck for piloted runs
   pilot update   update the plugin from the terminal: claude plugin marketplace update pilot,
                  then claude plugin update pilot@pilot; prints pilot <before> -> <after> or
                  pilot <v> is up to date, or, when newer code waits at the same version, both
-                 commits and the commands that reinstall it. Refuses while a run is live; exit 1
-                 then or on a failed call
+                 commits and the commands that reinstall it; then downloads that version's Rune
+                 window if it is missing. Refuses while a pilot session is open, naming each:
+                 run pilot stop first; exit 1 then or on a failed call
+  pilot stop [--force]
+                 close each open, idle pilot session, then the deck, so that pilot update can
+                 go through; one line per thing closed or left. Left alone: a session with a
+                 landing, an agent or a co-pilot at work (--force closes it too), the session
+                 you run it in, and the deck while a session is open, a landing is in flight
+                 or an agent it started is up; exit 0 no session blocks an update, 1 one
+                 does or the process list was unreadable, 2 usage
   pilot uninstall [--yes]
                  print what would be stopped, removed and left, changing nothing; --yes
                  stops the deck, removes the pilot command, its launcher and the marked PATH
@@ -278,6 +307,12 @@ const usage = () => `pilot — the deck for piloted runs
                  in the main deck's directory: set how many agents the main session and
                  the yellow lane hold, each itself included (default main 5, yellow 8),
                  or print it; warns above 13
+  pilot steps [--recent]
+                 print this machine's standard steps: each name, wording, parts and fixed part;
+                 --recent: then the newest 200 steps given in this repository
+  pilot steps set
+                 add or change one step from a JSON object on stdin, {"name", "do", "see", "fixed"}:
+                 a field left out keeps its value; {"name", "drop": true} brings back the shipped wording
   pilot ready --ticket <id> --slots <n>
                  print the slices the ticket's record lets start now, one per line as
                  S<n> from <feat|branch>, at most n, or none; reads the deck, writes nothing
@@ -288,9 +323,13 @@ const usage = () => `pilot — the deck for piloted runs
                  print the job as the deck knows it: each part, its age and what it waits
                  for, each agent and when it stopped or was last heard, the last red check
                  and the co-pilot's note (exit 1 if no deck or no record); writes nothing
-  pilot look snap <surface.json> <screen> [--mode light|dark] [--out <png>]
-                 capture a surface's screen, opened by its start-up route, to a PNG
-                 (default <screen>-<mode>.png); starts one process, sends no input
+  pilot look snap <surface.json> <screen> [--mode light|dark] [--out <png>] [--at <url>] [--sign-in <file.html>]
+                 capture a surface's screen, opened by its start-up route, to a PNG (default <screen>-<mode>.png);
+                 sends no input, and refuses a page that did not draw. --at names a page running on
+                 this machine, --sign-in a local page opened first to sign in
+  pilot look pair <png> <png> [<png>] [<png>] [--out <png>]
+                 join 2 to 4 captures side by side at one height, each under its file name, in one PNG of
+                 at most 5 MB (default pair.png)
   pilot look apply <export.json> <surface.json>
                  lay a playground export onto the surface's token file, only the changed leaves
   pilot look shape <surface.json>
@@ -315,7 +354,9 @@ const usage = () => `pilot — the deck for piloted runs
                  <pid> <kind> owner <pid|-> age <h:mm> <worktree|-> <orphan: why|live>
   pilot gc       stop the orphans \`pilot ps\` names, and only those, one line each as
                  stopped <pid> <kind> <worktree|-> (<why>) or could not stop <pid>: <reason>;
-                 exit 0 always. \`pilot land\` runs it once it has landed
+                 exit 0. A \`pilot wait\` is never one. --help prints its usage and any other
+                 argument is refused with exit 2, and neither stops anything.
+                 \`pilot land\` runs it once it has landed
   pilot store restore
                  with the deck stopped: swap the store and deck.json.bak, the backup of at
                  most an hour ago, keeping the replaced store as deck.json.replaced-<date>;
@@ -371,6 +412,7 @@ const usage = () => `pilot — the deck for piloted runs
                  printing "timed out …" at the deadline; --timeout is required, at most 50
 
 Any command can be given as \`pilot --dir <path> <command> …\` to run it in <path>.
+\`--help\` or \`-h\` after a command prints its help and exits 0, without running it.
 
 The deck is normally started by the first Claude session that needs it; run it by
 hand when you want to watch it. Nine environment variables change how it behaves:
@@ -386,6 +428,24 @@ hand when you want to watch it. Nine environment variables change how it behaves
   PILOT_STOP_HOLD_MS   how long the Stop hook holds for a reply (default 570000 ms; raise it with the hook timeout in hooks/hooks.json)
 `;
 
+/** The commands with a longer help of their own, each asked with `--help` alone, which runs nothing. */
+const OWN_HELP = {
+  plugins: () => pluginsMain(['--help'], { out: (text) => process.stdout.write(text), err: (text) => process.stderr.write(text) }),
+  ready: () => ready(['--help']),
+  state: () => state(['--help']),
+  stop: () => stopSessions(['--help']),
+};
+
+/** The usage's blocks for one command, each its `  pilot <name>` line and the deeper lines under it; '' for none. */
+function commandHelp(name) {
+  let mine = false;
+  const lines = usage().split('\n').filter((line) => {
+    if (!line.startsWith('   ')) mine = line === `  pilot ${name}` || line.startsWith(`  pilot ${name} `);
+    return mine;
+  });
+  return lines.map((line) => `${line}\n`).join('');
+}
+
 /** One word of a POSIX shell line: as it is when it is plain, else single-quoted with each `'` closed and escaped. */
 const shellWord = (word) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`);
 
@@ -395,7 +455,7 @@ const shellWord = (word) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.rep
  * line to run instead. `deps` is `openPilot`'s, for a test's recorder and scratch home.
  *
  * First it prints the `slugs` row when it is not `pass` (two-devices spec 4): a warning on stderr, never a refusal
- * and never an exit code (A2, A4). `readView`, `git`, `hostFor` and `openPilot` are a test's stubs.
+ * and never an exit code (A2, A4). So is a reason git would not check an agent's push here (push-check spec 11). `readView`, `git`, `hostFor` and `openPilot` are a test's stubs.
  * Then, only when stderr is a terminal (where the user typed it), the bypass hint once per repository
  * (bypass-discoverable spec 2, L3): printed, then marked told. `isTTY` is a test's stand-in for that terminal.
  */
@@ -408,6 +468,8 @@ async function start(args, { platform = hostPlatform(), home, readView, git, hos
   const cwd = process.cwd();
   const warning = await slugsWarning({ cwd, readView, git, hostFor });
   if (warning !== null) process.stderr.write(`${warning}\n`);
+  const gap = pushCheckGap(cwd, { ...process.env, ...pushCheckEnv(process.env) });
+  if (gap !== null) process.stderr.write(`pilot start: agents cannot push here: ${gap}\n`);
   const hint = isTTY ? bypassHint(cwd, 'start', { home }) : null;
   if (hint !== null) {
     process.stderr.write(`pilot start: ${hint}\n`);
@@ -469,11 +531,29 @@ export async function run(argv, deps) {
   }
   const [command, flag] = argv;
 
+  // Help never runs a command: asked before any command's own code, and before any reads stdin. The word counts up to
+  // a bare `--`; gh-stub stands in for gh, whose own words come later, so there only as its first argument.
+  const rest = argv.slice(1);
+  const end = rest.indexOf('--');
+  const words = rest.slice(0, command === 'gh-stub' ? 1 : end === -1 ? rest.length : end);
+  if (words.includes('--help') || words.includes('-h')) {
+    if (Object.hasOwn(OWN_HELP, command)) {
+      process.exitCode = await OWN_HELP[command]();
+      return undefined;
+    }
+    // None for a word that is no command: it falls through to "there is no such command".
+    const help = commandHelp(command === 'usage' ? 'logging' : command);
+    if (help) {
+      process.stdout.write(help);
+      return undefined;
+    }
+  }
+
   if (command === 'start') return start(argv.slice(1), deps);
 
-  if (command === 'bypass') {
+  if (command === 'bypass' || command === 'logs') {
     // The process's own terminal and environment, never a caller's: only a user at a terminal opts in (spec 8, A2).
-    process.exitCode = bypassMain(argv.slice(1), {
+    process.exitCode = (command === 'logs' ? logsMain : bypassMain)(argv.slice(1), {
       cwd: process.cwd(),
       isTTY: Boolean(process.stdin.isTTY && process.stdout.isTTY),
       env: process.env,
@@ -528,7 +608,7 @@ export async function run(argv, deps) {
     } catch (err) {
       return refuse(`pilot deck --rotate: ${err.message}\n`);
     }
-    openDeck();
+    openDeck(spawn);
     return undefined;
   }
 
@@ -574,9 +654,8 @@ export async function run(argv, deps) {
     // A deck that has just come up writes it a moment after it answers; one older than it never does.
     for (let tries = 0; up && tries < 20 && !existsSync(openFile()); tries += 1) await new Promise((r) => setTimeout(r, 100));
     // Where the Rune deck is built, or its pinned binary verifies, it is what opens (rune-deck-ui A2; prebuilt-rune L4);
-    // `deps.root` is a test's package root and `deps.get` its stub. Only this verb downloads (A6), and only once the deck is up.
-    const host = { platform: hostPlatform(), arch: process.arch, version: PLUGIN_VERSION, run: deps?.run ?? defaultRun, noFetch: process.env.PILOT_RUNE_NO_FETCH === '1' };
-    const state = up ? await ensureRune(deps?.root ?? PACKAGE_ROOT, host, deps?.get ?? defaultGet) : {};
+    // `deps.root` is a test's package root and `deps.get` its stub. Of the deck's verbs only this one downloads (A6), and only once the deck is up.
+    const state = up ? await ensureRune(deps?.root ?? PACKAGE_ROOT, runeHost(PLUGIN_VERSION, { run: deps?.run }), deps?.get ?? defaultGet) : {};
     if (state.line) process.stderr.write(`${state.line}\n`);
     const rune = state.file;
     const open = rune ? `open ${runCopy(rune)}` : existsSync(openFile()) ? `open ${openFile()}` : 'no open file: `pilot deck --rotate` writes one';
@@ -613,7 +692,7 @@ export async function run(argv, deps) {
   if (command === 'land') {
     // The deck's pid is read at the sweep, not before the landing: a deck restarted meanwhile is not an orphan.
     // `read` is the one table read clear's holder and the sweep share (landing-keeps-worktrees L4).
-    process.exitCode = land(argv.slice(1), { read: processTable, gc: (read) => landSweep({ userDeckPid: deckPidNow(), read }) });
+    process.exitCode = land(argv.slice(1), { read: processTable, gc: (read) => sweep({ userDeckPid: deckPidNow(), read }) });
     return undefined;
   }
 
@@ -683,9 +762,27 @@ export async function run(argv, deps) {
     return undefined;
   }
 
+  if (command === 'compactions') {
+    const { main: compactions } = await import('../deck/compactions.mjs');
+    process.exitCode = compactions(argv.slice(1));
+    return undefined;
+  }
+
   if (command === 'review-stats') {
     const { main: reviewStats } = await import('../scripts/review-stats.mjs');
     process.exitCode = reviewStats(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'reviewers') {
+    const { main: reviewers } = await import('../scripts/reviewers.mjs');
+    process.exitCode = await reviewers(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'tools') {
+    const { main: tools } = await import('../scripts/tools-cli.mjs');
+    process.exitCode = tools(argv.slice(1));
     return undefined;
   }
 
@@ -733,6 +830,11 @@ export async function run(argv, deps) {
     return undefined;
   }
 
+  if (command === 'stop') {
+    process.exitCode = await stopSessions(argv.slice(1));
+    return undefined;
+  }
+
   if (command === 'uninstall') {
     process.exitCode = await uninstall(argv.slice(1));
     return undefined;
@@ -766,6 +868,11 @@ export async function run(argv, deps) {
     return undefined;
   }
 
+  if (command === 'steps') {
+    process.exitCode = await steps(argv.slice(1));
+    return undefined;
+  }
+
   if (command === 'budget') {
     process.exitCode = await budget(argv.slice(1));
     return undefined;
@@ -787,7 +894,7 @@ export async function run(argv, deps) {
   }
 
   if (command === 'look') {
-    process.exitCode = look(argv.slice(1));
+    process.exitCode = await look(argv.slice(1));
     return undefined;
   }
 
@@ -836,7 +943,7 @@ export async function run(argv, deps) {
   }
 
   if (command === 'gc') {
-    process.exitCode = await collectGarbage();
+    process.exitCode = await collectGarbage({ args: argv.slice(1) });
     return undefined;
   }
 

@@ -6,12 +6,15 @@
 import { execFileSync } from 'node:child_process';
 
 import { gate2AnswerGaps } from './gate2-answer.mjs';
-import { KIND_QUESTION, KIND_WALKTHROUGH, authorKind, sameRepo } from './items.mjs';
+import { KIND_WALKTHROUGH, authorKind, sameRepo } from './items.mjs';
+import { isReviewWalkthrough } from './walkthrough-shape.mjs';
 import { edgeCaseIds } from '../scripts/edge-cases.mjs';
-import { gitUnder } from '../scripts/pilot-branch.mjs';
+import { functionRows } from '../scripts/functions.mjs';
+import { gitUnder, isPilotName } from '../scripts/pilot-branch.mjs';
 import { isPrivate, planRef } from '../scripts/plan-home.mjs';
 import { expectedSize, partsWords } from '../scripts/plan-size.mjs';
 import { NOTE_MAX_CHARS, publicNote } from '../scripts/pr-overview.mjs';
+import { runRef, runRemote } from '../scripts/remotes.mjs';
 
 /** Lines of `body` that start with `label`, leading space aside. */
 const linesStarting = (body, label) => body.split('\n').filter((line) => line.trimStart().startsWith(label)).length;
@@ -109,19 +112,27 @@ function securityGaps(body, changedNames) {
 /** The newest run record in `repo` that names `ticketId`, or undefined: a gate's base is that record's `base` (deck-never-blocks S16). */
 export const recordNaming = (records, repo, ticketId) => (Array.isArray(records) ? records : []).findLast((entry) => sameRepo(entry?.repo, repo) && entry?.record?.ticket === ticketId)?.record;
 
+/** The ref a run's `base` is read at: a pilot branch, the user's or the legacy one, on the run remote; any other on origin. */
+export const baseRef = (run, base) => runRef(isPilotName(base) ? runRemote(run) : 'origin', base);
+
 /** How long reading a feature's changed names may hold the deck. */
 const DIFF_MS = 30_000;
 
 /**
- * The paths `git diff --name-only <base>...<sha>` names in `repo`: an argument array, never a shell (as
+ * The paths `git diff --name-only <base>...<sha>` names in `repo`, `base` as its remote has it as last fetched
+ * (`baseRef`), and the local branch only where there is no such copy, since a
+ * stale one lists other features' files (honest-checks L3): an argument array, never a shell (as
  * `deck/landing.mjs`); throws, saying why, on a base or sha that is not a plain ref or on any git failure.
  */
 export function featureChangedNames(repo, base, sha) {
   if (typeof sha !== 'string' || !/^[0-9a-f]{7,40}$/i.test(sha)) throw new Error('the gate2 names no sha');
   if (typeof base !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(base) || base.includes('..')) throw new Error('its run record names no base');
   if (typeof repo !== 'string' || repo === '') throw new Error('the gate2 names no repository');
+  const git = (args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', shell: false, timeout: DIFF_MS, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, windowsHide: true });
   try {
-    const out = execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', `${base}...${sha}`, '--'], { cwd: repo, encoding: 'utf8', shell: false, timeout: DIFF_MS, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, windowsHide: true });
+    const ref = baseRef(git, base);
+    const isCopied = git(['for-each-ref', '--format=%(refname)', ref]).split(/\r?\n/).includes(ref);
+    const out = git(['diff', '--name-only', '--no-renames', '-z', `${isCopied ? ref : base}...${sha}`, '--']);
     return out.split('\0').filter(Boolean);
   } catch {
     throw new Error(`git diff ${base}...${sha.slice(0, 7)} failed`);
@@ -155,33 +166,86 @@ export function namedWalkthroughGaps(items, { walkthrough, ticket }) {
   return named?.kind === KIND_WALKTHROUGH && named.ticket === ticket ? [] : ['a gate2 names a walkthrough on its ticket, and the walkthrough it names is not one'];
 }
 
+/** A screen's name as the plan and the lines are compared by it: no emphasis, one space, any case. */
+export const screenKey = (name) => name.replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+const DIFFERS = 'Differs: <screen>: <file.png>: <what still differs or is missing, or nothing>';
+
+/** The screen and pair each whole `Differs:` line of a walkthrough's `body` names; a line that says nothing after its picture is not one. */
+const pairsOf = (body) => String(body ?? '').split('\n')
+  .map((line) => /^Differs:\s*([^:]*[^:\s])\s*:\s*(\S.*?\.png)\s*:\s*\S/i.exec(line.trim()))
+  .flatMap((said) => (said ? [{ key: screenKey(said[1]), file: said[2] }] : []));
+
 /**
- * The gaps in a walkthrough by `kind` on `ticket` (walkthrough-surface spec 5, 6; L2, L3): QA's on a plan marked
- * `surface: false` is one; QA's on `surface: true` owes a `Differences: itm_…` line naming a question on its ticket
- * (ui-design-workflow spec 6, L3), the id never echoed; the pilot's wizard, a plan without `surface` (signed before it
- * existed) or no plan, none.
+ * The gaps in the walkthrough `item` by `author` on `ticket` (walkthrough-surface spec 5, 6; L2, L3; picture-first spec
+ * 8, A9): QA's on a plan marked `surface: false` is one; a review walkthrough, whoever posts it, owes each screen its
+ * plan was signed with a `Differs:` line naming an attached picture. A wizard stage, a plan with no `screens` (signed
+ * before pictures were owed) or no plan, none.
  */
-export function walkthroughPlanGaps(ticket, kind, body = '', items = []) {
-  if (kind !== 'qa') return [];
-  const surface = ticket?.plan?.surface;
-  if (surface === false) return [`the plan ${ticket.plan.artefact} marks no surface: no walkthrough; the checks table goes in the gate2`];
-  if (surface !== true) return [];
-  const id = differencesOf(body);
-  const list = id === undefined ? undefined : items.find((item) => item.id === id);
-  return list?.kind === KIND_QUESTION && list.ticket === ticket.id ? [] : ["QA's walkthrough on a surface plan names its difference list, a question on its ticket: Differences: itm_…"];
+export function walkthroughPlanGaps(ticket, item, author) {
+  const plan = ticket?.plan;
+  if (plan?.surface === false && authorKind(author) === 'qa') return [`the plan ${plan.artefact} marks no surface: no walkthrough; the checks table goes in the gate2`];
+  if (!Array.isArray(plan?.screens) || !isReviewWalkthrough({ kind: KIND_WALKTHROUGH, slice: item.slice, author })) return [];
+  const pairs = pairsOf(item.body);
+  const attached = imageNames(item.files);
+  return plan.screens.flatMap((screen) => {
+    const own = pairs.filter(({ key }) => key === screenKey(screen));
+    if (own.length === 0) return [`the screen ${screen} has no pair: attach it and add a line \`${DIFFERS.replace('<screen>', () => screen)}\``];
+    const lost = own.find(({ file }) => !attached.has(file));
+    return lost ? [`the screen ${screen} has no attached picture named ${lost.file}: attach it and post again`] : [];
+  });
 }
 
-/** The look lines a surface gate1 owes (ui-design-workflow spec 10, L3). */
-const LOOK_LINES = ['Fonts:', 'Colour means:', 'Reference:'];
+/** What each look line a surface gate1 owes says after its label (ui-design-workflow spec 10, L3; picture-first spec 3, A5). */
+const LOOK_LINES = { 'Fonts:': '<what>', 'Colour means:': '<what>', 'Reference:': '<screen>: <file.png>[, <what to copy>]' };
+const NO_PICTURE = '`Reference: none, <why>` when there is nothing to picture';
+
+/** The names of the pictures among `files`, a post's attached descriptors. */
+const imageNames = (files = []) => new Set(files.filter(({ type }) => type.startsWith('image/')).map(({ name }) => name));
+
+/** What each `Reference:` line in `body` says, its label off. */
+const referencesIn = (body) => String(body).split('\n').map((line) => line.trim()).filter((line) => line.startsWith('Reference:')).map((line) => line.slice('Reference:'.length).trim());
+
+/** The screen and picture one reference names, or `undefined`: a file name may hold a comma, so it ends at its `.png`. */
+function pictureOf(said) {
+  const [, screen, file] = /^([^:]*[^:\s])\s*:\s*(\S.*?\.png)\s*(?:,.*)?$/i.exec(said) ?? [];
+  return screen === undefined ? undefined : { screen, file };
+}
+
+/** Whether one reference gives a reason there is nothing to picture: `none, <why>`, never a bare `none` (picture-first A5). */
+const reasonedNone = (said) => /^none\s*,\s*\S/i.test(said);
+
+/** Whether a gate1's `body` says why there is nothing to picture. */
+export const saysNoPicture = (body) => referencesIn(body).some(reasonedNone);
+
+/** The picture each `Reference: <screen>: <file.png>` line of a gate1's `body` names, in order, a screen named twice kept twice (picture-first spec 3, E9). */
+export const picturesOf = (body) => referencesIn(body).map(pictureOf).filter((picture) => picture !== undefined);
 
 /**
- * What a gate1 still owes when its plan has a surface (ui-design-workflow spec 10, L3, A2): a body line for each of
- * the fonts, what colour means and a reference per region, so the user reads the look at Gate 1. None otherwise.
+ * What a gate1 still owes when its plan has a surface (ui-design-workflow spec 10, L3, A2; picture-first spec 3, E7): a
+ * body line for the fonts and for what colour means, and per changed screen a reference whose picture is among `files`,
+ * the post's attached descriptors, so the user sees the look at Gate 1. None otherwise.
  */
-export function surfaceGate1Gaps(surface, body) {
+export function surfaceGate1Gaps(surface, body, files = []) {
   if (surface !== true) return [];
-  return LOOK_LINES.filter((label) => linesStarting(String(body), label) === 0)
-    .map((label) => `a gate1 with a surface carries a \`${label} <what>\` line in its body`);
+  const owed = Object.entries(LOOK_LINES).filter(([label]) => linesStarting(String(body), label) === 0)
+    .map(([label, says]) => `a gate1 with a surface carries a \`${label} ${says}\` line in its body${label === 'Reference:' ? `, or ${NO_PICTURE}` : ''}`);
+  const worded = referencesIn(body).filter((said) => !pictureOf(said) && !reasonedNone(said))
+    .map((said) => `\`Reference: ${said}\` names no picture: write \`Reference: ${LOOK_LINES['Reference:']}\`, or ${NO_PICTURE}`);
+  const attached = imageNames(files);
+  const missing = picturesOf(body).filter(({ file }) => !attached.has(file))
+    .map(({ screen, file }) => `the screen ${screen} has no attached picture named ${file}: attach it and post again`);
+  return [...owed, ...worded, ...missing];
+}
+
+/**
+ * What a signed gate1's plan keeps of the signing (picture-first spec 8, 10; A9): `signed`, the plan as signed, which a
+ * replan leaves alone, and `screens`, each pictured screen once, `[]` when it had nothing to picture. No `screens` on a
+ * plan with no surface, nor on a gate1 posted before pictures were owed, which would read as nothing to picture.
+ */
+export function signingOf({ surface, body, files, sha, planVersion }) {
+  const pictured = surface === true && surfaceGate1Gaps(surface, body, files).length === 0;
+  return { ...(pictured && { screens: [...new Set(picturesOf(body).map(({ screen }) => screen))] }), signed: { sha, ...(planVersion && { planVersion }) } };
 }
 
 /**
@@ -194,9 +258,6 @@ export function planVersionGaps({ artefact, planVersion }) {
     ? `a gate1 on ${artefact} names its planVersion: run pilot plan save ${artefact.split(/[\\/]/)[1]} and post the version it prints`
     : `a gate1 on ${artefact} takes no planVersion: that plan is read at its sha, and pilot plan save versions a plans/ one`];
 }
-
-/** The id a `Differences:` line names in `body`, or `undefined`. */
-const differencesOf = (body) => /^[ \t]*Differences:[ \t]*(itm_[0-9a-f]+)\b/m.exec(String(body))?.[1];
 
 /**
  * What a gate1 on `ticket` still owes when the ticket carries a re-cut mark (never-stuck spec 15, L5): a body line
@@ -234,9 +295,10 @@ export function sizeGate1Gaps(ticket, { body, sliceCount }) {
 }
 
 /**
- * The gaps in QA's gate2 against its plan's edge cases (edge-cases-in-plans spec 5, L8; E7, E8, E10): one per `E<n>`
- * of the signed plan's §2.1 table with no comment line starting `| E<n> |` or `E<n>`. Another poster's gate2, a ticket
- * with no signed plan, a plan with no table and a plan `readPlan` cannot read (null) are not checked.
+ * The gaps in QA's gate2 against its plan's edge cases (edge-cases-in-plans spec 5, L8; E7, E8, E10) and functions
+ * (picture-first spec 11; A9): one per `E<n>` of the signed plan's §2.1 table, and per `F<n>` of its §2.2 table that a
+ * slice builds, with no comment line starting `| E<n> |` or `E<n>`. Another poster's gate2, a ticket with no signed
+ * plan, a plan with neither table and a plan `readPlan` cannot read (null) are not checked.
  */
 export function qaRowGaps(ticket, item, readPlan) {
   const { plan: signed } = ticket ?? {};
@@ -244,9 +306,12 @@ export function qaRowGaps(ticket, item, readPlan) {
   const plan = readPlan(ticket.repo ?? item.repo, signed);
   if (typeof plan !== 'string') return [];
   const lines = String(item.comment ?? '').split('\n').map((line) => line.trim());
-  return edgeCaseIds(plan)
-    .filter((id) => !lines.some((line) => new RegExp(`^(?:\\|\\s*${id}\\s*\\||${id}\\b)`).test(line)))
-    .map((id) => `the comment has no line for ${id} of the plan's edge cases; run it and add its line`);
+  const unsaid = (id) => !lines.some((line) => new RegExp(`^(?:\\|\\s*${id}\\s*\\||${id}\\b)`).test(line));
+  const built = functionRows(plan).filter(({ id, slice }) => slice && /^F\d+$/.test(id)).map(({ id }) => id);
+  return [
+    ...edgeCaseIds(plan).filter(unsaid).map((id) => `the comment has no line for ${id} of the plan's edge cases; run it and add its line`),
+    ...built.filter(unsaid).map((id) => `the comment has no line for ${id} of the plan's functions; try it in the reference and the build and add its line`),
+  ];
 }
 
 /**

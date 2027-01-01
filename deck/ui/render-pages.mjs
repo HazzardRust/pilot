@@ -6,9 +6,10 @@
  * becomes an `href` only when it is `http` or `https` (the rules `render-parts.mjs` states for the deck).
  */
 
-import { KIND_STEPS, accentOf, isOpen, lastSaidAt, newestSaidFirst, ownerOf } from '../items.mjs';
+import { KIND_STEPS, accentOf, isOpen, lastSaidAt, messagesOf, newestSaidFirst, ownerOf } from '../items.mjs';
 import { foldedOf, queueOf, shownOf } from '../status.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
+import { picturesOf } from '../pictures-state.mjs';
 import { pilotStateOf } from '../pilot-state.mjs';
 import { escapeHtml, renderMarkdown } from './markdown.mjs';
 import { renderFiles } from './render-media.mjs';
@@ -60,7 +61,7 @@ const pad2 = (n) => String(n).padStart(2, '0');
  * parts rather than sliced off an ISO string, because an ISO stamp is UTC and
  * the day the user means is the day their own clock was showing.
  */
-const dayKey = (at) => `${at.getFullYear()}-${pad2(at.getMonth() + 1)}-${pad2(at.getDate())}`;
+export const dayKey = (at) => `${at.getFullYear()}-${pad2(at.getMonth() + 1)}-${pad2(at.getDate())}`;
 const monthKey = (at) => `${at.getFullYear()}-${pad2(at.getMonth() + 1)}`;
 const localMidnight = (at) => new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -157,6 +158,9 @@ function renderDayHeading(section) {
   return `<summary>${named}<span class="tally">${section.items.length}</span></summary>`;
 }
 
+/** What a state line says in a ticket's place when none is live. */
+export const NO_TICKET = 'no live ticket';
+
 /** The fold's summary words (rune-read-receipts L7): one spelling, drawn by the HTML home and sent by the view to Rune. */
 export const foldSummary = (n) => `${n} waiting on other tickets`;
 
@@ -204,7 +208,7 @@ export function renderStateLine(line, name) {
   const parts = [
     ...(name ? [escapeHtml(name)] : []),
     escapeHtml(line.state),
-    line.ticket ? escapeHtml(line.ticket) : 'no live ticket',
+    line.ticket ? escapeHtml(line.ticket) : NO_TICKET,
     ...(line.since ? [renderTime(line.since)] : []),
   ];
   return `<p class="pilot-state" data-pilot-state="${escapeHtml(line.state)}">${parts.join(' · ')}</p>`;
@@ -358,7 +362,7 @@ function renderStep(step, glyph, label, all) {
  * with no tab shows the arrows and no name.
  *
  * A thread that is not in the queue — settled, or a chat — has no place in it:
- * › is the queue's first, and ‹ goes nowhere for a chat (see `all` below for
+ * a chat's › is the queue's first and its ‹ goes nowhere (see `all` below for
  * a settled thread). The `<nav>` is a live region, so
  * a thread posted or settled while this page is open moves the arrows through
  * the generic swap, with no script of its own.
@@ -379,9 +383,9 @@ function renderStep(step, glyph, label, all) {
  *
  * `all` is the toggle, carried in the thread's address as in the tab's: under
  * it the walk is the overview's whole list — the queue, then what is settled
- * in its day sections — so a settled thread has its place and its X/N. The
- * queue is that list's head, so a settled thread under Open steps back to the
- * queue's last and on to its first: either arrow lands on an open thread.
+ * in its day sections — so a settled thread has its place and its X/N. Under
+ * Open a settled thread steps from the place it had while open, past either end
+ * round to the other: either arrow lands on an open thread.
  */
 function renderThreadNav(item, items, tab, all = false, tabs = []) {
   const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item));
@@ -401,19 +405,32 @@ function renderThreadNav(item, items, tab, all = false, tabs = []) {
 /** The deck a thread's arrows stay in: true of each thread on `tab` (the thread's own tab); a thread of no deck walks alone. */
 export const sameDeckAs = (tabs, tab, item) => (each) => (tab ? tabFor(tabs, each.repo) === tab : each.id === item.id);
 
+/** Every deck's open threads in walk order: the cards, then the fold, as home draws them, so X/N counts both (nothing-hidden A6). */
+export function openWalk(items) {
+  const queue = queueOf(items);
+  return [...shownOf(queue, items), ...foldedOf(queue, items)];
+}
+
 /**
  * The walk the nav above draws, as data, so the Rune deck's thread view walks the same list (rune-deck-ui S8).
  * `sameDeck`, required, keeps it inside the open thread's own deck (rune-polish spec 6): no caller walks every deck.
+ * `open` is that deck's open walk where the caller has it ready (rune-memory L6). The closed threads' day sections
+ * are sorted only under `all`, the one list that draws them.
  */
-export function threadWalk(item, items, all, sameDeck) {
-  // Cards, then the fold: the order home draws them in, so X/N counts both (nothing-hidden A6).
-  const open = [...shownOf(queueOf(items), items), ...foldedOf(queueOf(items), items)].filter(sameDeck);
-  const full = [...open, ...daySections(items.filter((each) => !isOpen(each))).flatMap((day) => day.items).filter(sameDeck)];
-  const list = all ? full : open;
+export function threadWalk(item, items, all, sameDeck, open = openWalk(items).filter(sameDeck)) {
+  const list = all ? [...open, ...daySections(items.filter((each) => !isOpen(each))).flatMap((day) => day.items).filter(sameDeck)] : open;
   const same = (each) => each.id === item.id;
   const at = list.findIndex(same);
-  const prev = at !== -1 ? list[at - 1] : full.some(same) ? list.at(-1) : undefined;
-  const next = at !== -1 ? list[at + 1] : list[0];
+  if (at !== -1) return { prev: list[at - 1], next: list[at + 1], at, list };
+  // An open thread that never queues, a ticket say, has no place to step from.
+  if (isOpen(item)) return { prev: undefined, next: list[0], at, list };
+  // A closed thread steps from the place it had while open, its close and the close's own message left out;
+  // past either end, round to the other.
+  const was = { ...item, resolvedAt: undefined, replies: messagesOf(item).filter((message) => message.repliedAt !== item.resolvedAt) };
+  const place = openWalk(items.map((each) => (same(each) ? was : each))).filter(sameDeck);
+  const from = place.findIndex(same);
+  const prev = place[from - 1] ?? (!isOpen(item) && sameDeck(item) && items.some(same) ? list.at(-1) : undefined);
+  const next = place[from + 1] ?? list[0];
   return { prev, next, at, list };
 }
 
@@ -471,6 +488,7 @@ export function renderThreadPage(item, items = [], runs = [], agents = {}, all =
       `<div class="body md">${renderByline(item.author)}${renderMarkdown(item.body)}${renderFiles(item.files)}</div>`,
       renderChainNote(item),
       detail,
+      archived ? '' : renderPicturesForm(item),
       renderMessages(item),
       renderResolution(item),
     ].join(''),
@@ -479,6 +497,27 @@ export function renderThreadPage(item, items = [], runs = [], agents = {}, all =
     // A steps thread's Done closed its ticket too, so `reopenItem` always refuses it (human-steps L4): its steps, no press.
     REPLY: archived ? '' : isOpen(item) ? renderReplySlot(item) : item.kind === KIND_STEPS ? renderHumanSteps(item) : renderReopenForm(item),
   });
+}
+
+/**
+ * An open walkthrough's "Get screenshots for me" (walkthrough-pictures S1), and beside it what the last press came to while
+ * nobody else says so. Under the body and in its live region, so it changes as the pictures come; nothing on any other thread.
+ */
+function renderPicturesForm(item) {
+  const pictures = picturesOf(item);
+  if (pictures === null) return '';
+  const taking = pictures.state === 'taking';
+  const note = {
+    ready: "An agent does the steps it safely can. This doesn't sign anything.",
+    taking: `Started ${renderTime(pictures.since)}. Stops after 10 minutes at most.`,
+    unfinished: 'The last try did not finish.',
+  }[pictures.state];
+  return (
+    '<form class="close" method="post" action="/pictures" data-in-place>' +
+    `<input type="hidden" name="id" value="${escapeHtml(item.id)}" />` +
+    `<button type="submit"${taking ? ' disabled' : ''}>${taking ? 'Getting screenshots' : 'Get screenshots for me'}</button>` +
+    `<p class="type-note">${note}</p></form>`
+  );
 }
 
 /** The most of a refusal's reason the deck carries in a URL or draws (L3). */

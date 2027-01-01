@@ -1,19 +1,25 @@
 /*
- * A page's media (deck-media; ADR 0297): files dropped on a reply box, the players, and the viewer, each under its own
- * comment.
+ * A page's media (deck-media; ADR 0297): files dropped on a reply box or pasted into it, the players, and the viewer,
+ * each under its own comment.
  *
- * Files dropped on a reply box (spec 1, §2a E3 E5 E6 E7 E15 E18). `dropFiles(form)` makes a reply
- * form take drops: each file gets a chip under the box (name, size, state), uploads at once to `POST /api/media`, and
+ * Files on a reply box (spec 1, §2a E3 E5 E6 E7 E15 E18). `dropFiles(form)` makes a reply form take drops, and
+ * `pasteFiles` hands it what a paste holds: each file gets a chip under the box (name, size, state), uploads at once to `POST /api/media`, and
  * once taken its id joins the hidden `files` field the reply posts. A refused chip turns red with the deck's own
- * sentence and a Remove; the other chips still send. While any upload runs, Send is off and says how far along it is.
+ * sentence and a Remove; the other chips still send. While any upload runs, Send looks off and says how far along it is;
+ * it keeps the focus, and the submit handlers drop its press.
  *
  * It reads its globals off the form's own document and window, never a page-wide one, so a test hands it a stand-in
  * form (`deck/test/media-drop.test.mjs`). Names are only ever set as text, never as markup.
  */
 
+/** Pasted text over this many bytes of UTF-8 becomes a file: the size up to which an agent gets a text file whole (`media-lines.mjs`). */
+export var LONG_TEXT = 4096;
+/** The deck's largest file (`media-limits.mjs`): one over it is refused here, before any of it is sent. */
+export var MAX_BYTES = 52428800;
 var MAX_FILES = 4;
 var FOLDER = "Folders can't be attached; drop the files inside.";
 var TOO_MANY = 'A reply takes at most 4 files.';
+var UNREAD = 'A file could not be read. Paste or drop it again.';
 
 var sizeLabel = function (bytes) {
   return bytes >= 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '') + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
@@ -31,13 +37,25 @@ export function uploading(form) {
   return false;
 }
 
-/** The chips whose ids a reply just carried, taken away; a chip dropped while it was in flight stays for the next (E6). */
+/** Whether the box holds a file that `sent`, the ids a reply carried, does not name: loading the page would lose it. */
+export function unsentFiles(form, sent) {
+  var state = stateOf(form);
+  var ids = String(sent || '').split(',');
+  return Boolean(state) && state.chips.some(function (chip) {
+    return chip.file && ids.indexOf(chip.id) === -1;
+  });
+}
+
+/**
+ * The chips whose ids a reply just carried, taken away; a chip dropped while it was in flight stays for the next (E6). A
+ * refused one goes too: left in the box, it would hold back the redraw that shows the reply (`live.mjs`).
+ */
 export function sentFiles(form, sent) {
   var state = stateOf(form);
-  if (!state || !sent) return;
-  var ids = String(sent).split(',');
+  if (!state) return;
+  var ids = String(sent || '').split(',');
   state.chips.slice().forEach(function (chip) {
-    if (chip.id && ids.indexOf(chip.id) !== -1) remove(state, chip);
+    if (chip.state === 'refused' || ids.indexOf(chip.id) !== -1) remove(state, chip);
   });
   state.note.textContent = '';
 }
@@ -49,6 +67,15 @@ function remove(state, chip) {
   if (chip.abort) chip.abort.abort();
   if (chip.el.parentNode) chip.el.parentNode.removeChild(chip.el);
   sync(state);
+}
+
+/** Whether the box holds all the files a reply takes, which the note then says (E3). */
+function full(state) {
+  var held = state.chips.filter(function (chip) {
+    return chip.state !== 'refused';
+  }).length;
+  state.note.textContent = held >= MAX_FILES ? TOO_MANY : '';
+  return held >= MAX_FILES;
 }
 
 /** The hidden field, the box's `required`, and Send, from the chips as they stand. */
@@ -66,7 +93,9 @@ function sync(state) {
     else if (state.boxRequired) state.box.setAttribute('required', '');
   }
   if (state.send) {
-    state.send.disabled = flying > 0;
+    // Looks off but keeps the focus: past a disabled Send, Tab lands on Remove (paste-files spec 8). The submit handlers refuse the press by `uploading`.
+    if (flying > 0) state.send.setAttribute('aria-disabled', 'true');
+    else state.send.removeAttribute('aria-disabled');
     state.send.textContent = flying > 0 ? 'Uploading ' + (taken.length + 1) + ' of ' + (taken.length + flying) + '…' : state.sendLabel;
   }
   // A question's options wait too; only those this upload turned off come back on, so a locked option stays locked.
@@ -94,7 +123,7 @@ function paint(state, chip, why, retry) {
     again.type = 'button';
     again.textContent = 'Retry';
     again.addEventListener('click', function () {
-      send(state, chip);
+      if (!full(state)) send(state, chip);
     });
     chip.actions.appendChild(again);
   }
@@ -184,7 +213,7 @@ function send(state, chip) {
     );
 }
 
-/** What one drop holds: each a file, or a folder the browser says is one (E5). */
+/** What one drop holds: each a file, a folder the browser says is one (E5), or a file it lists and cannot hand over. */
 function droppedOf(transfer) {
   var found = [];
   var items = transfer && transfer.items;
@@ -195,7 +224,7 @@ function droppedOf(transfer) {
       var entry = typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null;
       var file = item.getAsFile();
       if (entry && entry.isDirectory) found.push({ folder: true, name: (file && file.name) || entry.name });
-      else if (file) found.push({ file: file });
+      else found.push(file ? { file: file } : { unread: true });
     }
     return found;
   }
@@ -204,27 +233,61 @@ function droppedOf(transfer) {
   return found;
 }
 
-function take(state, transfer) {
+function take(state, found) {
   state.note.textContent = '';
-  droppedOf(transfer).forEach(function (dropped) {
+  var unread = false;
+  found.forEach(function (dropped) {
+    if (dropped.unread) return void (unread = true);
     if (dropped.folder) return refuse(state, dropped.name, null, FOLDER);
     var file = dropped.file;
     var same = state.chips.some(function (chip) {
       return chip.state !== 'refused' && chip.file && chip.file.name === file.name && chip.file.size === file.size && chip.file.lastModified === file.lastModified;
     });
     if (same) return refuse(state, file.name, file.size, file.name + ' is already attached.');
-    var held = state.chips.filter(function (chip) {
-      return chip.state !== 'refused';
-    }).length;
-    // A fifth is not uploaded at all; the note says why (E3).
-    if (held >= MAX_FILES) {
-      state.note.textContent = TOO_MANY;
-      return;
-    }
+    if (file.size > MAX_BYTES) return refuse(state, file.name, file.size, file.name + ' is ' + sizeLabel(file.size) + '. Files can be at most ' + sizeLabel(MAX_BYTES) + '.');
+    if (full(state)) return; // a fifth is not uploaded at all
     var chip = chipFor(state, file.name, file.size);
     chip.file = file;
     send(state, chip);
   });
+  if (unread) state.note.textContent = (state.note.textContent + ' ' + UNREAD).trim();
+}
+
+/** `<stem>-<n><ext>`, n the first number no chip of the box uses (paste-files A7). */
+function pastedName(state, stem, ext) {
+  var n = 1;
+  var used = function (chip) {
+    return chip.name === stem + '-' + n + ext;
+  };
+  while (state.chips.some(used)) n += 1;
+  return stem + '-' + n + ext;
+}
+
+/**
+ * A paste into a reply box (paste-files spec 1-3), on a form `dropFiles` made ready. True when it took the paste, which
+ * the caller then keeps from the box. Copied files go the drop's way. A copied picture has no name of its own, and every
+ * browser calls it `image.png`: beside text (copied cells) the text wins (A5), unless that text is the file's own name,
+ * as macOS writes it. Text wins over files the browser cannot hand over too. Text over LONG_TEXT becomes a file.
+ */
+export function pasteFiles(form, transfer) {
+  var state = stateOf(form);
+  if (!state || !transfer) return false;
+  var view = state.document.defaultView;
+  var copied = droppedOf(transfer);
+  var text = transfer.getData('text/plain');
+  var read = copied.filter(function (one) {
+    return !one.unread;
+  });
+  var picture = read.length === 1 && read[0].file && read[0].file.name === 'image.png' ? read[0].file : null;
+
+  if (copied.length && !(text && (!read.length || (picture && text !== picture.name)))) {
+    if (picture && !text) read[0].file = new view.File([picture], pastedName(state, 'pasted-image', '.png'), { type: picture.type, lastModified: picture.lastModified });
+    take(state, copied);
+    return true;
+  }
+  if (!text || new view.Blob([text]).size <= LONG_TEXT) return false;
+  take(state, [{ file: new view.File([text], pastedName(state, 'pasted-text', '.txt'), { type: 'text/plain' }) }]);
+  return true;
 }
 
 /*
@@ -273,12 +336,14 @@ export function keepMedia(old, next) {
 export function watchPlayers(document, fetch) {
   // A long recording is walked by keys on its focused player (E11): arrows step 5 s, PageUp and PageDown a minute.
   // Heard on the way down, so the browser's own step (Chromium moves 1% of the length) is called off before it runs.
+  // In the viewer the arrows change the item instead (`watchViewer`).
   var STEPS = { ArrowLeft: -5, ArrowRight: 5, PageUp: 60, PageDown: -60 };
   document.addEventListener('keydown', function (event) {
     var media = event.target;
     var step = Object.prototype.hasOwnProperty.call(STEPS, event.key) ? STEPS[event.key] : 0;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return; // Alt+Left is the browser's Back
     if (!step || !media || !media.matches || !media.matches('audio, video') || !media.closest('[data-media]')) return;
+    if (event.key.indexOf('Arrow') === 0 && media.closest('.viewer')) return;
     event.preventDefault();
     var end = Number.isFinite(media.duration) ? media.duration : Infinity;
     media.currentTime = Math.min(end, Math.max(0, media.currentTime + step));
@@ -311,33 +376,96 @@ export function watchPlayers(document, fetch) {
  * The one viewer (deck-media S16, spec 16, 17): a picture's click or a video's bigger-view button opens its figure in a
  * `<dialog>` above the dimmed page. A picture is copied in. A video is moved in, the node itself in one step, so it plays
  * on, and a copy holds its place; the dialog is outside every live region, so an update redraws the page under it and
- * never the video. Closing puts the video where the page now draws that file. Returns its close, for a move in place.
+ * never the video. Closing puts the video where the page now draws that file.
+ *
+ * Two arrows, and the Left and Right keys, step through the pictures and videos of the part of the page the open one came
+ * from (walkthrough-pictures spec 7-10). A step pauses a video and puts it home before the next figure opens, so coming
+ * back finds the same node at its place. Returns its close, for a move in place, and `redrawn`, for a page update: a new
+ * message can give the open figure a neighbour.
  */
 export function watchViewer(document) {
   var dialog = null;
-  var shown = null; // the open figure: its media id, which of the page's figures of that id it is, and whether it was moved
+  var stage = null; // where the open figure sits, between the arrows
+  var previous = null;
+  var next = null;
+  var shown = null; // the open figure: its media id, its part of the page, which figure of that id there it is, and whether it was moved
 
-  /** The page's own figures of one file, in order; a file can be in the thread and in the chat at once. */
-  var figuresOf = function (id) {
-    return Array.prototype.filter.call(document.querySelectorAll('[data-media="' + id + '"]'), function (figure) {
-      return !dialog.contains(figure);
+  /** The pictures and videos of one part of the page, in order; a file can be in the thread and in the chat at once. */
+  var figuresIn = function (live) {
+    var all = document.querySelectorAll((live ? '[data-live="' + live + '"] ' : '') + '[data-media]');
+    return Array.prototype.filter.call(all, function (figure) {
+      return figure.matches('.image, .video') && !dialog.contains(figure);
     });
+  };
+
+  var sameFile = function (live, id) {
+    return figuresIn(live).filter(function (figure) {
+      return figure.getAttribute('data-media') === id;
+    });
+  };
+
+  /** The page's own figure of the open one: a picture itself, or the copy that holds a video's place. */
+  var homeOf = function (one) {
+    var here = sameFile(one.live, one.id);
+    return here[one.at] || here[0];
+  };
+
+  var neighbour = function (by) {
+    var all = figuresIn(shown.live);
+    var at = all.indexOf(homeOf(shown));
+    return at === -1 ? undefined : all[at + by];
+  };
+
+  /** An arrow with nowhere to go is not drawn. */
+  var drawArrows = function () {
+    if (!shown) return;
+    previous.hidden = !neighbour(-1);
+    next.hidden = !neighbour(1);
+  };
+
+  /** Empties the viewer, a video going back to its place, and answers with the page's own figure. */
+  var putBack = function () {
+    var was = shown;
+    shown = null;
+    var figure = stage.querySelector('[data-media]');
+    var home = homeOf(was);
+    if (was.moved && home) {
+      home.parentNode.replaceChild(figure, home);
+      return figure;
+    }
+    figure.parentNode.removeChild(figure); // a picture's copy, or a video whose thread has left the page
+    return home;
   };
 
   var close = function () {
     if (!shown) return;
-    var was = shown;
-    shown = null;
-    var figure = dialog.querySelector('[data-media]');
-    var here = figuresOf(was.id);
-    var home = here[was.at] || here[0];
-    if (was.moved && home) {
-      home.parentNode.replaceChild(figure, home);
-      home = figure;
-    } else figure.parentNode.removeChild(figure); // a picture's copy, or a video whose thread has left the page
+    var home = putBack();
     if (dialog.open) dialog.close();
     var opener = home && home.querySelector('.bigger, a.image');
     if (opener) opener.focus({ preventScroll: true });
+  };
+
+  var step = function (by) {
+    var to = neighbour(by);
+    if (!to) return;
+    if (shown.moved) stage.querySelector('video').pause();
+    putBack();
+    show(to);
+    // A picture takes no focus, so it goes to the arrow just used, or at an end to the other one.
+    var pressed = by < 0 ? previous : next;
+    if (!shown.moved) (pressed.hidden ? (by < 0 ? next : previous) : pressed).focus();
+  };
+
+  var arrow = function (by, sign, label) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = by < 0 ? 'previous' : 'next';
+    button.textContent = sign;
+    button.setAttribute('aria-label', label);
+    button.addEventListener('click', function () {
+      step(by);
+    });
+    return button;
   };
 
   var build = function () {
@@ -346,9 +474,16 @@ export function watchViewer(document) {
     var inside = document.createElement('div');
     var off = document.createElement('button');
     off.type = 'button';
+    off.className = 'close';
     off.textContent = 'Close';
     off.addEventListener('click', close);
-    inside.appendChild(off);
+    previous = arrow(-1, '←', 'Previous picture or video');
+    stage = document.createElement('div');
+    stage.className = 'stage';
+    next = arrow(1, '→', 'Next picture or video');
+    [off, previous, stage, next].forEach(function (part) {
+      inside.appendChild(part);
+    });
     dialog.appendChild(inside);
     // A press on the dimmed page closes it, by the browser's own rule: a seek dragged off the video and let go there does not.
     dialog.setAttribute('closedby', 'any');
@@ -359,15 +494,17 @@ export function watchViewer(document) {
     document.body.appendChild(dialog);
   };
 
-  var open = function (figure) {
-    if (!dialog) build();
+  var show = function (figure) {
     var id = figure.getAttribute('data-media');
+    var region = figure.closest('[data-live]');
+    var live = region && region.getAttribute('data-live');
     var copy = figure.cloneNode(true);
-    shown = { id: id, at: figuresOf(id).indexOf(figure), moved: figure.matches('.player') };
+    shown = { id: id, live: live, at: sameFile(live, id).indexOf(figure), moved: figure.matches('.player') };
     if (shown.moved) figure.parentNode.replaceChild(copy, figure);
-    dialog.firstChild.appendChild(shown.moved ? figure : copy);
+    stage.appendChild(shown.moved ? figure : copy);
     dialog.setAttribute('aria-label', figure.querySelector('.player-name').textContent);
-    dialog.showModal();
+    drawArrows();
+    if (!dialog.open) dialog.showModal();
     // Space on a video just opened pauses it, where on Close it would shut the viewer.
     if (shown.moved) figure.querySelector('video').focus();
   };
@@ -378,15 +515,21 @@ export function watchViewer(document) {
     var opener = event.target && event.target.closest ? event.target.closest('[data-media] .bigger, [data-media] a.image') : null;
     if (!opener) return;
     event.preventDefault();
-    if (!shown) open(opener.closest('[data-media]'));
+    if (shown) return;
+    if (!dialog) build();
+    show(opener.closest('[data-media]'));
   });
   // Heard on the way down and called off, or the thread page's own Escape (`escape.mjs`) would leave the thread.
   document.addEventListener('keydown', function (event) {
-    if (!shown || event.key !== 'Escape') return;
+    if (!shown) return;
+    var by = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+    if (by && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) return; // Alt+Left is the browser's Back
+    if (!by && event.key !== 'Escape') return;
     event.preventDefault();
-    close();
+    if (by) step(by);
+    else close();
   }, true);
-  return close;
+  return { close: close, redrawn: drawArrows };
 }
 
 /** Make `form` take dropped files. Safe to call again: a form already taking drops is left as it is. */
@@ -403,18 +546,18 @@ export function dropFiles(form) {
   field.name = 'files';
   field.value = '';
   var box = form.querySelector('textarea');
-  // A question draws its options (`name="choice"`) before Reply, so Send is the first submit button with no name (E6).
+  // A question draws its options (`name="choice"`) before Send, the first submit button with no name (E6); the chat's Send is a `choice` with no value.
   var send = null;
   var options = [];
   var buttons = form.querySelectorAll('button[type="submit"]');
   for (var at = 0; at < buttons.length; at += 1) {
-    if (buttons[at].name === 'choice') options.push(buttons[at]);
-    else if (!send && !buttons[at].name) send = buttons[at];
+    if (buttons[at].name === 'choice' && buttons[at].value) options.push(buttons[at]);
+    else if (!send && !buttons[at].value) send = buttons[at];
   }
-  var row = form.querySelector('.send');
-  form.insertBefore(field, row || null);
-  form.insertBefore(list, row || null);
-  form.insertBefore(note, row || null);
+  // After the send row, so Tab from the box meets the send buttons before a chip's Remove (paste-files spec 8); `deck.css` draws them above it.
+  form.appendChild(field);
+  form.appendChild(list);
+  form.appendChild(note);
   var state = {
     document: document,
     fetch: function (url, options) {
@@ -453,6 +596,6 @@ export function dropFiles(form) {
     if (!holdsFiles(event)) return;
     event.preventDefault();
     form.removeAttribute('data-dropping');
-    take(state, event.dataTransfer);
+    take(state, droppedOf(event.dataTransfer));
   });
 }

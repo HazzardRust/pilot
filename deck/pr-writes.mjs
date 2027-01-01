@@ -9,12 +9,12 @@
  * retries, and nothing blocks or waits on the user (spec 7).
  */
 
-import { spawn as spawnChild } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { landingSpawnOptions, stopTree, watch } from './landing.mjs';
+import { startProgram } from './starter.mjs';
 import { findCredential, listItems } from './store.mjs';
 import { noteDeck } from './store-items.mjs';
 
@@ -33,6 +33,8 @@ const MAX_LINE_CHARS = 500;
 const writes = new Map();
 /** Per ticket: the last failure line noted, so the same failure is said once; a success clears it. */
 const lastFailure = new Map();
+/** Per ticket: why its pictures were last not added, said once the same way; a write with nothing to say of them clears it. */
+const lastGap = new Map();
 
 /** Whether the ticket's thread already carries a line of `event`. */
 const said = (ticketId, event) => listItems().find((item) => item.id === ticketId)?.replies.some((message) => message.event === event);
@@ -54,7 +56,7 @@ function lineOf(code, stdout, stderr) {
  * `spawn`, `env`, `clock` and `note` are seams for the tests; `PILOT_DECK_NO_LAND` stops it (L5).
  */
 export function startPrWrite(ticketId, repo, deps = {}) {
-  const { spawn = spawnChild, env = process.env, clock = { setTimeout, clearTimeout }, note = noteDeck } = deps;
+  const { spawn = startProgram, env = process.env, clock = { setTimeout, clearTimeout }, note = noteDeck } = deps;
   if (env.PILOT_DECK_NO_LAND) return;
   if (typeof ticketId !== 'string' || !TICKET.test(ticketId) || typeof repo !== 'string' || !path.isAbsolute(repo)) return;
   const live = writes.get(ticketId);
@@ -75,7 +77,13 @@ export function startPrWrite(ticketId, repo, deps = {}) {
   const settle = ({ ok, line }) => {
     if (ok) {
       lastFailure.delete(ticketId);
-      if (/^feature PR #\d+ opened$/.test(line)) say(() => note(ticketId, EVENT.prOpened, line));
+      const [done, gap] = line.split(/; (?=pictures not added: )/);
+      if (/^feature PR #\d+ opened$/.test(done)) say(() => note(ticketId, EVENT.prOpened, done));
+      if (gap === undefined) lastGap.delete(ticketId);
+      else if (lastGap.get(ticketId) !== gap) {
+        lastGap.set(ticketId, gap);
+        say(() => note(ticketId, EVENT.picturesNotAdded, gap));
+      }
       // Every status asks again until the first commit; the ticket says it once (private-run-files E16).
       if (line === 'no PR yet; it opens at the first commit') say(() => said(ticketId, EVENT.prWaiting) || note(ticketId, EVENT.prWaiting, line));
     } else if (lastFailure.get(ticketId) !== line) {

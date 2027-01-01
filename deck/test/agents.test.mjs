@@ -31,7 +31,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { storeText } from '../store-text.mjs';
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 
-const { ROSTER_WINDOW_MS, MAX_AGENTS, forgetAgents, listAgents, noteAgent, sweepAgents, watchAgents } =
+const { ROSTER_WINDOW_MS, MAX_AGENTS, forgetAgents, heardSince, listAgents, noteAgent, sweepAgents, watchAgents } =
   await import('../agents.mjs');
 const { browserCount } = await import('../server.mjs');
 const { listDeckNumbers, listItems, listRuns, registerRun, storeDir } = await import(
@@ -216,6 +216,14 @@ test('that timer is due the millisecond after the window closes, and runs once',
 
   t.mock.timers.tick(ROSTER_WINDOW_MS * 2);
   assert.equal(told, 2, 'with nobody left there is nothing to schedule and nothing more to say');
+});
+
+test('an agent messaged after its end is heard again', (t) => {
+  ownRoster(t);
+  const heard = Date.now();
+  assert.equal(heardSince('a1', heard - 1), false, 'never heard');
+  noteAgent(anAgent({ agentId: 'a1' }), heard);
+  assert.deepEqual([heardSince('a1', heard - 1), heardSince('a1', heard), heardSince('a2', heard - 1)], [true, false, false]);
 });
 
 test('two decks keep their own rosters, and a tab shows only its own', (t) => {

@@ -6,9 +6,10 @@
  */
 import { ageOf, detailOf, factLines, runState } from '../run-state.mjs';
 import { yoursFor, yoursIndex } from '../status.mjs';
-import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
+import { landingFor, tabFor } from '../tabs.mjs';
 import { URL_IN_TEXT } from '../ui/markdown.mjs';
 import { heldTicketsOf } from '../ui/render-rail.mjs';
+import { tabsIn } from './derived.mjs';
 
 const hasTable = (record) => Array.isArray(record?.slices) && record.slices.length > 0;
 
@@ -21,7 +22,7 @@ const hasTable = (record) => Array.isArray(record?.slices) && record.slices.leng
 export function statusView(reads, query = {}, now = Date.now()) {
   // `held: true`, on the table or a group, is a held ticket with no record (rune-panes S2, spec 1c).
   const { run = null, ticket: asked = null } = query;
-  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsIn(reads);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   if (tab) return tableOf(tab, reads.items, asked, now);
   // An empty `run` is the page's `/?run=`, the overview; only a run naming no tab has nothing.
@@ -32,13 +33,6 @@ export function statusView(reads, query = {}, now = Date.now()) {
     .filter(({ each, table }) => table.rows.length > 0 || heldTicketsOf(each, reads.items).length > 0)
     .map(({ each, table }) => ({ tab: each.name, ...table, tickets: [] }));
   return { tickets: [], rows: [], groups };
-}
-
-/** A stamp as the hour and minute on this machine's clock, `09:05`; '' for one that is no date. */
-function clock(stamp) {
-  const at = new Date(stamp ?? '');
-  if (Number.isNaN(at.getTime())) return '';
-  return [at.getHours(), at.getMinutes()].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
 /**
@@ -88,9 +82,9 @@ function tableOf(tab, items, asked, now) {
   // A held ticket with no record: the page's "no parts table yet" (`renderStrips`), drawn by the window off `held`.
   if (rows.length === 0) return { tickets, rows, ...(chosen && !record && { held: true }) };
   // The heading `renderStrips` gives the table and its graph: the table's own feature, else the tab's name,
-  // and when the newest run started (QA F1).
+  // and the stamp of the newest run's start (QA F1), whose age the window words as it draws.
   const heading = (record ?? run).feature || tab.name;
-  const started = clock(record ? (tab.runs.at(-1)?.startedAt ?? record.updatedAt) : run.startedAt);
+  const started = String((record ? (tab.runs.at(-1)?.startedAt ?? record.updatedAt) : run.startedAt) ?? '');
   const under = factLines(facts, words);
   return { tickets, rows, heading, started, ...(under.length > 0 && { facts: under }) };
 }

@@ -7,16 +7,15 @@
 import {
   CLOSABLE_KINDS,
   CLOSED, CLOSED_BY_USER,
-  ASSUME_DEFAULT,
-  CLOSED_WITH,
+  ASSUME_DEFAULT, CLOSED_WITH,
   DISMISSED_BY_USER,
   HELPER_KINDS,
   KIND_CHAT,
   KIND_GATE1,
   KIND_GATE2,
-  KIND_HANDOFF,
-  HANDOFF_FAILED,
+  KIND_HANDOFF, HANDOFF_FAILED,
   KIND_QUESTION,
+  KIND_REMINDER,
   KIND_REPORT,
   KIND_STEPS,
   KIND_TICKET,
@@ -41,10 +40,10 @@ import { EVENT } from '../hooks/lib/deck-events.js';
 import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { expectedSize } from '../scripts/plan-size.mjs';
 import { sameRepo } from './runs.mjs';
-import { ownerRefusal, passRefusal } from './items-pass.mjs';
+import { defaultAgentAtPost, notePass, ownerRefusal, passRefusal } from './items-pass.mjs';
 import { gateHolds } from './gate-holds.mjs';
 import { keptWorktree, landingReply } from './landing-replies.mjs';
-import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
+import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed, questionLength } from './blocked-shape.mjs';
 import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.mjs';
 import { reportAskGaps } from './report-shape.mjs';
 import { findingsOn } from './closing-report.mjs';
@@ -54,7 +53,7 @@ import { isReviewWalkthrough, unfencedGaps, walkthroughShapeGaps } from './walkt
 import { placeSteps } from './step-shell.mjs';
 import { concludeOn, deckLine, enterStage } from './store-stage.mjs';
 import { resumeIn } from './stash.mjs';
-import { baseGate1Gaps, namedWalkthroughGaps, ownBranchGaps, planAt, planVersionGaps, qaRowGaps, recutGate1Gaps, sizeGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
+import { baseGate1Gaps, namedWalkthroughGaps, ownBranchGaps, planAt, planVersionGaps, qaRowGaps, recutGate1Gaps, signingOf, sizeGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
 import { MAX_QUESTION_CHARS, POSTABLE_KINDS, andList } from './tools.mjs';
 import {
   DeckRefusal,
@@ -66,7 +65,7 @@ import {
   readDeck,
   refuseCredentials,
   refuseOverOpenQuestions,
-  refuseUnmerged,
+  refuseUnmerged, releaseIn,
   requireText,
   seqOf,
   touchRuns,
@@ -77,6 +76,7 @@ import { archivedItem } from './store-archive.mjs';
 import { answeredBy } from './items-answer.mjs';
 import { claimForExplorer, doneOn, reportCloses } from './store-steps.mjs';
 import { gate2Gaps, replacesGate } from './small.mjs';
+import { followUpGaps } from './reminders.mjs';
 
 /** Who may post a gate, by stamped kind (three-lanes spec 14, L14): the pilot or the architect posts planning's (architect-runs-red L4), and the pilot or QA concluding's. A kind absent here is anyone's; an unstamped call is the pilot's. */
 const POSTERS = Object.freeze({ [KIND_GATE1]: Object.freeze(['pilot', 'architect']), [KIND_GATE2]: Object.freeze(['pilot', 'qa']) });
@@ -88,7 +88,7 @@ export function refusePoster(kind, author) {
 }
 
 /** Post one item to the deck. Returns the stored item. `reads` is what git already answered for a gate2 (`readGate`); what it lacks is read here. `within(deck, item)` runs just before the one write, on the deck it stores. `held` is a deck the caller just read, written here. */
-export function postItem({ kind, title, body, author, longer, files = [], mediaOwner, ...given }, reads, within, held) {
+export function postItem({ kind, title, body, author, longer, files = [], mediaOwner, defaultAgent, ...given }, reads, within, held) {
   requireText('kind', kind);
   if (!KIND_SHAPE.test(kind)) {
     throw new DeckRefusal(`kind must be a short name like question or walkthrough, not ${JSON.stringify(kind)}`);
@@ -108,7 +108,7 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
   requireText('body', body);
   ({ kind, title, body, author, longer, ...given } = blockedStepFields({ kind, title, body, author, longer, ...given })); // a debt step loses Skip it (stuck-stash A2)
   // A question is read and answered on one screen (L7); the rest belongs in a file.
-  if (kind === KIND_QUESTION && body.length > MAX_QUESTION_CHARS) {
+  if (kind === KIND_QUESTION && questionLength(title, body) > MAX_QUESTION_CHARS) {
     throw new DeckRefusal(
       `a question's body is at most ${MAX_QUESTION_CHARS} characters, one screen; ` +
         'put the rest in a file and name its path',
@@ -124,14 +124,14 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
       `a question with a recommended default carries a Research: line (grilling, ADR 0119); missing: ${unresearched.join(', ')}`,
     );
   }
-  // A proposal opens with its question, the decisions next, the table after (analyst-proposal-shape spec 4, A1).
-  const unasked = kind === KIND_QUESTION ? proposalShapeGaps(body, { proposal: given.proposal }) : [];
-  if (unasked.length > 0) throw new DeckRefusal(`a proposal opens with its question: ticket-making's The proposal; missing: ${unasked.join(', ')}`);
+  // A proposal opens with its question, the decisions next, the table after (analyst-proposal-shape spec 4, A1); an analyst's shows a redesign beside each cheapest fix (analyst-redesign L3).
+  const unasked = kind === KIND_QUESTION ? proposalShapeGaps(body, { proposal: given.proposal, author }) : [];
+  if (unasked.length > 0) throw new DeckRefusal(`a proposal opens with its question, and an analyst's shows a redesign: ticket-making's The proposal; missing: ${unasked.join(', ')}`);
   // A stamped poster's blocking question names its costly class, or it is posted plain (blocking-bar spec 1, L2).
   const unbarred = barGaps(body, { kind, blocking: given.blocking, title, author });
   if (unbarred.length > 0) throw new DeckRefusal(`a blocking question states its bar; missing: ${unbarred.join(', ')}`);
   // A ticketed blocked step holds its gate2 only as a blocking item (A1), never upgraded silently; its title is the command, so the refusal echoes no field.
-  const unflagged = blockedShapeGaps({ kind, title, ticket: given.ticket, blocking: given.blocking, recommended: given.recommended });
+  const unflagged = blockedShapeGaps({ kind, title, ticket: given.ticket, blocking: given.blocking, recommended: given.recommended, body });
   if (unflagged.length > 0) throw new DeckRefusal(unflagged.join(', '));
   // A ticket given a `dir` is filed under that worktree's deck, not the poster's (S6).
   // A blank `longer` is no reason, so it counts as absent; a non-string is left for detailOf to refuse.
@@ -169,13 +169,14 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
   };
 
   const deck = held ?? readDeck();
+  item.defaultAgent = defaultAgentAtPost(item, defaultAgent, deck.items);
   refuseSecondAnalysis(deck.items, item);
   refuseOverOpenQuestions(deck, item);
   const ticket = ticketNamedBy(deck, item);
   if (kind === KIND_GATE1 && ticket) refuseUnmerged(deck.items, ticket);
-  // QA's walkthrough on a plan marked with no surface is refused naming it (L3), on one with a surface without its Differences: line (ui-design-workflow L3); a walkthrough's ticket is optional. A re-cut's gate1 says what changed (never-stuck L5), a surface gate1 its look lines.
+  // QA's walkthrough on a plan marked with no surface is refused naming it (L3), a review one without a pair for each signed screen (picture-first spec 8); a walkthrough's ticket is optional. A re-cut's gate1 says what changed (never-stuck L5), a surface gate1 its look lines.
   const walked = kind === KIND_WALKTHROUGH ? deck.items.find((each) => each.id === item.ticket) : undefined;
-  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...qaRowGaps(ticket, item, reads?.plan === undefined ? planAt : () => reads.plan), ...gate2Gaps(deck, ticket, item, reads)] : kind === KIND_GATE1 ? [...planVersionGaps(item), ...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body), ...baseGate1Gaps(deck.records, ticket, body), ...sizeGate1Gaps(ticket, item)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
+  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...qaRowGaps(ticket, item, reads?.plan === undefined ? planAt : () => reads.plan), ...gate2Gaps(deck, ticket, item, reads), ...followUpGaps(body)] : kind === KIND_GATE1 ? [...planVersionGaps(item), ...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body, files), ...baseGate1Gaps(deck.records, ticket, body), ...sizeGate1Gaps(ticket, item)] : walkthroughPlanGaps(walked, item, author);
   if (unproven.length > 0) throw new DeckRefusal(unproven.join('; ')); // every gap at once, so one retry can fix them all
   // Posting a gate2, or a concluding walkthrough on its open yellow ticket here (yellow-never-idle L2, L3; never refused for a lane, L8), turns its ticket green, and posting the closing report closes and resolves it, in this same write (ticket-states spec 1, L3, A1); signing the gate2 moves nothing.
   if (kind === KIND_GATE2) concludeOn(deck, ticket);
@@ -426,7 +427,7 @@ export function addPilotMessage(id, text, author, to, promise, files = [], rows)
     const message = { from: 'pilot', ...bylineOf(author), text, repliedAt, ...(promise && { promise }), ...(files.length ? { files } : {}) };
     // The pass and the message that says it are one write (A3): neither lands alone.
     if (to !== undefined) {
-      item.owner = to;
+      notePass(item, ownerOf(item), to); item.owner = to;
       // A user reply nobody has been handed goes with the thread (spec 5): fresh sequence
       // numbers put it past every cursor, so the new owner's next wait or read hands it
       // over, and the pass names what it carries so the state reads through to it.
@@ -605,8 +606,8 @@ export function resolveItem(id, resolution, author, unwritten) {
     // A reopened thread's earlier notice does not outlive this close.
     if (!SILENT_KINDS.includes(item.kind) && !signed) item.notice = true;
     else delete item.notice;
-    // A ticket closed outright is no longer live (L9).
-    if (item.kind === KIND_TICKET) delete item.live;
+    // A ticket closed outright is no longer live (L9), and its co-pilot is released (waiting-on-you spec 6).
+    if (item.kind === KIND_TICKET) { delete item.live; if (typeof item.repo === 'string') releaseIn(deck, item.repo, id); }
     const ticket = item.ticket === undefined ? undefined : deck.items.find((candidate) => candidate.id === item.ticket);
     // Signing a gate1 turns its ticket yellow and writes its plan by reference, in this same write (ticket-states spec 1, 7; L3, L5, L7); a re-cut's mark goes with the plan it re-cut (never-stuck spec 6).
     if (item.kind === KIND_GATE1 && signed && ticket?.kind === KIND_TICKET && stateOf(ticket) === 'red') {
@@ -633,12 +634,12 @@ export function clearNotice(id) {
 }
 
 /**
- * Mark all seen (notifications-seen spec 4, L3): every notice on the deck goes in one write, and
- * a deck with none is not written at all.
+ * Mark all seen (notifications-seen spec 4, L3): the notices `ids` lists, or with no `ids` every one,
+ * go in one write, and a press that finds none writes nothing.
  */
-export function clearAllNotices() {
+export function clearAllNotices(ids) {
   const deck = readDeck();
-  const noticed = deck.items.filter((item) => item.notice !== undefined);
+  const noticed = deck.items.filter((item) => item.notice !== undefined && (ids?.includes(item.id) ?? true));
   for (const item of noticed) delete item.notice;
   if (noticed.length > 0) writeDeck(deck);
 }
@@ -663,9 +664,9 @@ function refuseSignOffBlocked(items, gate) {
   throw new DeckRefusal(`Sign off on ${gate.kind} ${gate.id} waits for ${open.length} open question(s) here: ${open.join(', ')}; answer each, or let its default close it, first`);
 }
 
-/** A signed gate1's plan: its references, the slug its artefact sits under (`docs/design/<slug>/`, or `plans/<slug>/` read at `planVersion`), the slice count, its `layers`, and `surface` as a boolean, each absent on a gate1 posted before it was required (L2). */
-function planOf({ artefact, branch, sha, planVersion, sliceCount, surface, id, body }, layers = expectedSize(body)?.layers) {
-  return { artefact, branch, sha, ...(planVersion && { planVersion }), slug: artefact.split(/[\\/]/).at(-2), sliceCount, ...(layers && { layers }), gate1: id, ...(typeof surface === 'boolean' ? { surface } : {}) };
+/** A signed gate1's plan: its references, the slug its artefact sits under (`docs/design/<slug>/`, or `plans/<slug>/` read at `planVersion`), the slice count, its `layers`, and `surface` as a boolean, each absent on a gate1 posted before it was required (L2), and what `signingOf` keeps of the signing. */
+function planOf({ artefact, branch, sha, planVersion, sliceCount, surface, id, body, files }, layers = expectedSize(body)?.layers) {
+  return { artefact, branch, sha, ...(planVersion && { planVersion }), slug: artefact.split(/[\\/]/).at(-2), sliceCount, ...(layers && { layers }), gate1: id, ...(typeof surface === 'boolean' ? { surface } : {}), ...signingOf({ surface, body, files, sha, planVersion }) };
 }
 
 /**
@@ -713,7 +714,7 @@ export function reopenItem(id) {
   }
   delete item.resolution;
   delete item.resolvedAt;
-  delete item.resolvedBy;
+  for (const field of ['resolvedBy', 'dueAt']) delete item[field]; // a reopened reminder waits again with its first date (system-reminders E8)
   // A ticket reopened after its report closed it is green again, the state it closed from (ticket-states spec 1).
   if (item.kind === KIND_TICKET && item.state === 'closed') enterStage(deck, item, item.smallAt === undefined ? 'green' : 'red'); // a small job had no plan, so it is planned, or small again
 
@@ -784,10 +785,10 @@ function settledLanding(landing) {
 export function closeItem(id) {
   return writeToThread(id, (deck, item) => {
     if (!CLOSABLE_KINDS.includes(item.kind)) {
-      throw new DeckRefusal(`item ${id} is a ${item.kind}; only a question, a user thread or a steps thread can be closed from the page`);
+      throw new DeckRefusal(`item ${id} is a ${item.kind}; only a question, a user thread, a steps thread or a reminder can be closed from the page`);
     }
     const now = new Date().toISOString();
-    if (item.kind === KIND_STEPS) return doneOn(deck, item, now); // Done: no reply `seq` (human-steps L4)
+    if (item.kind === KIND_STEPS || (item.kind === KIND_REMINDER && !item.dueAt)) return doneOn(deck, item, now); // Done, or a reminder nobody was told of: no reply `seq` (human-steps L4)
     deck.seq = seqOf(deck) + 1;
     item.replies.push({ from: 'user', text: CLOSED, repliedAt: now, seq: deck.seq });
     item.resolution = CLOSED_BY_USER;

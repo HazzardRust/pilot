@@ -16,7 +16,7 @@ import { setImmediate } from 'node:timers/promises';
 
 import { fillLanes } from '../chain.mjs';
 import { closeCrewHandoffs, settleCrew } from '../crew-settle.mjs';
-import { KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_REPORT, KIND_STEPS, KIND_TICKET } from '../items.mjs';
+import { KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_REMINDER, KIND_REPORT, KIND_STEPS, KIND_TICKET } from '../items.mjs';
 import { ensureLanderSoon, reconcileLanders } from '../lander.mjs';
 import { adoptLandings, closeLandedAtStart, startLanding } from '../landing.mjs';
 import { createDeckHttpServer } from '../server.mjs';
@@ -347,6 +347,7 @@ test('a settle starts the queued landing in a later pass, and reads no file', as
   const use = await settleUse(children[0], 1, 'NOT landed: the suite is red', async () => {
     assert.equal(children.length, 1, 'not in the settle itself');
     await writeTurn();
+    children[1].emit('spawn');
   });
 
   assert.deepEqual(states(), ['refused', 'running', 'queued']);
@@ -367,7 +368,11 @@ test('a row note that throws is logged, and the landing is still stored and star
   const logged = t.mock.method(console, 'error', () => {});
   const landing = () => listItems().find((item) => item.id === id).landing;
 
-  const { reads, writes } = await storeUse(() => ({ content: [{ text: startLanding(id, deps) }] }));
+  const { reads, writes } = await storeUse(() => {
+    startLanding(id, deps);
+    children[0].emit('spawn');
+    return { content: [{}] };
+  });
 
   assert.equal(landing()?.state, 'running');
   assert.deepEqual([reads, writes], [0, 2], '[reads, writes]: running with its line, then the pid');
@@ -482,7 +487,7 @@ test("a closing report posts its steps, itself, its line, its finish and its lan
   const { reads, writes } = await storeUse(post);
 
   assert.deepEqual([reads, writes], [0, 1], '[reads, writes]');
-  assert.deepEqual(listItems().slice(-2).map(({ kind }) => kind), [KIND_STEPS, KIND_REPORT], 'the steps before the report');
+  assert.deepEqual(listItems().slice(-3).map(({ kind }) => kind), [KIND_STEPS, KIND_REMINDER, KIND_REPORT], "the steps, the round's reminder, then the report");
   assert.equal(listItems().find((item) => item.id === ticket).state, 'green', 'left green under its open steps thread');
   assert.equal(on(KIND_REPORT)[0].replies.length, 1, 'its report due line');
   assert.equal(recordsFor(repo).find((record) => record.ticket === ticket).finished, 'closing report posted');

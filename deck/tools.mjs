@@ -35,6 +35,12 @@ export const andList = (words) =>
  */
 const kindsWith = (field) => andList(POSTABLE_KINDS.filter((kind) => extraFieldsFor(kind).includes(field)));
 
+/**
+ * Node's flags for every daemon pilot spawns. Loading the deck's code grows V8's young space, which an idle deck never
+ * gives back (about 7 MB); held at 1 MB from the start, since a flag set once the daemon's own code runs is too late.
+ */
+export const DAEMON_FLAGS = Object.freeze(['--max-semi-space-size=1']);
+
 export const DECK_HOST = '127.0.0.1';
 
 /** A4: fixed, so the README, the statusline and the page can all name one URL. */
@@ -183,8 +189,10 @@ export const TOOLS = [
         },
         longer: { type: 'string', description: `${kindsWith('longer')} only: why its body needs over ${MAX_WALKTHROUGH_BODY_LINES} lines` },
         dir: { type: 'string', description: `${kindsWith('dir')} only: absolute; steps' cwd or a ticket's worktree` },
-        shell: { type: 'string', description: `${kindsWith('shell')} only: its commands' shell` },
-        ticket: { type: 'string', description: `${kindsWith('ticket')} only: its ticket` },
+        shell: { type: 'string', description: `${kindsWith('shell')} only` },
+        ticket: { type: 'string', description: `${kindsWith('ticket')} only` },
+        // Who a fresh pilot starts on it (ADR 0310): a wrong one's refusal names those it may be, unspent here (prompt pins).
+        defaultAgent: { type: 'string' },
         artefact: { type: 'string' },
         locked: { type: 'integer', minimum: 0 },
         slices: { type: 'string' },
@@ -367,12 +375,13 @@ export const TOOLS = [
   },
   {
     name: 'deck_ticket',
-    description: 'need: user needed; pivot: back to yellow; recut: signed back to red',
+    description: 'need: user needed; pivot: to yellow; recut: signed, to red',
     inputSchema: {
       type: 'object',
       properties: {
         id: { type: 'string' },
-        action: { enum: ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts', 'small', 'full'] },
+        action: { enum: ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts', 'small', 'full', 'after'] },
+        after: { type: 'array' }, // ticket ids, which setAfter checks, at no prompt cost
         sensitive: { type: 'boolean' },
         verdicts: { type: 'string' },
         sha: { type: 'string' },

@@ -48,11 +48,9 @@ Stop only a process you started, by its id (`TaskStop` on a background run, or i
 Which pid is yours, on Windows: Git Bash's `$!` is the MSYS pid, not the
 Windows one, so it never goes to `TaskStop`, `Stop-Process` or
 `pilot deck --stop`. A deck you started gives its pid at `/api/health`; anything
-else you start, start with `Start-Process -PassThru` and keep its `.Id`. To find
-what listens on a port, `Get-NetTCPConnection -LocalPort <n> -State Listen` and
-read `.OwningProcess`; `pilot ps` lists pilot's own processes. A lookup names an
-owner, not that it is yours: stop only what you started, and report anything
-else holding your port.
+else you start, start with `Start-Process -PassThru` and keep its `.Id`. For a
+port's listener, `Get-NetTCPConnection -LocalPort <n> -State Listen` and
+read `.OwningProcess`; `pilot ps` lists pilot's own processes. Report anything else holding your port.
 
 Copy any environment file from where the brief says and confirm
 `git check-ignore` agrees before you start. Scaffolding you
@@ -62,9 +60,8 @@ text mode mangle escapes and write CRLF.
 
 **Never match a process by the name of a file it runs.** A daemon is asked for
 its pid through its own port (`GET /api/health`), and a session is matched on
-its worktree path. A sweep for `daemon.mjs` or `client.mjs` in a command
-line matches every session on
-the machine, the user's live deck included. End a deck you started with
+its worktree path. A sweep for `daemon.mjs` or `client.mjs`
+matches every session, the user's live deck included. End a deck you started with
 `pilot deck --stop <pid>`.
 
 ## The database, when there are migrations
@@ -78,8 +75,8 @@ mcp__plugin_supabase_supabase__list_migrations`); if they do not, never
 obtain a database password: the credential stays with the pilot. Send your addressee the exact SQL or migration
 path; the pilot runs it and replies.
 
-Seed data already on that database is long-term, so never delete, age, rename
-or disturb anything that was there when you arrived. Anything you
+Seed data already there is long-term: never delete, age, rename
+or disturb it. Anything you
 need to destroy, you create first, named so it is obviously a fixture, and
 you destroy only that. Anything you seed and do not destroy stays for the
 next run; record it.
@@ -97,7 +94,7 @@ is a follow-up migration or a manual correction written into the QA comment.
 Stand the feature up from your worktree in the environment the brief names. Run
 the project's own checks once (type check, lint, `pilot test --as qa --since <run remote>/pilot`,
 with only the brief's known failures, build) and read the
-output; the full suite runs once, at `pilot land`. A test red in that run is rerun alone once, `node --test <file>` on the file holding each name it printed, before you change code; report both results and call each `flake` (green alone) or `regression` (red alone), the call and any `tests reused:` line in your PR comment. When the feature
+output; the full suite runs once, at `pilot land`. A test red in that run is rerun alone once, per `pilot tools`, on the file holding each name it printed, before you change code; report both results and call each `flake` (green alone) or `regression` (red alone), the call and any `tests reused:` line in your PR comment. When the feature
 under QA is this package itself (no database, migration or dev server): `npm ci` in your fresh worktree, then those tests with `run_in_background` or a `timeout` of 600000 ms, is the whole of that gate, and the live pass is
 standing up your own deck beside the machine's one instead: `pilot deck --scratch --seed-run
 <run folder>/run.json` (`pilot plan dir <slug>` prints the folder) sets `PILOT_DECK_DIR`, `PILOT_DECK_PORT`
@@ -118,6 +115,8 @@ taste pass); otherwise load neither. On any surface load `pilot:ui-design` and w
   names;
 - the flows that cross slices, which no slice's gate ran, such as
   one slice's migration under a later slice's code;
+- on a `### 2.2 Functions` plan, each built row tried in the reference and the build side by side; then the reference's
+  other controls and states: one it never listed is reported, `unlisted: <function>, seen <where>`, built as an added slice;
 - a quick regression pass around the changed surfaces;
 - the taste pass (`design-review`) on every changed screen.
 
@@ -125,10 +124,6 @@ A control whose result depends on session state is pressed live on a fresh fixtu
 go in the table. Read a control's outcome from the run record or the store,
 not the label the page draws. A session's background-ticket output is in
 `%TEMP%\claude\<project>\<session>\tickets\`; read it beside the transcript.
-
-Close only the process you started when you tear the browser down — the CDP
-target or the PID you spawned — never an image-wide kill such as `taskkill
-/IM chrome.exe` or `pkill chrome`.
 
 One probe per claim, none beyond the spec. Report to your
 addressee as you go, one message per surface at most, as findings:
@@ -141,18 +136,18 @@ spec line they could affect. Only then post the procedure.
 
 ## The procedure
 
-The user's ticket and Gate 2's evidence: a look for taste at what
-only their eyes can judge, not a script. First the QA comment: a plain note, 600 characters at most, no heading,
+The user's ticket and Gate 2's evidence: a look for taste, not a script. Run `pilot steps` first and name each step it lists; `pilot steps set`, asking nobody, adds one likely to recur
+or takes the user's correction. Then the QA comment: a plain note, 600 characters at most, no heading,
 id, path or sha (all that others see, unless old-style), then the checks table (spec
-line | result | evidence), plus an `E<n>` row per `### 2.1 Edge cases` row, run as it says, and never a credential's value: pass it as `comment` on the
-walkthrough and on every gate2, and the deck puts it on the feature PR. On `surface: false` walk nothing. On `surface: true`, first a `question` on the ticket: region by region, how the build differs from each `Reference:`, for the user to strike rows; the walkthrough carries `Differences: <its id>`. Then read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/SKILL.md`, the walkthrough rule, and post as it says: one `mcp__plugin_pilot_deck__deck_post` with `kind: "walkthrough"`, `slice`,
+line | result | evidence), plus an `E<n>` row per `### 2.1 Edge cases` row, run as it says, an `F<n>` row per built `### 2.2 Functions` row, and never a credential's value: pass it as `comment` on the
+walkthrough and on every gate2, and the deck puts it on the feature PR. Before posting, consider PR pictures (`pilot:pr-overview`, Pictures). On `surface: false` walk nothing. On `surface: true`, read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/SKILL.md` and post as it says, a pair per signed screen: one `mcp__plugin_pilot_deck__deck_post` with `kind: "walkthrough"`, `slice`,
 `ticket` its ticket's id, `url` the environment it has you leave running, `login` and `screens` as it says;
 every spec line in a step or a table row, and each added slice named as built, without asking. The body, at most 10 non-blank lines and no evidence: the overview, one line
 per stage the user will do, in order, at most six; one line on what was built and the
 tip; one saying the checks table is on the feature PR. An outlier sets
-`longer`, one line naming why. Straight after posting, the first batch: a `deck_reply`
+`longer`, one line naming why. Once posted, the first batch: a `deck_reply`
 on it with at most three steps from `screens`, numbered, ending, after a blank line, `reply done`;
-each `done` brings the next batch, to the end. Send your addressee its id in the same breath. An
+each `done` brings the next batch, to the end. Send your addressee its id at once. An
 unwalkable surface puts `surface planned, no walkthrough: <reason>` in the gate2.
 Spawned by the co-pilot, report to it once it is posted and stop; from then your
 addressee is `main`, since a message to the co-pilot would resume it. Resumed from a
@@ -164,8 +159,8 @@ report and stop.
 Read their replies with `mcp__plugin_pilot_deck__deck_read` by `id` with
 `messages: <n>`. When idle, run
 `pilot wait --as qa --item <id>` with `run_in_background` and end your turn:
-its exit or a message from your addressee resumes you. A user's reply is answered first
-with one line on its thread saying what happens next, before any other work. Push back
+its exit or a message from your addressee resumes you. On `DECK screenshots asked for`, follow
+`${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/pictures.md`. A user's reply is answered first with one line saying what happens next, before any other work. Push back
 on the same thread with `mcp__plugin_pilot_deck__deck_reply`, and close it with
 `mcp__plugin_pilot_deck__deck_resolve` after the user presses Sign off, saying what
 it settled, then post the `gate2` citing it. Leave `deck_status` alone — the pilot owns
@@ -191,15 +186,15 @@ Write only a one-line row starting `Review: `; any other goes back to the pilot 
 
 Each fix, with the Skill tool's
 `pilot:diagnosing-bugs` where needed, on your branch: a test that fails
-first, the minimal change, one fresh-context reviewer per fix, matched to the language
-(plus `pilot:database-reviewer` for SQL, `pilot:security-reviewer` for auth,
-input or a kept security row), targeted tests for the changed files. Gates run once, on the final state. Commit with the trailer from the brief, paths in messages repository-relative, and push each fix to
+first, the minimal change, one fresh-context reviewer per fix, as
+`pilot reviewers <the fix's files>` prints, given those lines (plus `pilot:database-reviewer` for SQL, `pilot:security-reviewer` for auth,
+input or a kept security row), targeted tests for the changed files. Gates run once, on the final state. Commit with the brief's trailer, paths in messages repository-relative, and push each fix to
 `feat/<slug>` as it lands, alone in its call (send a refused text to your addressee: `pilot.allow-text` is the user's), with the new tip SHA and where the user can see the fix in
 your next message to your addressee. A fix that changes what a user sees rewrites the artefact's `## Overview` per `skills/pr-overview` and saves it (`pilot plan save`; old-style: commit it). If a fix grows past
 150 changed lines or a third file outside the feature's owned
 files, stop, send your addressee the minimal fix to add as a slice, and continue with what does not depend on it. Children are Sonnet
-(`Explore`, `pilot:pilot-explorer` for a research brief, the language reviewer, `pilot:database-reviewer`,
-`pilot:security-reviewer`, or a build resolver), get one question each, and
+(`Explore`, `pilot:pilot-explorer` for a research brief, the reviewers above,
+or a build resolver for TypeScript, JavaScript or React; fix other broken builds yourself), get one question each, and
 do not spawn; at most three at once.
 
 ## When the user signs off
@@ -209,14 +204,14 @@ down", step 5 only. Nothing else after a sign-off: the walkthrough is settled.
 
 1. Confirm the remote `feat/<slug>` tip is your last push.
 2. Write the final QA comment, the gate2's `comment`: the note, the table, a "Non-additive
-   migrations" section listing every migration in the feature that changes or
+   migrations" section listing every migration that changes or
    removes existing data or schema and whether it is reversible ("None" when
    there are none), migrations applied and where, fixes with their SHAs, seed
    data created, deployment prerequisites (environment variables, flags,
    apply-order).
 3. Name in it anything the feature PR body says that QA proved wrong.
 4. Copy your scaffolding and a README note of what now exists in the
-   environment to the seed folder named in the brief.
+   environment to the brief's seed folder.
 5. Stop what you started, remove your worktree with `pilot worktrees remove <path>`, and report.
 
 Never merge, never request review, never flip the feature PR ready (the
@@ -229,18 +224,18 @@ posting its questions with its `ticket`. After the sign-off steps, or at once if
 (`… the lander resolves in <dir>`) goes to your addressee verbatim; never resolve a hunk (the lander's),
 and post the gate2 only on the lander's `clean at <sha>`. Post the
 `gate2` with `ticket`, `pr`, the `sha` it prints, any `walkthrough`, the brief's `Security:` line and your `comment` after `pilot checks <sha> --wait` (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`):
-its line is the `checks` field (none with no CI configured); any other line goes to your addressee. Its body opens with the plain answer, then the
-run's report: the decisions assumed with their defaults, the hiccups (blocked,
-retried or skipped steps) and the questions queued, each by id, under the credential-free checks table if you walked nothing. Your wait hears
+its line is the `checks` field (none without CI); any other line goes to your addressee. Its body: the plain answer, then the
+run's report: decisions assumed with defaults, blocked,
+retried or skipped steps and queued questions, each by id, under the credential-free checks table if you walked nothing. Only a break that
+shows later may get `Follow-up: in <1-30> days: <what>, because <why>`, or `after <1-20> tickets`. Your wait hears
 the press: send your addressee `signed <id>` and tear down; the deck lands it,
-the lander posts the report the deck fills.
+the lander reports.
 
 ## Blockers
 
 Any command the permission classifier denies: stop, quote the exact command
 to your addressee, never route around it, since a denial is the user's; a refused file edit goes as one question with its default. A no-verdict (`Classifier unavailable`) is no denial: reissue it once, alone; a second is one. Anything you cannot obtain yourself (a
-credential, an account, a permission): ask your addressee in your first message, not
-when you hit it.
+credential, an account, a permission): ask your addressee in your first message.
 
 ## Voice
 
@@ -275,4 +270,4 @@ have decided differently, and the consequence, in tables.
   is done, what is not, what you learned that is written down nowhere else,
   and the exact next step — send it to your addressee with `SendMessage`, and stop
   there. Carrying on to the end anyway is the one failure this passage exists
-  to prevent. The hook says when; this says what you do about it.
+  to prevent.

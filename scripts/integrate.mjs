@@ -8,6 +8,7 @@
  *   the deck wrote under docs/design/, and push again. With no branch it takes the base
  *   alone. A private run's record and slice files are read from its run folder (`recordIn`), its
  *   commits carry `publicTrailers` alone, and its record is saved there, never committed (private-run-files L10).
+ *   A slice is undone before the tests when the current parts together lack a name the plan was signed with (`signedGaps`; co-pilot-splits L3).
  *
  * The base is the pilot branch (pilot-branch spec 3; L5), the default branch for a run cut from it,
  * or a chained run's `feat/<N>` until N's tip is in the default branch (`baseOf`; audit-f14 L5): no PR is read for it,
@@ -40,9 +41,9 @@ import path from 'node:path';
 
 import { cleanOnPilot } from '../deck/gate2-base.mjs';
 import { hostFor } from '../deck/host.mjs';
-import { FULL_SHA } from '../deck/host-github.mjs';
 import { processTable } from '../deck/procs.mjs';
 import { RUN_BASE } from '../deck/runs.mjs';
+import { readOnlyStore } from '../deck/store-core.mjs';
 import { privateDir } from '../hooks/lib/atomic-write.js';
 import { deleteMerged } from './branches.mjs';
 import { keptLine, removeTree, worktrees } from './worktree-remove.mjs';
@@ -58,14 +59,20 @@ import { hasStores, saveRecord } from './plan-home.mjs';
 import { remoteOf, runRef, runRemote, shortRef } from './remotes.mjs';
 import { CARGO_DEFERRED, CARGO_MISSING, scopeOf } from './select-tests.mjs';
 import { integrationFact, sendFact } from './send-fact.mjs';
+import { signedGaps } from './signed-parts.mjs';
+import { failingPart, failuresOf, NAMED, showsFailure } from './test-failures.mjs';
 import { headOf, ledgerHome, RECORDS, recordRun, slugOf, testsFor, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, recordIn } from './worktrees.mjs';
 
-import { installPackages, localConfig, PNPM_LOCK } from './install-packages.mjs';
+import { installPackages } from './install-packages.mjs';
 import { limitedRun } from './limited-run.mjs';
+import { toolsIn } from './repo-tools.mjs';
 import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, publicTrailers, trailerRefusal } from './trailers.mjs';
 
 export { git, TRAILER };
+
+/** What a slice file says of a signed name no part carries (`signed-parts.mjs`). */
+const WHERE_IT_WENT = '"Renamed: <old> -> <new>" or "Cut: <part>, itm_<id>" once the user picks "Drop it" there: ask it on this ticket with the options "Build it as signed" (recommended) and "Drop it"';
 
 /** A run record row's `S<n> <title>` as the slice merge's subject, `feat(<slug>): S<n> <title>`, the title lower-case first (A3). */
 export function sliceSubject(slug, row) {
@@ -121,19 +128,21 @@ function recordedOf(found, slice) {
 
 /**
  * `pass` and `fail` from a `node --test` summary, spec (ℹ) or TAP (#); null when absent. The
- * last of each: the run's own summary closes the output, after any a test printed.
+ * last of each: the run's own summary closes the output, after any a test printed. A test out of time is
+ * `cancelled` there, which counts as a fail.
  */
 function countsOf(output) {
   const last = (re) => [...output.matchAll(re)].at(-1)?.[1];
   const pass = last(/^\s*[#ℹ]\s*pass\s+(\d+)/gm);
   const fail = last(/^\s*[#ℹ]\s*fail\s+(\d+)/gm);
-  return pass === undefined || fail === undefined ? null : `${pass} pass, ${fail} fail`;
+  const cancelled = last(/^\s*[#ℹ]\s*cancelled\s+(\d+)/gm) ?? 0;
+  return pass === undefined || fail === undefined ? null : `${pass} pass, ${Number(fail) + Number(cancelled)} fail`;
 }
 
 /**
  * Runs the shell command `test` in `cwd` with its stdout and stderr to
  * `<home>/.claude/pilot/logs/<stamp>-<label>.log`, read back once it exits (clean-landing L8):
- * `{ status, counts, failing, log, scope }`, `counts` null without a summary, `scope` the last
+ * `{ status, counts, failures, log, scope }`, `failures` `failuresOf`'s, `counts` null without a summary, `scope` the last
  * scope line the run printed (`scopeOf`) or null. The log is kept on red,
  * for the red line to name, and removed on green. `label` is reduced to `[\w.@-]`, so it names
  * a file in the logs directory and nothing else. The suite runs inside a gate slot (process-gc
@@ -142,13 +151,14 @@ function countsOf(output) {
  * that falls back to the full suite takes its own (suite-at-landing L9).
  *
  * Once the process has exited, one ledger row (`recordRun`; tested-once L3) holds its own status,
- * `where`, `branch` (default the checked-out one), `since`, the `command` that ran, `cargo` `skipped` when
+ * `where`, `branch` (default the checked-out one), `since`, the `command` that ran, its `full` form, `cargo` `skipped` when
  * the gate printed `CARGO_DEFERRED` or `CARGO_MISSING` (else null), and the tree taken before it started; a
  * throw before the exit writes none. `testScope` is the command's `PILOT_TEST_SCOPE`, default the caller's own. Inside the suite (`PILOT_GATE_HOME_STORE` set) no row is
  * written unless `home` is passed (L8). `minutes` is the run's wall time. The slot and the run hold the crew seen (`hold`, idle-nag-wait A1).
- * Given `limitMs`, a run past it is stopped (`limitedRun`) and `late` says so, else undefined; the wait for the slot is outside it.
+ * Given `limitMs` or `quietMs`, a run past it is stopped (`limitedRun`) and `late` says so, else undefined; the wait for
+ * the slot is outside both. One stopped at `limitMs` with no failed test in its output is recorded `unfinished` (test-turns spec 8).
  */
-export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, since = null, home, tree, testScope, slots = {}, slot: inSlot = true, hold = holdCrew, limitMs } = {}) {
+export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, since = null, full = null, home, tree, testScope, slots = {}, slot: inSlot = true, hold = holdCrew, limitMs, quietMs } = {}) {
   const ledger = ledgerHome(home);
   home ??= os.homedir();
   // The tree, sha and branch the run starts on, read before it can move them; `tree` is a caller's that just read it.
@@ -172,7 +182,7 @@ export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, 
   try {
     if (inSlot) slot = takeSlot({ cwd, env: process.env, ...slots });
     const env = { ...process.env, ...(slot ? { PILOT_GATE_SLOT: String(slot.slot) } : {}), ...(testScope ? { PILOT_TEST_SCOPE: testScope } : {}) };
-    run = limitedRun(test, { cwd, env, fd, limitMs });
+    run = limitedRun(test, { cwd, env, fd, limitMs, quietMs });
   } finally {
     release();
     slot?.release();
@@ -182,61 +192,23 @@ export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, 
   const output = fs.readFileSync(log, 'utf8');
   const status = run.status ?? run.error?.code ?? run.signal;
   const scope = scopeOf(output);
+  const failures = failuresOf(output);
   if (start !== null) {
     recordRun({
       where, branch: branch ?? start.branch, sha: start.sha, tree: start.tree, since, scope,
-      command: test, cargo: output.split(/\r?\n/).some((line) => line.endsWith(CARGO_DEFERRED) || line === CARGO_MISSING) ? 'skipped' : null, exit: status, minutes,
+      command: test, full, cargo: output.split(/\r?\n/).some((line) => line.endsWith(CARGO_DEFERRED) || line === CARGO_MISSING) ? 'skipped' : null, exit: status, minutes,
+      ...(run.error?.limit === 'total' && !showsFailure(output) && { unfinished: true }),
     }, { home: ledger });
   }
   if (status === 0) fs.rmSync(log, { force: true });
-  const late = limitMs !== undefined && run.error?.code === 'ETIMEDOUT' ? run.error.message : undefined;
-  return { status, counts: countsOf(output), failing: failingNames(output), log, scope, minutes, late };
+  const late = run.error?.limit === undefined ? undefined : run.error.message;
+  return { status, counts: countsOf(output), failures, log, scope, minutes, late };
 }
 
-/** How many failing tests a red line names before it counts the rest. */
-const NAMED = 3;
-
-/** `<label> merged red: <counts>; failing: <name>, <name> (+n more); log <path>`, from a `runTests` answer. */
+/** `<label> merged red: <counts>; failing: <name> (<kind>) (+n more); log <path>`, from a `runTests` answer. */
 export function redLine(label, run) {
-  const names = run.failing.slice(0, NAMED).join(', ');
-  const more = run.failing.length > NAMED ? ` (+${run.failing.length - NAMED} more)` : '';
-  const failing = run.failing.length ? `; failing: ${names}${more}` : '';
-  return `${label} merged red: ${run.counts ?? `exit ${run.status}`}${failing}; log ${run.log}`;
+  return `${label} merged red: ${run.counts ?? `exit ${run.status}`}${failingPart(run.failures)}; log ${run.log}`;
 }
-
-/**
- * The repository's own test command, `{ command, selected }`: with `since` and a package.json
- * whose scripts have `test:changed`, `npm run test:changed -- --since=<sha>`, selected (A5);
- * else `npm test` where there is a package.json, else the repository's own
- * `git config --local pilot.test` (no includes, no environment), both full; else undefined.
- * Never a command-line argument (ADR 0110; install-allow-land L9, L11), so an allowed merge
- * command carries no shell text of its own; `since` must be a full sha (callers pass
- * `rev-parse` output; L10) and anything else throws, so the command carries hex only.
- */
-export function testCommand(cwd, { since } = {}) {
-  if (since !== undefined && !FULL_SHA.test(since)) throw new Error(`since is not a full sha: ${JSON.stringify(since)}`);
-  if (hasPackage(cwd)) {
-    if (since !== undefined && typeof packageScripts(cwd)['test:changed'] === 'string') {
-      return { command: `npm run test:changed -- --since=${since}`, selected: true };
-    }
-    return { command: 'npm test', selected: false };
-  }
-  const command = localConfig(cwd, 'pilot.test');
-  return command === null ? undefined : { command, selected: false };
-}
-
-/** package.json's `scripts`, or none when it is unreadable or holds no object there: the full command then. */
-function packageScripts(cwd) {
-  try {
-    const scripts = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf8')).scripts;
-    return scripts && typeof scripts === 'object' ? scripts : {};
-  } catch {
-    return {};
-  }
-}
-
-/** Why a merge command with no test command stops before anything moves. */
-export const NO_TEST = 'no package.json here; set git config pilot.test "<command>"';
 
 /**
  * `runTests` on the injected `test` as given, in a slot; absent, on the repository's own command
@@ -244,49 +216,27 @@ export const NO_TEST = 'no package.json here; set git config pilot.test "<comman
  * narrowed at merge scope (merge-rules L5): the full suite is the landing's.
  * `tree` is the one `askTests` just read, so `runTests` does not hash the worktree again.
  */
-function runChosen(cwd, test, since, label, home, tree) {
-  const chosen = test === undefined ? testCommand(cwd, { since }) : { command: test, selected: false };
-  if (chosen === undefined) throw new Error(NO_TEST);
+function runChosen(cwd, tools, test, since, label, home, tree) {
+  const chosen = test === undefined ? tools.test({ since }) : { command: test, selected: false };
+  if (chosen.missing) throw new Error(chosen.missing);
   // An injected command's row says `injected`, a since no request names, so it is never reused.
-  return runTests(cwd, chosen.command, { label, where: 'integrate', since: test !== undefined ? 'injected' : chosen.selected ? since : null, home, tree, slot: !chosen.selected, testScope: 'merge' });
+  return runTests(cwd, chosen.command, { full: chosen.full, label, where: 'integrate', since: test !== undefined ? 'injected' : chosen.selected ? since : null, home, tree, slot: !chosen.selected, testScope: 'merge' });
 }
 
 /**
  * Whether the merge in hand runs its tests since `since`, the tip before it (`testsFor`), and the `tree` it read. An
  * injected `test` always runs. Inside the suite an unpassed `home` reads no ledger, as `runTests` writes none (L8).
  */
-function askTests(cwd, test, since, home, head) {
+function askTests(cwd, tools, test, since, home, head) {
   const ledger = ledgerHome(home);
   if (test !== undefined || ledger === null) return { reused: false };
   const tree = worktreeTree(cwd);
-  return { ...testsFor({ cwd, tree, since, home: ledger, scope: 'integrate', command: testCommand(cwd, { since })?.command, slug: slugOf(head) }), tree };
+  const { command, full } = tools.test({ since });
+  return { ...testsFor({ cwd, tree, since, home: ledger, scope: 'integrate', command, full, slug: slugOf(head) }), tree };
 }
 
 /** A green run's `<counts>`, then `; <scope>` when it printed one. */
 const summaryOf = (run) => `${run.counts ?? `exit ${run.status}`}${run.scope ? `; ${run.scope}` : ''}`;
-
-/**
- * The failing tests' names, from the spec reporter's ✖ lines or TAP's `not ok`, at the start
- * of a line only: an indented one is a subtest's, or a line inside another test's failure dump.
- */
-export function failingNames(output) {
-  const names = new Set();
-  for (const line of output.split(/\r?\n/)) {
-    const spec = /^✖\s+(.+?)(?:\s+\([\d.]+m?s\))?\s*$/.exec(line);
-    const tap = /^not ok \d+ - (.+?)\s*$/.exec(line);
-    const name = spec?.[1] ?? tap?.[1];
-    if (name && name !== 'failing tests:') names.add(name);
-  }
-  return [...names];
-}
-
-const hasPackage = (cwd) => fs.existsSync(path.join(cwd, 'package.json'));
-
-function needsInstall(cwd, start, view) {
-  if (!hasPackage(cwd)) return false;
-  const lockMoved = view(['diff', '--cached', '--name-only', start, '--', 'package-lock.json', PNPM_LOCK]) !== '';
-  return lockMoved || !fs.existsSync(path.join(cwd, 'node_modules'));
-}
 
 const commit = (view, message, trailers) => view(['commit', '-q', '-m', message, ...trailers.flatMap((line) => ['--trailer', line])]);
 
@@ -409,10 +359,10 @@ export function integrate(branch, options = {}) {
   const slice = branch?.replace(/^origin\//, '');
   const not = slice ? `NOT integrated ${slice}` : 'base NOT taken';
 
-  // Outside npm and without git config pilot.test there is no test command (A5): stop before anything moves.
-  if (test === undefined && testCommand(cwd) === undefined) {
-    return { ok: false, line: `${not}: ${NO_TEST}`, failing: [], code: 2 };
-  }
+  // A repository whose test command is not known (A5) stops before anything moves.
+  const tools = toolsIn(cwd);
+  const { missing } = test === undefined ? tools.test() : {};
+  if (missing) return { ok: false, line: `${not}: ${missing}`, failing: [], code: 2 };
   // Each trailer is one `Key: value` line (`.` matches no CR or LF), so no value forges a second, such as a Reviewed-by.
   const forged = argv.map(String).find((line) => !TRAILER.test(line));
   if (forged !== undefined) {
@@ -429,6 +379,7 @@ export function integrate(branch, options = {}) {
   let trailers = argv;
   let written; // those of them every commit carries
   let recorded = null;
+  let found;
   try {
     head = view(['symbolic-ref', '--short', 'HEAD']);
     pilot = pilotBranch(view);
@@ -436,7 +387,7 @@ export function integrate(branch, options = {}) {
     if (isPilotName(head.toLowerCase())) throw new Error(`refusing to integrate onto ${head.toLowerCase()}: pilot land is the only way onto it`);
     assertPushable(head, { git: view });
     // The merge's subject, from the run record before any merge: a slice it does not name is refused here.
-    const found = recordIn(cwd, head);
+    found = recordIn(cwd, head);
     if (slice) {
       subject = subjectOf(found, slice);
       if (!argv.length) recorded = recordedOf(found, slice);
@@ -533,10 +484,19 @@ export function integrate(branch, options = {}) {
     if (!merging) {
       return fail(`${not}: nothing to merge`);
     }
+    // Read after the merge, since a slice may carry its own slice file (picture-first spec 10).
+    let gaps;
+    try {
+      readOnlyStore(); // the deck's own thread is the one that recovers a corrupt store
+      gaps = signedGaps({ cwd, found, built: false });
+    } catch (err) {
+      return fail(`${not}: ${firstLine(err)}; not pushed`);
+    }
+    if (gaps.length) return fail(`${not}: ${gaps.join('; ')}; or name where it went in a part's slice file: ${WHERE_IT_WENT}; not pushed`);
   }
 
   try {
-    if (needsInstall(cwd, start, view)) install(cwd);
+    if (tools.install !== null && tools.installDue(view(['diff', '--cached', '--name-only', start]).split('\n'))) install(cwd);
   } catch (err) {
     return fail(`${not}: the install failed (${err.message}); not pushed`);
   }
@@ -544,9 +504,9 @@ export function integrate(branch, options = {}) {
   let run;
   let asked;
   try {
-    asked = askTests(cwd, test, start, home, head);
+    asked = askTests(cwd, tools, test, start, home, head);
     if (!asked.reused) {
-      run = runChosen(cwd, test, start, merged, home, asked.tree);
+      run = runChosen(cwd, tools, test, start, merged, home, asked.tree);
       view.forget(); // the test command is git's to touch too, outside the view (L3)
     }
   } catch (err) {
@@ -554,7 +514,7 @@ export function integrate(branch, options = {}) {
     return fail(`${not}: the tests could not run (${firstLine(err)}); not pushed`);
   }
   if (run && run.status !== 0) {
-    return fail(`${not}: ${redLine(merged, run)}; not pushed`, run.failing);
+    return fail(`${not}: ${redLine(merged, run)}; not pushed`, run.failures.map(({ name }) => name));
   }
   const counts = [run && summaryOf(run), asked.line].filter(Boolean).join('; ');
 

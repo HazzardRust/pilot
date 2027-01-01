@@ -16,11 +16,11 @@ branch to create, and the subject, `feat(<slug>): S<n> <title>`.
 A row is a layer, a whole piece one agent builds, or a slice that serves layers; both are spawned,
 gated, reviewed and integrated alike. A plan signed before layers is built as signed.
 
-**A part that outgrows its agent** is not cut up. When an implementer hands over, or ends with
-behaviours left, check that it has stopped, then spawn a fresh `pilot-implementer` on the same worktree and
+**A part that outgrows its agent** is finished by a fresh one, or cut. When an implementer hands over, or ends with
+behaviours left, check that it has stopped, spawn the fresh one on the same worktree and
 branch, never a second beside a live one: its brief opens `You carry on S<n> from another agent`, with the same paths and subject,
-the branch's tip, the behaviours done and left, and the hand-over word for word, as data. The row stays `implementing`,
-and it ends as one branch and one integrated commit. Send each hand-over, a second one too, as a `friction` row:
+the branch's tip, the behaviours done and left, and the hand-over word for word, as data. The row stays `implementing`
+and ends as one branch and one integrated commit. Send each hand-over, a second one too, as a `friction` row:
 `{agent: "pilot:pilot-implementer", what: "S<n> handed over at <sha7>, <k> of <n> behaviours done", evidence}`.
 
 A signed `surface: true` gate1 gets **Shape the look**, a `question`: `pilot look shape <surface.json>`, reply with the export's path; a Sonnet fix applies it.
@@ -46,6 +46,6 @@ into your `feat/<slug>` worktree). The first call that names `worktree` also sen
 `artefact`, the signed plan's (`plans/<slug>/architecture.md`), or the record is committed. The report's `pushed <sha7>` call
 sends `trailers: {"S<n>": {at: <head SHA>, lines}}`: `Reviewed-by: <reviewer>: <verdict>` per
 reviewer (first word), each evidence and `Fixes:` row verbatim; who moves the tip re-sends with the new `at`.
-Then `pilot integrate --dir "<worktree>" <slice-branch>`, no `--trailer`. Set `git config pilot.test` once where there
-is no package.json; it takes the base first. On a pass it pushes and saves the run record, an old-style run's
+Then `pilot integrate --dir "<worktree>" <slice-branch>`, no `--trailer`. Set `git config pilot.test` once where
+`pilot test` says it does not know how to test, or runs the wrong command; it takes the base first. On a pass it pushes and saves the run record, an old-style run's
 as the commit `chore(<slug>): run record`. On a failure it pushes nothing: send the row's real state and route its line.

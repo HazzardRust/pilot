@@ -8,6 +8,7 @@
  * The roster, `listAgents()` and `heldWaits()`, lives in the daemon's main-thread memory (ADR 0024), so
  * the view pool's worker is handed it with each view job (deck-view-worker L3); main reads its own.
  */
+import { limitHold } from '../agent-ending.mjs';
 import { readAlertSwitch } from '../alert-switch.mjs';
 import { heldWaits, listAgents } from '../agents.mjs';
 import { pauseOf } from '../deck-pause.mjs';
@@ -29,8 +30,8 @@ function readRights() {
   }
 }
 
-/** The lanes as a page draws them: `deckLanes()`, plus the self-rights its Tickets list names (self-right S6) and when an agent was last heard (run-facts S2). */
-export const pageLanes = () => ({ ...deckLanes(), rights: readRights(), heardAt });
+/** The lanes as a page draws them: `deckLanes()`, plus the self-rights its Tickets list names (self-right S6), the wait its agents are in and when an agent was last heard (run-facts S2). */
+export const pageLanes = () => ({ ...deckLanes(), rights: readRights(), limit: limitHold(), heardAt });
 
 export function readDeck({ agents, held } = { agents: listAgents(), held: heldWaits() }) {
   const deck = deckSnapshot();

@@ -33,13 +33,21 @@ pub const MAX_FILES: usize = 4;
 pub const FOLDER: &str = "Folders can't be attached; drop the files inside.";
 /// §2a E3.
 pub const TOO_MANY: &str = "A reply takes at most 4 files.";
-/// A file's caption, and a clip's controls under it: fixed, so words in their place move nothing (spec 21).
+/// The longest text, in bytes of UTF-8, a paste puts in the box; a longer one becomes a file (paste-files spec 3).
+pub const LONG_TEXT: usize = 4096;
+/// The largest file of any kind the deck takes: one over it is refused from its size, unread (paste-files spec 7).
+pub const MAX_BYTES: u64 = 52_428_800;
+/// A file's caption, and a sound's controls over it: fixed, so words in their place move nothing (spec 21).
 const CAPTION_H: f32 = space::s6;
 const CONTROLS_H: f32 = space::s7;
 /// The widest a picture draws in a thread, in points; a smaller one draws at its own width.
 const PICTURE_W: f32 = 480.0;
 /// A video's box, before, while and after it plays: a film of another shape has black at its sides (spec 21).
 const VIDEO: [f32; 2] = [16.0, 9.0];
+/// How dark a picture's foot is where its controls start and at its edge, so white words read on a white picture, and
+/// how light the part of a track not yet reached is on it.
+const SHADE: [f32; 2] = [0.6, 0.85];
+const TRACK_REST: f32 = 0.35;
 
 /// A symbol 16 units square, `fill` and all in the colour `icon` tints it.
 macro_rules! symbol_icon {
@@ -68,6 +76,11 @@ static BIGGER: Icon = symbol_icon!(
     "deck-bigger",
     "none",
     "M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"
+);
+static FULL: Icon = symbol_icon!(
+    "deck-full",
+    "none",
+    "M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"
 );
 static PLAY: Icon = symbol_icon!("deck-play", "currentColor", "M5 3.5v9l7.5-4.5z");
 static PAUSE: Icon = symbol_icon!(
@@ -100,6 +113,15 @@ pub enum ChipState {
     },
 }
 
+/// Where a chip's bytes are, kept so Retry sends the same ones.
+#[derive(Debug, Clone)]
+pub enum Source {
+    /// A file dropped or copied, read as it uploads.
+    Path(PathBuf),
+    /// A pasted picture or long text, which has no file.
+    Bytes(Arc<[u8]>),
+}
+
 /// One file of a reply box or the chat's: name, size and state (§4 Chip).
 #[derive(Debug, Clone)]
 pub struct Chip {
@@ -107,7 +129,7 @@ pub struct Chip {
     pub key: u64,
     /// The thread it is uploaded to.
     pub item: String,
-    pub path: PathBuf,
+    pub source: Source,
     pub name: String,
     pub size: Option<u64>,
     pub state: ChipState,
@@ -250,6 +272,13 @@ type Uploaded = (u64, Result<Descriptor, Refusal>);
 type Saved = (String, client::Result<(PathBuf, bool)>);
 type Downloaded = (String, Download);
 
+/// Where a clip that fills the screen came from.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Behind {
+    Thread,
+    Viewer,
+}
+
 /// The window's pictures and players by media id, and the answers its fetches and uploads leave for `poll`.
 /// A player is kept here across view refetches, so an update elsewhere never restarts it.
 pub struct MediaCache {
@@ -271,6 +300,8 @@ pub struct MediaCache {
     /// The file in front of the window (S17), none when closed; `viewer::open` and `close` set it. Rune draws one
     /// player in one place, so the thread holds its room empty.
     pub front: Option<Descriptor>,
+    /// Set while `front` fills the screen: what leaving that goes back to.
+    pub full: Option<Behind>,
     /// The key of the control that opened `front`: the thread and the chat can each draw one for the same file.
     pub opener: String,
 }
@@ -291,6 +322,7 @@ impl Default for MediaCache {
             unseen: false,
             played: false,
             front: None,
+            full: None,
             opener: String::new(),
         }
     }
@@ -341,6 +373,13 @@ impl MediaCache {
             }
             _ => false,
         }
+    }
+
+    /// Whether a file asked for is still on its way: a picture, a clip or a download.
+    pub fn is_waiting(&self) -> bool {
+        self.images.values().any(|p| matches!(p, Shown::Fetching))
+            || self.clips.values().any(|c| matches!(c, Clip::Fetching))
+            || self.downloads.values().any(|d| *d == Download::Saving)
     }
 
     /// Why `file` is not shown, or none while it is or may yet be.
@@ -687,6 +726,51 @@ pub(super) fn files_in(thread: &serde_json::Value) -> Vec<Descriptor> {
         .collect()
 }
 
+fn is_in_thread(s: &State, id: &str) -> bool {
+    let thread = s.view.regions.get("thread").map(files_in);
+    thread.is_some_and(|files| files.iter().any(|file| file.id == id))
+}
+
+/// Whether file `id` was opened in the chat: a file in both has a `chat-` key there (`file_el`).
+fn is_from_chat(s: &State, id: &str) -> bool {
+    !is_in_thread(s, id) || s.regions.media.opener.starts_with("chat-")
+}
+
+/// The pictures and videos the viewer steps through from file `id` (walkthrough-pictures spec 7), in order, each once:
+/// the thread's, or the chat's when it was opened there. None once neither holds it.
+pub fn shown_in(s: &State, id: &str) -> Vec<Descriptor> {
+    let part = if is_from_chat(s, id) {
+        "chat"
+    } else {
+        "thread"
+    };
+    let mut shown: Vec<Descriptor> = Vec::new();
+    for file in s.view.regions.get(part).map(files_in).unwrap_or_default() {
+        let seen = file.kind.starts_with("image/") || file.kind.starts_with("video/");
+        if seen && !shown.iter().any(|held| held.id == file.id) {
+            shown.push(file);
+        }
+    }
+    shown
+}
+
+/// Puts `to`, a neighbour of the file in front, in its place. A clip left is paused where it is, and none is started.
+pub(super) fn swap_front(s: &mut State, to: Descriptor) {
+    let Some(from) = s.regions.media.front.as_ref().map(|file| file.id.clone()) else {
+        return;
+    };
+    // Closing gives the keyboard back to what opens `to`, by the key `file_el` gives it in the thread or the chat.
+    let both = is_from_chat(s, &from) && is_in_thread(s, &to.id);
+    let prefix = if both { "chat-" } else { "" };
+    let control = if is_clip(&to) { "bigger" } else { "open" };
+    let media = &mut s.regions.media;
+    if let Some(player) = media.player(&from) {
+        player.pause();
+    }
+    media.opener = format!("{prefix}media-{}-{control}", to.id);
+    media.front = Some(to);
+}
+
 fn is_clip(file: &Descriptor) -> bool {
     file.kind.starts_with("audio/") || file.kind.starts_with("video/")
 }
@@ -726,23 +810,26 @@ fn fetch(cache: &mut MediaCache, file: Descriptor, deck: Option<Arc<Client>>, wa
     );
 }
 
-/// Uploads `chip`'s file on a thread of its own: the read and the post both happen there.
+/// Uploads what `chip` holds on a thread of its own: a file's read and the post both happen there.
 fn upload(to: &Sender<Uploaded>, chip: &Chip, deck: Option<Arc<Client>>, wake: Option<Waker>) {
-    let (key, item, name, path) = (
+    let (key, item, name, source) = (
         chip.key,
         chip.item.clone(),
         chip.name.clone(),
-        chip.path.clone(),
+        chip.source.clone(),
     );
     let failed = |why| (key, Err(Refusal::Stopped(why)));
     on_thread("pilot-deck-upload", to, wake, failed, move || {
-        let answer = std::fs::read(&path)
-            .map_err(|err| Refusal::Stopped(format!("{name} could not be read: {err}")))
-            .and_then(|bytes| {
-                deck_of(deck)
-                    .map_err(|err| Refusal::Stopped(err.to_string()))?
-                    .upload(&item, &name, bytes)
-            });
+        let bytes = match source {
+            Source::Path(path) => std::fs::read(&path)
+                .map_err(|err| Refusal::Stopped(format!("{name} could not be read: {err}"))),
+            Source::Bytes(bytes) => Ok(bytes.to_vec()),
+        };
+        let answer = bytes.and_then(|bytes| {
+            deck_of(deck)
+                .map_err(|err| Refusal::Stopped(err.to_string()))?
+                .upload(&item, &name, bytes)
+        });
         (key, answer)
     });
 }
@@ -751,57 +838,134 @@ fn upload(to: &Sender<Uploaded>, chip: &Chip, deck: Option<Arc<Client>>, wake: O
 static NEXT_CHIP: AtomicU64 = AtomicU64::new(1);
 
 /// Files dropped on `item`'s box, whose chips and note `held_in` names (spec 1): each gets a chip and uploads
-/// at once. A folder (E5) and a file already attached (E18) get a red chip, and a fifth (E3) the box's note; none
-/// of them is uploaded. Every other limit is the deck's, said on the chip in its own words (E1, E10).
+/// at once. A folder (E5), a file already attached (E18) and one over `MAX_BYTES` get a red chip, and a fifth (E3)
+/// the box's note; none of them is read or uploaded. Every other limit is the deck's, said on the chip in its own
+/// words (E1, E10).
 pub fn drop_files(
     s: &mut State,
     item: &str,
     paths: &[PathBuf],
     held_in: impl FnOnce(&mut Locals) -> (&mut Vec<Chip>, &mut Option<String>),
 ) {
-    let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
-    let answers = s.regions.media.uploaded.0.clone();
-    let (chips, note) = held_in(&mut s.regions);
-    *note = None;
-    for path in paths {
+    let files = paths.iter().map(|path| {
         let name = path
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_else(|| path.display().to_string());
-        let meta = std::fs::metadata(path).ok();
-        let mut chip = Chip {
-            key: NEXT_CHIP.fetch_add(1, Ordering::Relaxed),
-            item: item.to_string(),
-            path: path.clone(),
-            name: name.clone(),
-            size: meta
-                .as_ref()
-                .filter(|meta| meta.is_file())
-                .map(|meta| meta.len()),
-            state: ChipState::Uploading,
+        (name, Source::Path(path.clone()))
+    });
+    attach(s, item, files.collect(), held_in);
+}
+
+/// A paste into `item`'s box (paste-files spec 1, 3): true when it was taken as chips, on the drop's own path; false
+/// leaves the field to paste its text. Copied files win, since a system may put their names beside them as text;
+/// then text, a chip only when longer than `LONG_TEXT`; then a picture, which copied cells carry beside their text.
+pub fn paste(
+    s: &mut State,
+    item: &str,
+    content: &rune::ClipboardContent,
+    held_in: impl FnOnce(&mut Locals) -> (&mut Vec<Chip>, &mut Option<String>),
+) -> bool {
+    if !content.files().is_empty() {
+        drop_files(s, item, content.files(), held_in);
+        return true;
+    }
+    let (name, bytes) = match (content.text(), content.image()) {
+        ("", Some(image)) => ("pasted-image-#.png", image.png()),
+        (text, _) if text.len() > LONG_TEXT => ("pasted-text-#.txt", text.as_bytes()),
+        _ => return false,
+    };
+    let file = (name.to_string(), Source::Bytes(bytes.into()));
+    attach(s, item, vec![file], held_in);
+    true
+}
+
+/// `files` by name and source onto `item`'s box: a chip or the box's note each, and the upload. A `#` in the name of
+/// one held as bytes becomes the first number no chip of the box uses.
+fn attach(
+    s: &mut State,
+    item: &str,
+    files: Vec<(String, Source)>,
+    held_in: impl FnOnce(&mut Locals) -> (&mut Vec<Chip>, &mut Option<String>),
+) {
+    let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
+    let answers = s.regions.media.uploaded.0.clone();
+    let (chips, note) = held_in(&mut s.regions);
+    *note = None;
+    for (mut name, source) in files {
+        let mut is_dir = false;
+        let size = match &source {
+            Source::Path(path) => {
+                let meta = std::fs::metadata(path).ok();
+                is_dir = meta.as_ref().is_some_and(|meta| meta.is_dir());
+                meta.filter(|meta| meta.is_file()).map(|meta| meta.len())
+            }
+            Source::Bytes(bytes) => {
+                let used = |name: &String| chips_of(chips, item).any(|held| held.name == *name);
+                name = (1..)
+                    .map(|n: usize| name.replace('#', &n.to_string()))
+                    .find(|name| !used(name))
+                    .expect("a box holds fewer chips than there are numbers");
+                Some(bytes.len() as u64)
+            }
+        };
+        let is_held = |held: &Chip| match (&held.source, &source) {
+            (Source::Path(held_path), Source::Path(path)) => held.held() && held_path == path,
+            _ => false,
         };
         let refuse = |said: String| ChipState::Refused { said, retry: false };
-        if meta.as_ref().is_some_and(|meta| meta.is_dir()) {
-            chip.state = refuse(FOLDER.to_string());
-        } else if chips_of(chips, item).any(|held| held.held() && held.path == *path) {
-            chip.state = refuse(format!("{name} is already attached."));
-        } else if chips_of(chips, item).filter(|held| held.held()).count() >= MAX_FILES {
+        let state = if is_dir {
+            refuse(FOLDER.to_string())
+        } else if chips_of(chips, item).any(is_held) {
+            refuse(format!("{name} is already attached."))
+        } else if let Some(size) = size.filter(|size| *size > MAX_BYTES) {
+            let (size, most) = (size_label(size), size_label(MAX_BYTES));
+            refuse(format!("{name} is {size}. Files can be at most {most}."))
+        } else if is_full(chips, item) {
             *note = Some(TOO_MANY.to_string());
             continue;
         } else {
+            ChipState::Uploading
+        };
+        let chip = Chip {
+            key: NEXT_CHIP.fetch_add(1, Ordering::Relaxed),
+            item: item.to_string(),
+            source,
+            name,
+            size,
+            state,
+        };
+        if chip.state == ChipState::Uploading {
             upload(&answers, &chip, deck.clone(), wake.clone());
         }
         chips.push(chip);
     }
 }
 
-/// Retry on a chip that stopped (E7): it uploads again from its file.
+/// Whether `item`'s box holds all the files a reply takes (E3).
+fn is_full(chips: &[Chip], item: &str) -> bool {
+    chips_of(chips, item).filter(|held| held.held()).count() >= MAX_FILES
+}
+
+/// Retry on a chip that stopped (E7), in the open reply box or the chat's: it uploads again from its source, or a full
+/// box's note says why not.
 pub fn retry(s: &mut State, key: u64) {
     let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
     let answers = s.regions.media.uploaded.0.clone();
-    if let Some(chip) = chip_mut(&mut s.regions, key) {
-        chip.state = ChipState::Uploading;
-        upload(&answers, chip, deck, wake);
+    let (reply, chat) = (&mut s.regions.reply, &mut s.regions.chat);
+    let is_it = |chip: &Chip| chip.key == key;
+    let (chips, at, note) = if let Some(at) = reply.chips.iter().position(is_it) {
+        (&mut reply.chips, at, &mut reply.note)
+    } else if let Some(at) = chat.chips.iter().position(is_it) {
+        let note = chat.notes.entry(chat.chips[at].item.clone()).or_default();
+        (&mut *chat.chips, at, note)
+    } else {
+        return;
+    };
+    *note = is_full(chips, &chips[at].item).then(|| TOO_MANY.to_string());
+    if note.is_none() {
+        chips[at].state = ChipState::Uploading;
+        upload(&answers, &chips[at], deck, wake);
     }
 }
 
@@ -816,7 +980,7 @@ fn chip_mut(regions: &mut Locals, key: u64) -> Option<&mut Chip> {
     std::iter::once(&mut regions.reply)
         .chain(regions.drafts.locals_mut())
         .map(|local| &mut local.chips)
-        .chain(std::iter::once(&mut regions.chat.chips))
+        .chain(std::iter::once_with(|| &mut *regions.chat.chips))
         .flatten()
         .find(|chip| chip.key == key)
 }
@@ -869,9 +1033,10 @@ pub fn seen(s: &mut State, seen: bool) {
 /// that failed, is let go once neither the thread, the chat nor the viewer shows it: opened again, it is asked for again.
 pub fn poll(s: &mut State) -> bool {
     let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
+    // A chat folded, shut away or not on this page shows no one its files.
+    let chat = layout::is_shown(s, "chat");
     let cache = &mut s.regions.media;
-    // A chat folded or shut away shows no one its files.
-    let shown = if layout::is_shown(&s.prefs, "chat") {
+    let shown = if chat {
         files(&s.view)
     } else {
         s.view
@@ -883,7 +1048,10 @@ pub fn poll(s: &mut State) -> bool {
     let front = cache.front.as_ref().map(|file| file.id.clone());
     let listed =
         |id: &String| front.as_ref() == Some(id) || shown.iter().any(|file| &file.id == id);
-    cache.images.retain(|id, _| listed(id));
+    // Borrowed for writing only with something to write: each such borrow builds the kept chat again (rune-memory L7).
+    if !cache.images.keys().all(listed) {
+        cache.images.retain(|id, _| listed(id));
+    }
     for file in &shown {
         if file.kind.starts_with("image/") && !cache.images.contains_key(&file.id) {
             fetch(cache, file.clone(), deck.clone(), wake.clone());
@@ -903,6 +1071,12 @@ pub fn poll(s: &mut State) -> bool {
             .find(|file| file.id == id)
             .map_or("a clip", |file| file.url.as_str());
         let clip = clip_of(answer, cache.sound(&id), &wake, url);
+        // Stepped away from while it loaded: another file is in front, so it does not start behind it.
+        if let Clip::Ready(played) = &clip
+            && front.as_ref().is_some_and(|at| *at != id)
+        {
+            played.player().pause();
+        }
         cache.clips.insert(id, clip);
         changed = true;
     }
@@ -911,7 +1085,12 @@ pub fn poll(s: &mut State) -> bool {
         changed = true;
     }
     let now = Instant::now();
-    for clip in cache.clips.values_mut() {
+    // A clip that stands still, and did at the last poll, has nothing to write.
+    let moving = cache.clips.values().any(|clip| {
+        matches!(clip, Clip::Ready(played)
+            if played.player().is_playing() || played.black.is_some() || played.time != 0.0)
+    });
+    for clip in (moving.then(|| cache.clips.values_mut()).into_iter()).flatten() {
         if let Clip::Ready(played) = clip {
             let player = played.player();
             let black = !player.is_audio()
@@ -954,13 +1133,14 @@ pub fn poll(s: &mut State) -> bool {
     }
     // A clip plays while its thread is open or the chat shows it; leaving it pauses the clip, which keeps its place.
     let mut playing = false;
-    for (id, clip) in &mut cache.clips {
+    let unseen = cache.unseen;
+    for (id, clip) in (moving.then(|| &mut cache.clips).into_iter()).flatten() {
         if let Clip::Ready(played) = clip
             && played.player().is_playing()
         {
             let player = played.player();
             if shown.iter().any(|file| &file.id == id && is_clip(file)) {
-                if cache.unseen && !player.is_audio() {
+                if unseen && !player.is_audio() {
                     player.pause();
                     played.held = true;
                     changed = true;
@@ -974,8 +1154,14 @@ pub fn poll(s: &mut State) -> bool {
         }
     }
     tick(cache, playing, &wake);
-    changed |= playing | std::mem::replace(&mut cache.played, playing);
-    for shown in cache.images.values_mut() {
+    changed |= playing | cache.played;
+    if cache.played != playing {
+        cache.played = playing;
+    }
+    let decoded = cache.images.values().any(
+        |shown| matches!(shown, Shown::Picture { image, seen_ready: false } if image.is_ready()),
+    );
+    for shown in (decoded.then(|| cache.images.values_mut()).into_iter()).flatten() {
         if let Shown::Picture { image, seen_ready } = shown
             && !*seen_ready
             && image.is_ready()
@@ -1102,8 +1288,14 @@ fn symbol_button(key: String, label: &str, sign: &'static Icon, dark: bool) -> E
 }
 
 /// A track someone drags or steps (seek, volume): filled to `frac` of its width.
-fn track(key: String, label: &str, frac: f32, width: Option<f32>, dark: bool) -> El {
-    let k = theme::tokens(dark);
+fn track(
+    key: String,
+    label: &str,
+    frac: f32,
+    width: Option<f32>,
+    [done, rest]: [Color; 2],
+    dark: bool,
+) -> El {
     let frac = if frac.is_finite() {
         frac.clamp(0.0, 1.0)
     } else {
@@ -1114,8 +1306,8 @@ fn track(key: String, label: &str, frac: f32, width: Option<f32>, dark: bool) ->
         .h(space::row / 5.0)
         .grow(1.0)
         .radius(2.0)
-        .child(el().grow(frac).fill(k.accent.blue))
-        .child(el().grow(1.0 - frac).fill(k.rule));
+        .child(el().grow(frac).fill(done))
+        .child(el().grow(1.0 - frac).fill(rest));
     let track = row()
         .key(key)
         .label(label)
@@ -1147,13 +1339,15 @@ pub(super) fn player_button(key: String, label: &str, dark: bool) -> El {
 }
 
 /// Where a player is drawn.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 enum Place {
     Thread,
     /// While the viewer shows it, or in the chat while the thread does: the picture's room, empty.
     Held,
     /// In the viewer, in at most this room.
     Front([f32; 2]),
+    /// Over the whole window, which fills the screen.
+    Full,
 }
 
 /// `size` scaled by its aspect into `room`, never past `most` times its own size.
@@ -1162,10 +1356,11 @@ fn fitted([w, h]: [f32; 2], room: [f32; 2], most: f32) -> [f32; 2] {
     [w * scale, h * scale]
 }
 
-/// A clip's player (spec 3, E11): a video's box, one size from the start, then Play or Pause, the time, the seek
-/// track (drag; arrows ±5 s, PageUp and PageDown ±60 s), Mute and the volume track; no speed, which the user dropped
-/// at Gate 2. A clip that would not load says so in the same room, a video's in its box (spec 21). `narrow`, in the
-/// chat, halves the volume track, so the seek track has room. It reads `cache` only.
+/// A clip's player (spec 3, E11): Play or Pause, the time, the seek track (drag; arrows ±5 s, PageUp and PageDown
+/// ±60 s), Mute and the volume track; no speed, which the user dropped at Gate 2. A video's lie on the foot of its
+/// picture, as on the web page, with Full screen after them: shown while it stands still, and under the pointer or
+/// the keyboard while it plays. A clip that would not load says so in the same room, a video's in its box (spec 21).
+/// `narrow`, in the chat, halves the volume track. It reads `cache` only.
 fn player_el(
     file: &Descriptor,
     cache: &MediaCache,
@@ -1174,44 +1369,12 @@ fn player_el(
     narrow: bool,
     dark: bool,
 ) -> El {
-    let k = theme::tokens(dark);
     let loading = matches!(cache.clips.get(&file.id), Some(Clip::Fetching));
     let player = cache.player(&file.id);
-    let gone = cache.gone(file);
-    let mut whole = col().key(key.clone()).gap(space::within);
     let video = file.kind.starts_with("video/");
-    let front = matches!(place, Place::Front(_));
-    let mut wide = PICTURE_W;
-    if video {
-        let screen = match gone {
-            Some(gone) => said_box(file, gone, &key, dark),
-            None => {
-                let pressed = file.clone();
-                // A press on the picture plays and pauses, as in a browser; the button under it is the one Tab finds.
-                let screen = el()
-                    .key(format!("{key}-video"))
-                    .fill(Color::BLACK)
-                    .on_background_press(move |s: &mut State| play(s, &pressed));
-                match player.filter(|_| !matches!(place, Place::Held)) {
-                    Some(player) => screen.video(player, SurfaceFit::Fit),
-                    None => screen,
-                }
-            }
-        };
-        whole = whole.child(match place {
-            // A low window leaves more black at the sides: the controls under it need their width.
-            Place::Front(room) => {
-                let [w, h] = fitted(VIDEO, room, f32::INFINITY);
-                wide = w.max(PICTURE_W.min(room[0]));
-                screen.w(wide).h(h)
-            }
-            // Capped by a row of its own: on the box itself, the height was kept for the pane's whole width.
-            _ => row()
-                .w_full()
-                .max_w(PICTURE_W)
-                .child(screen.w_full().aspect_ratio(VIDEO[0] / VIDEO[1])),
-        });
-    }
+    let front = matches!(place, Place::Front(_) | Place::Full);
+    let gone = cache.gone(file);
+    let whole = col().key(key.clone()).gap(space::within);
     let bigger = (video && !front && gone.is_none()).then(|| {
         let (file, opener) = (file.clone(), format!("{key}-bigger"));
         symbol_button(opener.clone(), "Bigger view", &BIGGER, dark)
@@ -1222,23 +1385,35 @@ fn player_el(
         let line = caption_row().child(name).children(bigger);
         downloads(line, file, cache, &key, dark)
     });
-    // As wide as the video over them (A3), and the file's name under them, as on the web page.
-    let mut controls = row()
+    // As wide as a video would be (A3), and the file's name under them, as on the web page.
+    let controls = row()
         .w_full()
-        .max_w(wide)
+        .max_w(PICTURE_W)
         .h(CONTROLS_H)
         .gap(space::pad)
         .items_center();
     if let Some(gone) = gone {
-        // A video's box says it, and the row under it keeps its room.
-        if !video {
-            controls = controls.child(said_line(file, gone, &key, dark));
-            if gone == Gone::Broken {
-                controls = controls.child(browser_button(file, &key, dark));
+        if video {
+            let mut said = said_box(file, gone, &key, dark);
+            if place == Place::Full {
+                said = said.child(full_button(file, &key, place, dark));
             }
+            return whole_video(whole, said, place).children(by_name);
+        }
+        let mut controls = controls.child(said_line(file, gone, &key, dark));
+        if gone == Gone::Broken {
+            controls = controls.child(browser_button(file, &key, dark));
         }
         return whole.child(controls).children(by_name);
     }
+    // On a picture the controls are light over its darkened foot, in both modes.
+    let dark = dark || video;
+    let k = theme::tokens(dark);
+    let inks = if video {
+        [Color::WHITE, Color::WHITE.alpha(TRACK_REST)]
+    } else {
+        [k.accent.blue, k.rule]
+    };
     let (label, sign) = match player {
         _ if loading => ("Loading…", &PLAY),
         Some(player) if player.is_playing() => ("Pause", &PAUSE),
@@ -1256,6 +1431,7 @@ fn player_el(
         "Seek",
         (time / length.max(1e-9)) as f32,
         None,
+        inks,
         dark,
     )
     .range_value(time, 0.0, length)
@@ -1294,6 +1470,7 @@ fn player_el(
         "Volume",
         heard,
         Some(if narrow { 40.0 } else { 80.0 }),
+        inks,
         dark,
     )
     .range_value(f64::from(heard), 0.0, 1.0)
@@ -1313,10 +1490,96 @@ fn player_el(
     } else {
         format!("{} / {}", clock(time), clock(length))
     };
-    let time = text(time).font(type_::CAPTION).color(k.quiet);
-    whole
-        .child(controls.children([play, time, seek, mute, volume]))
-        .children(by_name)
+    let time = text(time).font(type_::CAPTION);
+    if !video {
+        let time = time.color(k.quiet);
+        return whole
+            .child(controls.children([play, time, seek, mute, volume]))
+            .children(by_name);
+    }
+    // The volume track shows beside Mute under the pointer or the keyboard, as a browser's does.
+    let sound = row()
+        .hover_group()
+        .items_center()
+        .gap(space::pad)
+        .child(volume.group_opacity(0.0, 1.0))
+        .child(mute);
+    let line = row()
+        .w_full()
+        .items_center()
+        .gap(space::pad)
+        .child(play)
+        .child(time.color(k.text).truncate())
+        .child(el().grow(1.0))
+        .child(sound)
+        .child(full_button(file, &key, place, dark));
+    let still = !player.is_some_and(Player::is_playing);
+    let [start, edge] = SHADE.map(|shade| Color::BLACK.alpha(shade));
+    let bar = col()
+        .key(format!("{key}-bar"))
+        .pin(Some(space::s0), None, Some(space::s0), Some(space::s0))
+        .group_opacity(if still { 1.0 } else { 0.0 }, 1.0)
+        .child(
+            el().w_full()
+                .h(space::s6)
+                .gradient(Color::BLACK.alpha(0.0), start),
+        )
+        .child(
+            col()
+                .w_full()
+                .px(space::pad)
+                .pb(space::s2)
+                .gradient(start, edge)
+                .child(line)
+                .child(row().w_full().child(seek)),
+        );
+    let pressed = file.clone();
+    // A press on the picture plays and pauses, as in a browser; the button on it is the one Tab finds.
+    let screen = el()
+        .key(format!("{key}-video"))
+        .hover_group()
+        .fill(Color::BLACK)
+        .on_background_press(move |s: &mut State| self::play(s, &pressed));
+    let screen = match player.filter(|_| place != Place::Held) {
+        Some(player) => screen.video(player, SurfaceFit::Fit),
+        None => screen,
+    };
+    whole_video(whole, screen.child(bar), place).children(by_name)
+}
+
+/// `whole` with a video's `screen` in it, as large as `place` has it.
+fn whole_video(whole: El, screen: El, place: Place) -> El {
+    match place {
+        Place::Full => whole.w_full().h_full().child(screen.w_full().grow(1.0)),
+        // A low window leaves more black at the sides: the controls on it need their width.
+        Place::Front(room) => {
+            let [w, h] = fitted(VIDEO, room, f32::INFINITY);
+            whole.child(screen.w(w.max(PICTURE_W.min(room[0]))).h(h))
+        }
+        // Capped by a row of its own: on the box itself, the height was kept for the pane's whole width.
+        _ => whole.child(
+            row()
+                .w_full()
+                .max_w(PICTURE_W)
+                .child(screen.w_full().aspect_ratio(VIDEO[0] / VIDEO[1])),
+        ),
+    }
+}
+
+/// Fills the screen with `file`, or leaves that.
+fn full_button(file: &Descriptor, key: &str, place: Place, dark: bool) -> El {
+    let (id, opener) = (file.id.clone(), format!("{key}-full"));
+    let label = if place == Place::Full {
+        "Leave full screen"
+    } else {
+        "Full screen"
+    };
+    symbol_button(opener.clone(), label, &FULL, dark).on_press_tx(move |s: &mut State, tx| {
+        if s.regions.media.front.is_none() {
+            s.regions.media.opener = opener.clone();
+        }
+        viewer::full_screen(s, tx, &id);
+    })
 }
 
 /// A file's name and size, on one quiet line.
@@ -1333,24 +1596,33 @@ fn caption_row() -> El {
     row().h(CAPTION_H).gap(space::s2).items_center()
 }
 
-/// A log or another file with nothing to draw: a press on its name opens it in the default browser, off the deck's
-/// own address, which serves it as text or the like and never runs it; its download symbol is beside it.
+/// A log or another file with nothing to draw, with its download symbol beside its name. A press on a text file's name
+/// opens it in the default browser, off the deck's own address, which serves it as plain text and never runs it; a
+/// press on any other's downloads it, as its symbol does.
 fn plain_el(file: &Descriptor, cache: &MediaCache, key: &str, dark: bool) -> El {
-    let (url, ink) = (file.url.clone(), theme::tokens(dark).text);
+    let ink = theme::tokens(dark).text;
     let said = format!("{} ({})", file.name, size_label(file.bytes));
     // A long name gives way, so the download symbol stays in the pane.
-    let name = theme::control(row().shrink(), dark)
-        .key(format!("{key}-open"))
-        .role("link")
-        .label(format!("Open {}", file.name))
-        .help("Open in browser")
-        .on_press_tx(move |s: &mut State, tx| open_page(s, tx, &url))
-        .child(
-            rich(said.as_str(), vec![Span::new(0, said.len()).underline(ink)])
-                .font(type_::CAPTION)
-                .color(ink)
-                .truncate(),
-        );
+    let name = theme::control(row().shrink(), dark).key(format!("{key}-open"));
+    let name = if file.kind.starts_with("text/") {
+        let url = file.url.clone();
+        name.role("link")
+            .label(format!("Open {}", file.name))
+            .help("Open in browser")
+            .on_press_tx(move |s: &mut State, tx| open_page(s, tx, &url))
+    } else {
+        let pressed = file.clone();
+        name.role("button")
+            .label(format!("Download {}", file.name))
+            .help("Save to Downloads")
+            .on_press(move |s: &mut State| download(s, &pressed))
+    };
+    let name = name.child(
+        rich(said.as_str(), vec![Span::new(0, said.len()).underline(ink)])
+            .font(type_::CAPTION)
+            .color(ink)
+            .truncate(),
+    );
     downloads(caption_row().child(name), file, cache, key, dark)
 }
 
@@ -1400,11 +1672,16 @@ fn gone_line(file: &Descriptor, cache: &MediaCache, gone: Gone, key: &str, dark:
     downloads(line, file, cache, key, dark)
 }
 
-/// `file` as the viewer shows it, in at most `room`: the thread's own player or picture, drawn bigger.
+/// `file` as the viewer shows it, in at most `room`, or over the whole window: the thread's own player or picture,
+/// drawn bigger.
 pub(super) fn front_el(file: &Descriptor, cache: &MediaCache, room: [f32; 2], dark: bool) -> El {
     let key = format!("viewer-{}", file.id);
     if is_clip(file) {
-        return player_el(file, cache, key, Place::Front(room), false, dark);
+        let place = match cache.full {
+            Some(_) => Place::Full,
+            None => Place::Front(room),
+        };
+        return player_el(file, cache, key, place, false, dark);
     }
     match cache.images.get(&file.id) {
         Some(Shown::Picture { image, .. }) if let Some([w, h]) = image.size() => {
@@ -1416,7 +1693,11 @@ pub(super) fn front_el(file: &Descriptor, cache: &MediaCache, room: [f32; 2], da
                 .h(h)
                 .pixels(image.pixels())
         }
-        _ => gone_line(file, cache, Gone::Broken, &key, dark),
+        // A step can reach a picture still on its way, or one removed.
+        _ => match cache.gone(file) {
+            Some(gone) => gone_line(file, cache, gone, &key, dark),
+            None => el().key(key).h(CAPTION_H),
+        },
     }
 }
 
@@ -1484,6 +1765,20 @@ fn file_el(file: &Descriptor, cache: &MediaCache, chat: Option<bool>, dark: bool
             None => caption.key(key),
         },
         Some(_) | None => caption.key(key),
+    }
+}
+
+/// `chips` drawn above the send row `below`, and after it in the Tab order: the first Tab from the box is
+/// Send, with a file or without. Rune's Tab follows the tree, and a positive `tab_index` would
+/// come before the whole window, so the chips are the later child, placed in the grid's first row.
+pub fn chips_over(chips: Option<El>, below: El) -> El {
+    let grid = col()
+        .equal_columns(1)
+        .gap(space::within)
+        .child(col().min_w(space::s0).child(below));
+    match chips {
+        Some(chips) => grid.child(chips.min_w(space::s0).grid_cell(0)),
+        None => grid,
     }
 }
 

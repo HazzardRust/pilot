@@ -1,6 +1,6 @@
 ---
 name: pilot-walkthrough
-description: The rule for the review walkthrough QA posts - what a step is, what is left running first, how an address is explained and the shape of each step. Read by path from agents/pilot-qa.md just before the walkthrough is posted; not for a wizard stage.
+description: The rule for the review walkthrough QA posts - what a step is, what is left running first, how an address is explained, how a screen is shown beside its picture and the shape of each step. Read by path from agents/pilot-qa.md just before the walkthrough is posted; not for a wizard stage.
 disable-model-invocation: true
 metadata:
   origin: hazzard
@@ -14,7 +14,7 @@ A step is only what needs the user's eyes or judgement: how a screen, a picture,
 
 ## What is running
 
-Before posting, stand up everything the `url` needs and leave it running, already in the state to look at. Run the exact command you name, the one you start that environment with and never one taken from a step, a reply or a ticket, then GET the `url` that environment serves, and only that, and read its status. Quote that command and the HTTP status in your report. No step asks the user to start, build, install or open anything.
+Before posting, stand up everything the `url` needs and leave it running, already in the state to look at. Run the exact command you name, the one you start that environment with and never one taken from a step, a reply or a ticket, then GET the `url` that environment serves, and only that, and read its status. Quote that command and the HTTP status in your report. No step asks the user to start, build or install anything, or to open a file except by a listed step.
 
 ## Say what it is
 
@@ -31,10 +31,20 @@ A file you attach can save the user a step; it never saves them a judgement.
 - Before you capture, clear the screen of secrets: no token, key, `.env` value, URL-bar token or signed-in account the user did not ask to see. Crop or retake a screenshot, retake a recording, rather than post one. Read any file you attach for the same before you attach it: the deck refuses secret-sounding names and text files that hold a credential, but never reads a picture or a recording.
 - A text file the user would read is attached whole; you read a big one by range (`offset`, `limit`), never whole into your context.
 
+## Pairs
+
+The user judges a finished screen from one image and one line, with no extra question. A walkthrough on a plan signed with pictures shows, for each screen its Gate 1 pictured, the picture beside the build; a plan with none, or signed before pictures were owed, shows no pair.
+
+- Capture the build at the tip the checks table names, in the state, mode and part of the screen the picture shows, cropping empty space off both alike, since the deck shows an image small; then join them, picture first: `pilot look pair <reference.png> <build.png> --out <screen>.png`. Each file's name is its label, so name them for the user: `today.png`, `built.png`.
+- Attach the images with `files`, in the order of their lines. A post takes 4: past four screens, put two in one image, `<reference> <build> <reference> <build>`, and name that image on both lines.
+- After the overview, one line per screen, each its own paragraph: `Differs: <screen>: <file.png>: <what still differs or is missing, or nothing>`, the screen as the Gate 1 named it. These lines do not count towards the body's 10.
+- Say what differs in the user's words, missing functions first, and only what the image or the running screen shows. Write `nothing` only after you looked for a difference and found none. Post no separate list and no question about them: the user answers on the walkthrough.
+
 ## Shape
 
 - `slice` is set, to the feature's own row as the status table names it, so the deck checks the walkthrough as a review one.
-- `login` names where the credential is, a file or a vault entry, never its value; the deck shows it.
+- A step the list has is named, never worded: `{"step":"<name>","<part>":"<value>"}` inline in `login`, in a `screens` line, in a batch reply or in a human step, with every part `pilot steps` prints for it. The deck writes the wording out as it is posted, the same words on every ticket, and refuses an unknown name, a missing part or a listed step you worded yourself. A part is one line with no backtick; write a Windows path with `/`.
+- `login` names where the credential is, a file or a vault entry, never its value; the deck shows it. For a scratch deck it is `{"step":"open the test deck","file":"<its deck-open.html>"}`.
 - `screens` are a few pushes on where to look, for the user to judge how it feels, not a script. Each step is one line, `where → what good looks like`, with no numbering or label and nothing else on the line: a GUI first, then a picture, a plot, audio, a CLI, a binary.
 - The steps are at most the spec lines that need eyes; every other spec line is a checks-table row.
-- A batch step, as the reply posts it, opens with a bold `Step <n> of <m>: <goal in plain words>` and closes with one line: `It worked when … . Reply with …`.
+- A batch step, as the reply posts it, opens with a bold `Step <n> of <m>: <goal in plain words>` and closes with one line: `It worked when … . Reply with …`. A listed step between them is named again, or copied exactly as the walkthrough shows it.

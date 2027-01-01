@@ -5,6 +5,7 @@
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -17,37 +18,54 @@ use pilot_deck::regions::media::{self, Chip, ChipState};
 use rune::{Env, Runtime};
 use serde_json::json;
 
-const ITEM: &str = "itm_0123456789ab";
+pub const ITEM: &str = "itm_0123456789ab";
 
 /// A fresh dir of this test's own under the OS temp folder.
-fn scratch_dir(name: &str) -> PathBuf {
+pub fn scratch_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("pilot-rune-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("a scratch dir");
     dir
 }
 
-/// A stand-in deck on its own port: it records each upload's `name` and refuses it, so nothing is stored.
-fn recording_deck() -> (u16, Arc<Mutex<Vec<String>>>) {
+/// One upload: its item, its name and its bytes.
+type Upload = (String, String, Vec<u8>);
+
+/// A stand-in deck that keeps each upload's item, name and bytes, and refuses it, or, while `down`, hangs up unanswered.
+pub struct Deck {
+    pub dir: PathBuf,
+    pub got: Arc<Mutex<Vec<Upload>>>,
+    pub down: Arc<AtomicBool>,
+    pub state: State,
+}
+
+impl Drop for Deck {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+pub fn deck(name: &str) -> Deck {
     let listener = TcpListener::bind("127.0.0.1:0").expect("a free port");
     let port = listener.local_addr().expect("its address").port();
-    let names = Arc::new(Mutex::new(Vec::new()));
-    let seen = names.clone();
+    let (got, down) = (
+        Arc::new(Mutex::new(Vec::new())),
+        Arc::<AtomicBool>::default(),
+    );
+    let (keep, hang_up) = (got.clone(), down.clone());
     std::thread::spawn(move || {
-        for stream in listener.incoming().flatten() {
+        for mut stream in listener.incoming().flatten() {
             let mut reader = BufReader::new(stream.try_clone().expect("a second handle"));
             let mut head = String::new();
             let _ = reader.read_line(&mut head);
-            if let Some(name) = head
-                .split(['?', '&', ' '])
-                .find_map(|part| part.strip_prefix("name="))
-            {
-                seen.lock().unwrap().push(name.to_string());
-            }
-            // Read the whole request before answering: a socket closed with bytes unread resets on
-            // Windows, and the client would see a stopped upload instead of the refusal.
-            let mut length = 0;
-            let mut line = String::new();
+            let query = |key: &str| {
+                let mut parts = head.split(['?', '&', ' ']);
+                parts
+                    .find_map(|part| part.strip_prefix(key))
+                    .unwrap_or("")
+                    .to_string()
+            };
+            let (mut length, mut line) = (0, String::new());
             while reader.read_line(&mut line).is_ok_and(|n| n > 2) {
                 if let Some((key, value)) = line.split_once(':')
                     && key.eq_ignore_ascii_case("content-length")
@@ -56,21 +74,35 @@ fn recording_deck() -> (u16, Arc<Mutex<Vec<String>>>) {
                 }
                 line.clear();
             }
-            let _ = std::io::copy(&mut (&mut reader).take(length), &mut std::io::sink());
-            let body = r#"{"error":"refused by the stand-in"}"#;
-            let mut stream = stream;
+            let mut body = Vec::new();
+            let _ = (&mut reader).take(length).read_to_end(&mut body);
+            keep.lock()
+                .unwrap()
+                .push((query("item="), query("name="), body));
+            if hang_up.load(Ordering::Relaxed) {
+                continue;
+            }
+            let said = r#"{"error":"refused by the stand-in"}"#;
             let _ = write!(
                 stream,
-                "HTTP/1.1 400 Bad Request\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
-                body.len()
+                "HTTP/1.1 400 Bad Request\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{said}",
+                said.len()
             );
         }
     });
-    (port, names)
+    let dir = scratch_dir(name);
+    let mut state = State::default();
+    state.pending.deck = Some(Arc::new(client_at(&dir, port)));
+    Deck {
+        dir,
+        got,
+        down,
+        state,
+    }
 }
 
 /// A Rune client on `port` with a store dir holding a secret, read from the environment as the window reads it.
-fn client_at(dir: &Path, port: u16) -> Client {
+pub fn client_at(dir: &Path, port: u16) -> Client {
     std::fs::write(dir.join("deck.secret"), "a".repeat(64)).expect("a secret");
     let _held = support::ENV
         .lock()
@@ -85,27 +117,26 @@ fn client_at(dir: &Path, port: u16) -> Client {
     made.expect("a loopback client")
 }
 
-/// Polls the window's media until no chip of the open box is on its way up, or fails after five seconds.
-fn settle(s: &mut State) {
+/// Polls until no chip of either box is on its way up, or fails after 15 seconds: longer than the client's own 5,
+/// so an upload that ran out of time is answered as stopped first.
+pub fn settle(s: &mut State) {
     let start = Instant::now();
-    while s
-        .regions
-        .reply
-        .chips
-        .iter()
-        .any(|chip| chip.state == ChipState::Uploading)
-    {
+    let flying = |s: &State| {
+        let mut chips = s.regions.reply.chips.iter().chain(&s.regions.chat.chips);
+        chips.any(|chip| chip.state == ChipState::Uploading)
+    };
+    while flying(s) {
         media::poll(s);
         assert!(
-            start.elapsed() < Duration::from_secs(5),
-            "uploads not answered within 5 s"
+            start.elapsed() < Duration::from_secs(15),
+            "not answered within 15 s"
         );
         std::thread::sleep(Duration::from_millis(10));
     }
 }
 
 /// The reply box's chips and note, as `reply::draw` names them.
-fn reply_box(r: &mut Locals) -> (&mut Vec<Chip>, &mut Option<String>) {
+pub fn reply_box(r: &mut Locals) -> (&mut Vec<Chip>, &mut Option<String>) {
     (&mut r.reply.chips, &mut r.reply.note)
 }
 
@@ -123,32 +154,30 @@ fn refused(s: &State, name: &str) -> Option<String> {
 
 #[test]
 fn a_folder_or_a_fifth_file_is_refused_before_upload() {
-    let dir = scratch_dir("media-drop-refuse");
-    let (port, names) = recording_deck();
-    let mut s = State::default();
-    s.pending.deck = Some(Arc::new(client_at(&dir, port)));
-    let folder = dir.join("shots");
+    let mut deck = deck("media-drop-refuse");
+    let folder = deck.dir.join("shots");
     std::fs::create_dir_all(&folder).expect("a folder");
     let files: Vec<PathBuf> = (1..=5)
         .map(|n| {
-            let path = dir.join(format!("f{n}.png"));
+            let path = deck.dir.join(format!("f{n}.png"));
             std::fs::write(&path, [n as u8; 8]).expect("a file");
             path
         })
         .collect();
+    let s = &mut deck.state;
 
-    media::drop_files(&mut s, ITEM, &[folder], reply_box);
-    media::drop_files(&mut s, ITEM, &files, reply_box);
+    media::drop_files(s, ITEM, &[folder], reply_box);
+    media::drop_files(s, ITEM, &files, reply_box);
     // The note is the drop's own: the next drop starts it afresh, as the page's does.
     assert_eq!(
         s.regions.reply.note.as_deref(),
         Some("A reply takes at most 4 files.")
     );
-    media::drop_files(&mut s, ITEM, &files[..1], reply_box);
-    settle(&mut s);
+    media::drop_files(s, ITEM, &files[..1], reply_box);
+    settle(s);
 
     assert_eq!(
-        refused(&s, "shots").as_deref(),
+        refused(s, "shots").as_deref(),
         Some("Folders can't be attached; drop the files inside.")
     );
     assert!(
@@ -168,7 +197,7 @@ fn a_folder_or_a_fifth_file_is_refused_before_upload() {
         .collect();
     assert_eq!(twice.len(), 2);
     assert_eq!(
-        refused(&s, "f1.png").as_deref(),
+        refused(s, "f1.png").as_deref(),
         Some("refused by the stand-in"),
         "the first f1 went up"
     );
@@ -179,14 +208,14 @@ fn a_folder_or_a_fifth_file_is_refused_before_upload() {
     );
     // Give a stray request time to arrive before counting.
     std::thread::sleep(Duration::from_millis(200));
-    let mut asked = names.lock().unwrap().clone();
+    let got = deck.got.lock().unwrap();
+    let mut asked: Vec<_> = got.iter().map(|(_, name, _)| name.as_str()).collect();
     asked.sort();
     assert_eq!(
         asked,
         ["f1.png", "f2.png", "f3.png", "f4.png"],
         "no request for the folder, the fifth or the repeat"
     );
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

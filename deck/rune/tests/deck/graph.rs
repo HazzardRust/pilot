@@ -131,3 +131,34 @@ fn a_view_with_no_graph_draws_no_dot() {
         assert!(frame(graph).find("graph-dot-0").is_none());
     }
 }
+
+#[test]
+fn the_overview_draws_each_decks_graph_in_its_section() {
+    let mut view = view_with(json!({
+        "lanes": 0, "dots": [], "edges": [],
+        "groups": [fork_and_join(), fork_and_join()],
+    }));
+    let row = json!({ "slice": "S1 the base", "state": "merged", "after": [] });
+    let groups = ["alpha", "bravo"].map(|tab| json!({ "tab": tab, "rows": [row] }));
+    let status = json!({ "tickets": [], "rows": [], "groups": groups });
+    view.regions.insert("status".into(), status);
+    let state = State {
+        view,
+        ..State::default()
+    };
+    let mut rt = Runtime::new(state, app::view, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    assert!(rt.find("graph-1-dot-0").is_none(), "shut on arrival");
+
+    let (x, y) = rt.find("status-group-1-heading").expect("bravo's name");
+    rt.pointer_move(x, y);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(1.0);
+
+    assert!(rt.find("graph-1-dot-3").is_some(), "bravo's graph is drawn");
+    assert!(
+        rt.find("graph-0-dot-0").is_none(),
+        "alpha's section is shut"
+    );
+}

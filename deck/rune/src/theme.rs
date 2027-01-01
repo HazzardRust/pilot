@@ -210,7 +210,6 @@ struct Alpha {
 #[serde(deny_unknown_fields)]
 struct RawRoles {
     surface: Pair,
-    tab_band: Pair,
     primary: String,
     accent: String,
     error: String,
@@ -297,9 +296,6 @@ pub struct Roles {
     pub surface: Color,
     /// Text on it.
     pub on_surface: Color,
-    /// The band the header's tabs sit on: lighter than the page in dark, darker in light, so the
-    /// selected tab, in the page's colour, rises from it (rune-polish S8).
-    pub tab_band: Color,
     pub primary: Color,
     pub accent: Color,
     pub error: Color,
@@ -324,7 +320,6 @@ pub fn roles(dark: bool) -> Roles {
     Roles {
         surface: r.surface.pick(dark),
         on_surface,
-        tab_band: r.tab_band.pick(dark),
         primary,
         accent: named(&r.accent),
         error: named(&r.error),
@@ -350,25 +345,19 @@ pub mod opacity {
     include!(concat!(env!("OUT_DIR"), "/opacity.rs"));
 }
 
-/// The deck's three type scales and no others (spec 22): `HEADER` 13 bold, `BODY` 13 and `CAPTION` 11,
-/// in Inter (`UI`); ids and times take `.mono()`, JetBrains Mono (`MONO`). Both families are bundled
-/// (`app::spec`). Rune's own `type_::LABEL` and `TITLE` are the caption and the header here.
-///
-/// The one exception is a markdown body (the thread's and the reply box's preview), where a heading
-/// takes its real size by level (reply-markdown S6): `H1` 17 and `H2` 15 bold, `HEADER` for 3 and
-/// deeper; `heading` picks one. Nothing else in the deck uses `H1` or `H2`.
+/// The web page's type and no other (rune-web-parity spec 10): `TITLE` 16 semibold for a thread's title
+/// and a markdown heading, `HEADER` 13 semibold, `BODY` 13 and `CAPTION` 11, each on a line 1.6 times
+/// its size. `UI` and `MONO` are both deck.css's own font list, found on the computer by name, then
+/// JetBrains Mono, which is bundled (`app::spec`) for a computer with none of them.
 pub mod type_ {
     use rune::TextStyle;
 
     include!(concat!(env!("OUT_DIR"), "/type.rs"));
 
-    /// A markdown heading of `level` (1 to 6): `H1`, `H2`, then `HEADER` for 3 and deeper.
-    pub fn heading(level: u8) -> TextStyle {
-        match level {
-            1 => H1,
-            2 => H2,
-            _ => HEADER,
-        }
+    /// Words the page sets in capitals (`text-transform: uppercase; letter-spacing: 0.08em`): `style`
+    /// with that spacing. `theme::capitals` draws them.
+    pub const fn spaced(style: TextStyle) -> TextStyle {
+        style.tracking(0.08 * style.size)
     }
 }
 
@@ -404,28 +393,50 @@ pub fn control(el: El, dark: bool) -> El {
         .focus_ring(2.0, 1.0, r.primary)
 }
 
+/// Words the page draws in capitals: a card's kind line, a panel's heading.
+pub fn capitals(words: &str, style: TextStyle) -> El {
+    rune::text(words.to_uppercase()).font(type_::spaced(style))
+}
+
+/// A press that asks first, in its own place: the question, then the button that does it and the one
+/// that does not, in the row `key` names. The buttons are the caller's, so each keeps its own key and press.
+pub fn confirm_row(key: &str, ask: &str, yes: El, no: El, dark: bool) -> El {
+    rune::row()
+        .key(key)
+        .gap(space::within)
+        .items_center()
+        .flex_wrap()
+        .child(content(
+            rune::text(ask)
+                .key(format!("{key}-ask"))
+                .font(type_::BODY)
+                .color(tokens(dark).text)
+                .shrink()
+                .wrap(),
+            dark,
+        ))
+        .child(yes)
+        .child(no)
+}
+
 /// A hairline: 1 px, in the rule colour, as wide as its parent.
 pub fn separator(dark: bool) -> El {
     el().w_full().h(1.0).fill(tokens(dark).rule)
 }
 
-/// The side area's three line levels (the user, 2026-11-20): a pane's line spans the content
-/// column, one between groups (Red / Yellow / Green) is shorter, one between items shorter still.
+/// The side area's two line levels (the user, 2026-11-20): one between groups (Red / Yellow / Green),
+/// and a shorter one between items.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Rule {
-    /// Over a pane (Tickets, Closing reports…), across the content: 8 px in from each edge.
-    Pane,
     /// Between groups in a pane (Red / Yellow / Green): 24 px in from the content's edges.
     Group,
     /// Between items (tickets, reports, notices): 48 px in.
     Item,
 }
 
-/// A hairline of `level`, centred in the column it is a child of. A pane's line sits in the pane,
-/// outside its padded body, so it comes in by the body's padding to span the same content.
+/// A hairline of `level`, centred in the column it is a child of.
 pub fn rule(level: Rule, dark: bool) -> El {
     let inset = match level {
-        Rule::Pane => space::pad,
         Rule::Group => space::s6,
         Rule::Item => space::s8,
     };
@@ -457,7 +468,7 @@ pub fn empty(sentence: &str, key: &str, dark: bool) -> El {
     content(
         rune::text(sentence)
             .key(key)
-            .font(type_::CAPTION)
+            .font(type_::BODY)
             .color(rune::tok::theme(dark).text_secondary),
         dark,
     )
@@ -475,15 +486,41 @@ pub fn empty(sentence: &str, key: &str, dark: bool) -> El {
 /// `thread_table::fences` reads it from the source; a block the source and rune-kit disagree on,
 /// one not `thread_table::copyable`, an indented block, and inline code get none. Only a source
 /// with a fence takes the frame, which, like the link handler, turns off rune-kit's parse cache.
+///
+/// Built once and kept while its source and `dark` are the same: a view run draws every message.
+/// Anything else the drawing comes to depend on must join the memo's version, or it draws stale.
 pub fn markdown(source: impl Into<String>, dark: bool) -> El {
-    let source: std::rc::Rc<str> = source.into().into();
+    markdown_kept(source.into(), false, dark)
+}
+
+/// A card's cut of a body: each line typed on its own, a table as wide as the card with hairlines and no
+/// box, as the page's, and no Copy on a fence, since the cut may have ended it.
+pub fn markdown_preview(source: &str, dark: bool) -> El {
+    markdown_kept(crate::thread_table::typed_breaks(source), true, dark)
+}
+
+fn markdown_kept(source: String, preview: bool, dark: bool) -> El {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let source: std::rc::Rc<str> = source.into();
+    let mut hash = DefaultHasher::new();
+    source.hash(&mut hash);
+    let hash = hash.finish();
+    // The source is in the version too, since a caller may key the element itself.
+    rune::memo(format!("markdown-{hash:x}"), (hash, preview, dark), || {
+        markdown_built(source, preview, dark)
+    })
+}
+
+fn markdown_built(source: std::rc::Rc<str>, preview: bool, dark: bool) -> El {
+    #[cfg(test)]
+    tests::BUILT.with(|n| n.set(n.get() + 1));
     let drawn = crate::thread_table::draws_breaks(&source);
     let mut md = Markdown::new(drawn).selectable(true);
     if ["](", "://", "www."].iter().any(|s| source.contains(s)) {
         md = md.on_link_tx(open_link);
     }
-    // Drawn every view build: a body with no fence marker pays one scan and no parse.
-    let fences = match source.contains("```") || source.contains("~~~") {
+    // A body with no fence marker pays one scan and no parse.
+    let fences = match !preview && (source.contains("```") || source.contains("~~~")) {
         true => crate::thread_table::fences(&source),
         false => Vec::new(),
     };
@@ -505,7 +542,15 @@ pub fn markdown(source: impl Into<String>, dark: bool) -> El {
             }
         });
     }
-    md.render(&markdown_style(dark))
+    let mut style = markdown_style(dark);
+    if preview {
+        style = style
+            .table_full_width(true)
+            .table_outline(None)
+            .table_header_fill(Color::TRANSPARENT)
+            .table_rules(tokens(dark).rule);
+    }
+    md.render(&style)
         .selection_copy(move |sel| crate::thread_table::copy(&source, sel))
 }
 
@@ -571,27 +616,18 @@ fn open_link(s: &mut crate::app::State, url: &str, tx: &mut rune::Tx) {
     }
 }
 
-/// Rune's neutral markdown style on the deck's scales: headings by level (`type_::heading`; the reply
-/// box's preview draws the same), the body and inline code the body (code at scale 1.0), a code block
-/// the body in the mono family. A heading larger than the body takes the 24 px line Rune's own 17 and
-/// 15 take; the rest take 20.
+/// Rune's neutral markdown style on the deck's scales: every heading the page's one heading size (the
+/// reply box's preview draws the same), the body and inline code the body (code at scale 1.0), a code
+/// block the body in the mono family.
 pub fn markdown_style(dark: bool) -> MarkdownStyle {
-    let on = |scale: TextStyle| TextStyle {
-        line_height: if scale.size > type_::BODY.size {
-            24.0
-        } else {
-            20.0
-        },
-        ..scale
-    };
     MarkdownStyle::neutral(dark)
         .selection(roles(dark).selection)
         .link(roles(dark).primary)
-        .body_font(on(type_::BODY))
-        .heading_font(1, on(type_::heading(1)))
-        .heading_font(2, on(type_::heading(2)))
-        .heading_font(3, on(type_::heading(3)))
-        .code_block_font(on(type_::BODY.mono()))
+        .body_font(type_::BODY)
+        .heading_font(1, type_::TITLE)
+        .heading_font(2, type_::TITLE)
+        .heading_font(3, type_::TITLE)
+        .code_block_font(type_::BODY.mono())
         .inline_code_font(1.0, type_::BODY.weight)
 }
 
@@ -619,5 +655,76 @@ pub mod space {
         pub state_ch: f32,
         pub time_ch: f32,
         pub gap: f32,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app::State;
+    use rune::{Cx, Env, Runtime, col};
+    use std::cell::Cell;
+
+    thread_local! {
+        /// How many times this thread has built a markdown source.
+        pub static BUILT: Cell<usize> = const { Cell::new(0) };
+    }
+
+    /// The query's repository stands in for the messages, a `|` between two; each is in a column of
+    /// its own, as the regions draw them.
+    fn messages(s: &State, _: &mut Cx<State>) -> El {
+        let said = s.query.run.clone().unwrap_or_default();
+        said.split('|').enumerate().fold(col(), |all, (i, one)| {
+            all.child(col().key(format!("m-{i}")).child(markdown(one, true)))
+        })
+    }
+
+    /// One body under a key of its own, as a thread's is.
+    fn keyed(s: &State, _: &mut Cx<State>) -> El {
+        let body = s.query.run.clone().unwrap_or_default();
+        col().child(markdown(body, true).key("body"))
+    }
+
+    fn window(view: fn(&State, &mut Cx<State>) -> El, said: &str) -> Runtime<State> {
+        let mut state = State::default();
+        state.query.run = Some(said.into());
+        let mut rt = Runtime::new(state, view, (800.0, 600.0), Env::new(true, 1.0));
+        rt.frame(0.0);
+        rt
+    }
+
+    fn texts(rt: &Runtime<State>) -> Vec<String> {
+        rt.elements()
+            .into_iter()
+            .filter(|e| !e.exiting)
+            .filter_map(|e| e.text)
+            .collect()
+    }
+
+    #[test]
+    fn markdown_is_built_again_only_when_its_source_changes() {
+        let mut rt = window(messages, "first|second [link](https://example.com)");
+        let built = BUILT.with(Cell::get);
+        rt.invalidate();
+        rt.frame(1.0 / 60.0);
+        assert_eq!(BUILT.with(Cell::get), built, "unchanged, built again");
+
+        for view in [messages, keyed] {
+            let mut rt = window(view, "first");
+            assert_eq!(texts(&rt), ["first"]);
+            rt.update(|s, _| s.query.run = Some("second".into()));
+            rt.frame(1.0);
+            assert_eq!(texts(&rt), ["second"], "drew stale");
+        }
+    }
+
+    #[test]
+    fn equal_messages_all_draw_on_every_view_run() {
+        let mut rt = window(messages, "same|same|same");
+        for _ in 0..3 {
+            assert_eq!(texts(&rt), ["same", "same", "same"]);
+            rt.invalidate();
+            rt.frame(1.0 / 60.0);
+        }
     }
 }

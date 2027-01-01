@@ -19,7 +19,6 @@ import { fileURLToPath } from 'node:url';
 
 const { sync } = await import('../sync.mjs');
 const { assertPushable } = await import('../pilot-branch.mjs');
-const { NO_TEST } = await import('../integrate.mjs');
 const { ghStub } = await import('../gh-stub.mjs');
 
 const PILOT = fileURLToPath(new URL('../../bin/pilot.mjs', import.meta.url));
@@ -191,7 +190,7 @@ test('with no package.json and no pilot.test, sync refuses and pushes nothing', 
 
   assert.throws(
     () => sync({ cwd: work, git: gitIn }),
-    (err) => err.exitCode === 1 && err.message === `NOT synced: ${NO_TEST}; nothing pushed`,
+    (err) => err.exitCode === 1 && err.message === `NOT synced: pilot does not know how to test here; set git config pilot.test "<command>"; nothing pushed`,
   );
   assert.equal(git(origin, 'rev-parse', 'pilot'), pilotTip);
 });
@@ -203,7 +202,7 @@ test("the test command is the merged tree's, not the caller's", (t) => {
 
   assert.throws(
     () => sync({ cwd: work, git: gitIn }),
-    (err) => err.exitCode === 1 && err.message === `NOT synced: ${NO_TEST}; nothing pushed`,
+    (err) => err.exitCode === 1 && err.message === `NOT synced: pilot does not know how to test here; set git config pilot.test "<command>"; nothing pushed`,
   );
   assert.equal(git(origin, 'rev-parse', 'pilot'), pilotTip);
 });

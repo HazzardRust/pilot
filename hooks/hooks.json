@@ -73,7 +73,7 @@
         "id": "pre:deck-write:deck-author"
       },
       {
-        "matcher": "^Bash$",
+        "matcher": "^(?:Bash|PowerShell)$",
         "hooks": [
           {
             "type": "command",
@@ -81,7 +81,7 @@
             "timeout": 60
           }
         ],
-        "description": "Refuse a pilot lane's sed -i on a git-tracked file before it runs, naming Edit and Write (audit-f12), and its git push that holds personal text or cannot be read for it (private-run-files); posts nothing, and all but the push check fails open",
+        "description": "Refuse a pilot lane's sed -i on a git-tracked file before it runs, naming Edit and Write (audit-f12), and in Bash or PowerShell a git push that would skip git's own check for personal text (push-check); posts nothing, and all but the push check fails open",
         "id": "pre:bash:shell-write-guard"
       }
     ],

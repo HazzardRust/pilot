@@ -47,6 +47,18 @@ test("a slice-scope gate's tests see no scope of their own", () => {
   assert.equal(env.KEEP, 'x');
 });
 
+test('the tests get no agent setting', () => {
+  const env = gateEnv({ PILOT_DECK_NO_RUN: '1', PILOT_LANDER: '1', KEEP: 'x' }, 0);
+  assert.equal(env.PILOT_DECK_NO_RUN, undefined);
+  assert.equal(env.PILOT_LANDER, undefined);
+  assert.equal(env.KEEP, 'x');
+});
+
+test("the suite never sees the marker of the agent that starts it", () => {
+  for (const name of ['PILOT_LANDER', 'pilot_lander', 'Pilot_Lander', 'PILOT_SELF_RIGHT_AGENT', 'pilot_self_right_agent']) assert.deepEqual(Object.keys(gateEnv({ [name]: '1', KEEP: 'x' }, 0)).filter((key) => key.toLowerCase() === name.toLowerCase()), [], name);
+  assert.equal(gateEnv({ PILOT_LANDER_IDLE_MS: '5' }, 0).PILOT_LANDER_IDLE_MS, '5', 'only the marker goes');
+});
+
 test('flags pass through', () => {
   const reporter = '--test-reporter=./scripts/quiet-reporter.mjs';
   const argv = gateArgv([reporter], 16, ROOT);

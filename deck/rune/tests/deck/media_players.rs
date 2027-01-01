@@ -13,7 +13,7 @@ use pilot_deck::act::Action;
 use pilot_deck::app::State;
 use pilot_deck::client::{Descriptor, Query};
 use pilot_deck::regions::media::{self, seek_to, step_seek};
-use rune::{Env, Key, Player, Runtime};
+use rune::{Env, Key, KeyEvent, Mods, Player, Runtime};
 
 fn scratch_file(name: &str, bytes: &[u8]) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("pilot-rune-players-{}", std::process::id()));
@@ -231,9 +231,17 @@ fn a_clip_muted_before_its_first_play_plays_silent_and_a_press_on_the_picture_pl
     assert!(says(&rt, "0:00 / 0:00"), "its time, before any Play");
     press(&mut rt, &key("mute"));
     assert!(rt.state.regions.media.player(&files[0].id).is_none());
-    // Down on the volume beside it, which reads 0: still silent, not a step under the volume it had.
+    // Down on the volume before it, which reads 0: still silent, not a step under the volume it had.
     rt.set_tab_visits_controls(true);
-    media_viewer::key(&mut rt, Key::Tab);
+    let shift = Mods {
+        shift: true,
+        ..Mods::default()
+    };
+    rt.key(KeyEvent {
+        key: Key::Tab,
+        mods: shift,
+    });
+    rt.frame(1.0);
     media_viewer::key(&mut rt, Key::Down);
     press(&mut rt, &key("video"));
     frame_until(&mut rt, "the press fetched it", |rt| {

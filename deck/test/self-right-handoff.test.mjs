@@ -8,17 +8,17 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 import { setPause } from '../deck-pause.mjs';
-import { ensureRightAgent } from '../right-agents.mjs';
+import { ensureRightAgent as askAgent } from '../right-agents.mjs';
 import { eventsOf, noteRight, openRight, rightsOf } from '../rights.mjs';
 import { tickRights } from '../self-righter.mjs';
 import { main as selfRight } from '../../scripts/self-right.mjs';
 import { tempDeck } from '../testUtils.mjs';
+import { agentSpawn, begun } from './lib/agent-spawn.mjs';
 
 const CLAUDE = path.resolve(os.tmpdir(), 'no-such-claude', process.platform === 'win32' ? 'claude.exe' : 'claude');
 const HOUR_MS = 3_600_000;
@@ -39,22 +39,14 @@ function aRight(t) {
   return { id, now: () => rightsOf(repo)[0] };
 }
 
+/** `ensureRightAgent`, its start answered before the test goes on. */
+const ensureRightAgent = (...given) => begun(askAgent(...given));
+
 /** A stub spawn whose children stay live until `exit()`; a live agent this deck started is known without the table. */
 function aSpawn(t) {
-  const calls = [];
-  const live = new Set();
-  const spawn = (command, args, options) => {
-    const child = new EventEmitter();
-    child.pid = 40_000 + calls.length;
-    child.kill = () => {};
-    live.add(child.pid);
-    const call = { brief: '', options, child, exit: () => { live.delete(child.pid); child.emit('exit', 0, null); } };
-    child.stdin = { on() {}, end(text) { call.brief = text; } };
-    calls.push(call);
-    return child;
-  };
+  const { calls, spawn, alive } = agentSpawn();
   const table = () => assert.fail('the process table was read');
-  return { calls, deps: { spawn, env: { PATH: '' }, claude: CLAUDE, home: tempDir(t, 'pilot-handoff-home-'), alive: (pid) => live.has(pid), table } };
+  return { calls, deps: { spawn, env: { PATH: '' }, claude: CLAUDE, home: tempDir(t, 'pilot-handoff-home-'), alive, table } };
 }
 
 test('a successor carries on from the saved commit', (t) => {
@@ -127,16 +119,11 @@ test('a new round is a new count, and so is the other role', (t) => {
 test('an agent that could not run counts as a start with nothing saved', (t) => {
   const right = aRight(t);
   const { calls, deps } = aSpawn(t);
-  const spawn = (...args) => {
-    const child = deps.spawn(...args);
-    child.pid = undefined;
-    return child;
-  };
   for (let start = 0; start < 3; start += 1) {
-    assert.equal(ensureRightAgent(right.now(), 'fix', { ...deps, spawn }).started, true);
-    calls.at(-1).child.emit('error', new Error('ENOENT'));
+    assert.equal(askAgent(right.now(), 'fix', deps).started, true);
+    calls.at(-1).fail(new Error('ENOENT'));
   }
-  assert.equal(ensureRightAgent(right.now(), 'fix', { ...deps, spawn }).why, 'capped');
+  assert.equal(ensureRightAgent(right.now(), 'fix', deps).why, 'capped');
 });
 
 test('a right done while its agent was looked up gets no successor', (t) => {
@@ -362,6 +349,7 @@ test('only the child is told it is a self-right agent', (t) => {
   process.env.PILOT_USAGE_FILE = 'usage.json';
   t.after(() => { delete process.env.PILOT_SELF_RIGHT_AGENT; delete process.env.PILOT_USAGE_FILE; });
   const { worktree: cwd, repo } = right.now();
+  fs.writeFileSync(path.join(cwd, 'package.json'), '{"scripts":{"test":"node --test"}}');
   let seen = 'no test ran';
   const run = () => { seen = [process.env.PILOT_SELF_RIGHT_AGENT, process.env.PILOT_USAGE_FILE]; return 0; };
   assert.equal(selfRight(['work', 'test', 'a.test.mjs'], { cwd, run, homeOf: () => repo }), 0);

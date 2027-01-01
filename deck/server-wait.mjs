@@ -15,12 +15,14 @@ import { crewSeenAt, quietAt, watchAgents } from './agents.mjs';
 import { settleCrew } from './crew-settle.mjs';
 import { HANDOFF_ACK_MS, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_WALKTHROUGH, NOTE_SEPARATOR, SIGN_OFF, isOpen, sameRepo } from './items.mjs';
 import { held, mark } from './hold-log.mjs';
-import { passesTo } from './items-pass.mjs';
+import { fallbackNote } from './items-pass.mjs';
 import { CONFLICT_TITLE } from './landing-replies.mjs';
 import { noteNotice } from './notice-tally.mjs';
 import { idleYellowOf } from './lanes.mjs';
+import { PICTURES_MS } from './pictures-state.mjs';
 import { PICKED_UP_MS, WORKING_MS } from './pilot-state.mjs';
 import { fireStash, stashesDue } from './stash.mjs';
+import { armStops } from './stop-message.mjs';
 import {
   DeckRefusal, MAX_TEXT_BYTES, MAX_WAIT_REPLIES, deckLanes, deckSnapshot, fallBack, fallbackDue, listItems, listRuns, markDelivered, postItem, repliesSince,
 } from './store.mjs';
@@ -406,6 +408,7 @@ function armHandoffs() {
   armCrewWaits();
   armDefaults();
   armConflicts();
+  armStops(armOneShots);
 }
 
 /** Each waiting conflict's one timer, by gate2 id, with the conflict's moment it was armed for. */
@@ -604,6 +607,8 @@ export function armStateTimers(items, runs) {
   };
   for (const item of items) if (item?.kind === KIND_HANDOFF && item.resolvedAt) arm(`pickup:${item.id}`, item.resolvedAt, PICKED_UP_MS);
   for (const run of runs) if (run?.lastSeenAt) arm(`write:${run.id}`, run.lastSeenAt, WORKING_MS);
+  // A restart lost the run that would have given the button back (walkthrough-pictures E8); a second later, so a live run ends first.
+  for (const item of items) if (item?.pictures?.startedAt && isOpen(item)) arm(`pictures:${item.id}`, item.pictures.startedAt, PICTURES_MS + 1_000);
 }
 
 // The roster changes without a write, so it announces itself, naming each source (L9; press-read-once S2).
@@ -745,20 +750,6 @@ function waitForReplies({ since, timeoutMs, signal, heard, take, untaken = false
 }
 
 /**
- * What a reply handed over by the fallback says beside its text (ADR 0045), so the pilot
- * knows it holds another kind's thread: every path that hands it one prints this as given.
- * It names the owner kind, and offers a pass back only where `passesTo` takes it (thread-transfer A1, A2).
- */
-const fellBackNote = ({ kind, owner }) =>
-  `This was ${owner}'s thread, and ${owner} did not pick this reply up in time, so the deck has ` +
-  (passesTo(owner, kind)
-    ? `handed the thread to you: answer it, or ${passBack(owner)}`
-    : `handed the thread to you: answer it; a thread cannot be passed back to ${owner}.`);
-const passBack = (owner) => `pass it back to your ${owner} agent with deck_reply and to: "${owner}".`;
-/** An unheard reply's note: its owner, and the pass back where `passesTo` takes it (thread-transfer QA-1). */
-const unheardNote = ({ kind, owner }) => `unheard by ${owner}` + (passesTo(owner, kind) ? `: answer it, or ${passBack(owner)}` : '');
-
-/**
  * The pilot's half of a thread falling back (spec 5, L6, L7, A7): the replies in `repo`
  * whose quiet owner kind has let them sit, handed to the pilot through `fallBack` and returned as the
  * wait's own. The pages and the other waits are told after this wait has settled, so a
@@ -787,7 +778,7 @@ function fallbackFor(repo) {
     if (taken.size) queueMicrotask(() => announceChange('fallback'));
     return due.overdue
       .filter((reply) => taken.has(reply.itemId))
-      .map((reply) => ({ ...reply, fallback: unheard.has(reply.seq) ? unheardNote(reply) : fellBackNote(reply) }));
+      .map((reply) => ({ ...reply, fallback: fallbackNote(reply, unheard.has(reply.seq)) }));
   };
   return { claim, next: () => nextAt };
 }

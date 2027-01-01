@@ -46,7 +46,7 @@ const gitToplevel = (dir) => git(dir, ['rev-parse', '--show-toplevel']);
  * maps to the checkout it was added from (A3 verdict). A common dir not named `.git` (a submodule's) keys by
  * the toplevel. Null outside a work tree.
  */
-function checkoutKey(dir) {
+export function checkoutKey(dir) {
   const lines = git(dir, ['rev-parse', '--path-format=absolute', '--git-common-dir', '--show-toplevel'])?.split(/\r?\n/);
   if (lines?.length !== 2) return null;
   const [common, top] = lines;

@@ -29,7 +29,7 @@ import path from 'node:path';
 import { setAlertSwitch } from './alert-switch.mjs';
 import { AgentRefusal, holdCrewSeen, isAgentType, listAgents, noteAgent } from './agents.mjs';
 import { fillLanes } from './chain.mjs';
-import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, KIND_STEPS, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
+import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, KIND_STEPS, SIGN_OFF, chosenOf, isGate, ownerOf, pageOnly } from './items.mjs';
 import { summonExplorer } from './explorer-summons.mjs';
 import { ensureLander, ensureLanderSoon } from './lander.mjs';
 import { startLanding } from './landing.mjs';
@@ -48,12 +48,10 @@ import {
 import { clearStarting, startSession } from './session.mjs';
 import {
   DeckRefusal, addDeck, addReply, archivedItem, coPilotFor, clearAllNotices, clearNotice, closeItem, createThread, currentSeq,
-  dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckSnapshot,
-  moveTicket, cancelSwitch, refuseLaneSwitch, requestSwitch,
+  dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckSnapshot, moveTicket, cancelSwitch, refuseLaneSwitch, requestSwitch,
   recordsFor, registerRun, releaseCoPilot, removeDeck, reopenItem, setBudget, storedTabFor,
 } from './store.mjs';
-import { addedOf } from './store-core.mjs';
-import { noteCoPilotAgent } from './store-tickets.mjs';
+import { addedOf } from './store-core.mjs'; import { noteCoPilotAgent } from './store-tickets.mjs';
 import { queueView } from './tickets.mjs';
 import { renderDeckPage, renderHomePage, renderThreadPage } from './ui/render.mjs';
 import { readUsage } from './usage.mjs';
@@ -69,6 +67,8 @@ import { exitRoute } from './exit-route.mjs';
 import { factRoute } from './facts.mjs';
 import { filesOfForm, mediaRoute } from './media-route.mjs';
 import { pauseRoute } from './pause-route.mjs';
+import { picturesRoute } from './pictures-route.mjs';
+import { stepsRoute } from './steps-route.mjs';
 import { writeTurn } from './write-line.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
 import { failedReason, traceRows } from './trace.mjs';
@@ -249,12 +249,13 @@ async function route(request, response, open, start, land, exit, guard, summon) 
     // and a question may carry an option spelled the same way (`replyFrom`). An archived one's refusal lands on its page.
     const answered = deckSnapshot().items.find((candidate) => candidate.id === id) ?? archivedItem(id);
     const text = replyFrom(form, answered?.kind);
-    // A gate's Sign off is the press that passes it (merge-first L12), so it is the page's alone,
+    // A gate's Sign off and a question's `Drop it` are the page's alone (`pageOnly`),
     // as the gate's Dismiss is: an absent Origin, which `isTrustedOrigin` lets through for curl, is refused.
     const chosen = chosenOf({ options: answered?.options, replies: [{ from: 'user', text }] });
     const pressed = chosen === SIGN_OFF;
-    if (isGate(answered?.kind) && pressed && !fromOwnPage(request)) {
-      return send(response, 403, 'text/plain; charset=utf-8', "a gate's Sign off is only taken from the deck's own page\n");
+    const guarded = pageOnly(answered?.kind, chosen);
+    if (guarded && !fromOwnPage(request)) {
+      return send(response, 403, 'text/plain; charset=utf-8', `${guarded} is only taken from the deck's own page\n`);
     }
     try {
       addReply(id, text, filesOfForm(form, answered));
@@ -262,7 +263,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
       return landRefusedPress(request, response, answered, err);
     }
     // A page reply on a steps thread summons its explorer (steps-thread-explorer L4); any other reply stays unhanded, for the fallback.
-    if (answered?.kind === KIND_STEPS && fromOwnPage(request)) try { summon(id); } catch (err) { console.error(`[deck] the reply on ${id} summoned nothing:`, err); }
+    if (answered?.kind === KIND_STEPS && fromOwnPage(request)) try { summon(id, { announce: announceChange }); } catch (err) { console.error(`[deck] the reply on ${id} summoned nothing:`, err); }
     // The user's Handoff failed, stored, is the hand-off's last step (crew-handoff-trace spec 1): ids only, never the text,
     // and a reason derived from the trace itself, where it stalled (handoff-trace spec 1, A3).
     const handoff = answered?.kind === KIND_HANDOFF || answered?.kind === KIND_CREW_HANDOFF;
@@ -468,13 +469,13 @@ async function route(request, response, open, start, land, exit, guard, summon) 
     return response.end();
   }
 
-  // A notice's × (spec 8, L6), and Mark all seen's every notice in one write (notifications-seen A2, L3): the page's press only, then back.
+  // A notice's × (spec 8, L6), and Mark all seen's listed ones in one write (notifications-seen A2, L3): the page's press only, then back.
   if (isWrite && (pathname === '/clear-notice' || pathname === '/clear-notices')) {
     if (!fromOwnPage(request)) {
       return send(response, 403, 'text/plain; charset=utf-8', "a notice is only cleared from the deck's own page\n");
     }
     const form = await readFormBody(request, 'that clearing');
-    if (pathname === '/clear-notices') clearAllNotices(); else clearNotice(form.get('id'));
+    if (pathname === '/clear-notices') clearAllNotices(form.get('ids')?.split(',')); else clearNotice(form.get('id'));
     announceChange('notice-clear');
     response.writeHead(303, { location: backPath(form.get('back')) ?? '/', 'cache-control': 'no-store' });
     return response.end();
@@ -580,7 +581,9 @@ async function route(request, response, open, start, land, exit, guard, summon) 
   if (isWrite && pathname === '/api/fact') return factRoute(request, response); // what a hook or command saw (run-facts S1)
   if (isWrite && pathname === '/api/exit') return exitRoute(request, response, { exit });
   if (isWrite && pathname === '/step') return stepRoute(request, response); // a human step's tick, behind isTrustedOrigin above
+  if (isWrite && pathname === '/pictures') return picturesRoute(request, response, { ownPage: fromOwnPage(request) }); // screenshots for a walkthrough
   if (isWrite && (pathname === '/pause' || pathname === '/api/pause')) return pauseRoute(request, response, { api: pathname === '/api/pause', ownPage: fromOwnPage(request) });
+  if ((isWrite || request.method === 'GET') && pathname === '/api/steps') return stepsRoute(request, response, query);
 
   // Who is live, read-only, for `pilot status` (L6): not on health, which a starting client polls every 100 ms.
   if (request.method === 'GET' && pathname === '/api/agents') return sendJson(response, 200, { agents: listAgents() });
@@ -604,9 +607,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
    * and any page, the deck's own included, does; so no tab can raise how many agents a session spawns.
    */
   if (isWrite && pathname === '/api/budget') {
-    if (request.headers.origin !== undefined) {
-      return sendJson(response, 403, { error: 'the agent split is set from the terminal, with pilot budget' });
-    }
+    if (request.headers.origin !== undefined) return sendJson(response, 403, { error: 'the agent split is set from the terminal, with pilot budget' });
     const { repo, main, yellow } = (await readJsonBody(request)) ?? {};
     return sendJson(response, 200, setBudget(repo, { main, yellow }));
   }

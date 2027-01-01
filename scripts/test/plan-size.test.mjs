@@ -34,6 +34,8 @@ test('parts are named for what they are', () => {
   assert.equal(partsWords({ sliceCount: 1, layers: 1 }), '1 layer');
   assert.equal(partsWords({ sliceCount: 3, layers: 2 }), '2 layers, 1 slice');
   assert.equal(partsWords({ sliceCount: 3, layers: 1 }), '1 layer, 2 slices');
+  assert.equal(partsWords({ sliceCount: 2, layers: 1 }), '1 layer, 1 slice', 'a layer cut in two');
+  assert.equal(partsWords({ sliceCount: 1, layers: 2 }), '1 layer', 'two layers joined');
   assert.equal(partsWords({ sliceCount: 3 }), '3 slices', 'a plan signed before layers');
   assert.equal(partsWords({ sliceCount: 1 }), '1 slice');
 });

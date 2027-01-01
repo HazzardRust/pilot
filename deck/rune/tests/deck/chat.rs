@@ -220,7 +220,8 @@ fn a_send_the_deck_does_not_take_keeps_the_draft_and_says_why() {
         .regions
         .chat
         .refused
-        .clone()
+        .as_ref()
+        .cloned()
         .expect("the refusal is kept");
     assert!(!refused.is_empty());
     let texts: Vec<String> = rt.elements().into_iter().filter_map(|e| e.text).collect();
@@ -441,12 +442,15 @@ fn a_delivered_reply_in_the_chat_draws_seen_by_under_it() {
         .filter_map(|e| e.text)
         .filter(|t| t.starts_with("Seen by"))
         // The age moves with the clock; the receipt's words and its age are what is pinned.
-        .map(|t| {
-            t.trim_end_matches(|c: char| c.is_ascii_digit() || "dhm".contains(c))
-                .to_string()
-        })
+        .map(|t| t.replace(|c: char| c.is_ascii_digit(), ""))
         .collect();
-    assert_eq!(seen, vec!["Seen by pilot · "]);
+    assert!(
+        matches!(
+            seen.as_slice(),
+            [one] if one.starts_with("Seen by pilot · ") && one.ends_with(" ago")
+        ),
+        "{seen:?}"
+    );
     // The bylines read the age too, never the raw stamp.
     let bylines = rt
         .elements()

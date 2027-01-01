@@ -82,6 +82,9 @@ _Avoid_: Sync, rebase, update the branch
 Fast-forward the pilot branch to a feature's tip after taking the pilot tip into it, at Gate 2, with `pilot land`; the only way work reaches the pilot branch.
 _Avoid_: Merge, ship, release
 
+**Resolved merge**:
+A feature's tip merged with the pilot branch, its conflicts edited by the lander; the landing puts it on the feature branch, and lands it once its checks are green.
+
 **Sync**:
 Merge the default branch into the pilot branch with `pilot sync`; the only way the default branch's work reaches the pilot branch.
 _Avoid_: Take the base, rebase, pull
@@ -93,6 +96,10 @@ _Avoid_: Release, ship, land
 **Open run**:
 A run of this directory whose feature PR is open, draft or ready.
 _Avoid_: Active run, live run
+
+**Turn**:
+The one place a big test run holds on a machine while it runs: a full suite, a landing's tests, or a selection of over 200 test files.
+_Avoid_: Slot, lock, queue place
 
 **Fix round**:
 The pilot's verdict on a principles review, and QA, already the branch's writer, landing the kept findings on it.
@@ -121,6 +128,18 @@ _Avoid_: Ticket, incident, handoff
 **Opportunity**:
 A proposal row the opportunity analyst found in a case, of one kind: fix, further, latent or extension.
 _Avoid_: Idea, improvement, suggestion
+
+**Redesign**:
+A candidate fix that changes what holds or does the work: the data's shape, who owns it, or the path it takes, written "handles X like this instead of that".
+_Avoid_: Restructure, re-engineering
+
+**Trim**:
+A candidate fix that keeps the design and does less of it, such as fewer calls or archiving sooner; never a redesign.
+_Avoid_: Optimisation, reduction
+
+**Repair**:
+A candidate fix that keeps the design and corrects a fault in it.
+_Avoid_: Patch
 
 **Rung**:
 One step of "a bit further" past a case's chosen fix, with its own added cost in slices and the gain it buys.
@@ -162,6 +181,10 @@ _Avoid_: Legacy run, committed run
 A user folder, a temp folder or a real email address, in a file, a commit message or PR text.
 _Avoid_: PII, secret, sensitive data
 
+**Push check**:
+Git's run of the personal text scan just before a push, in a pilot session.
+_Avoid_: Pre-push hook, push guard
+
 **Slice file**:
 One slice's fields in a file of their own in the run's design folder, beside the artefact, which keeps the slice list; a brief passes its path.
 _Avoid_: Slice section, ticket
@@ -175,8 +198,12 @@ The one slice whose Interface block states a seam; any other slice names it as `
 _Avoid_: Defining slice, source slice
 
 **Seam change**:
-An implementer's request to alter an Interface block, sent to `main` as the replacement block; the pilot decides it and edits the owning slice file.
+An implementer's request to alter an Interface block, sent to `main` as the replacement block; the pilot decides it and edits the block in place, in the owning slice file.
 _Avoid_: Interface drift, signature tweak
+
+**Drop**:
+Leaving out an interface name, a behaviour or a function the signed plan gives a slice. Only the user's own answer allows it, named on the slice file's `Cut:` line; a part renamed or moved to a later slice is not dropped.
+_Avoid_: Descope, trim
 
 **API surface**:
 Every entry point one kind of caller crosses into a module or system, with what it promises; the whole a changed part is read against (`skills/api-design`). It is `codebase-design`'s Interface seen from one kind of caller.
@@ -193,6 +220,18 @@ _Avoid_: Corner case, failure mode
 **Evidence kind**:
 `test`, `run`, `look` or `read`; the slice names it per behaviour, the implementer picks the instance, and `test` is for deterministic logic.
 _Avoid_: Proof type, verification mode
+
+**Reference picture**:
+The PNG of how a screen should look, attached to Gate 1 under its `Reference:` line and signed with the plan; the implementer opens it before the first edit.
+_Avoid_: Target image, design comp
+
+**PR picture**:
+An image an agent chose for the pull request, published with its caption once uploaded. Not a reference picture, which shows how a screen should look and is never published.
+_Avoid_: Screenshot, attachment
+
+**Pair**:
+One PNG of a screen's reference picture beside the built screen, joined by `pilot look pair`; the reviewer, QA and the user judge the look from it.
+_Avoid_: Before and after, comparison shot
 
 **Ledger row**:
 One line of the user's test ledger, written once a test process has exited, with its own exit and the exact tree and command it ran, stamped by the ledger with its writer's platform and node; a later run on the same code, which only the run's own record may differ from, takes the newest row as its proof when it passed and covers what is asked, and starts no tests.
@@ -248,22 +287,30 @@ _Avoid_: Spot check
 One host CI result on one commit, `{ name, outcome: pass | fail | pending }`.
 
 **Verdict**:
-The commit's checks read as one state: `green`, `red`, `pending`, `none`, `unread`.
+The commit's checks read as one state: `green`, `red`, `pending`, `none`, `unread`. A skipped or cancelled check judged nothing: with no real pass, or with a cancelled one left standing, the state is `none`.
 
 **CI configured**:
 The tree at the sha holds a GitHub Actions workflow file or a GitLab CI file.
 
 **Check line**:
-`checks <state> at <sha7>[: <names>]`, the one string every step prints and a gate2 carries.
+`checks <state> at <sha7>[: <names>]`, the one string every step prints and a gate2 carries; on `green` and `none` the names stand after `cancelled:` and `skipped:`.
 
 **Unread**:
 The host could not answer; never `green`.
+
+**Repository's tools**:
+What one repository uses to install and test: its package manager, its test command and its command for one test file, each read from its own git setting, its lock file or its project file, or not known.
+_Avoid_: Toolchain, stack, toolbox
 
 ### Slice review
 
 **Review contract**:
 `skills/code-review`, the one text every reviewer preloads: what to flag, what not to flag, the rules to check, the spec, the report and the verify brief. It binds a reviewer's report, not a seam, so it is not an Interface block.
 _Avoid_: Review checklist, report format
+
+**Language reviewer**:
+The one reviewer a slice gets for its language, named by `pilot reviewers`: one of the six dedicated ones, `pilot:language-reviewer` for every other language, or `pilot:database-reviewer` for SQL alone.
+_Avoid_: Fallback reviewer, generic reviewer
 
 **High-signal rule**:
 The review contract's bar for a finding: report only what is certainly wrong whatever the input, or a quoted rule broken.
@@ -325,6 +372,10 @@ _Avoid_: Attachment record, media entry
 A picture, recording, sound or other file attached to a thread; the bytes sit in the store's media folder, and the message carries only a descriptor.
 _Avoid_: Attachment, asset, upload
 
+**Download-only file**:
+Media of kind `file`, one the deck cannot show, such as a PDF, a ZIP or a program: stored as it came and only ever downloaded.
+_Avoid_: Binary, other file
+
 **Kept media**:
 The media shown on the owner's Gate 2 thread, kept 90 days past the owner's close; the rest goes at the close.
 _Avoid_: Archived media, saved media
@@ -332,6 +383,10 @@ _Avoid_: Archived media, saved media
 **Recording**:
 An MP4 an agent attaches to show a run, held to the recording limits on length, size and count.
 _Avoid_: Screencast, capture
+
+**Expanded view**:
+One picture or video of a thread in front of the dimmed page, with an arrow to the one before and after it.
+_Avoid_: Lightbox, full screen
 
 **Chip**:
 The reply box's row for one dropped file: its name, size and state, with Remove or Retry.
@@ -369,6 +424,10 @@ _Avoid_: Bar tag, cost label
 A post whose `author` the deck-author hook set; hooks over HTTP, the deck itself and tests are unstamped.
 _Avoid_: Agent post, signed post
 
+**Standard step**:
+A step the user is often given, kept once per machine as a name, one line of wording and the parts that may change; an agent names it and the deck writes it out.
+_Avoid_: Step template, canned step
+
 **Blocked step**:
 A `Blocked:` question on a ticket; it recommends `Skip it` only when every segment of its command is check-only, else it is a debt step.
 _Avoid_: Denied command, stuck step
@@ -401,6 +460,10 @@ _Avoid_: Hold list, blockers
 The agents live for a deck, observed from their tool calls by the context guard hook and held in the daemon's memory; live means a tool call within the liveness window.
 _Avoid_: Agent list, registry, process table
 
+**Default agent**:
+The agent a fresh pilot starts on a thread, stored when the thread is posted. It locks nothing: the owner is still whose the replies are.
+_Avoid_: Owner, assignee
+
 **Delivery**:
 The moment `deck_wait` gives the user's reply to the session that asked, recorded on the reply as `deliveredAt`.
 _Avoid_: Hand-off (that is the context sense)
@@ -432,6 +495,26 @@ _Avoid_: Why, message, cause text
 **Held row**:
 A `held` trace step: a turn end that declined to clear this session's posted hand-off, with its reason code. It does not advance the hand-off.
 _Avoid_: Decline step, skip row
+
+**Held**:
+Of a thread or a deck's home: in the Rune window's memory, ready to draw on a press without the daemon. Not a Held row, a turn end's trace step, nor a Held lane, a lane with a live ticket.
+_Avoid_: Cached, preloaded
+
+**Load**:
+One pass of a Rune window over every open thread, in parts, that brings it only what changed since its Mark; it makes a thread Held.
+_Avoid_: Sync, refresh, prefetch
+
+**Mark**:
+The view worker's own count, given to a window with each Load, that says which threads the window already has. Not a read mark, nor a Stamp, which is Rune's.
+_Avoid_: Cursor, version
+
+**Kept pane**:
+A side pane Rune draws again without building it again, until something it reads changes. Kept is of what is drawn, Held of the data behind a press.
+_Avoid_: Cached pane, held pane
+
+**Stamp**:
+A region's number in Rune, raised only when its data differs, that tells a Kept pane when to be built again. Not a Mark, which is the worker's.
+_Avoid_: Version, hash
 
 **One-shot read**:
 The look's `turn` or `cleared` deck read, as against the 30 s wake poll.
@@ -504,6 +587,22 @@ _Avoid_: Phase, colour (in prose)
 What holds one ticket of a stage: `planning` and `concluding` are the main deck's, one live ticket each, and `co-pilot` is the co-pilot's (ADR 0151).
 _Avoid_: Slot, main lane
 
+**Waiting on you**:
+A ticket with an open thread whose next move is the user's, its own or that of a ticket it starts after; worked out each time it is shown, never stored. A landed ticket with only human steps left is not one.
+_Avoid_: Blocked, pending
+
+**Starts after**:
+The tickets that must land before this one is built, stored on it as `startsAfter` and set by `deck_ticket after`.
+_Avoid_: Depends on, position
+
+**Reminder**:
+A deck thread that says what to check, why and when: after a number of days or of finished tickets. Only the deck writes one, and closing it cancels it.
+_Avoid_: Schedule, timer, alarm
+
+**Follow-up**:
+The reminder one final sign-off carries, as its `Follow-up:` line; signing off approves it.
+_Avoid_: Next step, to-do
+
 **Held lane**:
 A lane with a live ticket, or for `co-pilot` a live co-pilot's ticket. The Status tab's selector lists these.
 _Avoid_: Busy lane, open lane
@@ -515,6 +614,14 @@ _Avoid_: Launch, spawn, auto-start
 **Main deck**:
 The pilot session in a repository's own checkout: it carries a ticket through planning to Gate 1 and one through concluding, one live in each of its lanes, and never takes an implementing ticket.
 _Avoid_: Mode, primary session
+
+**Open session**:
+A registered pilot session whose process is still up, which `pilot update` refuses on. It is working with a sign of work, that is a landing in flight, an agent with no end or a live co-pilot in its repository, else idle; in doubt it is working. `pilot stop` closes the idle ones.
+_Avoid_: Live run, active session
+
+**Session window**:
+The `claude` process that started a session's deck client; `pilot stop` ends it, never its process tree.
+_Avoid_: Terminal, parent process
 
 **Co-pilot**:
 The subagent (`pilot-co-pilot`) the main session spawns to carry one implementing ticket through steps 4 to 8; one per main session at a time.
@@ -536,9 +643,33 @@ _Avoid_: Passive item, note
 The one deck-started `pilot-lander` process live in a repository: it lands every due gate2 there in turn, ends 55 minutes after its last move, and speaks to the pilot only by `Needs attention:` (ADR 0285).
 _Avoid_: Landing session, lander subagent, per-press lander
 
+**Helper thread**:
+The one long-lived thread of the deck that starts its programs, so no start holds a page; the main thread asks it and is told the pid, the exit and any error.
+_Avoid_: Spawner, worker pool
+
+**Limit wait**:
+The 15 minutes after the Claude usage limit refused an agent the deck started, in which the deck starts none of its own; a refusal is not a failed try, and the Tickets list says when the next one is.
+_Avoid_: Backoff, cooldown
+
+**Stop moment**:
+When a ticket landed, was closed, was parked or was paused, the latest of them; from it the deck counts the wait before it stops the ticket's dev servers. A walkthrough closed later has the deck look again.
+_Avoid_: End time, release
+
+**Agent's mark**:
+`CLAUDECODE=1` in a process's environment, which every process an agent starts from Claude Code carries; the deck never stops a server without it.
+_Avoid_: Tag, session id
+
 **Summons**:
 The deck starting one headless `pilot-explorer` in a steps thread's repository on a user reply from its own page, handing it the reply once it runs. It may run any command; common slips are blocked, a guard and not a lock (ADR 0300). At most one per thread and two per deck.
 _Avoid_: Launch, wake, spawn the explorer
+
+**Screenshot helper**:
+The short-lived headless Claude a press on "Get screenshots for me" starts when no testing agent waits on that walkthrough. It has a browser held to the walkthrough's own page and nothing else, and owns no thread.
+_Avoid_: Screenshot agent, picture bot
+
+**Pass**:
+A thread handed to another agent on the deck, named under the user's replies it covers. A message from one agent to another off the deck is not one.
+_Avoid_: Hand-off (that is a session's), forward, reassign
 
 **Review walkthrough**:
 A walkthrough with `slice` set, or posted by QA, asking the user to look at built work; the deck refuses a command step in one and a `url` whose address the body does not name. Not a wizard stage, which keeps its commands.
@@ -703,3 +834,15 @@ _Avoid_: Plugin audit
 **Plugin proposal**:
 The one Yes / Change question posted at planning while a repository has no plugin list: scoped adds and drops, each with its cost.
 _Avoid_: Plugin cleanup
+
+**Reset**:
+What empties a session's full context: a compaction, which keeps the session, or a clear, which starts a fresh one.
+_Avoid_: Restart, wipe
+
+**Left size**:
+The tokens of the first main-thread model call after a compaction, read from the transcript; never Claude Code's own figure, which leaves out the fixed part.
+_Avoid_: Post tokens, size after
+
+**Compaction mark**:
+The stamp saying that a hand-off's session is being compacted rather than cleared, with that session's id and the compaction's number. While it is fresh, five minutes, no other session is handed that hand-off.
+_Avoid_: Compact flag

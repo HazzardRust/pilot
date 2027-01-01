@@ -63,8 +63,8 @@ fn main() {
         out
     };
 
-    // The type scales: `header`, `body` and `caption`, each a size and a weight, in two families;
-    // `h1` and `h2` are the markdown bodies' two larger headings (`theme::type_::heading`).
+    // The type scales, each a size and a weight, in two families; `line` is the one line height, a
+    // multiple of the size, as deck.css's `font: 13px/1.6` sets it.
     let ty = section(&root, "type");
     let family = |key: &str| {
         ty[key]
@@ -76,14 +76,16 @@ fn main() {
         family("ui"),
         family("mono")
     );
-    for name in ["header", "body", "caption", "h1", "h2"] {
+    let line = ty["line"].as_f64().expect("theme.json type.line");
+    for name in ["title", "header", "body", "caption"] {
         let scale = &ty[name];
+        let size = scale["size"].as_f64().expect("a text size");
         let _ = writeln!(
             scales,
-            "pub const {}: TextStyle = TextStyle::new({}, {});",
+            "pub const {}: TextStyle = TextStyle::new({size:?}, {}).lh({:.2});",
             name.to_uppercase(),
-            operand(&scale["size"], name),
-            operand(&scale["weight"], name)
+            operand(&scale["weight"], name),
+            size * line
         );
     }
 

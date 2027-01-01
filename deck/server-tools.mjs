@@ -15,6 +15,7 @@ import { landerWait, noteLanderWrite } from './lander.mjs';
 import { startLanding } from './landing.mjs';
 import { LAND_AGAIN, LANDING_KINDS } from './landing-replies.mjs';
 import { offMain } from './off-main.mjs';
+import { answerPictures } from './picture-run.mjs';
 import { notePlanEdits } from './plan-check.mjs';
 import { postedStep } from './posted-step.mjs';
 import { startPrWrite } from './pr-writes.mjs';
@@ -24,6 +25,7 @@ import {
   KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_HANDOFF, KIND_TICKET, KIND_WALKTHROUGH, OWNER_KINDS, SIGN_OFF, authorKind, isChainHandoff, isGate, isOpen, isRecord, liveTicketOf, messagesOf, ownerOf, stateOf, waiterKind,
 } from './items.mjs';
 import { postFilled } from './closing-report.mjs';
+import { wordSteps } from './standard-steps.mjs';
 import { closeCrewHandoffs } from './crew-settle.mjs';
 import { withFiles } from './media-attach.mjs';
 import { openWindow, selectItems, withMediaLines } from './read.mjs';
@@ -38,7 +40,7 @@ const onWaiterChange = (fn) => (changes.on(CHANGED_FOR_WAITER, fn), () => change
 import {
   DeckRefusal, addPilotMessage, coPilotFor, currentSeq, deckLanes, deckSnapshot, listItems, listStoredRuns, markDelivered, mergeTicket, moveTicket, needTicket,
   ownerFilter, parkedTicketOf, parkTicket, pivotTicket, recordFor, recordVerdicts, refusePoster, repliesSince, resolveItem,
-  makeFull, setCoPilot, setQaComment, setSlices, startSmall, takeTicket,
+  makeFull, setAfter, setCoPilot, setQaComment, setSlices, startSmall, takeTicket,
 } from './store.mjs';
 import { driftLine, neverGranted, planDrift } from './recut.mjs';
 import { replanned } from './replan.mjs';
@@ -444,6 +446,9 @@ function storeTool(name, args, deps) {
     );
   }
   if (name === 'deck_reply') {
+    // The testing agent's answer to a press for screenshots: the deck writes the thread's lines from it (walkthrough-pictures A15).
+    const answered = answerPictures(threadId(args), args?.text, args?.author);
+    if (answered !== null) return asText(answered);
     const item = addPilotMessage(threadId(args), args?.text, args?.author, args?.to, args?.promise, args?.files, foundFor(name, args, { reads })?.rows);
     // The store took the pilot's or the lander's Land again (spec 5, L5; lander L2): land's fixed argv, nothing from the
     // reply. Only theirs, which the store applies or refuses; another author's same words are a plain message and start nothing.
@@ -531,15 +536,16 @@ function storeTool(name, args, deps) {
   }
   if (name === 'deck_ticket') {
     const id = threadId(args);
-    // A ticket moves by the pilot's hand, but for the architect's merge step (three-lanes spec 14, L14):
+    // A ticket moves by the pilot's hand, but for the architect's three actions (three-lanes spec 14, L14; waiting-on-you L3):
     // refused on the hook's stamp, an unstamped call being the pilot's.
     const mover = args?.author === undefined ? 'pilot' : authorKind(args.author);
-    if (mover !== 'pilot' && !(mover === 'architect' && (args?.action === 'merge' || args?.action === 'replan'))) {
-      throw new DeckRefusal(`deck_ticket ${args?.action} is the pilot's${args?.action === 'replan' ? ' or the architect\'s' : ''}, not ${args.author}`);
+    if (mover !== 'pilot' && !(mover === 'architect' && ['merge', 'replan', 'after'].includes(args?.action))) {
+      throw new DeckRefusal(`deck_ticket ${args?.action} is the pilot's${['replan', 'after'].includes(args?.action) ? ' or the architect\'s' : ''}, not ${args.author}`);
     }
     // One replan covers a red re-cut and a yellow signed ticket: it passes when §2, §5 and §8 of architecture.md are
     // unchanged and names any other edit, with no press (recut-decision L4, L5).
     if (args?.action === 'replan') return replanned(id, args, mover).then(asText);
+    if (args?.action === 'after') return asText(`${id} starts after ${setAfter(id, args.after).startsAfter?.join(', ') ?? 'nothing'}.`);
     // Need and pivot are the pilot's two state writes (overview-one-ticket spec 15, 18; L7, L8).
     // The pilot reads both lanes on the line that moves one (idle-main-lane spec 5; yellow-lane spec 2), read only by the answers that say them.
     const both = () => {
@@ -607,7 +613,7 @@ function storeTool(name, args, deps) {
       return asText(`Recorded ${count} verdicts on ${id}.`);
     }
     // The tool's refusal names every action (QA F2); moveTicket's own names the page's two arrows.
-    if (args?.action !== 'up' && args?.action !== 'down') throw new DeckRefusal(`a ticket moves up, down, take, park, merge, need, pivot, recut, replan, co-pilot, release, verdicts, small or full, not ${args?.action}`);
+    if (args?.action !== 'up' && args?.action !== 'down') throw new DeckRefusal(`a ticket moves up, down, take, park, merge, need, pivot, recut, replan, co-pilot, release, verdicts, small, full or after, not ${args?.action}`);
     // The arrow's own write (ticket-making L3): one store function, whichever hand moves it.
     const queue = moveTicket(id, args?.action);
     const place = queue.findIndex((item) => item.id === id) + 1;
@@ -701,8 +707,9 @@ function releaseWaits(body) {
 }
 
 /** Every tool, including the one that parks. `signal` is the client hanging up. */
-async function runTool(name, args, signal) {
+async function runTool(name, given, signal) {
   markTool(name, TOOLS);
+  const args = wordSteps(name, given); // before files and git, so a refused step costs neither (standard-steps A6)
   if (name === 'deck_read') {
     // A slow read leaves a line in deck.log (handoff-trace spec 5); the loop's max resets per read.
     const started = performance.now();
@@ -714,7 +721,7 @@ async function runTool(name, args, signal) {
   }
   // An agent's `files` paths are copied in first (deck-media S3), and a refused read or post removes them. A gate's git runs off
   // main, so no page waits on it; the store write after it is one synchronous pass (deck-never-blocks L10).
-  if (name !== 'deck_wait') return withFiles(name, args, async (given) => callTool(name, given, { reads: await gateReads(name, given) }));
+  if (name !== 'deck_wait') return withFiles(name, args, async (filed) => callTool(name, filed, { reads: await gateReads(name, filed) }));
 
   const timeoutMs = waitTimeout(args);
   const since = Number.isInteger(args?.since) ? args.since : 0;

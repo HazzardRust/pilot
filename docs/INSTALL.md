@@ -99,6 +99,9 @@ as `<root>` for step 3 only — whichever the harness runs, the dependency has t
 
 ## 3. Install the deck's one dependency
 
+Check `git --version` first: agents need git 2.54 or newer to push, since git itself then runs pilot's check for
+personal text just before each push. On an older git their pushes are refused, and `pilot start` says so.
+
 ```bash
 npm install --omit=dev
 ```
@@ -121,7 +124,9 @@ Once `pilot help` answers, run `pilot gc` once to reap what an older version lef
 This is what makes `pilot start` and `pilot deck` work from any terminal. `pilot start` is
 how they start the pilot from now on, and below the `everything` reach the only way: it
 turns the plugin on for its own process, which a plain `claude` session does not load, and
-it types the hand-off's `/clear` for them. The script copies a small launcher into
+it empties the session at a hand-off for them. As a trial that is a compaction up to twice in
+one session, then a clear. `git config --global pilot.compaction off` clears every time, from the
+next hand-off on; `--local` in place of `--global` sets one repository. The script copies a small launcher into
 `~/.claude/pilot/command/` and links npm's global `pilot` to it, then runs `pilot help`
 through that link to prove it answers. The launcher asks `claude plugin list --json`
 where the plugin is each time it starts, so the command follows every
@@ -211,8 +216,14 @@ Auto mode's classifier reads only the command text, so without them it refuses a
 user has already signed off. They are allow rules where the
 main-branch rules are ask rules because those commands push only the pilot's own branches:
 `pilot sync`, `pilot integrate` and `pilot land` refuse the default branch in code,
-whatever a rule says. They do run the repository's test command (`npm test`, or
-`git config pilot.test`) unprompted, so the rules trust whatever that test script is.
+whatever a rule says. They do run the repository's own install and test commands unprompted,
+so the rules trust whatever those are. Pilot reads them from the lock file and the project
+file; three settings, each made once per clone, name them where that is wrong or not known:
+
+- `git config pilot.install "<command>"` installs the packages.
+- `git config pilot.test "<command>"` runs every test. It wins over `package.json`.
+- `git config pilot.test-file "<command>"` runs one test file, whose path is added at its end.
+
 One their deny or ask list covers is named and not added, since theirs wins anyway.
 No deny rule is written. They cannot catch every
 push: Bash rules match the command as written, so a push with an upstream set (`git push`

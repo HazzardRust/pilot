@@ -20,7 +20,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { onDenied } = require('../permission-denied.js');
-const { postBlocked } = require('../lib/blocked.js');
+const { deletesIn, itemFor, postBlocked } = require('../lib/blocked.js');
 
 // Every denial is logged under `deckDir()` (crew-refusals S4): this file's logs go to a scratch store,
 // set before any test runs, so neither an in-process hook nor a spawned one reaches the user's.
@@ -247,13 +247,69 @@ test('a caller that already found the run live is not asked about it again', asy
   assert.strictEqual(await postBlocked(step(), { deck, claims: scratchClaims(t), live: true }), 'itm_blk1');
 });
 
-test('a long command is cut to 80 characters in the title and 600 in the body', async (t) => {
+test('a long command is cut to 80 characters in the title and whole in the body', async (t) => {
   const deck = fakeDeck();
   const command = 'x'.repeat(1000);
-  assert.strictEqual(await postBlocked(step({ command }), { deck, claims: scratchClaims(t) }), 'itm_blk1');
+  assert.strictEqual(await postBlocked(step({ command, shell: 'bash' }), { deck, claims: scratchClaims(t) }), 'itm_blk1');
   assert.strictEqual(deck.posts[0].title, 'Blocked: ' + 'x'.repeat(80));
-  assert.ok(deck.posts[0].body.includes('Command: ' + 'x'.repeat(600) + '\n\n'), 'the body carries 600 of it');
-  assert.ok(!deck.posts[0].body.includes('x'.repeat(601)), 'and no more');
+  assert.ok(deck.posts[0].body.includes('\n```bash\n' + command + '\n```\n'), 'the body carries all of it');
+});
+
+// standard-steps S2, spec 8 (A4, A10): the box names the shell, the folder, what it does and any delete it recognises.
+
+test('a PowerShell denial arrives whole, with its shell, folder and description', async (t) => {
+  const deck = fakeDeck();
+  const command = 'Get-ChildItem C:\\tmp |\n  Remove-Item -Recurse';
+  await onDenied(denial({ tool_name: 'PowerShell', tool_input: { command, description: 'Clear the\n\n```\nscratch folder' } }), { deck, claims: scratchClaims(t), env: {} });
+  const { title, body } = deck.posts[0];
+  assert.ok(title.startsWith('Blocked: Get-ChildItem'), title);
+  assert.ok(body.includes('**Runs in:** PowerShell, in `' + REPO + '`'), body);
+  assert.ok(body.includes("**What it does, in the agent's words:** Clear the ``` scratch folder\n"), 'on one line, so it opens no fence');
+  assert.ok(body.includes('**Deletes:** yes, it contains `Remove-Item`'), body);
+  assert.ok(body.includes('\n```powershell\n' + command + '\n```\n'), body);
+});
+
+test('a call with no description, and no delete it knows, says so', () => {
+  const { body } = itemFor(step({ shell: 'bash', source: 'denied' }), null, null);
+  assert.match(body, /The agent gave no description/);
+  assert.match(body, /\*\*Deletes:\*\* none recognised; this is not a guarantee/);
+});
+
+test('a command holding backticks stays in one box', () => {
+  const command = "cat <<'EOF'\n````md\n```\nx\n````\nEOF";
+  const { body } = itemFor(step({ command, shell: 'bash', source: 'denied' }), null, null);
+  assert.ok(body.includes('\n`````bash\n' + command + '\n`````\n'), body);
+});
+
+test("a command the deck can't keep still reaches the user", () => {
+  const secret = 'ghp_' + 'a'.repeat(36);
+  for (const extra of [
+    { command: 'curl -H "Authorization: Bearer ' + secret + '" x' },
+    { command: 'npm publish', description: 'Publish with ' + secret },
+    { command: 'npm publish', reason: 'x'.repeat(590) + ' ' + secret },
+  ]) {
+    const item = itemFor(step({ shell: 'bash', source: 'denied', ...extra }), { id: 'itm_t' }, null);
+    assert.strictEqual(item.title, 'Blocked: a command was withheld');
+    assert.match(item.body, /holds what looks like a credential/);
+    assert.ok(!item.body.includes('ghp_') && !item.body.includes(extra.command), 'neither the command nor the secret');
+    assert.ok(extra.reason || item.body.includes('Reason: outside the ticket'), 'the reason stays');
+  }
+  const long = itemFor(step({ command: 'echo ' + 'é'.repeat(33000), shell: 'bash', source: 'denied' }), null, null);
+  assert.strictEqual(long.title, 'Blocked: a command was withheld');
+  assert.match(long.body, /it is 33005 characters long, too long for the deck to keep/, 'the limit is in bytes');
+  assert.match(long.body, /Reason: outside the ticket/);
+  assert.ok(!long.body.includes('éé'));
+});
+
+test('deletesIn names the delete it recognises, as written', () => {
+  const cases = {
+    'cd x && rm -rf y': 'rm', 'cmd //c rmdir n': 'rmdir', 'del /q a': 'del', 'erase a': 'erase', 'remove-item a': 'remove-item', 'unlink a': 'unlink',
+    'git -C "a b" clean -fd': 'git -C "a b" clean', 'git reset -q --hard HEAD': 'git reset -q --hard', 'git branch -D a': 'git branch -D',
+    'git worktree remove a': 'git worktree remove', 'gh pr merge --delete-branch': '--delete-branch', 'psql -c "DROP TABLE a"': 'DROP TABLE',
+    'delete from a': 'delete from', 'truncate -s 0 a': 'truncate',
+    'docker run --rm a': null, 'git branch --merged': null, 'npm run form': null, 'git commit -m "clean up"': null, 'cat del.txt': null, '': null,
+  };
+  for (const [command, match] of Object.entries(cases)) assert.strictEqual(deletesIn(command), match, command);
 });
 
 test('the hook run as a process posts the denial and says nothing', async (t) => {
@@ -406,6 +462,15 @@ test('two different SendMessage no-verdicts are two calls', async (t) => {
   await onDenied(noVerdict({ tool_name: 'SendMessage', tool_input: { to: 'main', message: 'first question' } }), { deck, claims, env: {} });
   await onDenied(noVerdict({ tool_name: 'SendMessage', tool_input: { to: 'main', message: 'second question' } }), { deck, claims, env: {} });
   assert.strictEqual(deck.posts.length, 0);
+});
+
+test("a PowerShell no-verdict is keyed by its command", async (t) => {
+  const deck = fakeDeck();
+  const claims = scratchClaims(t);
+  const input = (description) => ({ tool_name: 'PowerShell', tool_input: { command: 'pilot wait', description } });
+  await onDenied(noVerdict(input('wait')), { deck, claims, env: {} });
+  await onDenied(noVerdict(input('wait again')), { deck, claims, env: {} });
+  assert.strictEqual(deck.posts.length, 1, 'the reissue with another description is the same call');
 });
 
 test('a no-verdict is one call per command and per window', async (t) => {

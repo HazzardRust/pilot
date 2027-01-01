@@ -23,6 +23,7 @@ A run needs only `pilot start`; the rest is what the agents call under it. Who r
 | `pilot wait` | every agent that owns a thread | in the background, to hear your reply |
 | `pilot tickets` | the architect | at a run's start, to read the red queue |
 | `pilot ready` | the co-pilot | to name the slices that can start |
+| `pilot reviewers [<file>... \| --since <ref>]` | the implementer, QA, and whoever cuts a plan or a small job | to choose the one language reviewer of a change and the rules folders it reads; with no argument, every folder and its reviewer |
 | `pilot small --ticket <itm_id>` | a small job's builder | to measure its branch: whether it is still small, or has to ask you |
 | `pilot state --ticket <itm_id>` | any agent, or you | to read a job: each part and its age, what waits and why, each agent's stop or last sign of life, the last red check, the note. The tools record all but the note |
 | `pilot integrate` | the co-pilot (and QA, or the pilot) | to merge each slice into `feat/<slug>` |
@@ -32,6 +33,8 @@ A run needs only `pilot start`; the rest is what the agents call under it. Who r
 | `pilot sync` | the pilot | at a ticket's take (or by hand), and first inside every landing, to take the default branch into your pilot branch |
 | `pilot handoff` | the pilot | when its context is full |
 | `pilot landing <gate2-id>` | whoever wants to watch it, in the background | after your Gate 2 Sign off; waits for the deck's landing and prints how it went |
+
+A ticket that must wait for others says so with `deck_ticket after`: `after` is the whole list of ticket ids it starts after, and `[]` clears it. The architect sets it before Gate 1, and the pilot at any time. The build lane skips the ticket until each one lands or closes. On the Tickets page it names them, and while one of them waits on you it carries that one's "waiting on you" link. When every ticket ready to build waits on you for 20 minutes, the deck posts one message naming the quickest step.
 
 One line (ADR 0231): every run is cut from your pilot branch and lands on it, and main gets the features only through the one release PR, which you merge whenever you like.
 
@@ -55,7 +58,7 @@ To turn the block off, start with `PILOT_CLASSIFIER_ENV`=off set in the environm
 
 ## Which tests run when
 
-The full suite (`npm test`, every test file) runs once per feature, at `pilot land`, unless that code already passed it. Every step before it tests only the selection: the test files the diff touches, the tests that import a changed module (directly or through others), the tests that name a changed file, and the whole-tree tests. `npm run test:changed -- --since=<ref>` runs that selection and prints `selected <n> of <m> test files since <sha7>`; where the diff touches `package.json`, the lockfile, the gate, the selector, or a script no test reaches, it runs the full suite and prints `full suite: <reason>`. Only a full run takes a gate slot.
+The full suite (`npm test`, every test file) runs once per feature, at `pilot land`, unless that code already passed it. Every step before it tests only the selection: the test files the diff touches, the tests that import a changed module (directly or through others), the tests that name a changed file, and the whole-tree tests. `npm run pilot:test-since -- --since=<ref>` runs that selection and prints `selected <n> of <m> test files since <sha7>`; where the diff touches `package.json`, the lockfile, the gate, the selector, or a script no test reaches, it runs the full suite and prints `full suite: <reason>`. Only a full run takes a gate slot.
 
 Every ticket with a signed plan takes the full run, whatever its slice count.
 
@@ -66,7 +69,7 @@ For a ticket with a signed plan, QA posts a walkthrough unless the signed plan h
 | Step | Runs |
 | --- | --- |
 | a slice's phase gate | the selection at slice scope (`PILOT_TEST_SCOPE=slice`): a trigger file, a script no test reaches or an overlong selection runs the matched files and the whole-tree tests, cargo does not run (its row says `cargo: skipped`; integrate takes that row and runs no cargo, which runs at CI and at land), and the scope line ends `; deferred: <reason>, ...` |
-| the fix round, QA, the lander's resolution | the selection (`npm run test:changed`), wide |
+| the fix round, QA, the lander's resolution | the selection (`npm run pilot:test-since`), wide |
 | `pilot integrate` (the slice, the base, a resumed merge) | the selection since the start of the merge, at merge scope (`PILOT_TEST_SCOPE=merge`): imports are not followed past an unchanged file that more than 100 tests reach, nor is that file's name matched, unless a changed script has no test short of one; a changed `.md` file adds the tests that quote its top folder. A trigger file, a script no test reaches or an overlong selection runs the full suite. The scope line ends `; deferred: tests past a hub`, and only another integrate reuses that run |
 | `pilot sync` | the selection, wide |
 | `pilot land`'s merge of the feature into your pilot branch | the full suite, once; since the tree green CI proved, the selection |
@@ -77,7 +80,7 @@ Tests run only when what they check has changed. Each step above, and the gate1 
 - `tests reused: qa 533df25 (only the run record changed)`: the one file that differs is the run's own `docs/design/<slug>/run.json`. Any other change, another feature's record included, runs the tests.
 - `tests run: <why>`: no green run of this code, or the last one was red.
 
-A repository with no `test:changed` script, or one tested by `git config pilot.test`, runs its own full test command at every step. The Linux referee and CI run `node scripts/gate.mjs`, full, unchanged (ADR 0166).
+A repository selects only through a `package.json` script named `pilot:test-since`, which pilot starts with `--since=<sha>`. One without it, or one tested by `git config pilot.test`, runs its own full test command at every step. The Linux referee and CI run `node scripts/gate.mjs`, full, unchanged (ADR 0166).
 
 ## Small breaks fix themselves
 
@@ -319,9 +322,7 @@ without one, so a script can use it.
 
 `pilot ps` lists the processes the pilot started on this machine (deck daemons, waits, test
 runs), one per line, each marked `live` or `orphan` with the reason. `pilot gc` stops the orphans
-`pilot ps` names, and only those. It never stops a live deck. Read the reasons `pilot ps` gives first:
-a `wait` marked `no claude ancestor` can belong to a live session whose process chain is broken, and
-`pilot gc` stops it. If the deck itself will not answer, the pid in the `[deck] serving` line of
+`pilot ps` names, and only those. It never stops a live deck. If the deck itself will not answer, the pid in the `[deck] serving` line of
 `deck.log` is the deck's, and ending that process lets the next session start a fresh one.
 
 ### Port 4321 is held

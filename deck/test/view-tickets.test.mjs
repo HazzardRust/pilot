@@ -37,6 +37,7 @@ function pageRows(r) {
       const rows = [...queue.matchAll(/<li data-state[^>]*>(.*?)<details class="body">/gs)].map(([, row]) => ({
         name: row.match(/<a href="\/thread\/[^"]*">([^<]*)<\/a>/)[1],
         state: row.match(/<span class="ticket-state"[^>]*>([^<]*)</)[1],
+        ...((mark) => mark && { step: mark[1], words: mark[2] })(row.match(/<a class="waiting-on-you" href="\/thread\/([^"]*)">([^<]*)</)),
         up: /value="up"(?! title="Move up" aria-label="Move up" disabled)/.test(row),
         down: /value="down"(?! title="Move down" aria-label="Move down" disabled)/.test(row),
         switch: row.match(/data-switch="(\w+)"/)?.[1] ?? null,
@@ -50,9 +51,33 @@ const flat = (view) =>
   Object.fromEntries(
     view.groups.map(({ colour, rows }) => [
       colour,
-      rows.map(({ name, state, canMove, switch: swap }) => ({ name, state, up: canMove.up, down: canMove.down, switch: swap })),
+      rows.map(({ name, state, waiting, canMove, switch: swap }) => ({ name, state, ...(waiting?.step && { step: waiting.step.id, words: waiting.words }), up: canMove.up, down: canMove.down, switch: swap })),
     ]),
   );
+
+// waiting-on-you spec 2, 3, 5: both clients say the same mark, step and tickets it starts after.
+test('a ticket that waits says so alike on the page and in the view', () => {
+  const items = [
+    aTicket('itm_0000000000y1', 'yellow', { startsAfter: ['itm_0000000000g1'] }),
+    aTicket('itm_0000000000y2', 'yellow'),
+    aTicket('itm_0000000000g1', 'green'),
+    { id: 'itm_0000000000w1', kind: 'walkthrough', title: 'look', body: 'look', repo: MINE, ticket: 'itm_0000000000g1', postedAt: AT, replies: [] },
+  ];
+  const r = reads(items);
+  const view = ticketsView(r, { run: MINE });
+  assert.deepEqual(flat(view), pageRows(r));
+  const rows = Object.fromEntries(view.groups.flatMap((group) => group.rows).map((row) => [row.id, row]));
+  assert.equal(rows.itm_0000000000y1.state, 'planned');
+  assert.deepEqual(rows.itm_0000000000y1.waiting, { step: { id: 'itm_0000000000w1', needs: 'walkthrough' }, after: [{ id: 'itm_0000000000g1', title: 'ticket itm_0000000000g1' }], own: false, words: 'waiting on you: walkthrough' });
+  assert.equal(rows.itm_0000000000y2.waiting, null);
+  // A heading counts its rows with a step of their own: y1 only waits for g1, whose step it is.
+  assert.deepEqual(view.groups.map(({ waiting }) => waiting), [0, 0, 1]);
+  const tabs = tabsOf(r.runs, r.items, r.agents, r.added, r.lanes);
+  const html = renderStrips(tabFor(tabs, MINE), tabs, r.items);
+  assert.match(html, /<summary data-count="3, 1 waiting on you">Tickets</);
+  assert.deepEqual([...html.matchAll(/<summary>(\w+) <span class="count">([^<]*)<\/span>/g)].map(([, heading, count]) => `${heading} ${count}`), ['Red 0', 'Yellow 2', 'Green 1, 1 waiting on you']);
+  assert.match(html, /<p class="starts-after">after <a href="\/thread\/itm_0000000000g1">/);
+});
 
 test('the queues are the page\'s', () => {
   const items = [
@@ -113,6 +138,7 @@ test('a row carries the page row\'s further lines', () => {
     next: 'main', mark: 'in-hand', live: false, recut: null, questions: { count: 1, blocking: 1 }, parts: '2 slices', size: null,
     artefact: { name: plan.artefact, gate1: plan.gate1 },
     threads: [{ id: 'itm_0000000000q1', kind: 'question', title: 'Which?' }], spec: '> the spec',
+    waiting: { step: { id: 'itm_0000000000q1', needs: 'question' }, after: [], own: true, words: 'waiting on you: question' },
   });
   assert.match(html, /<span class="next">next<\/span><a href="\/thread\/itm_0000000000r1">/, 'the page marks the same next');
   assert.match(html, /1 question \(1 blocking\)/);
@@ -121,8 +147,28 @@ test('a row carries the page row\'s further lines', () => {
 
 test('a deck with no tickets has empty queues, and the overview none', () => {
   assert.deepEqual(ticketsView(reads([]), { run: MINE }).groups.map(({ rows }) => rows), [[], [], []]);
-  assert.deepEqual(ticketsView({ ...reads([]), runs: [] }, {}), { repo: null, groups: [], running: [] });
+  assert.deepEqual(ticketsView({ ...reads([]), runs: [] }, {}), { repo: null, groups: [], running: [], reminders: [] });
   assert.equal(viewOf(reads([aTicket('itm_0000000000r1', 'red')]), { screen: 'home', run: MINE }).regions.tickets.groups[0].rows.length, 1);
+});
+
+// system-reminders spec 5, E9, E11.
+test('waiting reminders are listed with when, and with none there is no heading', () => {
+  const pageOf = (r) => {
+    const tabs = tabsOf(r.runs, r.items, r.agents, r.added, r.lanes);
+    return renderStrips(tabFor(tabs, MINE), tabs, r.items);
+  };
+  const aReminder = (id, over) => ({ id, kind: 'reminder', title: `check ${id}`, body: 'b', repo: MINE, finished: [], postedAt: '2026-11-20T12:00:00.000Z', replies: [], ...over });
+  const r = reads([
+    aReminder('itm_0000000000a1', { when: { days: 3 } }),
+    aReminder('itm_0000000000a2', { when: { tickets: 6 }, finished: ['itm_0000000000t1'] }),
+    aReminder('itm_0000000000a3', { when: { days: 1 }, dueAt: AT }),
+    aReminder('itm_0000000000a4', { when: { days: 1 }, resolvedAt: AT }),
+    aReminder('itm_0000000000a5', { when: { days: 1 }, repo: 'C:/work/other' }),
+  ]);
+  const { reminders } = ticketsView(r, { run: MINE });
+  assert.deepEqual(reminders.map(({ when }) => when), ['on 23 November', 'after 6 finished tickets, 1 so far', 'due now']);
+  for (const { id, title, when } of reminders) assert.ok(pageOf(r).includes(`<a href="/thread/${id}">${title}</a><span class="when">${when}</span>`), title);
+  assert.ok(!pageOf(reads([])).includes('class="reminders"'));
 });
 
 test('the co-pilot lane locks its own rows, and a paused row offers no Continue', () => {

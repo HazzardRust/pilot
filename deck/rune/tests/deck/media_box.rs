@@ -74,9 +74,10 @@ fn a_video_has_its_box_from_the_start_and_says_why_inside_it() {
     let name = rect(&rt, &key("download"));
     let under = whole[1] + whole[3] - (name[1] + name[3]);
     assert!(under < 10.0, "{under} blank under the name");
-    // Its controls are as wide as it from the start, and end with it.
-    let [x, _, w, _] = rect(&rt, &key("volume"));
-    assert!((x + w - (before[0] + before[2])).abs() < 1.0, "{x} + {w}");
+    // Its controls lie on its foot from the start, as wide as it.
+    let [x, y, w, h] = rect(&rt, &key("bar"));
+    assert_eq!([x, w], [before[0], before[2]]);
+    assert!((y + h - (before[1] + before[3])).abs() < 1.0, "{y} + {h}");
     press(&mut rt, &key("play"));
     frame_until(&mut rt, "it says so", |rt| rt.find(&key("said")).is_some());
     let said = rect(&rt, &key("said"));
@@ -131,8 +132,12 @@ fn a_press_saves_the_file() {
 
     let dir = support::downloads_dir();
     // Named by process id, which Windows gives out again: an earlier run's files may be there.
-    let _ = std::fs::remove_dir_all(&dir);
-    for saved in ["s18 tone.wav", "s18 tone (1).wav"] {
+    // Only this test's own: another's download may be in the folder now.
+    let names = ["s18 tone.wav", "s18 tone (1).wav"];
+    for saved in names {
+        let _ = std::fs::remove_file(dir.join(saved));
+    }
+    for saved in names {
         press(&mut rt, &symbol);
         frame_until(&mut rt, saved, |rt| {
             dir.join(saved).exists() && says(rt, "Saved to Downloads")

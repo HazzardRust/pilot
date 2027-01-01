@@ -91,14 +91,19 @@ function after(argv, flag) {
   return argv.slice(at + 1, end === -1 ? undefined : end);
 }
 
+/** The words naming the script that ends in `script`, and the words after it, or null: `ps` prints a spaced path unquoted. */
+function scriptIn(argv, script) {
+  const at = argv.findIndex((word, i) => i > 0 && slashed(word).endsWith(script));
+  if (at === -1) return null;
+  let from = at;
+  while (from > 1 && !absolute(argv[from]) && !flagged(argv[from - 1])) from -= 1;
+  return { file: argv.slice(from, at + 1), rest: argv.slice(at + 1) };
+}
+
 /** What a node command line runs, if it is pilot's: the kind and the words it was given. */
 function recognise(argv) {
-  const daemonAt = argv.findIndex((word, i) => i > 0 && slashed(word).endsWith('deck/daemon.mjs'));
-  if (daemonAt !== -1) {
-    let from = daemonAt;
-    while (from > 1 && !absolute(argv[from]) && !flagged(argv[from - 1])) from -= 1;
-    return { kind: 'daemon', file: argv.slice(from, daemonAt + 1), rest: argv.slice(daemonAt + 1) };
-  }
+  const daemon = scriptIn(argv, 'deck/daemon.mjs');
+  if (daemon) return { kind: 'daemon', ...daemon };
   const scriptAt = argv.findIndex((word, i) => i > 0 && ['pilot.mjs', 'launcher.mjs'].includes(path.basename(slashed(word))));
   if (scriptAt !== -1) {
     let rest = argv.slice(scriptAt + 1);
@@ -118,21 +123,41 @@ function recognise(argv) {
 }
 
 /**
- * Whether a process-table row is node running pilot's deck daemon: the proof a kill by pid takes
+ * Whether a process-table row is node running pilot's own `script`: the proof a kill by pid takes
  * (daemon-lifecycle L4). Stricter than `recognise`: the script node runs, its first word that is not
- * a flag, is an absolute `deck/daemon.mjs` in a pilot checkout, so an argument that only names the
- * daemon, or another project's `deck/daemon.mjs`, is no deck.
+ * a flag, is that file by an absolute path in a pilot checkout, so an argument that only names it, or
+ * another project's file of that name, is not one.
  */
-export function isDeckDaemon(p, exists = fs.existsSync) {
+function runsScript(p, script, exists) {
   if (!/^node(\.exe)?$/i.test(p.name)) return false;
   const argv = words(String(p.command));
-  const what = recognise(argv);
-  if (what?.kind !== 'daemon') return false;
+  const what = scriptIn(argv, script);
+  if (!what) return false;
   const first = argv.findIndex((word, i) => i > 0 && !flagged(word));
-  const script = slashed(what.file.join(' '));
-  if (argv.slice(first, first + what.file.length).join(' ') !== what.file.join(' ') || !absolute(script)) return false;
-  return exists(`${path.posix.dirname(path.posix.dirname(script))}/bin/pilot.mjs`);
+  const file = slashed(what.file.join(' '));
+  if (argv.slice(first, first + what.file.length).join(' ') !== what.file.join(' ') || !absolute(file)) return false;
+  return exists(`${path.posix.dirname(path.posix.dirname(file))}/bin/pilot.mjs`);
 }
+
+/** Whether a row is a pilot deck daemon. */
+export const isDeckDaemon = (p, exists = fs.existsSync) => runsScript(p, 'deck/daemon.mjs', exists);
+
+/** Whether a row is a pilot session's deck client, whose parent is the session's `claude` (stop-command L1). */
+export const isDeckClient = (p, exists = fs.existsSync) => runsScript(p, 'deck/client.mjs', exists);
+
+/** Stop `pid` only once the process table shows it as node running a pilot checkout's `deck/daemon.mjs` (daemon-lifecycle L4). */
+export function stopDeckProcess(pid, { read = processTable, kill = (id) => process.kill(id) } = {}) {
+  const row = read().find((p) => p.pid === pid);
+  if (!row || !isDeckDaemon(row)) throw new Error(`pid ${pid} is not running deck/daemon.mjs; it has been left alone`);
+  kill(pid);
+}
+
+/** `self` and the pids above it in `table`, which a stop must spare; `seen` stops a ppid cycle. */
+export const lineage = (table, self) => {
+  const seen = new Set([self]);
+  for (let up = table.find((p) => p.pid === self); up && !seen.has(up.ppid); up = table.find((p) => p.pid === up.ppid)) seen.add(up.ppid);
+  return seen;
+};
 
 /** Whether an absolute `word` lies under a pilot checkout: a directory holding `bin/pilot.mjs`. */
 function underPilot(word, exists) {
@@ -197,8 +222,8 @@ export const isClaude = (p) => /^claude(\.exe)?$/i.test(p.name);
  * ancestor; a test root's is its parent. A test root is listed only when it names a path under a
  * pilot checkout, and a test process under another test is part of that tree.
  * What cannot be read for sure is never an orphan: a leashless daemon unless the user's deck
- * answered another pid (refused or silent leaves it unsure), a leash that is not a pid, a relative path, a wait whose
- * ancestor chain reaches a live root with no `claude` in it.
+ * answered another pid (refused or silent leaves it unsure), a leash that is not a pid, a relative path. A wait
+ * never is: Git Bash breaks its chain while its session lives, and it ends with that session by itself (ADR 0135).
  * A keep-awake holder's owner is the deck it watches; it is an orphan when that deck is gone or is
  * itself an orphan, so the user's deck's holder never is.
  * A lander is a `claude` started with `--agent pilot:pilot-lander`: its owner is its parent (the deck), and it is
@@ -217,11 +242,6 @@ export function pilotProcesses(table, { userDeckPid, exists = fs.existsSync, hol
     .filter((p) => /^node(\.exe)?$/i.test(p.name))
     .map((p) => ({ p, what: recognise(words(p.command)) }))
     .filter(({ what }) => what !== null && (what.kind !== 'test' || what.argv.some((word) => underPilot(word, exists))));
-  /** The chain is broken when it ends at a ppid missing from the table; ppid 0 is the root. */
-  const broken = (p) => {
-    const top = [p, ...ancestors(p)].at(-1);
-    return top.ppid !== 0 && !byPid.has(top.ppid);
-  };
   const testPids = new Set(seen.filter(({ what }) => what.kind === 'test').map(({ p }) => p.pid));
 
   const owned = [];
@@ -247,8 +267,7 @@ export function pilotProcesses(table, { userDeckPid, exists = fs.existsSync, hol
       owned.push({ ...p, kind: 'daemon', owner: leash, worktree, orphan });
     } else if (what.kind === 'wait') {
       const session = [...ancestors(p)].find(isClaude);
-      const orphan = session || !broken(p) ? null : 'no claude ancestor';
-      owned.push({ ...p, kind: 'wait', owner: session?.pid ?? null, worktree: what.dir ?? null, orphan });
+      owned.push({ ...p, kind: 'wait', owner: session?.pid ?? null, worktree: what.dir ?? null, orphan: null });
     } else if (![...ancestors(p)].some((up) => testPids.has(up.pid))) {
       const parent = byPid.has(p.ppid);
       owned.push({ ...p, kind: 'test', owner: parent ? p.ppid : null, worktree: null, orphan: parent ? null : `parent ${p.ppid} gone` });
@@ -288,7 +307,7 @@ function canonical(dir) {
  * A row whose worktree is not absolute could be anywhere, so it makes every directory unsure.
  */
 export function holderOf(owned) {
-  const rows = owned.filter((row) => (!row.orphan || row.kind === 'wait') && row.worktree);
+  const rows = owned.filter((row) => !row.orphan && row.worktree);
   const floating = rows.some((row) => !path.isAbsolute(row.worktree));
   const placed = rows.filter((row) => path.isAbsolute(row.worktree)).map((row) => ({ row, at: canonical(row.worktree) }));
   return (dir) => {

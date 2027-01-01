@@ -44,6 +44,7 @@ test('signing a gate1 writes the plan with slug and slice count and no estimate'
     layers: 1,
     gate1: gate.id,
     surface: false,
+    signed: { sha: '0305827' },
   });
 });
 

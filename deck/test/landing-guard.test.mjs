@@ -45,7 +45,7 @@ function aCheckout(t, name = 'repo') {
 function aGate2({ repo, worktree }) {
   const evidence = withTicket({ pr: '#250', sha: '0305827' }, repo, 'yellow');
   const run = registerRun({ repo, pid: 4242 });
-  setSlices(run.id, [], undefined, { slug: 'x', ticket: evidence.ticket, worktree });
+  setSlices(run.id, [], undefined, { slug: `x-${evidence.ticket.slice(4)}`, ticket: evidence.ticket, worktree });
   return postItem({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo, ...evidence });
 }
 
@@ -97,6 +97,20 @@ test('Not yet, Dismiss and a typed reply on a gate2 start no landing', async (t)
 
   assert.equal(fake.children.length, 0);
   assert.equal(reread(gate.id).landing, undefined);
+});
+
+test("a question's Drop it is taken from the deck's own page alone", async (t) => {
+  const base = await aDeck(t, aSpawn());
+  const { repo } = aCheckout(t);
+  const ask = (options) => postItem({ kind: KIND_QUESTION, title: 'Drop detail?', body: 'x', repo, options, recommended: options[0] });
+  const bare = async (id, fields) => (await fetch(`${base}/reply`, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ id, ...fields }) })).status;
+  const cut = ask(['Build it as signed', 'Drop it']);
+
+  assert.deepEqual([await bare(cut.id, { choice: 'Drop it' }), await bare(cut.id, { text: 'Drop it\n\nNobody uses it.' })], [403, 403]);
+  assert.equal(userReplies(cut.id), 0, 'nothing stored');
+  await press(base, '/reply', { id: cut.id, choice: 'Drop it' });
+  assert.equal(userReplies(cut.id), 1);
+  assert.equal(await bare(ask(['A', 'B']).id, { choice: 'B' }), 303, 'any other answer as before');
 });
 
 test('a Sign off refused over an open blocking question starts no landing', async (t) => {

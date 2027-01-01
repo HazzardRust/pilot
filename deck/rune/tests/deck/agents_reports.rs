@@ -15,14 +15,18 @@ use pilot_deck::live::{self, Feed};
 use pilot_deck::prefs::Prefs;
 use pilot_deck::regions;
 use pilot_deck::theme::size;
-use rune::{Cx, El, Env, Runtime, col};
+use rune::{Cx, El, Env, Runtime, ScrollSpec, col};
 use serde_json::{Value, json};
 use support::{Scratch, secret};
 
 fn panels(s: &State, cx: &mut Cx<State>) -> El {
     let none = Value::Null;
     let region = |name: &str| s.view.regions.get(name).unwrap_or(&none);
+    // The app draws Notifications in the side area's scroll, which its rows are built by.
     col()
+        .scroll(ScrollSpec {
+            stick_bottom: false,
+        })
         .child(regions::notifications::draw(
             region("notifications"),
             &s.prefs,
@@ -42,7 +46,11 @@ fn window(regions: Value, prefs: Prefs) -> Runtime<State> {
     let view = View {
         screen: "home".into(),
         seq: 1,
-        regions: regions.as_object().expect("an object of regions").clone(),
+        regions: regions
+            .as_object()
+            .expect("an object of regions")
+            .clone()
+            .into(),
     };
     let state = State {
         view,
@@ -52,6 +60,18 @@ fn window(regions: Value, prefs: Prefs) -> Runtime<State> {
     let mut rt = Runtime::new(state, panels, (1280.0, 800.0), Env::new(true, 1.0));
     rt.frame(0.0);
     rt
+}
+
+/// Presses each deck's name on the overview, which serves its section shut.
+fn open_sections(rt: &mut Runtime<State>) {
+    for g in 0..2 {
+        let key = format!("agents-group-{g}-heading");
+        let (x, y) = rt.find(&key).expect("a deck's name");
+        rt.pointer_move(x, y);
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(1.0);
+    }
 }
 
 fn texts(rt: &Runtime<State>) -> Vec<String> {
@@ -103,7 +123,8 @@ fn two_decks() -> Value {
 
 #[test]
 fn each_row_reads_type_then_started_and_keeps_its_quiet_age() {
-    let rt = window(two_decks(), Prefs::default());
+    let mut rt = window(two_decks(), Prefs::default());
+    open_sections(&mut rt);
 
     let shown = texts(&rt);
 
@@ -119,7 +140,9 @@ fn each_row_reads_type_then_started_and_keeps_its_quiet_age() {
 
 #[test]
 fn the_overview_draws_a_section_per_deck() {
-    let rt = window(two_decks(), Prefs::default());
+    let mut rt = window(two_decks(), Prefs::default());
+    assert!(rt.find("agent-0").is_none(), "shut on arrival");
+    open_sections(&mut rt);
     let top = |key: &str| {
         rt.elements()
             .into_iter()
@@ -129,7 +152,7 @@ fn the_overview_draws_a_section_per_deck() {
     };
 
     let shown = texts(&rt);
-    for heading in ["alpha", "beta"] {
+    for heading in ["ALPHA", "BETA"] {
         assert!(
             shown.iter().any(|t| t == heading),
             "{heading} drawn: {shown:?}"
@@ -382,7 +405,11 @@ fn a_long_report_title_is_shown_whole_at_the_default_side_width() {
         view: View {
             screen: "home".into(),
             seq: 1,
-            regions: regions.as_object().expect("an object of regions").clone(),
+            regions: regions
+                .as_object()
+                .expect("an object of regions")
+                .clone()
+                .into(),
         },
         ..State::default()
     };

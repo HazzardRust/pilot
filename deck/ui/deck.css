@@ -552,7 +552,7 @@ pre { margin: 0 0 1rem; white-space: pre-wrap; word-wrap: break-word; }
 .md h5, .md h6 { color: var(--quiet); font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; }
 .md ul, .md ol { margin: 0 0 0.75rem; padding-left: 1.4rem; }
 .md li { margin: 0.15rem 0; }
-.md code { background: var(--rule); border-radius: 2px; padding: 0.05rem 0.3rem; }
+.md code { background: var(--rule); border-radius: 2px; overflow-wrap: break-word; padding: 0.05rem 0.3rem; }
 .md pre { border-left: 2px solid var(--rule); padding: 0 0 0 0.9rem; }
 .md pre code { background: none; padding: 0; }
 
@@ -587,6 +587,8 @@ button.copy { font-size: 0.8rem; padding: 0.05rem 0.5rem; }
 
 .detail dt { color: var(--quiet); letter-spacing: 0.08em; text-transform: uppercase; }
 .detail dd { margin: 0; }
+.detail code, .steps code, .human-steps code { overflow-wrap: anywhere; }
+.md td code, .md th code { overflow-wrap: anywhere; }
 
 /* A QA walkthrough's body follows its steps: its byline clears the table, and the table the reply slot. */
 .detail + .body { margin-bottom: 1.5rem; }
@@ -757,7 +759,7 @@ button {
 .send .step.sure p, .dismiss .step.sure p, .tickets-list .step.sure p { margin: 0; }
 
 /*
- * The reply form's last line (spec 14, L17): Reply and, on an open question,
+ * The reply form's last line (spec 14, L17): Send and, on an open question,
  * Close beside it, the `.choices` idiom and not a layout trick — two flex
  * items in a row is what keeps them level without either one positioned out
  * of the flow it was laid out in.
@@ -911,6 +913,10 @@ form.session p { overflow-wrap: anywhere; }
  * the edge stand still.
  */
 .tab > summary[data-count]::after { color: inherit; content: " " attr(data-count); font-weight: 700; }
+/* On a short window Tickets' words are cut after its two numbers ("20, 13 …"), or Closing reports leaves the screen. */
+@media (max-height: 60rem) {
+  #tickets > summary { max-inline-size: calc(17 * (1ch + 0.08em)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 
 /*
  * Notifications holds a notice not yet in view (deck-press-feedback spec 12): a dot, so it reads
@@ -1157,6 +1163,10 @@ form.session p { overflow-wrap: anywhere; }
 /* A report's ×, drawn where a notice's is (below), and its row declares no `display` either. */
 .reports-list li { padding-right: 1rem; position: relative; }
 .tickets-list .next, .tickets-list .live, .reports-list .open { color: var(--state-waiting); margin-left: 0.6ch; }
+/* A ticket that waits on the user (waiting-on-you spec 2): the mark links to the step; the tickets it starts after go under it. */
+.tickets-list .waiting-on-you, .holds-up { color: var(--state-waiting); }
+.tickets-list .waiting-on-you { margin-left: 0.6ch; }
+.tickets-list .starts-after { color: var(--quiet); margin: 0.2rem 0 0; overflow-wrap: anywhere; }
 /* The co-pilot lane's next (ticket-state-accents spec 16, L22): the yellow head, in the lane's blue, never highlighted. */
 .tickets-list .next[data-lane="co-pilot"] { color: var(--lane-co-pilot); }
 /* The ticket in hand's whole row stands out, live or next (ticket-states spec 3; overview-one-ticket spec 10). */
@@ -1179,6 +1189,11 @@ form.session p { overflow-wrap: anywhere; }
  */
 .ticket-queue ~ .ticket-queue { margin-top: 0.8rem; }
 .ticket-queue > summary { cursor: pointer; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; margin: 0 0 0.2rem; text-transform: uppercase; }
+/* The waiting reminders (system-reminders spec 5): a queue's heading and rows, in the quiet grey, since they ask nothing. */
+.reminders { margin-top: 0.8rem; }
+.reminders > h3 { color: var(--quiet); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; margin: 0 0 0.2rem; text-transform: uppercase; }
+.reminders li > a { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.reminders li > .when { color: var(--quiet); }
 #tickets .nobody, #reports .nobody { color: var(--quiet); }
 
 /* The run's section: the graph below, ruled off from what follows. */
@@ -1291,6 +1306,10 @@ form.session p { overflow-wrap: anywhere; }
 form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
 .chips { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .chips:empty { display: none; }
+/* The chips follow the send row in the page, for Tab's order, and are drawn above it (paste-files spec 8); the chat's Send is a bare button. */
+form:has(> .chips) > :is(.send, .refused, button) { order: 1; }
+/* Send while a file uploads: it looks off and keeps its place in Tab's order, which a disabled button loses. */
+button[aria-disabled="true"] { color: var(--quiet); cursor: default; }
 .chip { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; border: 1px solid var(--rule); padding: 0.15rem 0.5rem; }
 .chip-size, .chip[data-state="uploading"] .chip-why { color: var(--quiet); }
 .chip[data-state="refused"] { border-color: var(--state-unacknowledged); }
@@ -1299,6 +1318,9 @@ form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
 .chips-note { margin: 0.3rem 0 0; color: var(--state-waiting); }
 .chips-note:empty { display: none; }
 .files { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-top: 0.5rem; }
+/* A name with its download beside it is no taller than a name alone, so the names in a row line up. */
+.files > span { display: inline-flex; align-items: center; }
+.files > span > .download { margin-block: -0.25rem; }
 .files .image img { display: block; max-width: min(100%, 28rem); max-height: 20rem; border: 1px solid var(--rule); }
 /* Players (deck-media S5): the browser's own controls, the file's name under them, and two quiet boxes for a file that will
    not load. Each player takes a line of its own, and a video holds a 16:9 box before and after it plays, so neither the
@@ -1312,7 +1334,7 @@ form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
 .player-name { min-width: 0; overflow-wrap: anywhere; }
 .bigger, .download { align-self: auto; display: inline-flex; flex: none; border: 0; padding: 0.25rem; color: inherit; }
 .bigger:hover, .bigger:focus-visible, .download:hover, .download:focus-visible { color: CanvasText; }
-.media figcaption svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.bigger svg, .download svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.4; }
 /* A file that will not load says so inside the space it had, so nothing under it moves (deck-media spec 21). A picture has
    no size until it loads, so its box is never smaller than the message. */
 .media-box { position: relative; }
@@ -1323,11 +1345,15 @@ form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
 /* The viewer (deck-media S16): one picture or video in front of the dimmed page, as big as the window lets it be. */
 .viewer { box-sizing: border-box; max-width: 96vw; max-height: 96vh; padding: 0; border: 1px solid var(--rule); background: Canvas; color: CanvasText; }
 .viewer::backdrop { background: rgb(0 0 0 / 0.7); }
-.viewer > div { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; }
-.viewer > div > button { align-self: flex-end; }
+.viewer > div { --arrow: 2.6rem; display: grid; grid-template-columns: var(--arrow) auto var(--arrow); gap: 0.5rem; padding: 0.75rem; }
+.viewer .close { grid-column: 1 / -1; justify-self: end; }
+.viewer .stage { grid-column: 2; min-width: 0; }
+/* Beside the top of the item, in columns kept at both ends so a step never moves it sideways. */
+.viewer .previous, .viewer .next { grid-row: 2; padding-inline: 0; text-align: center; }
+.viewer .next { grid-column: 3; }
 .viewer .media { margin: 0; }
 .viewer .media-box { margin-bottom: 0.3rem; }
-.viewer .image img { display: block; margin: auto; max-width: 90vw; max-height: calc(92vh - 8rem); }
+.viewer .image img { display: block; margin: auto; max-width: 100%; max-height: calc(92vh - 8rem); }
 .viewer .image a { cursor: default; }
-.viewer video { width: min(90vw, calc((92vh - 8rem) * 16 / 9)); }
+.viewer video { width: min(96vw - 7.8rem, calc((92vh - 8rem) * 16 / 9)); }
 .viewer .bigger { display: none; }

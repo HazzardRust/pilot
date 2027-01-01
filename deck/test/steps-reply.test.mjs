@@ -82,13 +82,15 @@ test('the page offers a box beside Done', (t) => {
   tempDeck(t);
   const steps = anOpenSteps();
   const items = listItems();
-  assert.deepEqual(replyView({ items }, { id: steps.id }), { mode: 'reply', id: steps.id, options: [], dismiss: false });
+  const { prompt, ...box } = replyView({ items }, { id: steps.id });
+  assert.deepEqual(box, { mode: 'reply', id: steps.id, options: [], dismiss: false });
   const html = renderThreadPage(reread(steps.id), items);
   assert.equal(html.match(/action="\/reply"/g)?.length, 1, 'one reply form');
   assert.equal(html.match(/action="\/close"/g)?.length, 1, 'one close form: Done');
   assert.ok(html.indexOf('action="/reply"') < html.indexOf('action="/close"'), 'the box above Done');
-  assert.equal(/form="close-/.test(html), false, 'no Close beside Reply');
+  assert.equal(/form="close-/.test(html), false, 'no Close beside Send');
   const placeholder = html.match(/<textarea[^>]*placeholder="([^"]*)"/)?.[1] ?? '';
+  assert.equal(prompt.placeholder, placeholder, 'the view sends the page\'s own words');
   assert.match(placeholder, /step/i, 'the box asks about a step');
   assert.doesNotMatch(placeholder, /pilot/i, 'the explorer answers it, not the pilot');
 });
