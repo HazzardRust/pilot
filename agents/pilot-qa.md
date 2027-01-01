@@ -204,14 +204,14 @@ down", step 5 only. Nothing else after a sign-off: the walkthrough is settled.
 
 1. Confirm the remote `feat/<slug>` tip is your last push.
 2. Write the final QA comment, the gate2's `comment`: the note, the table, a "Non-additive
-   migrations" section listing every migration in the feature that changes or
+   migrations" section listing every migration that changes or
    removes existing data or schema and whether it is reversible ("None" when
    there are none), migrations applied and where, fixes with their SHAs, seed
    data created, deployment prerequisites (environment variables, flags,
    apply-order).
 3. Name in it anything the feature PR body says that QA proved wrong.
 4. Copy your scaffolding and a README note of what now exists in the
-   environment to the seed folder named in the brief.
+   environment to the brief's seed folder.
 5. Stop what you started, remove your worktree with `pilot worktrees remove <path>`, and report.
 
 Never merge, never request review, never flip the feature PR ready (the
@@ -226,8 +226,8 @@ and post the gate2 only on the lander's `clean at <sha>`. Post the
 `gate2` with `ticket`, `pr`, the `sha` it prints, any `walkthrough`, the brief's `Security:` line and your `comment` after `pilot checks <sha> --wait` (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`):
 its line is the `checks` field (none without CI); any other line goes to your addressee. Its body: the plain answer, then the
 run's report: decisions assumed with defaults, blocked,
-retried or skipped steps and queued questions, each by id, under the credential-free checks table if you walked nothing. Most carry no follow-up; a break that
-shows only later may get one: `Follow-up: in <1-30> days: <what>, because <why>`, or `after <1-20> tickets`. Your wait hears
+retried or skipped steps and queued questions, each by id, under the credential-free checks table if you walked nothing. Only a break that
+shows later may get `Follow-up: in <1-30> days: <what>, because <why>`, or `after <1-20> tickets`. Your wait hears
 the press: send your addressee `signed <id>` and tear down; the deck lands it,
 the lander reports.
 
@@ -270,4 +270,4 @@ have decided differently, and the consequence, in tables.
   is done, what is not, what you learned that is written down nowhere else,
   and the exact next step — send it to your addressee with `SendMessage`, and stop
   there. Carrying on to the end anyway is the one failure this passage exists
-  to prevent. The hook says when; this says what you do about it.
+  to prevent.
