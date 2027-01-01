@@ -17,6 +17,10 @@ const ID: &str = "itm_0000000000a1";
 
 /// A thread holding `run`, drawn as the window draws it.
 fn drawn(run: Value) -> Runtime<State> {
+    drawn_with(run, json!([]))
+}
+
+fn drawn_with(run: Value, messages: Value) -> Runtime<State> {
     let mut view = View::default();
     view.regions.insert(
         "thread".into(),
@@ -26,6 +30,7 @@ fn drawn(run: Value) -> Runtime<State> {
             "nav": {},
             "body": "Installs the hooks for you.\n\n```\nnpm ci\n```",
             "run": run,
+            "messages": messages,
         }),
     );
     let state = State {
@@ -175,4 +180,31 @@ fn the_command_is_drawn_once() {
     let rt = drawn(json!({ "command": "npm ci" }));
     assert_eq!(times(&rt, "npm ci"), 1);
     assert_eq!(times(&rt, "Installs the hooks for you."), 1);
+}
+
+/// The message on how a run ended carries its output for the agent: the card draws it, once. The words are a
+/// scratch deck's own.
+#[test]
+fn the_output_is_drawn_once() {
+    let ended =
+        "**command ended**\n\nFinished 2027-01-01 11:34, exit code 0.\n\n```\nhello from rune\n```";
+    let messages = json!([
+        { "by": "deck", "text": ended },
+        { "by": "you", "text": "It said:\n\n```\nhello from rune\n```" },
+    ]);
+    // A Stop no one could confirm keeps what the command had printed, too.
+    for state in ["finished", "unconfirmed"] {
+        let run = json!({ "command": "echo", "state": state, "output": "hello from rune" });
+        let rt = drawn_with(run, messages.clone());
+        assert!(keyed(&rt, "run-output").is_some(), "{state}");
+        assert_eq!(times(&rt, "exit code 0."), 1, "{state}");
+        assert_eq!(
+            times(&rt, "hello from rune"),
+            2,
+            "{state}: the card's and the user's own"
+        );
+    }
+    // A card with no output leaves the message whole.
+    let bare = drawn_with(json!({ "command": "echo", "state": "finished" }), messages);
+    assert_eq!(times(&bare, "hello from rune"), 2);
 }

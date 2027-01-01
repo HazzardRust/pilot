@@ -1028,6 +1028,11 @@ pub fn draw(
         if let Some(at) = &message.at {
             who = who.help(at.as_str());
         }
+        let output = run.as_ref().and_then(|run| run.output.as_deref());
+        let words = match output {
+            Some(output) if message.by == "deck" => run_card::less_output(&message.text, output),
+            _ => &message.text,
+        };
         // deck.css's `.reply`: a 2 px rule down the left, solid for the user, dashed for an agent.
         let mine = message.by == "you";
         let mut rule = el()
@@ -1040,10 +1045,9 @@ pub fn draw(
         rule = if mine {
             rule.fill(k.rule)
         } else {
-            rule.clip_soft(space::s0)
-                .child(dashes(&message.text, k.rule))
+            rule.clip_soft(space::s0).child(dashes(words, k.rule))
         };
-        let said = theme::markdown_as_typed(&message.text, dark);
+        let said = theme::markdown_as_typed(words, dark);
         let mut body = col()
             .grow(1.0)
             .min_w(space::s0)
