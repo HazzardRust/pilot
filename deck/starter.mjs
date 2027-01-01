@@ -1,8 +1,7 @@
 /**
- * The one way the deck starts a program (usage-limit-wait L5, A9): one helper thread does the starting, so
+ * The one way the deck starts a program (usage-limit-wait L5, A9): one long-lived helper thread does the starting, so
  * no page waits while Windows scans the program. The thread is made at the first start, and holds the process open
- * only while something it started runs, as a child of `node:child_process` does. Once nothing it started runs, it
- * ends: an idle deck has no room for its 3 to 9 MB.
+ * only while something it started runs, as a child of `node:child_process` does.
  *
  * A thread that dies takes its exit notices with it: a start it had not answered fails, and what already runs is
  * watched by its pid until it is gone. The next start makes a new thread.
@@ -20,8 +19,6 @@ import { isRunning } from './liveness.mjs';
 const WORKER_ENTRY = new URL('./starter-worker.mjs', import.meta.url);
 /** How often a program whose thread is gone is looked at. */
 const WATCH_MS = 1000;
-/** How long the thread outlasts the last program it started, so starts close together share one. */
-const LINGER_MS = 1000;
 
 /** The live helper thread and the programs it answers for, by id; null until a start needs one. */
 let helper = null;
@@ -93,18 +90,8 @@ const closeAll = (fds) => {
   }
 };
 
-/** Ends a helper that stays unused. It is let go of first, so no start is handed to a thread on its way out. */
-function retireSoon(made) {
-  made.linger = setTimeout(() => {
-    if (helper !== made) return; // it died meanwhile
-    helper = null;
-    void made.worker.terminate();
-  }, LINGER_MS).unref();
-}
-
 /** What the helper said of one program, passed on as `child_process` would. */
-function hear(made, { id, event, ...said }) {
-  const { programs, worker } = made;
+function hear({ programs, worker }, { id, event, ...said }) {
   const entry = programs.get(id);
   if (entry === undefined) return;
   const { program, name } = entry;
@@ -112,10 +99,7 @@ function hear(made, { id, event, ...said }) {
   if (event === 'spawn' || event === 'error') closeAll(entry.fds.splice(0));
   if (event === 'close') {
     programs.delete(id);
-    if (programs.size === 0) {
-      worker.unref();
-      retireSoon(made);
-    }
+    if (programs.size === 0) worker.unref();
   }
   switch (event) {
     case 'spawn':
@@ -171,13 +155,12 @@ function lost({ programs }, why) {
 
 function makeHelper() {
   const worker = new Worker(WORKER_ENTRY, { env: SHARE_ENV });
-  const made = { worker, programs: new Map(), linger: undefined };
+  const made = { worker, programs: new Map() };
   let why = 'no reason given';
   worker.on('message', (said) => hear(made, said));
   worker.on('error', (err) => { why = err.message; });
   worker.on('exit', () => {
-    if (helper !== made) return; // retired, with nothing left to answer for
-    helper = null;
+    if (helper === made) helper = null;
     lost(made, why);
   });
   return made;
@@ -202,7 +185,6 @@ export function startProgram(cmd, args, options = {}, input = undefined) {
     closeAll(fds);
     throw err;
   }
-  clearTimeout(helper.linger);
   helper.programs.set(id, { program, fds, name: path.basename(String(cmd)) });
   helper.worker.ref();
   return program;

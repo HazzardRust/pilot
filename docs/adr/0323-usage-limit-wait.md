@@ -10,7 +10,7 @@ paths: [deck/starter.mjs, deck/starter-worker.mjs, deck/test/lib/sync-calls.mjs,
 
 We decided that the deck keeps what each agent it starts prints, in a file, and reads there whether the Claude usage limit refused it. A refusal is no failed try: the deck starts none of its own agents for 15 minutes, says so, and tries again.
 
-We also decided that one long-lived helper thread starts every program the deck starts, through `startProgram`, and that a test fails when the main thread starts one. This extends ADR 0298, which moved only the calls the deck waits for. Since 2027-01-01 the thread ends a second after the last program it started, and the next start makes another: an idle deck has no room for its 3 to 9 MB.
+We also decided that one long-lived helper thread starts every program the deck starts, through `startProgram`, and that a test fails when the main thread starts one. This extends ADR 0298, which moved only the calls the deck waits for.
 
 ## Context
 
