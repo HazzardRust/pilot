@@ -61,7 +61,7 @@ function aSigned(t, repo) {
   const worktree = scratch(t, 'wt');
   fs.writeFileSync(path.join(worktree, '.git'), `gitdir: ${repo.replace(/\\/g, '/')}/.git/worktrees/feat-x\n`);
   const evidence = withTicket({ pr: '#16', sha: '0305827' }, repo, 'yellow');
-  setSlices(registerRun({ repo, pid: process.pid }).id, [], undefined, { slug: 'x', ticket: evidence.ticket, worktree });
+  setSlices(registerRun({ repo, pid: process.pid }).id, [], undefined, { slug: `x-${evidence.ticket.slice(4)}`, ticket: evidence.ticket, worktree });
   const gate = postItem({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo, author: 'qa', ...evidence });
   addReply(gate.id, SIGN_OFF);
   return { id: gate.id, worktree };

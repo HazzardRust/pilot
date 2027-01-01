@@ -67,7 +67,7 @@ import { PLUGIN_VERSION } from '../deck/version.mjs';
 import { main as listTickets } from '../deck/tickets.mjs';
 import { look } from '../deck/look.mjs';
 import { main as listProcesses, processTable } from '../deck/procs.mjs';
-import { main as collectGarbage, deckPidNow, landSweep } from '../deck/gc.mjs';
+import { main as collectGarbage, deckPidNow, sweep } from '../deck/gc.mjs';
 import { main as doctor, slugsWarning } from '../deck/doctor.mjs';
 import { main as restoreStore, mainWriteBack, storePid } from '../deck/store-restore.mjs';
 import { exportStore, importStore } from '../deck/store-move.mjs';
@@ -341,7 +341,9 @@ const usage = () => `pilot — the deck for piloted runs
                  <pid> <kind> owner <pid|-> age <h:mm> <worktree|-> <orphan: why|live>
   pilot gc       stop the orphans \`pilot ps\` names, and only those, one line each as
                  stopped <pid> <kind> <worktree|-> (<why>) or could not stop <pid>: <reason>;
-                 exit 0 always. \`pilot land\` runs it once it has landed
+                 exit 0. A \`pilot wait\` is never one. --help prints its usage and any other
+                 argument is refused with exit 2, and neither stops anything.
+                 \`pilot land\` runs it once it has landed
   pilot store restore
                  with the deck stopped: swap the store and deck.json.bak, the backup of at
                  most an hour ago, keeping the replaced store as deck.json.replaced-<date>;
@@ -640,7 +642,7 @@ export async function run(argv, deps) {
   if (command === 'land') {
     // The deck's pid is read at the sweep, not before the landing: a deck restarted meanwhile is not an orphan.
     // `read` is the one table read clear's holder and the sweep share (landing-keeps-worktrees L4).
-    process.exitCode = land(argv.slice(1), { read: processTable, gc: (read) => landSweep({ userDeckPid: deckPidNow(), read }) });
+    process.exitCode = land(argv.slice(1), { read: processTable, gc: (read) => sweep({ userDeckPid: deckPidNow(), read }) });
     return undefined;
   }
 
@@ -885,7 +887,7 @@ export async function run(argv, deps) {
   }
 
   if (command === 'gc') {
-    process.exitCode = await collectGarbage();
+    process.exitCode = await collectGarbage({ args: argv.slice(1) });
     return undefined;
   }
 

@@ -28,6 +28,7 @@ export function enterStage(deck, ticket, state, place = 'tail') {
   if (stateOf(ticket) === state) return;
   const queue = ticketQueueOf(deck.items, ticket.repo, state);
   ticket.state = state;
+  delete ticket.parkedAt; // it was parked in the stage it leaves
   if (state === 'green') ticket.greenAt ??= new Date().toISOString();
   else delete ticket.concludedBy;
   const landsAfter = (item) => item.greenAt === undefined || (ticket.greenAt !== undefined && item.greenAt > ticket.greenAt);
