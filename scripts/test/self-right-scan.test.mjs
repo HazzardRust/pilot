@@ -251,7 +251,7 @@ function aClock(t) {
   const started = [];
   const logged = [];
   const spawn = (command, args) => {
-    const child = Object.assign(new EventEmitter(), { stderr: new EventEmitter() });
+    const child = Object.assign(new EventEmitter(), { stderr: new EventEmitter(), killed: 0, kill() { child.killed += 1; } });
     child.stderr.setEncoding = () => {};
     started.push({ repo: args.at(-1), child });
     return child;
@@ -279,6 +279,15 @@ test('paused or on a scratch deck it stays quiet', async (t) => {
   assert.deepEqual(logged.filter((line) => line.includes('unread')), ['[deck] self-right: checks unread at aaaaaaa']);
   await tick();
   assert.deepEqual(started.slice(2).map(({ repo }) => repo), [started[0].repo]);
+});
+
+test('a scan still running ends with the deck, since it opens the deck\'s store', async (t) => {
+  const { started, tick } = aClock(t);
+  const before = process.listeners('exit');
+  await tick();
+  started[0].child.emit('close', 0, null);
+  for (const listener of process.listeners('exit').filter((one) => !before.includes(one))) listener();
+  assert.deepEqual(started.map(({ child }) => child.killed), [0, 1]);
 });
 
 test('a session in a worktree has its repository scanned, once', async (t) => {
