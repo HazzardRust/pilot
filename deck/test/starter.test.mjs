@@ -108,6 +108,9 @@ test('a helper thread with nothing left to run ends without a word, and the next
   const logged = t.mock.method(console, 'error', () => {});
   await once(node('', { stdio: 'ignore' }), 'close');
   const idle = helpers.at(-1);
+  // Neither the idle thread nor its timer holds a process open, so this one is held here.
+  const open = setInterval(() => {}, 1000);
+  t.after(() => clearInterval(open));
   await once(idle, 'exit');
   assert.equal(logged.mock.callCount(), 0);
   assert.deepEqual(await once(node('process.exit(6)', { stdio: 'ignore' }), 'close'), [6, null]);
