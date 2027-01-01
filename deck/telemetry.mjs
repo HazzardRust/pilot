@@ -6,11 +6,11 @@
  * Nothing renders the log (spec 9).
  */
 
-import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { repoKey } from './items.mjs';
+import { runProgram } from './run-program.mjs';
 import { namedWorktrees, storeDir } from './store.mjs';
 import { addCounts, readWindow } from './transcripts.mjs';
 import { readSnapshot } from './usage.mjs';
@@ -29,8 +29,8 @@ const repos = new Map();
 
 /** The `repoKey` of the main checkout git says `cwd` belongs to, or null when it cannot say. */
 const gitRepo = (cwd) => new Promise((resolve) => {
-  execFile('git', ['rev-parse', '--git-common-dir'], { cwd, timeout: 5000, windowsHide: true }, (err, stdout) => {
-    const common = String(stdout ?? '').trim();
+  runProgram('git', ['rev-parse', '--git-common-dir'], { cwd, timeout: 5000, windowsHide: true }, (err, stdout) => {
+    const common = stdout.trim();
     resolve(err || !common ? null : repoKey(path.dirname(path.resolve(cwd, common))));
   });
 });

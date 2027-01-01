@@ -44,6 +44,7 @@ import {
   withHumanStep, withTestRuns,
 } from './runs.mjs';
 import { neverGranted } from './recut.mjs';
+import { refuseTicketChange } from './record-ticket.mjs';
 import { gateTimesOf } from './run-times.mjs';
 import { SliceRefusal, mergeSliceTable } from './status.mjs';
 import {
@@ -88,7 +89,7 @@ export function currentSeq() {
  * Only the user's messages are replies in this sense, and never on a record (report-record L3,
  * ADR 0148): the pilot's own push-backs carry no sequence number, and this says so a second
  * time; what wakes a session is a human having typed something where it may be answered, or
- * a landing that ended short, the `deck` line `ownerFilter` hands the pilot alone (three-lanes L7).
+ * a `deck` line, a landing that ended short among them, which `ownerFilter` hands its `to`, else the pilot (three-lanes L7).
  * A record's own `deck` line, its report due (gate2-frees-lane spec 4), is that kind of line too.
  */
 export function repliesSince(since = 0, limit = MAX_WAIT_REPLIES) {
@@ -96,7 +97,7 @@ export function repliesSince(since = 0, limit = MAX_WAIT_REPLIES) {
   const fresh = [];
   for (const item of deck.items) {
     for (const reply of messagesOf(item)) {
-      if (!handsTo(reply, 'pilot') || (isRecord(item) && reply.from !== 'deck')) continue;
+      if (reply.from !== 'deck' && (reply.from !== 'user' || isRecord(item))) continue;
       const seq = Number.isInteger(reply.seq) ? reply.seq : 0;
       // The repository comes with it: a hook joins "this session's item" on it,
       // and asking the deck a second time for what it has just handed over would
@@ -132,8 +133,8 @@ export function ownerFilter(kind) {
     // A parked green ticket's walkthrough: its QA agent has ended, so the reply is the live pilot's.
     const parked = parkedTicketOf(items, reply) !== undefined;
     if (parked && kind !== 'pilot') return false;
-    // A short landing's line is the pilot's whoever owns the gate2 (three-lanes L7); a taken default is its owner's (never-stuck spec 10).
-    if (reply?.from === 'deck' && reply.default !== true) return kind === 'pilot';
+    // A deck line is its `to`'s, else the pilot's whoever owns the thread (three-lanes L7); a taken default is its owner's (never-stuck spec 10).
+    if (reply?.from === 'deck' && reply.default !== true) return kind === (reply.to ?? 'pilot');
     // The Sign off is the pilot's Gate 2 too, whoever owns the thread, and handing it to
     // one of the two hides it from neither (L2).
     if (isGateReply(item, reply)) return kind === 'pilot' || ownerOf(item) === kind;
@@ -565,11 +566,11 @@ export function setSlices(runId, slices, feature, given = {}) {
   try {
     if (feature !== undefined) name = featureName(feature);
     fields = recordFields(given);
-    // With a slug, the rows are laid over that slug's record table, because the record
-    // outlives the session: a fresh session's first partial call must not empty it. A
-    // slug with no record starts from nothing, never from another slug's rows still on
-    // the run, so the tab holds one run (thread-kinds L9).
+    // With a slug, the rows are laid over that slug's record table, because the record outlives the session: a fresh
+    // session's first partial call must not empty it. A slug with no record starts from nothing, never from another
+    // slug's rows still on the run, so the tab holds one run (thread-kinds L9).
     const previous = fields === null ? undefined : recordsOf(deck).find(recordOf(run, fields.slug))?.record;
+    if (fields !== null) refuseTicketChange(deck, previous ?? {}, { ...fields, repo: run.repo });
     const under = fields === null ? run.slices : (previous?.slices ?? []);
     table = mergeSliceTable(under, slices);
     if (given.step !== undefined || given.strike !== undefined) fields = withHumanStep(fields, previous?.humanSteps, given.step, given.strike);

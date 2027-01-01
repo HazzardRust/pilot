@@ -369,6 +369,21 @@ fn a_queue_wears_its_pastel() {
     assert_eq!(text_x(&head), text_x(&other), "the text where it was");
 }
 
+/// A shut queue's heading says how many of its rows wait on the user, in the page's words; none says the count alone.
+#[test]
+fn a_heading_says_how_many_wait_on_the_user() {
+    let deck = Scratch::start();
+    ticket(&deck, "Head");
+    let heading = |waiting: u64| {
+        let rt = drawn_with(&deck, Prefs::default(), |tickets| {
+            tickets["groups"][0]["waiting"] = json!(waiting);
+        });
+        find(&rt, "tickets-fold-red-count").and_then(|e| e.text)
+    };
+    assert_eq!(heading(1), Some("1, 1 WAITING ON YOU".into()));
+    assert_eq!(heading(0), Some("1".into()));
+}
+
 #[test]
 fn folds_are_kept_per_deck() {
     let deck = Scratch::start();

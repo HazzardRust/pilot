@@ -20,7 +20,7 @@ const CO_PILOT_CREW = Object.freeze([
   'pilot:cpp-reviewer',
   'pilot:database-reviewer',
   'pilot:security-reviewer',
-  'pilot:silent-failure-hunter',
+  'pilot:language-reviewer',
   'pilot:bug-finder',
   'pilot:build-error-resolver',
   'pilot:react-build-resolver',

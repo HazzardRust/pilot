@@ -81,7 +81,7 @@ test('a daemon whose worktree is gone is an orphan', () => {
   assert.equal(byPid(noFile, 21).orphan, 'worktree gone', 'its own daemon.mjs gone is the worktree gone');
 });
 
-test('a wait with no claude ancestor is an orphan', () => {
+test('a wait is never an orphan, with or without a claude ancestor', () => {
   const table = [
     proc(31, 1, 'claude', 'claude.exe'),
     proc(32, 31, 'bash -c pilot wait', 'bash.exe'),
@@ -98,31 +98,8 @@ test('a wait with no claude ancestor is an orphan', () => {
     [
       ['wait', 31, null, null],
       ['wait', 31, '/w/s3', null],
-      ['wait', null, null, 'no claude ancestor'],
+      ['wait', null, null, null],
     ],
-  );
-});
-
-test('a wait whose chain reaches a live root with no claude is unsure', () => {
-  const table = [
-    proc(0, 0, '', 'System Idle Process'),
-    proc(4, 0, '', 'System'),
-    proc(31, 4, 'claude', 'claude.exe'),
-    proc(40, 4, 'node /npm/cli.js', 'node.exe'),
-    proc(41, 40, 'node /p/bin/pilot.mjs wait'),
-    proc(1, 0, 'init', 'init'),
-    proc(42, 1, 'node /p/bin/pilot.mjs wait'),
-    proc(43, 88, 'node /p/bin/pilot.mjs wait'),
-  ];
-  const rows = pilotProcesses(table, { userDeckPid: null, exists: all });
-  assert.deepEqual(
-    rows.map((row) => [row.pid, row.orphan]),
-    [
-      [41, null],
-      [42, null],
-      [43, 'no claude ancestor'],
-    ],
-    'only a chain that ends at a missing ppid is broken; ppid 0 is the root',
   );
 });
 

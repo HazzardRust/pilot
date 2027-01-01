@@ -21,6 +21,7 @@ const EVENT = Object.freeze({
   landingProgress: 'landing-progress',
   landingShort: 'landing-short',
   laneFreed: 'lane-freed',
+  limitWait: 'limit-wait',
   needsAttention: 'needs-attention',
   planChanged: 'plan-changed',
   prNotUpdated: 'pr-not-updated',
@@ -30,7 +31,10 @@ const EVENT = Object.freeze({
   replanned: 'replanned',
   reportDue: 'report-due',
   resumed: 'resumed',
+  screenshots: 'screenshots',
+  screenshotsAsked: 'screenshots-asked',
   selfRightCase: 'self-right-case',
+  serversStopped: 'servers-stopped',
   stashed: 'stashed',
   waitStopped: 'wait-stopped',
   worktreesPruned: 'worktrees-pruned',
@@ -51,6 +55,7 @@ const EVENTS = Object.freeze({
   [EVENT.landingProgress]: quiet('landing progress', 'landing progress'),
   [EVENT.landingShort]: waking('landing ended short', 'landing ended short', 'Answer it with deck_reply on its gate2 once you have acted; a gate2 is never closed with deck_resolve.'),
   [EVENT.laneFreed]: waking('lane freed', 'lane freed', 'Start work on each ticket it names.'),
+  [EVENT.limitWait]: quiet('waiting for the usage limit', 'waiting for the usage limit'),
   [EVENT.needsAttention]: waking('needs attention', 'needs attention', 'Do what the line asks, then answer it with deck_reply.'),
   [EVENT.planChanged]: quiet('plan changed', 'the signed plan changed'),
   [EVENT.prNotUpdated]: waking('PR not updated', 'PR not updated', 'Fix the cause it names; the next write tries again.'),
@@ -60,7 +65,10 @@ const EVENTS = Object.freeze({
   [EVENT.replanned]: quiet('replanned', 'replanned'),
   [EVENT.reportDue]: waking('awaiting findings', 'report due', 'Answer it with one deck_reply on the report that starts "Findings:"; the deck adds it to the report.'),
   [EVENT.resumed]: waking('resumed', 'resumed', 'Take the ticket up again from the head of its lane.'),
+  [EVENT.screenshots]: quiet('screenshots', 'screenshots'),
+  [EVENT.screenshotsAsked]: waking('screenshots asked for', 'screenshots asked for', 'Follow skills/pilot-walkthrough/pictures.md, answer with one deck_reply that starts "Screenshots:", then wait again.'),
   [EVENT.selfRightCase]: waking('self-right case', 'self-right case', 'Read it with deck_read, spawn the opportunity analyst on it, then close it with deck_resolve.'),
+  [EVENT.serversStopped]: quiet('servers stopped', 'servers stopped'),
   [EVENT.stashed]: waking('paused', 'stashed', "Unless the deck is paused, give its lane the next ticket; the user's answer resumes this one."),
   [EVENT.waitStopped]: waking('stalled wait stopped', 'stalled wait stopped', 'Tell its holder; if the wait is still needed, start it again with pilot wait-for.'),
   [EVENT.worktreesPruned]: quiet('worktrees pruned', 'worktrees pruned'),
@@ -98,6 +106,7 @@ const isSignOff = (message) => /^Sign off(\n\n|$)/.test(message.text);
  * on it, so it answers. It answers any other deck line before it too, a `lane-freed` at the press among them.
  */
 function isReadPast(message, index, messages) {
+  if (message?.from === 'deck' && (message.to ?? 'pilot') !== 'pilot') return true; // another agent's to take, so it holds nobody else
   if (!isQuiet(message)) return false;
   if (Object.hasOwn(EVENTS, message.event) && message.event !== EVENT.landingProgress) return true;
   const before = messages.slice(0, index).findLast((each) => !isQuiet(each));

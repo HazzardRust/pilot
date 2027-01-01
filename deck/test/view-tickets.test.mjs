@@ -70,9 +70,12 @@ test('a ticket that waits says so alike on the page and in the view', () => {
   assert.equal(rows.itm_0000000000y1.state, 'planned');
   assert.deepEqual(rows.itm_0000000000y1.waiting, { step: { id: 'itm_0000000000w1', needs: 'walkthrough' }, after: [{ id: 'itm_0000000000g1', title: 'ticket itm_0000000000g1' }], own: false, words: 'waiting on you: walkthrough' });
   assert.equal(rows.itm_0000000000y2.waiting, null);
+  // A heading counts its rows with a step of their own: y1 only waits for g1, whose step it is.
+  assert.deepEqual(view.groups.map(({ waiting }) => waiting), [0, 0, 1]);
   const tabs = tabsOf(r.runs, r.items, r.agents, r.added, r.lanes);
   const html = renderStrips(tabFor(tabs, MINE), tabs, r.items);
   assert.match(html, /<summary data-count="3, 1 waiting on you">Tickets</);
+  assert.deepEqual([...html.matchAll(/<summary>(\w+) <span class="count">([^<]*)<\/span>/g)].map(([, heading, count]) => `${heading} ${count}`), ['Red 0', 'Yellow 2', 'Green 1, 1 waiting on you']);
   assert.match(html, /<p class="starts-after">after <a href="\/thread\/itm_0000000000g1">/);
 });
 

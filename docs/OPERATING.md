@@ -23,6 +23,7 @@ A run needs only `pilot start`; the rest is what the agents call under it. Who r
 | `pilot wait` | every agent that owns a thread | in the background, to hear your reply |
 | `pilot tickets` | the architect | at a run's start, to read the red queue |
 | `pilot ready` | the co-pilot | to name the slices that can start |
+| `pilot reviewers [<file>... \| --since <ref>]` | the implementer, QA, and whoever cuts a plan or a small job | to choose the one language reviewer of a change and the rules folders it reads; with no argument, every folder and its reviewer |
 | `pilot small --ticket <itm_id>` | a small job's builder | to measure its branch: whether it is still small, or has to ask you |
 | `pilot state --ticket <itm_id>` | any agent, or you | to read a job: each part and its age, what waits and why, each agent's stop or last sign of life, the last red check, the note. The tools record all but the note |
 | `pilot integrate` | the co-pilot (and QA, or the pilot) | to merge each slice into `feat/<slug>` |
@@ -321,9 +322,7 @@ without one, so a script can use it.
 
 `pilot ps` lists the processes the pilot started on this machine (deck daemons, waits, test
 runs), one per line, each marked `live` or `orphan` with the reason. `pilot gc` stops the orphans
-`pilot ps` names, and only those. It never stops a live deck. Read the reasons `pilot ps` gives first:
-a `wait` marked `no claude ancestor` can belong to a live session whose process chain is broken, and
-`pilot gc` stops it. If the deck itself will not answer, the pid in the `[deck] serving` line of
+`pilot ps` names, and only those. It never stops a live deck. If the deck itself will not answer, the pid in the `[deck] serving` line of
 `deck.log` is the deck's, and ending that process lets the next session start a fresh one.
 
 ### Port 4321 is held
