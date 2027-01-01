@@ -7,6 +7,7 @@ import './no-open.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 
 import { ensureSecret } from '../../hooks/lib/deck-secret.js';
@@ -17,6 +18,8 @@ import { printOf, runCard } from '../run-post.mjs';
 import { addReply, closeItem, listItems, ownerFilter, postItem, repliesSince, storeDir } from '../store.mjs';
 import { deckOnAPort, postStored, tempDeck } from '../testUtils.mjs';
 import { runTool } from '../server-tools.mjs';
+import { readDeck } from '../view/reads.mjs';
+import { threadView } from '../view/thread.mjs';
 
 const HERE = import.meta.dirname;
 const HOUR = 3_600_000;
@@ -124,6 +127,20 @@ test('the owner hears the result once', (t) => {
   assert.match(replies[0].text, /^Failed .*exit code 3[^]*last\n```$/);
   const card = runCard(read(id), Date.now());
   assert.deepEqual([card.state, card.code, card.output.length, card.output.slice(-5)], ['failed', 3, 2_000, '\nlast']);
+});
+
+test('output with a thread id in it is drawn once', (t) => {
+  tempDeck(t);
+  const seen = aHost();
+  const other = postRun();
+  const { id, run } = postRun();
+  pressRun(id, printOf(run), { host: seen.host });
+  seen.ended({ code: 0, output: `see ${other.id} here` });
+  const view = threadView(readDeck(), { id, all: false });
+  assert.match(view.messages.at(-1).text, /exit code 0\./);
+  assert.doesNotMatch(view.messages.at(-1).text, /see .* here|```/);
+  assert.equal(view.run.output, `see ${other.id} here`);
+  assert.match(endedLines(id)[0].text, /see itm_.* here/, 'the agent still reads it');
 });
 
 test('stopped is said only once it is confirmed', async (t) => {
@@ -258,7 +275,7 @@ test('only the page can press', async (t) => {
   for (const route of ['/run', '/run/stop']) {
     for (const [who, headers] of Object.entries(refused)) {
       const response = await ask(route, fields, headers);
-      assert.equal(response.status, 403, `${route} with ${who}`);
+      assert.equal(response.status, who.endsWith('key') ? 401 : 403, `${route} with ${who}`);
       framed(response);
     }
   }
@@ -274,17 +291,30 @@ test('only the page can press', async (t) => {
   await runTool('deck_resolve', { id: tooled.id, resolution: 'Run' });
   assert.deepEqual([commandsRunning(), listItems().filter((each) => each.ran).length, fs.existsSync(file)], [0, 0, false]);
 
+  // `fetch` sets `sec-fetch-mode` itself, so a browser's press is posted by hand.
+  const navigate = (route, fields) =>
+    new Promise((resolve, reject) => {
+      http.request(`${base}${route}`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'sec-fetch-mode': 'navigate', ...page } }, resolve)
+        .on('error', reject)
+        .end(String(new URLSearchParams(fields)));
+    });
+
   const good = post();
   const pressed = { id: good.id, print: printOf(good.run) };
-  // Rune shows a 409's body to the user as the reason, so it is one plain sentence.
+  // Rune shows a 400's body to the user as the reason, so it is one plain sentence.
   for (const [route, says] of [['/run', /^this card is not the one you were shown[^<{]*\n$/], ['/run/stop', /^no command is running on this card\n$/]]) {
     const response = await ask(route, { ...pressed, print: 'x' }, page);
-    assert.deepEqual([response.status, response.headers.get('content-type')], [409, 'text/plain; charset=utf-8']);
+    assert.deepEqual([response.status, response.headers.get('content-type')], [400, 'text/plain; charset=utf-8']);
     assert.match(await response.text(), says);
+    const navigated = await navigate(route, { ...pressed, print: 'x' });
+    assert.equal(navigated.statusCode, 303);
+    assert.match(navigated.headers.location, new RegExp(`^/thread/${good.id}\\?refused=[^#]+#reply$`));
   }
+  assert.deepEqual([commandsRunning(), read(good.id).ran], [0, undefined]);
   const both = await Promise.all([ask('/run', pressed, page), ask('/run', pressed, page)]);
-  assert.deepEqual(both.map(({ status }) => status).sort(), [303, 409]);
+  assert.deepEqual(both.map(({ status }) => status).sort(), [303, 400]);
   await untilEnded();
   assert.equal(read(good.id).ran.state, 'finished', JSON.stringify(read(good.id).ran));
+  assert.equal(endedLines(good.id).length, 1);
   assert.equal(fs.existsSync(file), true, 'the same command does leave the file when the page presses');
 });

@@ -213,7 +213,7 @@ impl Form for Action {
     }
 }
 
-/// What the deck made of a write: taken (its 303) or refused with its own words (its 400, 403 or 409).
+/// What the deck made of a write: taken (its 303) or refused with its own words (its 400 or 403).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Acted {
     Taken { location: String },
@@ -269,7 +269,7 @@ impl Client {
     }
 }
 
-/// Posts `fields` to `path` on the deck. Any status but 303, 400, 403 and 409 is an error naming the
+/// Posts `fields` to `path` on the deck. Any status but 303, 400 and 403 is an error naming the
 /// status alone; the secret is in no error.
 pub fn post(client: &Client, path: &str, fields: &[(&str, &str)]) -> Result<Acted> {
     let mut response = client
@@ -289,7 +289,7 @@ pub fn post(client: &Client, path: &str, fields: &[(&str, &str)]) -> Result<Acte
                 location: location.to_string(),
             })
             .ok_or_else(|| Error::Http("a 303 with no Location".into())),
-        400 | 403 | 409 => {
+        400 | 403 => {
             let text = response
                 .body_mut()
                 .read_to_string()

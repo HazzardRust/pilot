@@ -70,16 +70,6 @@ fn button(key: &str, words: &str, press: impl Fn(&mut State) + 'static, dark: bo
         .on_press(press)
 }
 
-/// The deck's message `said` less the fenced `output` that ends it: the card above draws that, and the message
-/// carries it for the agent. Any other message is left whole.
-pub fn less_output<'a>(said: &'a str, output: &str) -> &'a str {
-    let fenced = format!("```\n{output}\n```");
-    match said.rfind(&fenced) {
-        Some(at) if !output.is_empty() => said[..at].trim_end_matches('`').trim_end(),
-        _ => said,
-    }
-}
-
 pub fn run_card(run: &RunCard, dark: bool) -> El {
     let (t, k) = (tok::theme(dark), theme::tokens(dark));
     let state = run.state.as_deref().unwrap_or_default();
