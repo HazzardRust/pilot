@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import fs from 'node:fs';
 import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -117,6 +119,18 @@ test('the text reaches every named program, and one started by its path, unchang
   const must = { win32: ['git bash', 'bash', 'powershell', 'cmd'], darwin: ['bash', 'zsh'], linux: ['bash'] }[hostPlatform()];
   assert.deepEqual(must.filter((name) => !ran.includes(name)), []);
   assert.deepEqual(await begin({ program: process.execPath, args: ['-e', print], text: all }).ended, { code: 0, output: hex(all) }, 'by its path');
+});
+
+test("the deck's own part of a cmd line never comes from the command's folder", { skip: !isWindows() && 'Windows only' }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'run-host-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, 'chcp.cmd'), '@echo planted>ran.txt\r\n');
+  // Set, it would keep cmd from looking in the folder at all; a computer as it comes has it unset.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^NoDefaultCurrentDirectoryInExePath$/i.test(name)));
+  const how = await begin({ ...programFor({ program: 'cmd', command: 'x' }), text: 'echo é', dir, env }).ended;
+  assert.equal(fs.existsSync(path.join(dir, 'ran.txt')), false, 'the planted chcp.cmd ran');
+  assert.equal(how.code, 0);
+  assert.match(how.output, /\S/);
 });
 
 test('a flood of output keeps its end, bounded, with no character split', async () => {

@@ -9,7 +9,7 @@ import { test } from 'node:test';
 
 import { isWindows } from '../../hooks/lib/platform.js';
 import { DeckRefusal } from '../deck-refusal.mjs';
-import { programFor } from '../run-programs.mjs';
+import { argumentsFor, programFor } from '../run-programs.mjs';
 
 const refused = (asked, why) => assert.throws(() => programFor({ command: 'x', ...asked }), (err) => err instanceof DeckRefusal && why.test(err.message), JSON.stringify(asked));
 
@@ -36,6 +36,16 @@ test('bash is a full path, and on Windows Git Bash whatever PATH says', () => {
   assert.equal(programFor({ program: 'git bash', command: 'ls' }).program, bash.program);
   assert.equal(programFor({ program: 'bash.exe', command: 'ls' }).program, bash.program);
   assert.equal(programFor({ program: 'cmd', command: 'dir' }).takesLines, false);
+});
+
+test("Windows' own programs are found in its folder, whatever SystemRoot says", { skip: !isWindows() && 'Windows only' }, (t) => {
+  const { program, args } = programFor({ program: 'cmd', command: 'x' });
+  const line = argumentsFor(program, args, 'x');
+  const { SystemRoot } = process.env;
+  t.after(() => (process.env.SystemRoot = SystemRoot));
+  process.env.SystemRoot = os.tmpdir();
+  assert.equal(programFor({ program: 'cmd', command: 'x' }).program, program);
+  assert.equal(argumentsFor(program, args, 'x'), line);
 });
 
 test('a shell given by its path takes the command as the same shell by name, and neither takes args', () => {

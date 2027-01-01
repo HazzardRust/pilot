@@ -4,8 +4,9 @@ import path from 'node:path';
 import { gitBashes, isWindows, onSearchPath, runnable } from '../hooks/lib/platform.js';
 import { unstrippedEnv } from '../scripts/pilot-branch.mjs';
 import { DeckRefusal } from './deck-refusal.mjs';
+import { windowsFolder } from './run-rights.mjs';
 
-const system32 = (...rest) => path.win32.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', ...rest);
+const system32 = (...rest) => path.win32.join(windowsFolder(), 'System32', ...rest);
 const POWERSHELL = ['-NoProfile', '-NonInteractive', '-Command'];
 const BASH = ['--noprofile', '--norc', '-c'];
 
@@ -78,7 +79,8 @@ const windowsArg = (arg) => `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)
 /** All the arguments `program` starts with, `text` put in as it takes it: a list, or on Windows the one line it gets. */
 export function argumentsFor(program, args, text) {
   const shell = shellOf(program);
-  if (shell === 'cmd' && isWindows() && text !== undefined) return `${args.join(' ')} "chcp 65001>nul&${text}"`;
+  // By its full path: cmd looks for a bare name in the command's folder first, where anything may have put a chcp.cmd.
+  if (shell === 'cmd' && isWindows() && text !== undefined) return `${args.join(' ')} ""${system32('chcp.com')}" 65001>nul&${text}"`;
   const all = text === undefined ? args : [...args, shell === 'powershell' ? powershellText(text) : text];
   return isWindows() ? all.map(windowsArg).join(' ') : all;
 }
