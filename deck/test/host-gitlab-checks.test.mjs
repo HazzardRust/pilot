@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { gitlabHost, glabRun } from '../host-gitlab.mjs';
-import { checksAt } from '../../scripts/checks.mjs';
+import { checkLine, checksAt } from '../../scripts/checks.mjs';
 
 const SHA = '5fef2abeeab467094301df1737d521b3898d1739';
 const STATUSES = `projects/:id/repository/commits/${SHA}/statuses?per_page=100&page=1`;
@@ -43,6 +43,7 @@ test('statuses map to outcomes', () => {
   const all = Object.keys(table).map((state) => status(state, state));
   assert.deepEqual(answering(all).host.checks(SHA).map((check) => [check.name, check.outcome]), Object.entries(table));
   assert.deepEqual(answering(all).host.checks(SHA).filter(({ skipped }) => skipped).map(({ name }) => name), ['skipped'], 'the one that ran no job says so');
+  assert.deepEqual(answering(all).host.checks(SHA).filter(({ cancelled }) => cancelled).map(({ name }) => name), ['canceled'], 'and so does the one called off');
   for (const odd of ['canceling', 'passed', undefined, null]) {
     assert.throws(() => answering([status('x', odd)]).host.checks(SHA), /glab api statuses: x .*status/, String(odd));
   }
@@ -64,9 +65,12 @@ test('a full page reads on to the next', () => {
 });
 
 test('the verdict is the same', () => {
-  assert.deepEqual(checksAt({ host: answering(fixture).host, sha: SHA }), { state: 'red', sha: SHA, failed: ['test'], pending: ['lint'] });
-  assert.deepEqual(checksAt({ host: answering([status('build', 'success')]).host, sha: SHA }), { state: 'green', sha: SHA, failed: [], pending: [] });
+  assert.deepEqual(checksAt({ host: answering(fixture).host, sha: SHA }), { state: 'red', sha: SHA, failed: ['test'], pending: ['lint'], skipped: [], cancelled: [] });
+  assert.deepEqual(checksAt({ host: answering([status('build', 'success')]).host, sha: SHA }), { state: 'green', sha: SHA, failed: [], pending: [], skipped: [], cancelled: [] });
   assert.equal(checksAt({ host: answering([status('x', 'canceling')]).host, sha: SHA }).state, 'unread');
+  const lineOn = (...jobs) => checkLine(checksAt({ host: answering(jobs.map((job) => status(...job))).host, sha: SHA }));
+  assert.equal(lineOn(['rune-deck', 'skipped'], ['gate', 'skipped'], ['floor', 'skipped']), 'checks none at 5fef2ab: skipped: rune-deck, gate, floor');
+  assert.equal(lineOn(['a', 'success'], ['b', 'canceled']), 'checks none at 5fef2ab: cancelled: b');
 });
 
 test('only the one GET reaches glab', () => {

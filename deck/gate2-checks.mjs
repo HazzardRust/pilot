@@ -10,9 +10,12 @@ import { checkGit } from './gate2-base.mjs';
 import { CHECKS_FIELD, SHA_FIELD } from './items-bounds.mjs';
 import { repoOf } from './runs.mjs';
 
+/** The line of a commit whose jobs were skipped or called off: a host ran something there, workflow file or not. */
+const JUDGED_NOTHING = /^checks none at [0-9a-f]{7}: (?:skipped|cancelled): /;
+
 /**
  * `NOT posted: <why>` for a gate2 at `sha` in `repo` whose `checks` is missing, at another sha, or not green;
- * null where it passes or CI is not configured at `sha`. A tree git cannot read counts as configured (A2), so the
+ * null where it passes or CI is not configured at `sha`, unless the line says every job was skipped or called off (honest-checks spec 1). A tree git cannot read counts as configured (A2), so the
  * gate stays shut. A sha of the wrong shape is the store's to refuse; a `repo` that is no checkout is not checked,
  * as `assertCleanOnPilot` does not check it, and land's own read is the enforcement (A5). `none ... : no host`
  * passes, as at land (A2).
@@ -31,9 +34,9 @@ export function checksRefusal(repo, sha, checks) {
   } catch {
     // Unreadable: configured stays true, and the line is checked against the gate2's own sha.
   }
-  if (!configured) return null;
   const sha7 = (full ?? at).slice(0, 7);
   const line = typeof checks === 'string' ? checks.trim() : '';
+  if (!configured && !JUDGED_NOTHING.test(line)) return null;
   if (line === '') return `NOT posted: CI is configured at ${sha7}, so a gate2 carries checks, the line \`pilot checks ${full ?? at}\` printed`;
   const read = line.length <= CHECKS_FIELD.most && CHECKS_FIELD.shape.test(line) ? parseCheckLine(line) : null;
   if (read === null) return 'NOT posted: checks must be one line, as `pilot checks <sha>` printed it';

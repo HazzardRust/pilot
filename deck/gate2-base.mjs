@@ -7,7 +7,7 @@
  */
 
 import path from 'node:path';
-import { autoResolves, keptDir, mainCheckout } from '../scripts/merge-generated.mjs';
+import { keptDir, mainCheckout, sourceConflicts } from '../scripts/merge-generated.mjs';
 import { firstLine, gitUnder, pilotBranch } from '../scripts/pilot-branch.mjs';
 import { runRef, runRemote, shortRef } from '../scripts/remotes.mjs';
 import { SHA_FIELD } from './items-bounds.mjs';
@@ -34,8 +34,7 @@ export function checkGit(repo) {
 
 /**
  * Whether `sha` merges clean onto the run remote's pilot as fetched (lander spec 3; L6), so the
- * press never meets a conflict: `git merge-tree` lists no path but generated ones
- * (`autoResolves`), or a kept `<checkout>-land-*` worktree's HEAD is a committed merge with
+ * press never meets a conflict: `sourceConflicts` names no path, or a kept `<checkout>-land-*` worktree's HEAD is a committed merge with
  * `sha` as a parent that itself merges clean there, the lander's prepared merge. No pilot there
  * is not checked: the landing refuses that itself. `{ ok: false, onto, paths }` names the
  * source conflicts; `why` what git said when the question could not be asked, a timeout included.
@@ -57,18 +56,7 @@ export function cleanOnPilot(repo, sha, { git = checkGit(repo) } = {}) {
       throw err;
     }
     const full = run(['rev-parse', '--verify', `${sha}^{commit}`]).trim();
-    // The paths merge-tree could not merge, generated ones left out: exit 1 is a conflict, its
-    // stdout the tree and then each path, NUL-separated.
-    const conflicts = (commit) => {
-      try {
-        run(['merge-tree', '--write-tree', '--name-only', '--no-messages', '-z', onto, commit]);
-        return [];
-      } catch (err) {
-        if (err.status !== 1) throw err;
-        return [...new Set(String(err.stdout).split('\0').slice(1).filter(Boolean))].filter((file) => !autoResolves(file));
-      }
-    };
-    at.paths = conflicts(full);
+    at.paths = sourceConflicts(run, onto, full);
     if (at.paths.length === 0) return { ok: true };
     const trees = run(['worktree', 'list', '--porcelain']).split(/\r?\n\r?\n/).map((tree) => tree.split(/\r?\n/));
     const field = (tree, key) => tree.find((line) => line.startsWith(`${key} `))?.slice(key.length + 1);
@@ -78,7 +66,7 @@ export function cleanOnPilot(repo, sha, { git = checkGit(repo) } = {}) {
       const head = field(tree, 'HEAD');
       if (!head || !where.startsWith(land) || /[\\/]/.test(where.slice(land.length))) continue;
       const parents = run(['rev-list', '--parents', '-n', '1', head]).trim().split(' ').slice(1);
-      if (parents.length > 1 && parents.includes(full) && conflicts(head).length === 0) return { ok: true };
+      if (parents.length > 1 && parents.includes(full) && sourceConflicts(run, onto, head).length === 0) return { ok: true };
     }
     return { ok: false, ...at };
   } catch (err) {
