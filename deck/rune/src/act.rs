@@ -165,6 +165,10 @@ pub enum Action {
     StopRun {
         id: String,
     },
+    /// "Get screenshots for me" on an open walkthrough: an agent takes them, and nothing is signed.
+    Pictures {
+        id: String,
+    },
 }
 
 impl Form for Action {
@@ -178,6 +182,7 @@ impl Form for Action {
             Action::Tick { .. } => "/step",
             Action::Run { .. } => "/run",
             Action::StopRun { .. } => "/run/stop",
+            Action::Pictures { .. } => "/pictures",
         }
     }
 
@@ -202,7 +207,8 @@ impl Form for Action {
             | Action::Reopen { id }
             | Action::DismissItem { id }
             | Action::DismissRun { id }
-            | Action::StopRun { id } => vec![("id", id.clone())],
+            | Action::StopRun { id }
+            | Action::Pictures { id } => vec![("id", id.clone())],
             Action::Tick { id, n, done } => vec![
                 ("id", id.clone()),
                 ("n", n.to_string()),

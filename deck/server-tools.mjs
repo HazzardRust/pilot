@@ -15,6 +15,7 @@ import { landerWait, noteLanderWrite } from './lander.mjs';
 import { startLanding } from './landing.mjs';
 import { LAND_AGAIN, LANDING_KINDS } from './landing-replies.mjs';
 import { offMain } from './off-main.mjs';
+import { answerPictures } from './picture-run.mjs';
 import { notePlanEdits } from './plan-check.mjs';
 import { postedStep } from './posted-step.mjs';
 import { startPrWrite } from './pr-writes.mjs';
@@ -446,6 +447,9 @@ function storeTool(name, args, deps) {
     );
   }
   if (name === 'deck_reply') {
+    // The testing agent's answer to a press for screenshots: the deck writes the thread's lines from it (walkthrough-pictures A15).
+    const answered = answerPictures(threadId(args), args?.text, args?.author);
+    if (answered !== null) return asText(answered);
     const item = addPilotMessage(threadId(args), args?.text, args?.author, args?.to, args?.promise, args?.files, foundFor(name, args, { reads })?.rows);
     // The store took the pilot's or the lander's Land again (spec 5, L5; lander L2): land's fixed argv, nothing from the
     // reply. Only theirs, which the store applies or refuses; another author's same words are a plain message and start nothing.

@@ -400,6 +400,14 @@ test('threadView messages carry seen only when the reply was delivered', () => {
   assert.equal('seen' in second, false);
 });
 
+test('a passed reply names each agent it went to, also once the pass took its stamp off (walkthrough-pictures spec 5)', () => {
+  const passedOn = ['pilot', 'qa', 'pilot'];
+  const item = anItem({ replies: [aReply({ passedOn, deliveredAt: SEEN_AT, deliveredTo: ['pilot'] }), aReply({ passedOn })] });
+  const [taken, waiting] = threadView(readsOf([item]), { id: item.id }).messages;
+  assert.deepEqual(taken.seen, { by: ['pilot'], at: SEEN_AT, passed: ['qa', 'pilot'] });
+  assert.deepEqual(waiting.seen, { by: ['pilot'], at: AT, passed: ['qa', 'pilot'] });
+});
+
 // deck-media S6 behaviour 1: a reply with a picture reaches Rune as S1's descriptor, its url relative to the deck, and no bytes.
 test('the thread view carries descriptors', async (t) => {
   tempDeck(t);

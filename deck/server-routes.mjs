@@ -51,8 +51,7 @@ import {
   dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckSnapshot, moveTicket, cancelSwitch, refuseLaneSwitch, requestSwitch,
   recordsFor, registerRun, releaseCoPilot, removeDeck, reopenItem, setBudget, storedTabFor,
 } from './store.mjs';
-import { addedOf } from './store-core.mjs';
-import { noteCoPilotAgent } from './store-tickets.mjs';
+import { addedOf } from './store-core.mjs'; import { noteCoPilotAgent } from './store-tickets.mjs';
 import { queueView } from './tickets.mjs';
 import { renderDeckPage, renderHomePage, renderThreadPage } from './ui/render.mjs';
 import { readUsage } from './usage.mjs';
@@ -68,6 +67,7 @@ import { exitRoute } from './exit-route.mjs';
 import { factRoute } from './facts.mjs';
 import { filesOfForm, mediaRoute } from './media-route.mjs';
 import { pauseRoute } from './pause-route.mjs';
+import { picturesRoute } from './pictures-route.mjs';
 import { RUN_ROUTES, fromOwnPage, noFraming, runRoute } from './run-route.mjs';
 import { stepsRoute } from './steps-route.mjs';
 import { writeTurn } from './write-line.mjs';
@@ -576,6 +576,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
   if (isWrite && pathname === '/api/exit') return exitRoute(request, response, { exit });
   if (isWrite && pathname === '/step') return stepRoute(request, response); // a human step's tick, behind isTrustedOrigin above
   if (isWrite && RUN_ROUTES.includes(pathname)) return runRoute(request, response, pathname); // Run and Stop on a card
+  if (isWrite && pathname === '/pictures') return picturesRoute(request, response, { ownPage: fromOwnPage(request) }); // screenshots for a walkthrough
   if (isWrite && (pathname === '/pause' || pathname === '/api/pause')) return pauseRoute(request, response, { api: pathname === '/api/pause', ownPage: fromOwnPage(request) });
   if ((isWrite || request.method === 'GET') && pathname === '/api/steps') return stepsRoute(request, response, query);
 

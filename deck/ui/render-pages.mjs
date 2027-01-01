@@ -9,6 +9,7 @@
 import { KIND_STEPS, accentOf, isOpen, lastSaidAt, messagesOf, newestSaidFirst, ownerOf } from '../items.mjs';
 import { foldedOf, queueOf, shownOf } from '../status.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
+import { picturesOf } from '../pictures-state.mjs';
 import { pilotStateOf } from '../pilot-state.mjs';
 import { escapeHtml, renderMarkdown } from './markdown.mjs';
 import { renderFiles } from './render-media.mjs';
@@ -489,6 +490,7 @@ export function renderThreadPage(item, items = [], runs = [], agents = {}, all =
       renderRun(item),
       renderChainNote(item),
       detail,
+      archived ? '' : renderPicturesForm(item),
       renderMessages(item),
       renderResolution(item),
     ].join(''),
@@ -497,6 +499,27 @@ export function renderThreadPage(item, items = [], runs = [], agents = {}, all =
     // A steps thread's Done closed its ticket too, so `reopenItem` always refuses it (human-steps L4): its steps, no press.
     REPLY: archived ? '' : isOpen(item) ? renderReplySlot(item) : item.kind === KIND_STEPS ? renderHumanSteps(item) : renderReopenForm(item),
   });
+}
+
+/**
+ * An open walkthrough's "Get screenshots for me" (walkthrough-pictures S1), and beside it what the last press came to while
+ * nobody else says so. Under the body and in its live region, so it changes as the pictures come; nothing on any other thread.
+ */
+function renderPicturesForm(item) {
+  const pictures = picturesOf(item);
+  if (pictures === null) return '';
+  const taking = pictures.state === 'taking';
+  const note = {
+    ready: "An agent does the steps it safely can. This doesn't sign anything.",
+    taking: `Started ${renderTime(pictures.since)}. Stops after 10 minutes at most.`,
+    unfinished: 'The last try did not finish.',
+  }[pictures.state];
+  return (
+    '<form class="close" method="post" action="/pictures" data-in-place>' +
+    `<input type="hidden" name="id" value="${escapeHtml(item.id)}" />` +
+    `<button type="submit"${taking ? ' disabled' : ''}>${taking ? 'Getting screenshots' : 'Get screenshots for me'}</button>` +
+    `<p class="type-note">${note}</p></form>`
+  );
 }
 
 /** The most of a refusal's reason the deck carries in a URL or draws (L3). */

@@ -117,7 +117,8 @@ test('the pilot pin holds at its new number', async (t) => {
   // +20.5 (fewest-user-steps S3): deck_status's `strike` schema; a bare `strike` cannot fit the architect's 0 headroom either.
   // +133.75 (run-from-deck S2): deck_post's `run` schema, most of it the guidance signed at Gate 1; its field notes were cut first.
   // +16.5 (run-from-deck S4): `admin` in deck_post's `run` schema, its note cut to three words.
-  assert.ok(own <= 7871.75, `pilot's own share is ${own} tokens, over its 7871.75`);
+  // +3.25 (merge of walkthrough-pictures): its "or walkthrough" in pilot.md fitted the slack that run-from-deck's schema had already taken.
+  assert.ok(own <= 7875, `pilot's own share is ${own} tokens, over its 7875`);
 });
 
 // pilot-explorer's own share, in tokens. History: ADR 0251; a raise's reason: its commit (git log -L "/^  assert.*pilot-explorer's own share is/,+1:scripts/test/measure-prompt.test.mjs").

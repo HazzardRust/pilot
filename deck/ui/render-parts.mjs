@@ -46,10 +46,10 @@ import {
   replyPrompt,
   repoKey,
   stepParts,
-  OWNER_KINDS,
 } from '../items.mjs';
 import { hasDefault, skippedSteps } from '../blocked-shape.mjs';
 import { gateHolds } from '../gate-holds.mjs';
+import { seenChain } from '../items-pass.mjs';
 import { escapeHtml, renderMarkdown, renderMarkdownLine, renderUrl, safeHref } from './markdown.mjs';
 import { renderFiles } from './render-media.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
@@ -117,18 +117,16 @@ function renderByline(author, after = '') {
 }
 
 /**
- * Who has taken a user's reply (crew-waits spec 9, 10; L7): "Seen by qa · <time>" under it, or
- * "Seen by qa and pilot" for a Sign off both kinds took. Drawn from `deliveredTo` and
- * `deliveredAt`, which the store already holds. Every name is read back through
- * `OWNER_KINDS`, so a hand-edited store cannot put markup on the page, and a reply with no
- * known name left draws nothing.
+ * Who has taken a user's reply (crew-waits spec 9, 10; L7): "Seen by qa · <time>" under it, "Seen by qa and pilot" for a
+ * Sign off both kinds took, or "Seen by pilot, passed to qa, then pilot" for one passed on (walkthrough-pictures spec 5).
+ * The names are `seenChain`'s, never the store's own text; a reply with none draws nothing.
  */
 function renderSeenBy(message) {
-  if (message.from !== 'user' || !message.deliveredAt) return '';
-  const kinds = [...new Set([message.deliveredTo].flat())].filter((kind) => OWNER_KINDS.includes(kind));
-  if (kinds.length === 0) return '';
-  const names = kinds.length > 1 ? kinds.join(' and ') : `${kinds[0]} · ${renderTime(message.deliveredAt)}`;
-  return `<p class="type-note seen-by">Seen by ${names}</p>`;
+  if (message.from !== 'user') return '';
+  const { by, passed } = seenChain(message);
+  if (by.length === 0) return '';
+  const after = passed.length ? `, passed to ${passed.join(', then ')}` : by.length === 1 ? ` · ${renderTime(message.deliveredAt)}` : '';
+  return `<p class="type-note seen-by">Seen by ${by.join(' and ')}${after}</p>`;
 }
 
 /**

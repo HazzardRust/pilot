@@ -48,10 +48,9 @@ Stop only a process you started, by its id (`TaskStop` on a background run, or i
 Which pid is yours, on Windows: Git Bash's `$!` is the MSYS pid,
 so it never goes to `TaskStop`, `Stop-Process` or
 `pilot deck --stop`. A deck you started gives its pid at `/api/health`; anything
-else you start, start with `Start-Process -PassThru` and keep its `.Id`. To find
-what listens on a port, `Get-NetTCPConnection -LocalPort <n> -State Listen` and
-read `.OwningProcess`; `pilot ps` lists pilot's own processes. Stop only what
-you started; report anything else holding your port.
+else you start, start with `Start-Process -PassThru` and keep its `.Id`. For a
+port's listener, `Get-NetTCPConnection -LocalPort <n> -State Listen` and
+read `.OwningProcess`; `pilot ps` lists pilot's own processes. Report anything else holding your port.
 
 Copy any environment file from where the brief says and confirm
 `git check-ignore` agrees before you start. Scaffolding you
@@ -75,8 +74,8 @@ mcp__plugin_supabase_supabase__list_migrations`); if they do not, never
 obtain a database password: the credential stays with the pilot. Send your addressee the exact SQL or migration
 path; the pilot runs it and replies.
 
-Seed data already on that database is long-term, so never delete, age, rename
-or disturb anything that was there when you arrived. Anything you
+Seed data already there is long-term: never delete, age, rename
+or disturb it. Anything you
 need to destroy, you create first, named so it is obviously a fixture, and
 you destroy only that. Anything you seed and do not destroy stays for the
 next run; record it.
@@ -159,8 +158,8 @@ report and stop.
 Read their replies with `mcp__plugin_pilot_deck__deck_read` by `id` with
 `messages: <n>`. When idle, run
 `pilot wait --as qa --item <id>` with `run_in_background` and end your turn:
-its exit or a message from your addressee resumes you. A user's reply is answered first
-with one line on its thread saying what happens next, before any other work. Push back
+its exit or a message from your addressee resumes you. On `DECK screenshots asked for`, follow
+`${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/pictures.md`. A user's reply is answered first with one line saying what happens next, before any other work. Push back
 on the same thread with `mcp__plugin_pilot_deck__deck_reply`, and close it with
 `mcp__plugin_pilot_deck__deck_resolve` after the user presses Sign off, saying what
 it settled, then post the `gate2` citing it. Leave `deck_status` alone — the pilot owns
