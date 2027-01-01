@@ -48,10 +48,9 @@ Stop only a process you started, by its id (`TaskStop` on a background run, or i
 Which pid is yours, on Windows: Git Bash's `$!` is the MSYS pid, not the
 Windows one, so it never goes to `TaskStop`, `Stop-Process` or
 `pilot deck --stop`. A deck you started gives its pid at `/api/health`; anything
-else you start, start with `Start-Process -PassThru` and keep its `.Id`. To find
-what listens on a port, `Get-NetTCPConnection -LocalPort <n> -State Listen` and
-read `.OwningProcess`; `pilot ps` lists pilot's own processes. Stop only what
-you started; report anything else holding your port.
+else you start, start with `Start-Process -PassThru` and keep its `.Id`. For a
+port's listener, `Get-NetTCPConnection -LocalPort <n> -State Listen` and
+read `.OwningProcess`; `pilot ps` lists pilot's own processes. Report anything else holding your port.
 
 Copy any environment file from where the brief says and confirm
 `git check-ignore` agrees before you start. Scaffolding you
@@ -76,8 +75,8 @@ mcp__plugin_supabase_supabase__list_migrations`); if they do not, never
 obtain a database password: the credential stays with the pilot. Send your addressee the exact SQL or migration
 path; the pilot runs it and replies.
 
-Seed data already on that database is long-term, so never delete, age, rename
-or disturb anything that was there when you arrived. Anything you
+Seed data already there is long-term: never delete, age, rename
+or disturb it. Anything you
 need to destroy, you create first, named so it is obviously a fixture, and
 you destroy only that. Anything you seed and do not destroy stays for the
 next run; record it.
@@ -160,8 +159,8 @@ report and stop.
 Read their replies with `mcp__plugin_pilot_deck__deck_read` by `id` with
 `messages: <n>`. When idle, run
 `pilot wait --as qa --item <id>` with `run_in_background` and end your turn:
-its exit or a message from your addressee resumes you. A user's reply is answered first
-with one line on its thread saying what happens next, before any other work. Push back
+its exit or a message from your addressee resumes you. On `DECK screenshots asked for`, follow
+`${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/pictures.md`. A user's reply is answered first with one line saying what happens next, before any other work. Push back
 on the same thread with `mcp__plugin_pilot_deck__deck_reply`, and close it with
 `mcp__plugin_pilot_deck__deck_resolve` after the user presses Sign off, saying what
 it settled, then post the `gate2` citing it. Leave `deck_status` alone — the pilot owns
@@ -187,15 +186,15 @@ Write only a one-line row starting `Review: `; any other goes back to the pilot 
 
 Each fix, with the Skill tool's
 `pilot:diagnosing-bugs` where needed, on your branch: a test that fails
-first, the minimal change, one fresh-context reviewer per fix, matched to the language
-(plus `pilot:database-reviewer` for SQL, `pilot:security-reviewer` for auth,
-input or a kept security row), targeted tests for the changed files. Gates run once, on the final state. Commit with the trailer from the brief, paths in messages repository-relative, and push each fix to
+first, the minimal change, one fresh-context reviewer per fix, as
+`pilot reviewers <the fix's files>` prints, given those lines (plus `pilot:database-reviewer` for SQL, `pilot:security-reviewer` for auth,
+input or a kept security row), targeted tests for the changed files. Gates run once, on the final state. Commit with the brief's trailer, paths in messages repository-relative, and push each fix to
 `feat/<slug>` as it lands, alone in its call (send a refused text to your addressee: `pilot.allow-text` is the user's), with the new tip SHA and where the user can see the fix in
 your next message to your addressee. A fix that changes what a user sees rewrites the artefact's `## Overview` per `skills/pr-overview` and saves it (`pilot plan save`; old-style: commit it). If a fix grows past
 150 changed lines or a third file outside the feature's owned
 files, stop, send your addressee the minimal fix to add as a slice, and continue with what does not depend on it. Children are Sonnet
-(`Explore`, `pilot:pilot-explorer` for a research brief, the language reviewer, `pilot:database-reviewer`,
-`pilot:security-reviewer`, or a build resolver), get one question each, and
+(`Explore`, `pilot:pilot-explorer` for a research brief, the reviewers above,
+or a build resolver for TypeScript, JavaScript or React; fix other broken builds yourself), get one question each, and
 do not spawn; at most three at once.
 
 ## When the user signs off

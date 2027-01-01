@@ -7,9 +7,10 @@
 import { labelOf } from '../../hooks/lib/deck-events.js';
 import { itemNamed } from '../item-index.mjs';
 import {
-  KIND_REPORT, KIND_SIGNOFF, KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, OWNER_KINDS, accentOf, authorKind, isBlocking, isGate, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
+  KIND_REPORT, KIND_SIGNOFF, KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, accentOf, authorKind, isBlocking, isGate, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
   standingOf, threadState, ticketWornBy, waitingOn,
 } from '../items.mjs';
+import { seenChain } from '../items-pass.mjs';
 import { archivedItem, clearNotice, deckSnapshot } from '../store.mjs';
 import { tabFor } from '../tabs.mjs';
 import { holdsUpWords } from '../waiting.mjs';
@@ -142,13 +143,15 @@ const byOf = (message) =>
   message.from === 'user' ? 'you' : message.from === 'deck' || message.author === 'deck' ? 'deck' : message.author ?? 'pilot';
 
 /**
- * Who has taken a user's reply, as raw data (L3): the delivered kinds `OWNER_KINDS` knows and the `deliveredAt`
- * stamp; Rune words and times it. Undefined for a reply not delivered or with no known kind left.
+ * Who has taken a user's reply and each agent it was then `passed` to, as raw data (L3, `seenChain`), with the
+ * `deliveredAt` stamp; Rune words and times it. A pass takes that stamp off, and a passed reply shows no time: `at` is
+ * then when it was said, for a Rune that needs one. Undefined for a reply not delivered or with no known kind left.
  */
 export function seenOf(message) {
-  if (message.from !== 'user' || !message.deliveredAt) return undefined;
-  const by = [...new Set([message.deliveredTo].flat())].filter((kind) => OWNER_KINDS.includes(kind));
-  return by.length === 0 ? undefined : { by, at: message.deliveredAt };
+  if (message.from !== 'user') return undefined;
+  const { by, passed } = seenChain(message);
+  if (by.length === 0) return undefined;
+  return { by, at: message.deliveredAt ?? message.repliedAt, ...(passed.length > 0 && { passed }) };
 }
 
 /** A message's attachments as S1 stored them (deck-media S6): descriptors only, each url relative to the deck, never bytes. */

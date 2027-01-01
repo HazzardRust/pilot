@@ -48,12 +48,10 @@ import {
 import { clearStarting, startSession } from './session.mjs';
 import {
   DeckRefusal, addDeck, addReply, archivedItem, coPilotFor, clearAllNotices, clearNotice, closeItem, createThread, currentSeq,
-  dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckSnapshot,
-  moveTicket, cancelSwitch, refuseLaneSwitch, requestSwitch,
+  dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckSnapshot, moveTicket, cancelSwitch, refuseLaneSwitch, requestSwitch,
   recordsFor, registerRun, releaseCoPilot, removeDeck, reopenItem, setBudget, storedTabFor,
 } from './store.mjs';
-import { addedOf } from './store-core.mjs';
-import { noteCoPilotAgent } from './store-tickets.mjs';
+import { addedOf } from './store-core.mjs'; import { noteCoPilotAgent } from './store-tickets.mjs';
 import { queueView } from './tickets.mjs';
 import { renderDeckPage, renderHomePage, renderThreadPage } from './ui/render.mjs';
 import { readUsage } from './usage.mjs';
@@ -69,6 +67,7 @@ import { exitRoute } from './exit-route.mjs';
 import { factRoute } from './facts.mjs';
 import { filesOfForm, mediaRoute } from './media-route.mjs';
 import { pauseRoute } from './pause-route.mjs';
+import { picturesRoute } from './pictures-route.mjs';
 import { stepsRoute } from './steps-route.mjs';
 import { writeTurn } from './write-line.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
@@ -264,7 +263,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
       return landRefusedPress(request, response, answered, err);
     }
     // A page reply on a steps thread summons its explorer (steps-thread-explorer L4); any other reply stays unhanded, for the fallback.
-    if (answered?.kind === KIND_STEPS && fromOwnPage(request)) try { summon(id); } catch (err) { console.error(`[deck] the reply on ${id} summoned nothing:`, err); }
+    if (answered?.kind === KIND_STEPS && fromOwnPage(request)) try { summon(id, { announce: announceChange }); } catch (err) { console.error(`[deck] the reply on ${id} summoned nothing:`, err); }
     // The user's Handoff failed, stored, is the hand-off's last step (crew-handoff-trace spec 1): ids only, never the text,
     // and a reason derived from the trace itself, where it stalled (handoff-trace spec 1, A3).
     const handoff = answered?.kind === KIND_HANDOFF || answered?.kind === KIND_CREW_HANDOFF;
@@ -582,6 +581,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
   if (isWrite && pathname === '/api/fact') return factRoute(request, response); // what a hook or command saw (run-facts S1)
   if (isWrite && pathname === '/api/exit') return exitRoute(request, response, { exit });
   if (isWrite && pathname === '/step') return stepRoute(request, response); // a human step's tick, behind isTrustedOrigin above
+  if (isWrite && pathname === '/pictures') return picturesRoute(request, response, { ownPage: fromOwnPage(request) }); // screenshots for a walkthrough
   if (isWrite && (pathname === '/pause' || pathname === '/api/pause')) return pauseRoute(request, response, { api: pathname === '/api/pause', ownPage: fromOwnPage(request) });
   if ((isWrite || request.method === 'GET') && pathname === '/api/steps') return stepsRoute(request, response, query);
 

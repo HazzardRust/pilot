@@ -24,6 +24,7 @@ import { reapStalled } from '../stalled-waits.mjs';
 import { readLander, writeLander } from '../store-landers.mjs';
 import { LANDING_INTERRUPTED, addReply, beginLanding, listItems, postItem, registerRun, setSlices } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
+import { agentSpawn } from './lib/agent-spawn.mjs';
 
 const MIN = 60_000;
 const settle = () => new Promise((resolve) => setImmediate(resolve));
@@ -60,7 +61,7 @@ function aSigned(t, repo) {
   const worktree = scratch(t, 'wt');
   fs.writeFileSync(path.join(worktree, '.git'), `gitdir: ${repo.replace(/\\/g, '/')}/.git/worktrees/feat-x\n`);
   const evidence = withTicket({ pr: '#16', sha: '0305827' }, repo, 'yellow');
-  setSlices(registerRun({ repo, pid: process.pid }).id, [], undefined, { slug: 'x', ticket: evidence.ticket, worktree });
+  setSlices(registerRun({ repo, pid: process.pid }).id, [], undefined, { slug: `x-${evidence.ticket.slice(4)}`, ticket: evidence.ticket, worktree });
   const gate = postItem({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo, author: 'qa', ...evidence });
   addReply(gate.id, SIGN_OFF);
   return { id: gate.id, worktree };
@@ -72,7 +73,7 @@ const landingOf = (id) => listItems().find((item) => item.id === id).landing;
 function aSpawn() {
   const calls = [];
   const spawn = () => {
-    const child = Object.assign(new EventEmitter(), { pid: 900_000 + calls.length, stdout: null, stderr: null, stdin: { on() {}, end() {} } });
+    const child = Object.assign(new EventEmitter(), { pid: 900_000 + calls.length, stdout: null, stderr: null });
     calls.push(child);
     return child;
   };
@@ -98,7 +99,7 @@ function aRecordedLander(t, ranMs) {
   const now = Date.now();
   const startedAt = new Date(now - ranMs).toISOString();
   writeLander(repo, { pid: 4242, startedAt, lastMoveAt: startedAt, moveless: 0 });
-  const { calls, spawn } = aSpawn();
+  const { calls, spawn } = agentSpawn();
   const killed = [];
   const read = aRead();
   const claude = path.resolve(os.tmpdir(), 'no-such-claude', process.platform === 'win32' ? 'claude.exe' : 'claude');
@@ -127,7 +128,7 @@ test('a tick with no list kills nothing and starts nothing', async (t) => {
     read.land([row(2 * MIN)]);
     await tick;
     assert.equal(calls.length, 1, 'one fresh lander');
-    assert.equal(readLander(repo).pid, calls[0].pid);
+    assert.equal(readLander(repo).pid, calls[0].child.pid);
     assert.deepEqual(killed, [], "the other program's process is never touched");
   });
 

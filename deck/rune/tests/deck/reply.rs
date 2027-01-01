@@ -970,6 +970,101 @@ fn holding_box(
     rt
 }
 
+/// `holding_box`'s window on a walkthrough whose view lists `pictures`, or an older deck's that lists none.
+fn walkthrough(
+    pictures: serde_json::Value,
+    deck: &support::Scratch,
+    holding: &std::net::TcpListener,
+) -> rune::Runtime<pilot_deck::app::State> {
+    let mut rt = holding_box(typed("half a note"), deck, holding);
+    let mut reply = serde_json::json!({ "mode": "reply", "id": ID, "options": [] });
+    if !pictures.is_null() {
+        reply["pictures"] = pictures;
+    }
+    rt.state.view.regions.insert("reply".into(), reply);
+    rt.invalidate();
+    rt.frame(1.0 / 60.0);
+    rt
+}
+
+#[test]
+fn the_screenshots_button_posts_its_id_once() {
+    use std::io::Read;
+    use std::time::{Duration, Instant};
+
+    let deck = support::Scratch::start();
+    let holding = std::net::TcpListener::bind("127.0.0.1:0").expect("a socket");
+    let ready = serde_json::json!({ "state": "ready" });
+    let mut rt = walkthrough(ready, &deck, &holding);
+    let button = |e: &rune::runtime::ElementInfo| e.key.as_deref() == Some("pictures");
+    click(&mut rt, button);
+    click(&mut rt, button);
+
+    // Every post that comes in, up to a second past the first; the speed row's own reads are not posts.
+    let (mut posts, mut held) = (Vec::new(), Vec::new());
+    let mut until = Instant::now() + Duration::from_secs(10);
+    holding.set_nonblocking(true).expect("a poll");
+    while Instant::now() < until {
+        let Ok((mut stream, _)) = holding.accept() else {
+            std::thread::sleep(Duration::from_millis(10));
+            continue;
+        };
+        stream.set_nonblocking(false).expect("a blocking read");
+        stream
+            .set_read_timeout(Some(Duration::from_millis(300)))
+            .expect("a timeout");
+        let mut sent = Vec::new();
+        // Ends at the timeout, since the client waits for its answer; what came before it is kept.
+        let _ = stream.read_to_end(&mut sent);
+        let sent = String::from_utf8_lossy(&sent).into_owned();
+        if sent.starts_with("POST ") {
+            posts.push(sent);
+            until = until.min(Instant::now() + Duration::from_secs(1));
+        }
+        held.push(stream);
+    }
+    assert_eq!(posts.len(), 1, "two presses, one post: {posts:?}");
+    assert!(posts[0].starts_with("POST /pictures "), "{}", posts[0]);
+    assert!(posts[0].ends_with(&format!("\r\n\r\nid={ID}")));
+    assert_eq!(rt.state.regions.reply.text(), "half a note");
+}
+
+#[test]
+fn the_screenshots_button_says_where_they_stand() {
+    let deck = support::Scratch::start();
+    let holding = std::net::TcpListener::bind("127.0.0.1:0").expect("a socket");
+    let drawn = |pictures| walkthrough(pictures, &deck, &holding);
+    let since = "2026-11-30T10:00:00Z";
+
+    let ready = drawn(serde_json::json!({ "state": "ready" }));
+    assert_eq!(shown(&ready, "Get screenshots for me"), 1);
+    let said = "An agent does the steps it safely can. This doesn't sign anything.";
+    assert_eq!(shown(&ready, said), 1);
+
+    let mut taking = drawn(serde_json::json!({ "state": "taking", "since": since }));
+    assert_eq!(shown(&taking, "Getting screenshots"), 1);
+    let note = at(&taking, "pictures-note").text.expect("words");
+    assert!(
+        note.starts_with("Started ") && note.ends_with(" ago. Stops after 10 minutes at most."),
+        "{note}"
+    );
+    click(&mut taking, |e| e.key.as_deref() == Some("pictures"));
+    assert_eq!(taking.state.regions.reply.sent, None);
+
+    let unfinished = drawn(serde_json::json!({ "state": "unfinished", "since": since }));
+    assert_eq!(shown(&unfinished, "Get screenshots for me"), 1);
+    assert_eq!(shown(&unfinished, "The last try did not finish."), 1);
+
+    // An older deck says nothing of screenshots, so there is no button (E18).
+    let older = drawn(serde_json::Value::Null);
+    assert!(
+        !older
+            .elements()
+            .iter()
+            .any(|e| e.key.as_deref() == Some("pictures"))
+    );
+}
+
 /// Ctrl+Enter as Windows reports it: winit's control key sets `ctrl`, and `cmd` with it off macOS
 /// (rune `window/keys.rs` `map_mods`, `input/key_table.rs` `mods_from_keys`).
 fn chord(key: rune::Key, ctrl: bool, shift: bool, alt: bool) -> rune::KeyEvent {

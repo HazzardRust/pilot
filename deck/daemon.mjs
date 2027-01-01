@@ -18,7 +18,6 @@
  * so rather than serving half a feature.
  */
 
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -27,9 +26,11 @@ import { atomicWriteFileSync, privateDir } from '../hooks/lib/atomic-write.js';
 import { ensureSecret } from '../hooks/lib/deck-secret.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
 import { step } from '../hooks/lib/wrapper-log.js';
+import { dropOldEndings, limitHold, limitWaiting } from './agent-ending.mjs';
 import { lastHeardAt } from './agents.mjs';
 import { holdAwake } from './awake.mjs';
 import { healthOf } from './health.mjs';
+import { retryExplorers } from './explorer-summons.mjs';
 import { writeOpenFile } from './launch.mjs';
 import { createDeckHttpServer, DECK_HOST, deckPort, deckUrl } from './server.mjs';
 import { held, mark } from './hold-log.mjs';
@@ -53,8 +54,10 @@ import { noticeExported } from './exported.mjs';
 import { defaultsDue } from './store-defaults.mjs';
 import { startMemoryLog } from './memory.mjs';
 import { startLoopSampler } from './slow-read.mjs';
+import { startProgram } from './starter.mjs';
 import { startCallLog } from './call-log.mjs';
 import { startUsageLog } from './telemetry.mjs';
+import { tickServers } from './ticket-servers.mjs';
 import { readUsageSwitch } from './usage-switch.mjs';
 import { startViews } from './view-pool.mjs';
 import { startTurns } from './write-line.mjs';
@@ -143,16 +146,34 @@ export function startDaemon({ port = deckPort(), host = DECK_HOST, exit } = {}) 
 /** What keeps the deck up though no request comes: the landings, and the running self-rights, which wait on CI with no agent. */
 const workRunning = () => landingsRunning() + rightsRunning();
 
+/** What the idle rule counts: that, and a usage limit's wait, whose next try only an open deck makes. The computer may sleep through it. */
+const idleHolders = () => workRunning() + (limitWaiting() ? 1 : 0);
+
 /**
  * The user's deck's idle rule (L2): every request stamps the clock, and `onIdle` runs once 10
- * minutes pass with no request, no landing and no `claude` process. Returns stop().
+ * minutes pass with no request, no landing, no wait for the usage limit and no `claude` process. Returns stop().
  */
-export function holdUsersDeckIdle(server, onIdle, { now = Date.now, table = readTable, landings = workRunning, intervalMs } = {}) {
+export function holdUsersDeckIdle(server, onIdle, { now = Date.now, table = readTable, landings = idleHolders, intervalMs } = {}) {
   let lastRequestAt = now();
   server.on('request', () => {
     lastRequestAt = now();
   });
   return holdIdle({ lastRequestAt: () => lastRequestAt, landings, table, onIdle, now, intervalMs });
+}
+
+/** A look, after each tick that may start or outlast a usage limit's wait, that repaints the pages when its line changed. Never throws. */
+function waitTeller(announce) {
+  let told;
+  return () => {
+    try {
+      const at = limitHold()?.retryAt;
+      if (at === told) return;
+      told = at;
+      announce('usage-limit');
+    } catch (err) {
+      console.error('[deck] the usage limit wait could not be read:', err.message);
+    }
+  };
 }
 
 /** What the keep-awake rule reads (stay-awake L3): the roster's last heartbeat, the landings, the armed defaults. */
@@ -298,13 +319,23 @@ export async function main() {
   // the queued ones start after it. A press while its list is read lands as any other (deck-never-blocks L8).
   void adoptLandings({ announce: announceChange, table: readTable, turn });
   // The recorded lander is adopted, never doubled, and a hung one killed by its pid; each minute after, the same pass
-  // hears an exit this daemon has no listener for (standing-lander spec 10, A4).
-  void turn('landers').then(() => reconcileLanders());
-  timed('landers', setInterval)(reconcileLanders, LANDER_RECONCILE_MS).unref();
+  // hears an exit this daemon has no listener for (standing-lander spec 10, A4), after a try for each explorer the usage limit held back.
+  const tellWait = waitTeller(announceChange);
+  const landers = () => {
+    retryExplorers({ announce: announceChange });
+    return reconcileLanders({ announce: announceChange }).then(tellWait);
+  };
+  void turn('landers').then(landers);
+  timed('landers', setInterval)(landers, LANDER_RECONCILE_MS).unref();
   // A reported break gets its agent on the same clock; every deck but the user's is leashed, and off by default (self-right L4, L9).
   const rights = { scratch: Boolean(leash), announce: announceChange };
-  void turn('self-rights').then(() => tickRights(rights));
-  timed('self-rights', setInterval)(() => tickRights(rights), LANDER_RECONCILE_MS).unref();
+  const selfRights = () => tickRights(rights).then(tellWait);
+  void turn('self-rights').then(selfRights);
+  timed('self-rights', setInterval)(selfRights, LANDER_RECONCILE_MS).unref();
+  // A stopped ticket's dev servers stop on the same clock, at the start too for a stop no deck saw (stop-dev-servers L1, L2).
+  const servers = () => tickServers({ scratch: Boolean(leash), announce: announceChange });
+  void turn('servers').then(servers);
+  timed('servers', setInterval)(servers, LANDER_RECONCILE_MS).unref();
   // Red CI that nobody holds opens a right (self-right spec 2): at the start too, since no deck was up to see it (E11).
   const scan = () => tickScan({ scratch: rights.scratch });
   void turn('red-scan').then(scan);
@@ -322,6 +353,7 @@ export async function main() {
     } catch (err) {
       console.error('[deck] the old self-rights could not be dropped:', err.message);
     }
+    dropOldEndings(Date.now());
   };
   timed('archive', setInterval)(archive, ARCHIVE_EVERY_MS).unref();
   startBackups(); // now and hourly, in a process of its own (deck-in-memory A1)
@@ -371,7 +403,7 @@ export async function main() {
       shutdown();
     });
     // Only the user's deck keeps the machine awake while work is in flight (stay-awake L2); its holder dies with it.
-    const awake = holdAwake({ facts: () => held('timer:awake', awakeFacts), spawn, platform: hostPlatform(), pid: process.pid });
+    const awake = holdAwake({ facts: () => held('timer:awake', awakeFacts), spawn: startProgram, platform: hostPlatform(), pid: process.pid });
     process.on('exit', () => awake.stop());
   }
   // Last, once `shutdown` exists: a crash closes the deck the way a signal does, and exits 1 (L1).

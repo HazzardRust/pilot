@@ -347,6 +347,7 @@ test('a settle starts the queued landing in a later pass, and reads no file', as
   const use = await settleUse(children[0], 1, 'NOT landed: the suite is red', async () => {
     assert.equal(children.length, 1, 'not in the settle itself');
     await writeTurn();
+    children[1].emit('spawn');
   });
 
   assert.deepEqual(states(), ['refused', 'running', 'queued']);
@@ -367,7 +368,11 @@ test('a row note that throws is logged, and the landing is still stored and star
   const logged = t.mock.method(console, 'error', () => {});
   const landing = () => listItems().find((item) => item.id === id).landing;
 
-  const { reads, writes } = await storeUse(() => ({ content: [{ text: startLanding(id, deps) }] }));
+  const { reads, writes } = await storeUse(() => {
+    startLanding(id, deps);
+    children[0].emit('spawn');
+    return { content: [{}] };
+  });
 
   assert.equal(landing()?.state, 'running');
   assert.deepEqual([reads, writes], [0, 2], '[reads, writes]: running with its line, then the pid');

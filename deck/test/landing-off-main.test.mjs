@@ -45,7 +45,7 @@ function present({ repo, worktree }) {
 /** A signed gate2 in `repo` whose ticket's run record names `worktree`. */
 function aGate2({ repo, worktree }) {
   const gate = postItem({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo, ...withTicket({ pr: '#250', sha: '0305827' }, repo, 'yellow') });
-  setSlices(registerRun({ repo, pid: 4242 }).id, [], undefined, { slug: 'x', ticket: gate.ticket, worktree });
+  setSlices(registerRun({ repo, pid: 4242 }).id, [], undefined, { slug: `x-${gate.ticket.slice(4)}`, ticket: gate.ticket, worktree });
   addReply(gate.id, SIGN_OFF);
   return gate;
 }
@@ -69,7 +69,7 @@ test('a second Sign off queues behind a recreate', async (t) => {
   const { children, recreates, deps } = seams();
   const first = aGate2(at);
   startLanding(first.id, deps);
-  assert.deepEqual(recreates.map(({ gate, slug, worktree }) => ({ gate, slug, worktree })), [{ gate: first.id, slug: 'x', worktree: at.worktree }]);
+  assert.deepEqual(recreates.map(({ gate, slug, worktree }) => ({ gate, slug, worktree })), [{ gate: first.id, slug: `x-${first.ticket.slice(4)}`, worktree: at.worktree }]);
   assert.equal(reread(first.id).landing.state, 'running', 'stored before the recreate is waited on');
 
   const second = aGate2(at);

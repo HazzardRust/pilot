@@ -391,8 +391,8 @@ export function waiterKind(author) {
   return author === undefined ? 'pilot' : asOwner(authorKind(author));
 }
 
-/** A message a wait or a read hands `to` (three-lanes L7): the user's, a short landing's `deck` line to the pilot alone, and a taken default to whoever owns it (never-stuck spec 10). */
-export const handsTo = (reply, to) => reply?.from === 'user' || (reply?.from === 'deck' && (to === 'pilot' || reply.default === true));
+/** A message a wait or a read hands `to` (three-lanes L7): the user's, a `deck` line to its `to`, the pilot alone without one, and a taken default to whoever owns it (never-stuck spec 10). */
+export const handsTo = (reply, to) => reply?.from === 'user' || (reply?.from === 'deck' && (to === (reply.to ?? 'pilot') || reply.default === true));
 
 /** The kinds that are the pilot's whoever posted them. */
 export const PILOTS_OWN = Object.freeze([KIND_CHAT, KIND_USER, KIND_TICKET, KIND_GATE1]);

@@ -55,7 +55,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `facts.mjs` | `noteFact`, `POST /api/fact`: what a hook or a command saw (an agent started or stopped, a branch pushed, merged or refused, a check logged) written on the run record of the ticket it belongs to; git is asked off the main thread, then one read, change and write |
 | `explorer-summons.mjs` | the summons: a page reply on a steps thread starts one headless `pilot-explorer` in its repo, the reply on stdin as its ask; it may run any command, common slips denied (ADR 0278, ADR 0300) |
 | `exported.mjs` | reads `exported.json`, never writes it: the deck start's one notice per export (remembered in `exported-noticed.json`) and `pilot doctor`'s `exported` row (portable-store spec 10) |
-| `gc.mjs` | `pilot gc`: stops each orphan `procs.mjs` names and nothing else, a test root as a tree; one line per stop, and `pilot land` runs it once landed (process-gc L11, L14) |
+| `gc.mjs` | `pilot gc`: stops each orphan `procs.mjs` names and nothing else, never a wait, a test root as a tree; one line per stop, `--help` and any other argument stop nothing, and `pilot land` runs it once landed (process-gc L11, L14; stop-dev-servers A6, A8) |
 | `gate-holds.mjs` | `gateHolds`: which open questions hold a gated kind's post and which its Sign-off press and signed close, read by both (gate1-over-plain-questions L4); the deck's message about a stop, which holds neither |
 | `gate-reads.mjs` | the git a gate or a closing report waits on, and the list a `Land again` reads: run off main before the post, or in place for a caller that gives `callTool` none; a post whose ticket moved meanwhile is refused (deck-never-blocks L10, L11) |
 | `gate2-answer.mjs` | the gate2 plain answer: a planned gate2 opens with `ANSWER_PARTS` at line start, in order, before any table or `Security:` line, and the answer holds no jargon token (plain-words spec 1, 2) |
@@ -65,7 +65,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `gate2-evidence.mjs` | the gate2 evidence check, the same for every slice count (self-right A2): a gate2 naming no walkthrough carries the checks table and, on a plan with a surface, a `surface planned, no walkthrough:` reason line; a named walkthrough is a real one on the gate2's ticket; `walkthroughPlanGaps` refuses QA's walkthrough on a plan marked with no surface (walkthrough-surface spec 3-6); `recutGate1Gaps` refuses a re-cut ticket's gate1 without a `Changed since <sha7>:` line (never-stuck spec 15); `sizeGate1Gaps` refuses one whose `Expected size:` line is missing, unreadable or does not add up to its `sliceCount` (build-in-layers E1-E3; grammar in `scripts/plan-size.mjs`) |
 | `health.mjs` | `GET /api/health`'s answer: pid, url, cursor, rss, and the plugin version and commit with when this daemon started (daemon-lifecycle spec 3, installed-commit spec 2) |
 | `headless-start.mjs` | `startHeadless`: the deck's one start for a headless agent, fixed argv, brief on stdin, key variables dropped, absolute `claude` only; the explorer and the lander call it (standing-lander S1) |
-| `hold-log.mjs` | `mark`, `held`, `tick`, `charged`: work that keeps the main thread over 200 ms says one line in `deck.log` naming its route, tool, timer, change or finished job (deck-never-blocks spec 3) |
+| `hold-log.mjs` | `mark`, `held`, `tick`, `charged`: work that keeps the main thread over 200 ms says one line in `deck.log` naming its route, tool, timer, change or finished job (deck-never-blocks spec 3), with the time and the route of the request that waited (usage-limit-wait spec 14) |
 | `host-github.mjs` | the GitHub adapter: **Host** over `gh`, and the one `gh` process start, argv only, refusing any call off its argv allowlist before a process starts (other-host spec 2, L5) |
 | `host-gitlab.mjs` | the GitLab adapter: **Host** over `glab api` REST v4 on the current project's merge requests, and the one `glab` process start, argv only, refusing any call off its own allowlist before a process starts (other-host spec 4, 6, A3) |
 | `host.mjs` | the host: reads `pilot.host` (unset is `github`) and hands back its **Host** adapter, or null at `none` (other-host spec 1-3) |
@@ -75,7 +75,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `items-pass.mjs` | `passRefusal`: who may pass a thread and to whom, the one copy of the pass rule; `passesTo`, whether a thread kind may go to a receiver at all (thread-transfer A1, A2) |
 | `item-index.mjs` | one lookup table per frozen items array: a thread by id, the threads naming a ticket, the tickets, the live ones |
 | `items-bounds.mjs` | the item vocabulary's bounds and field shapes: limits, the words the deck offers, `stepParts` |
-| `land-child.mjs` | a landing's land child: its land dir, its recorded pid, and whether that pid is still the deck's land |
+| `land-child.mjs` | a landing's land child: its land dir, its recorded pid, and whether that pid is still the deck's land; its clock, read off main, and the steps it tells the thread |
 | `lander.mjs` | `ensureLander`: the deck starts one restricted `pilot-lander` per repository while a signed gate2 is due, through `startHeadless`; restarts it on exit, stops after 3 moveless exits with one `Needs attention:` line (standing-lander S2) |
 | `landing-replies.mjs` | the pilot's `Resolving` and `Land again` on a gate2 whose landing stopped on a conflict, and the check that the worktree land kept still holds |
 | `landing-wait.mjs` | `pilot landing`: polls the deck until a gate2's landing settles and exits with its outcome |
@@ -104,6 +104,9 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `owed.mjs` | the threads the pilot still owes a directory: unanswered, or promised with `deck_reply`'s `promise`; served on `/api/record` |
 | `part-tips.mjs` | `remoteTips`: the commit git holds for each of a run's pushed branches, read off the main thread by `facts.mjs` |
 | `pause-route.mjs` | `POST /pause` from the deck's own page and `POST /api/pause` behind the bearer: the two ways to pause or resume the deck (deck-message-events spec 7) |
+| `picture-run.mjs` | `startPictures`: "Get screenshots for me" on a walkthrough, taken by the testing agent waiting on it or a fresh helper with one allowed page, and the lines the deck writes from either's answer (walkthrough-pictures S1) |
+| `pictures-route.mjs` | `POST /pictures` from the deck's own page only: the press on "Get screenshots for me" (walkthrough-pictures S1) |
+| `pictures-state.mjs` | `picturesOf`: that button's state, read off the walkthrough alone; null for no button (walkthrough-pictures S1) |
 | `pilot-state.mjs` | `pilotStateOf`: the pilot's state for a repository, read at render time from items, runs and held waits and stored nowhere, in the precedence ADR 0149 records |
 | `plan-check.mjs` | `notePlanEdits`: one line on a ticket whose signed private plan changed or cannot be read, looked for at a grant, a status update and the gate2 (private-run-files L7) |
 | `png.mjs` | `pngSize` and `drawnShare`: a PNG's size, and how much of it is drawn, for `look.mjs` |
@@ -111,10 +114,12 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `power.mjs` | the doctor's `Power` row: per-OS reads of the power source, the lid and power-button actions and Modern Standby, never a write (stay-awake spec 4, 9) |
 | `pr-writes.mjs` | `startPrWrite`: the deck write, `pilot pr --ticket <id>` spawned on a gate1 and each status of its ticket, one in flight per ticket plus one rerun, a failure one line on the ticket (deck-writes-github spec 2, 7) |
 | `probe.mjs` | `probeDeck`: the one answer to who holds a url, a deck by pid and version, nothing, or not a deck (daemon-lifecycle §3) |
-| `procs.mjs` | `pilot ps`: the process table (one PowerShell CIM or `ps` read), the pilot-owned daemons, waits and test roots, and which are orphans and why (process-gc L5-L6) |
+| `process-facts.mjs` | What the system says of a process: the TCP ports it listens on, its folder, whether Claude Code's mark is in its environment, its exact start; and `endProcesses`, the stop of one process only while it still has that start. Windows by PowerShell and `netstat`, macOS by its perl and `lsof`, Linux from `/proc` (stop-dev-servers L3, L4) |
+| `procs.mjs` | `pilot ps`: the process table (one PowerShell CIM or `ps` read), the pilot-owned daemons, waits and test roots, and which are orphans and why, a wait never (process-gc L5-L6, stop-dev-servers A8) |
 | `question-shape.mjs` | checks a crew question's recommended default carries a `Research:` line |
 | `read.mjs` | which items a `deck_read` returns: one by id, or the newest |
 | `record-answer.mjs` | `recordAnswer`: the `GET /api/record` body, every helper on the one shared snapshot (deck-store-speed L2) |
+| `record-ticket.mjs` | `refuseTicketChange`: a run record keeps its ticket while that ticket is open or has a walkthrough open or a landing queued or running, so a wrong id on a live run's slug stops none of its servers (stop-dev-servers) |
 | `recut.mjs` | `planDrift`: whether a signed plan still stands on `origin` (`ok`, `gone`, `moved`, `unchecked`), and `ownedFiles`, a slice file's owned paths, and `neverGranted`, the plan whose first grant checks it (never-stuck spec 13); `planChanges`, what moved in a re-cut's design dir between two shas (spec 15); `planEdits`, what changed in a private plan since its signed version (private-run-files L7); `SHA`, a plan sha's shape |
 | `refusal-log.mjs` | `logRefusal`: one deck.log line per refused or failed request (400, 415, 500), `[deck] <status> <METHOD> <path>: <message>`, a 500's stack frames under it, never the query or body (daemon-lifecycle spec 2) |
 | `replan.mjs` | `replanned`: `deck_ticket replan`, which moves a signed plan to a commit, and a private one to a plan version, when §2, §5 and §8 are unchanged (recut-decision L4) |
@@ -144,6 +149,10 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `spawn-root.mjs` | which root a client spawns the daemon from and its version: the installed plugin for a checkout on 4321, else its own root (ADR 0165) |
 | `speed-summary.mjs` | `pilot speed`: reads Rune's speed log (`rune-speed.1.jsonl` then `rune-speed.jsonl`) and prints nearest-rank p50, p95 and max per timing, numbers only |
 | `standard-steps.mjs` | the machine's one list of steps the user is often given: the shipped five with the store's changes on top, a named step written out as it is posted, a free-worded one refused (standard-steps L3) |
+| `run-program.mjs` | `runProgram`: a short program run to its end through `startProgram`, its output gathered, for telemetry's and the re-cut check's git and the backup |
+| `agent-ending.mjs` | how an agent the deck started ended, read from its own output's file; the 15-minute wait of all of them after the usage limit refused one (usage-limit-wait L1, L4) |
+| `starter.mjs` | `startProgram`: the one way the deck starts a program, on one long-lived helper thread, so no page waits for the start; the pid comes with `spawn`, a lost thread's programs are watched by pid (usage-limit-wait L5) |
+| `starter-worker.mjs` | the helper thread: starts what `starter.mjs` asks for and tells its pid, output, errors and end |
 | `steps-command.mjs` | `pilot steps [--recent]` prints the list, `pilot steps set` changes one step from a JSON object on stdin |
 | `steps-route.mjs` | `/api/steps`: GET the list and a repository's recent steps, POST one change, refused with an `Origin` |
 | `step-route.mjs` | `POST /step`: the user's tick on one human step, behind the trusted-origin check; a 303 back to `back` or the thread (fewest-user-steps L5) |
@@ -190,6 +199,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `store.mjs` | the store's public functions, called only inside the daemon |
 | `tab-names.mjs` | what each tab is called: its repository's name, plus only what a clash needs |
 | `tabs.mjs` | which runs the deck holds and which is on screen |
+| `ticket-servers.mjs` | `tickServers`: the deck's 60 s pass that stops the dev servers agents left in the worktrees of a ticket that landed, was closed, parked or paused, on four proofs, and says so on the ticket in one line; off on a scratch deck without `PILOT_STOP_SERVERS=1` (stop-dev-servers) |
 | `ticket-shape.mjs` | checks a ticket body is in ticket-making's shape |
 | `tickets.mjs` | `pilot tickets`: the red queue a merge is judged from |
 | `telemetry.mjs` | the half-hourly usage log |
