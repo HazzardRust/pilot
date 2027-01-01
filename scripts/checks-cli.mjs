@@ -8,7 +8,7 @@
 
 import { git as gitAt } from './pilot-branch.mjs';
 import { hostFor } from '../deck/host.mjs';
-import { LEG, checkLine, checksAt, ciConfigured } from './checks.mjs';
+import { LEG, checkLine, checksAt, ciConfigured, isUnreached } from './checks.mjs';
 import { holdCrew } from './crew-hold.mjs';
 import { sendFact } from './send-fact.mjs';
 import { ledgerHome, recordRun, slugOf, testRunsFor } from './test-ledger.mjs';
@@ -100,9 +100,9 @@ export async function main(argv, {
     const deadline = now() + args.wait * 60_000;
     verdict = checksAt({ host: reader, sha, leg: args.leg });
     // Pending waits, and none where CI is configured at the sha (runs not yet registered; an unreadable tree counts
-    // as configured, as at the gate). No host, unread or a settled state ends it at once; unread is never green.
+    // as configured, as at the gate). Jobs skipped or called off, no host, unread or a settled state ends it at once; unread is never green.
     let configured;
-    const waits = (said) => said.state === 'pending' || (said.state === 'none' && said.why === undefined && (configured ??= configuredAt(git, sha)));
+    const waits = (said) => said.state === 'pending' || (isUnreached(said) && said.why === undefined && (configured ??= configuredAt(git, sha)));
     // The wait holds the crew seen while it polls (idle-nag-wait A1), opened at its first sleep and released at its end.
     let release;
     try {

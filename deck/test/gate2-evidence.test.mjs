@@ -3,10 +3,15 @@
  * Every planned gate2 here opens with its plain answer (plain-words S2), the evidence below a `## Checks` line.
  */
 
+import { gitFixture } from '../../scripts/test/lib/git-fixture.mjs';
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 
 import { ANSWER_PARTS } from '../gate2-answer.mjs';
+import { seed } from '../../scripts/test/lib/seed.mjs';
 import { featureChangedNames, gate2EvidenceGaps, pathTriggerHits, securityValueGap } from '../gate2-evidence.mjs';
 
 const answered = (checks) => `${ANSWER_PARTS.map((part) => `${part} plain.`).join('\n')}\n\n## Checks\n${checks}`;
@@ -64,6 +69,27 @@ test('the diff reader refuses a base or sha that is not a plain ref before git r
   assert.throws(() => featureChangedNames('.', 'main..evil', 'abc1234'), /names no base/);
   assert.throws(() => featureChangedNames('.', 'main', '--stat'), /names no sha/);
   assert.throws(() => featureChangedNames('', 'main', 'abc1234'), /names no repository/);
+});
+
+test("the feature diff is read against the remote's copy of its base", (t) => {
+  const { work, old, tip } = gitFixture(t, 'gate2-evidence:bases', (dir) => {
+    const { origin, sha } = seed(dir, [
+      { branch: 'main', files: { 'a.txt': 'a\n' }, message: 'main' },
+      { branch: 'pilot', from: 'main', files: { 'agents/k.md': "another feature's\n" }, message: 'another feature lands' },
+      { branch: 'feat/x', from: 'pilot', files: { 'x.txt': 'x\n' }, message: 'the feature' },
+    ]);
+    const work = path.join(dir, 'work');
+    execFileSync('git', ['clone', '-q', '-b', 'feat/x', origin, work]);
+    return { work, old: sha.main, tip: sha['feat/x'] };
+  });
+  const inWork = (...args) => execFileSync('git', args, { cwd: work });
+  assert.deepEqual(featureChangedNames(work, 'pilot', tip), ['x.txt'], 'no local base');
+  inWork('branch', '-q', 'pilot', old);
+  assert.deepEqual(featureChangedNames(work, 'pilot', tip), ['x.txt'], 'a stale local base');
+  inWork('update-ref', '-d', 'refs/remotes/origin/pilot');
+  assert.deepEqual(featureChangedNames(work, 'pilot', tip), ['agents/k.md', 'x.txt'], 'no remote copy: the local one');
+  inWork('branch', '-q', '-D', 'pilot');
+  assert.throws(() => featureChangedNames(work, 'pilot', tip), /git diff pilot\.\.\.[0-9a-f]{7} failed/);
 });
 
 test('a malformed Security value is refused with the grammar', () => {
