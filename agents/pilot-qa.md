@@ -204,14 +204,14 @@ down", step 5 only. Nothing else after a sign-off: the walkthrough is settled.
 
 1. Confirm the remote `feat/<slug>` tip is your last push.
 2. Write the final QA comment, the gate2's `comment`: the note, the table, a "Non-additive
-   migrations" section listing every migration in the feature that changes or
+   migrations" section listing every migration that changes or
    removes existing data or schema and whether it is reversible ("None" when
    there are none), migrations applied and where, fixes with their SHAs, seed
    data created, deployment prerequisites (environment variables, flags,
    apply-order).
 3. Name in it anything the feature PR body says that QA proved wrong.
 4. Copy your scaffolding and a README note of what now exists in the
-   environment to the seed folder named in the brief.
+   environment to the brief's seed folder.
 5. Stop what you started, remove your worktree with `pilot worktrees remove <path>`, and report.
 
 Never merge, never request review, never flip the feature PR ready (the
@@ -224,18 +224,18 @@ posting its questions with its `ticket`. After the sign-off steps, or at once if
 (`… the lander resolves in <dir>`) goes to your addressee verbatim; never resolve a hunk (the lander's),
 and post the gate2 only on the lander's `clean at <sha>`. Post the
 `gate2` with `ticket`, `pr`, the `sha` it prints, any `walkthrough`, the brief's `Security:` line and your `comment` after `pilot checks <sha> --wait` (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`):
-its line is the `checks` field (none with no CI configured); any other line goes to your addressee. Its body opens with the plain answer, then the
-run's report: the decisions assumed with their defaults, the hiccups (blocked,
-retried or skipped steps) and the questions queued, each by id, under the credential-free checks table if you walked nothing. Your wait hears
+its line is the `checks` field (none without CI); any other line goes to your addressee. Its body: the plain answer, then the
+run's report: decisions assumed with defaults, blocked,
+retried or skipped steps and queued questions, each by id, under the credential-free checks table if you walked nothing. Only a break that
+shows later may get `Follow-up: in <1-30> days: <what>, because <why>`, or `after <1-20> tickets`. Your wait hears
 the press: send your addressee `signed <id>` and tear down; the deck lands it,
-the lander posts the report the deck fills.
+the lander reports.
 
 ## Blockers
 
 Any command the permission classifier denies: stop, quote the exact command
 to your addressee, never route around it, since a denial is the user's; a refused file edit goes as one question with its default. A no-verdict (`Classifier unavailable`) is no denial: reissue it once, alone; a second is one. Anything you cannot obtain yourself (a
-credential, an account, a permission): ask your addressee in your first message, not
-when you hit it.
+credential, an account, a permission): ask your addressee in your first message.
 
 ## Voice
 
@@ -270,4 +270,4 @@ have decided differently, and the consequence, in tables.
   is done, what is not, what you learned that is written down nowhere else,
   and the exact next step — send it to your addressee with `SendMessage`, and stop
   there. Carrying on to the end anyway is the one failure this passage exists
-  to prevent. The hook says when; this says what you do about it.
+  to prevent.

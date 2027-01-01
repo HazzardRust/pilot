@@ -1189,6 +1189,11 @@ form.session p { overflow-wrap: anywhere; }
  */
 .ticket-queue ~ .ticket-queue { margin-top: 0.8rem; }
 .ticket-queue > summary { cursor: pointer; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; margin: 0 0 0.2rem; text-transform: uppercase; }
+/* The waiting reminders (system-reminders spec 5): a queue's heading and rows, in the quiet grey, since they ask nothing. */
+.reminders { margin-top: 0.8rem; }
+.reminders > h3 { color: var(--quiet); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; margin: 0 0 0.2rem; text-transform: uppercase; }
+.reminders li > a { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.reminders li > .when { color: var(--quiet); }
 #tickets .nobody, #reports .nobody { color: var(--quiet); }
 
 /* The run's section: the graph below, ruled off from what follows. */

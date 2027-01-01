@@ -172,6 +172,26 @@ test('neither card links to a half address', () => {
   assert.equal(cardOf(item, { items: [item], lanes: {}, tab: null, back: '/', all: false }).excerpt, pad(390));
 });
 
+test('a cut sign-off still shows its follow-up whole, once, on both cards', () => {
+  const line = 'Follow-up: in 2 days: read the import log, because the first real import runs tomorrow';
+  const cardsOf = (kind, body) => {
+    const item = { ...aQuestion(body), kind };
+    const web = /<div class="preview md">([\s\S]*?)<\/div>/.exec(renderHomePage([item]))[1];
+    return { web, rune: cardOf(item, { items: [item], lanes: {}, tab: null, back: '/', all: false }).excerpt };
+  };
+  const six = '1\n2\n3\n4\n5\n6';
+  // Lost to the six lines, and cut in its middle by the 400 characters.
+  for (const [body, kept] of [[`${six}\n7\n\n${line}\n\nmore`, six], [`${pad(380)}\n\n${line}\n\nmore`, pad(380).trimEnd()]]) {
+    const { web, rune } = cardsOf('gate2', body);
+    assert.equal(rune, `${kept}\n\n${line}`);
+    assert.equal(web.split('Follow-up:').length, 2, web);
+    assert.ok(web.endsWith(`<p>${line}</p><p class="more">…</p>`), web);
+  }
+  // Already whole in the cut, or on another kind: cut as any body is.
+  assert.equal(cardsOf('gate2', `${line}\n${six}`).rune, `${line}\n1\n2\n3\n4\n5`);
+  assert.equal(cardsOf('question', `${six}\n${line}`).rune, six);
+});
+
 test("a State cell's address stops at >", () => {
   const repo = 'C:/work/alpha';
   const state = 'on <http://x.test> now';
