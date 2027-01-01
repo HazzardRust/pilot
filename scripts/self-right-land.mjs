@@ -52,7 +52,7 @@ const redOf = ({ round }, check, log) => (round >= TRIES ? { type: 'spent', chec
 /** The failed `check`'s log at `sha`; a host that cannot give one costs the next agent the log, never the round. */
 function logOf(host, sha, check) {
   try {
-    const { runId, timedOut } = host.checks(sha).find(({ name, outcome }) => name === check && outcome === 'fail');
+    const { runId, timedOut } = host.checks(sha).find(({ name, outcome, cancelled }) => name === check && outcome === 'fail' && !cancelled);
     return [host.failedLog(runId), timedOut].filter(Boolean).join('\n');
   } catch (err) {
     say(`the log of ${check} could not be read: ${firstLine(err)}`);
@@ -60,25 +60,11 @@ function logOf(host, sha, check) {
   }
 }
 
-/** Whether a check ran and passed: one skipped, as a workflow skips a draft's, judged nothing. */
-const isPassed = ({ outcome, skipped }) => outcome === 'pass' && !skipped;
-
-/** `host` with no failed check that was only cancelled: gone where a check of its name passed, else still to come. */
-const uncancelled = (host) => host && {
-  ...host,
-  checks: (sha) => {
-    const checks = host.checks(sha);
-    const passed = new Set(checks.filter(isPassed).map(({ name }) => name));
-    return checks.filter(({ cancelled, name }) => !cancelled || !passed.has(name)).map((check) => (check.cancelled ? { ...check, outcome: 'pending' } : check));
-  },
-};
-
 /** What CI says of the fix's own commit: green is `landed`, which a pilot-branch fix has yet to earn by its merge. */
-function judged(right, given) {
+function judged(right, host) {
   const { head: sha } = right;
-  const host = uncancelled(given);
   const { state, failed: [check], why } = checksAt({ host, sha });
-  if (state === 'green' && host.checks(sha).some(isPassed)) return { type: 'landed', sha };
+  if (state === 'green') return { type: 'landed', sha };
   if (state === 'red') return redOf(right, check, logOf(host, sha, check));
   if (why !== undefined) throw new Error(`checks ${state} at ${sha.slice(0, 7)}: ${why}`);
   return { type: 'waiting' };

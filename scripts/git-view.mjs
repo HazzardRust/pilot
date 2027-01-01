@@ -83,19 +83,19 @@ function inEpoch(git, key, compute) {
 
 /**
  * The SHA `ref` points at, or null when there is no such ref (L4). `ref` is `HEAD`, one `rev-parse HEAD`,
- * or a full branch ref (`refs/heads/...`, `refs/remotes/...`), answered from one `for-each-ref` snapshot per epoch, so every tip a
+ * or a full branch ref (`refs/heads/...`, `refs/remotes/...`) or a carried merge's (`refs/pilot/resolved/...`), answered from one `for-each-ref` snapshot per epoch, so every tip a
  * command reads between two writes costs one spawn. A short name throws: `rev-parse` would disambiguate it.
  */
 export function tipOf(git, ref) {
   if (ref === 'HEAD') return git(['rev-parse', 'HEAD']);
-  if (!/^refs\/(?:heads|remotes)\//.test(ref)) throw new Error(`tipOf takes a full branch ref (refs/heads/, refs/remotes/) or HEAD, not ${ref}`);
+  if (!/^refs\/(?:heads|remotes|pilot\/resolved)\//.test(ref)) throw new Error(`tipOf takes a full branch ref (refs/heads/, refs/remotes/), refs/pilot/resolved/ or HEAD, not ${ref}`);
   return tips(git).get(ref) ?? null;
 }
 
-/** Every branch tip, full ref → SHA, from `tipOf`'s one `for-each-ref` snapshot per epoch (L4). */
+/** Every branch tip and carried merge, full ref → SHA, from `tipOf`'s one `for-each-ref` snapshot per epoch (L4). */
 export function tips(git) {
-  // Branches only: a repository's tags could outgrow the runner's output buffer, and no caller reads one.
-  const text = git(['for-each-ref', '--format=%(objectname) %(refname)', 'refs/heads', 'refs/remotes']);
+  // These only: a repository's tags could outgrow the runner's output buffer, and no caller reads one.
+  const text = git(['for-each-ref', '--format=%(objectname) %(refname)', 'refs/heads', 'refs/remotes', 'refs/pilot/resolved']);
   // The parse lives in the same epoch as the snapshot it parses, so the two are forgotten together.
   return inEpoch(git, '{"tips":true}', () => new Map(text.split('\n').filter(Boolean).map((line) => {
     const space = line.indexOf(' ');

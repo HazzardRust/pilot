@@ -44,11 +44,17 @@ Each due gate2, oldest first, then each new one a wait names:
    Then `pilot lander <gate2> add <paths>` by name, `commit`, and `gate` once on the final resolution; it installs
    the packages first. Red on a hunk you resolved: fix it and gate once more; still red, load `pilot:diagnosing-bugs`
    before another fix. `the install failed`, or red for a reason outside the hunks, goes up. Green: reply `Land
-   again`, and the deck lands that commit.
+   again`. Where CI is configured the deck puts that merge on the feature branch and refuses once,
+   `… now holds the resolved merge at <sha7>; it lands once its checks are green`: step 4.
 4. A refusal with no conflict is yours to retry: checks `pending` or `none`, an interrupted landing, or a base
-   that moved under the land.
-   Read the gate2's `checks` field and wait on no CI of your own (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`):
-   the land reads the checks again. Reply `Land again`; the deck lands fresh. A red gate or a red check goes up.
+   that moved under the land. Reply `Land again`; the deck lands fresh and reads the checks itself. A red gate, a red
+   check, or a `none` that names `skipped:` or `cancelled:` jobs goes up: no wait turns those green.
+   `now holds the resolved merge at <sha7>` is the one refusal whose checks you follow
+   (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`). In turn, one call each: `pilot checks <sha7>`, never with
+   `--wait`, then `deck_wait` with `timeout` at most 300000, which ends at once on a new press, refusal or reply.
+   Take what that wait returned first, a conflict above all, then read the checks again. `green`: `Land again`.
+   `pending`, `unread` or a `none` with no names: go on. `red`, a `none` that names jobs, or still not green 45
+   minutes after that gate2's `landing.at`: `Needs attention:`, with the checks line.
    A landing the deck restarted under may still be running: `Land again` only once that land has exited, since
    while its child lives the deck refuses the reply and runs nothing, a refusal you wait out, never work around.
 5. Landed: close the run, in this order. `pilot lander <gate2> prune` removes the run's worktrees and keeps one

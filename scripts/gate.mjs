@@ -287,6 +287,8 @@ export function gateEnv(given, slot, spawns, guard) {
   // A push inside the suite goes to a throwaway remote, so it is not read for personal text (push-check A8).
   // The clock is the landing's (landing-fixes A13): a test that waits for a slot of its own never touches it.
   const { PILOT_TEST_SCOPE: _scope, PILOT_CLOCK: _clock, ...env } = withoutPushCheck(given);
+  // An agent's marker is its own: a suite the lander or a self-right's agent starts is neither. Windows names have no case.
+  for (const name of Object.keys(env)) if (['PILOT_LANDER', 'PILOT_SELF_RIGHT_AGENT'].includes(name.toUpperCase())) delete env[name];
   const cap = `--max-old-space-size=${CHILD_HEAP_MB}`;
   const options = [];
   const inherited = (env.NODE_OPTIONS ?? '').split(/\s+/).filter(Boolean);

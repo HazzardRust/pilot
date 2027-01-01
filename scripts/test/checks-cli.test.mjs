@@ -10,6 +10,7 @@ import { main } from '../checks-cli.mjs';
 
 const SHA = '5fef2ab0123456789abcdef0123456789abcdef0';
 const check = (name, outcome) => ({ name, outcome });
+const skipped = (name) => ({ ...check(name, 'pass'), skipped: true });
 const ANSWERS = {
   green: [check('test', 'pass')],
   red: [check('test', 'fail'), check('lint', 'pass')],
@@ -22,9 +23,11 @@ const ANSWERS = {
   // A self-hosted repository's own job names, with no `gate` job at all (gate-tooling spec 8).
   selfRed: [check('unit', 'fail'), check('e2e', 'pass')],
   selfGreen: [check('unit', 'pass'), check('e2e', 'pass')],
-  // A sha whose gate job was skipped whole (gate.yml's `if`): the host maps `skipped` to pass, as it did for 057f8a8.
-  gateSkipped: [check('gate', 'pass'), check('rune-deck', 'pass')],
-  gateSkippedLegRed: [check('gate', 'pass'), check('gate (ubuntu-latest)', 'fail')],
+  // A sha whose gate job was skipped whole (gate.yml's `if`): the host maps `skipped` to pass and marks it, as it did for 057f8a8.
+  gateSkipped: [skipped('gate'), check('rune-deck', 'pass')],
+  allSkipped: [skipped('gate'), skipped('floor')],
+  calledOff: [check('test', 'pass'), { ...check('lint', 'fail'), cancelled: true }],
+  gateSkippedLegRed: [skipped('gate'), check('gate (ubuntu-latest)', 'fail')],
 };
 
 /** A host answering `states` in turn (the last one repeats); `unread` throws. Records every sha it is asked. */
@@ -202,11 +205,18 @@ test('the CLI exits on the verdict, not none', async (t) => {
 test('a skipped gate is the leg\'s answer', async (t) => {
   const run = await runChecks(t, ['--wait', '--leg', 'ubuntu-latest'], fakeHost('gateSkipped'));
   const all = await runChecks(t, ['--wait'], fakeHost('gateSkipped'));
-  assert.equal(all.out, 'checks green at 5fef2ab\n', 'the all-leg read of the same host');
-  assert.deepEqual([run.code, run.out, run.slept], [all.code, 'checks green at 5fef2ab on ubuntu-latest\n', []]);
+  assert.deepEqual([all.code, all.out], [0, 'checks green at 5fef2ab: skipped: gate\n'], 'the all-leg read of the same host');
+  assert.deepEqual([run.code, run.out, run.slept], [5, 'checks none at 5fef2ab on ubuntu-latest: skipped: gate\n', []]);
   const host = fakeHost('gateSkipped');
   await runChecks(t, ['--wait', '--leg', 'ubuntu-latest'], host);
   assert.equal(host.asked.length, 1, 'one host read');
+});
+
+test('a wait ends at once on jobs that were skipped or called off', async (t) => {
+  for (const [state, line] of [['allSkipped', 'skipped: gate, floor'], ['calledOff', 'cancelled: lint']]) {
+    const run = await runChecks(t, ['--wait', '5'], fakeHost(state));
+    assert.deepEqual([run.code, run.out, run.slept], [5, `checks none at 5fef2ab: ${line}\n`, []], state);
+  }
 });
 
 test('a bare gate that failed answers the leg red', async (t) => {
