@@ -45,7 +45,8 @@ test('a bad post is refused', () => {
   }
   refused(post({}, { kind: 'report' }), /only a question/);
   refused(post({}, { title: 'Blocked: rm x' }), /Blocked step/);
-  refused(post({ admin: true }), /nothing else/);
+  refused(post({ rights: true }), /nothing else/);
+  refused(post({ admin: 'yes' }), /admin is true/);
   refused({ ...post(), run: null }, /an object/);
 });
 

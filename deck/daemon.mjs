@@ -24,7 +24,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { atomicWriteFileSync, privateDir } from '../hooks/lib/atomic-write.js';
 import { ensureSecret } from '../hooks/lib/deck-secret.js';
-import { hostPlatform } from '../hooks/lib/platform.js';
+import { hostPlatform, isWindows } from '../hooks/lib/platform.js';
 import { step } from '../hooks/lib/wrapper-log.js';
 import { dropOldEndings, limitHold, limitWaiting } from './agent-ending.mjs';
 import { lastHeardAt } from './agents.mjs';
@@ -41,6 +41,7 @@ import { dropOldRights, rightsRunning } from './rights.mjs';
 import { tickRights } from './self-righter.mjs';
 import { announceChange, changes, CHANGED_FOR_BROWSER } from './server-wait.mjs';
 import { commandsRunning, loseRuns } from './run-command.mjs';
+import { windowsAsks } from './run-rights.mjs';
 import { judgeOffMain } from './liveness.mjs';
 import { offMain, readTable } from './off-main.mjs';
 import { oneLine } from './one-line.mjs';
@@ -322,6 +323,7 @@ export async function main() {
   turn('lost-runs')
     .then(() => loseRuns().length > 0 && announceChange('run'))
     .catch((err) => console.error('[deck] the commands the last deck left could not be marked:', err?.message ?? err));
+  if (isWindows()) windowsAsks(); // read now, so the first marked card drawn has the answer
   // The recorded lander is adopted, never doubled, and a hung one killed by its pid; each minute after, the same pass
   // hears an exit this daemon has no listener for (standing-lander spec 10, A4), after a try for each explorer the usage limit held back.
   const tellWait = waitTeller(announceChange);

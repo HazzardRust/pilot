@@ -154,6 +154,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `run-programs.mjs` | `programFor`: the full path and arguments of the program a Run card names, or a refusal; `argumentsFor` puts the command in as that program takes it (run-from-deck A10) |
 | `run-post.mjs` | a Run card's checks at post (`runFields`), its fingerprint (`printOf`), and what both decks draw of it (`runCard`) |
 | `run-command.mjs` | `pressRun`, `stopRun`, how a run ends and is told once, and `loseRuns` at a deck's start (run-from-deck spec 2, 4, 6, 10) |
+| `run-rights.mjs` | `isProtected`: whether a marked Run card's program may have administrator rights; `windowsAsks`: whether this computer asks first (run-from-deck spec 13) |
 | `run-route.mjs` | `POST /run` and `POST /run/stop`, from the deck's own page only, and the headers that keep every page out of a frame (run-from-deck spec 5, 11) |
 | `steps-command.mjs` | `pilot steps [--recent]` prints the list, `pilot steps set` changes one step from a JSON object on stdin |
 | `steps-route.mjs` | `/api/steps`: GET the list and a repository's recent steps, POST one change, refused with an `Origin` |
