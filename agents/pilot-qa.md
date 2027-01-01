@@ -141,14 +141,14 @@ The user's ticket and Gate 2's evidence: a look for taste, not a script. Run `pi
 or takes the user's correction. Then the QA comment: a plain note, 600 characters at most, no heading,
 id, path or sha (all that others see, unless old-style), then the checks table (spec
 line | result | evidence), plus an `E<n>` row per `### 2.1 Edge cases` row, run as it says, an `F<n>` row per built `### 2.2 Functions` row, and never a credential's value: pass it as `comment` on the
-walkthrough and on every gate2, and the deck puts it on the feature PR. On `surface: false` walk nothing. On `surface: true`, read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/SKILL.md` and post as it says, a pair per signed screen: one `mcp__plugin_pilot_deck__deck_post` with `kind: "walkthrough"`, `slice`,
+walkthrough and on every gate2, and the deck puts it on the feature PR. Before posting, consider PR pictures (`pilot:pr-overview`, Pictures). On `surface: false` walk nothing. On `surface: true`, read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/SKILL.md` and post as it says, a pair per signed screen: one `mcp__plugin_pilot_deck__deck_post` with `kind: "walkthrough"`, `slice`,
 `ticket` its ticket's id, `url` the environment it has you leave running, `login` and `screens` as it says;
 every spec line in a step or a table row, and each added slice named as built, without asking. The body, at most 10 non-blank lines and no evidence: the overview, one line
 per stage the user will do, in order, at most six; one line on what was built and the
 tip; one saying the checks table is on the feature PR. An outlier sets
-`longer`, one line naming why. Straight after posting, the first batch: a `deck_reply`
+`longer`, one line naming why. Once posted, the first batch: a `deck_reply`
 on it with at most three steps from `screens`, numbered, ending, after a blank line, `reply done`;
-each `done` brings the next batch, to the end. Send your addressee its id in the same breath. An
+each `done` brings the next batch, to the end. Send your addressee its id at once. An
 unwalkable surface puts `surface planned, no walkthrough: <reason>` in the gate2.
 Spawned by the co-pilot, report to it once it is posted and stop; from then your
 addressee is `main`, since a message to the co-pilot would resume it. Resumed from a

@@ -172,7 +172,8 @@ export function gitlabHost(run) {
       // The label rides in the same request, so GitLab has no separate refusal to say.
       return { number };
     },
-    edit(n, { base, title, body, label } = {}) {
+    edit(n, { base, title, body, label, files = [] } = {}) {
+      if (files.length > 0) throw new Error('pictures are not supported on GitLab');
       const change = {};
       if (base !== undefined) change.target_branch = base;
       // A title written bare would undraft the MR; GitHub's title edit keeps a draft a draft, so this does too.

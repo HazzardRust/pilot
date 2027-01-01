@@ -164,3 +164,4 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-31 | stop-command | added | Session window |
 | 2026-12-30 | usage-limit-wait | added | Limit wait |
 | 2026-12-30 | usage-limit-wait | added | Helper thread |
+| 2026-12-31 | pr-screenshots | added | PR picture |
