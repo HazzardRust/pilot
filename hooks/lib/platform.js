@@ -211,4 +211,4 @@ function claudeBin(env = process.env, platform = hostPlatform()) {
   return onSearchPath(isWindows(platform) ? 'claude.exe' : 'claude', env, platform);
 }
 
-module.exports = { claudeBin, hostPlatform, isWindows, killStart, killTree, onSearchPath, pathKey };
+module.exports = { claudeBin, gitBashes, hostPlatform, isWindows, killStart, killTree, onSearchPath, pathKey, runnable };

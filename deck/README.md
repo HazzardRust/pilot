@@ -148,6 +148,9 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `agent-ending.mjs` | how an agent the deck started ended, read from its own output's file; the 15-minute wait of all of them after the usage limit refused one (usage-limit-wait L1, L4) |
 | `starter.mjs` | `startProgram`: the one way the deck starts a program, on one long-lived helper thread, so no page waits for the start; the pid comes with `spawn`, a lost thread's programs are watched by pid (usage-limit-wait L5) |
 | `starter-worker.mjs` | the helper thread: starts what `starter.mjs` asks for and tells its pid, output, errors and end |
+| `run-host.mjs` | `startHost`: a Run card's command started through the host for this system, its end and output reported, and a stop that says whether it was confirmed (run-from-deck A6, A8); the Windows host is `run-host.ps1` |
+| `run-host-posix.mjs` | the macOS and Linux host: leads a process group, starts the command in it, and ends the group when the command ends or the deck's socket closes |
+| `run-programs.mjs` | `programFor`: the full path and arguments of the program a Run card names, or a refusal; `argumentsFor` puts the command in as that program takes it (run-from-deck A10) |
 | `steps-command.mjs` | `pilot steps [--recent]` prints the list, `pilot steps set` changes one step from a JSON object on stdin |
 | `steps-route.mjs` | `/api/steps`: GET the list and a repository's recent steps, POST one change, refused with an `Origin` |
 | `step-route.mjs` | `POST /step`: the user's tick on one human step, behind the trusted-origin check; a 303 back to `back` or the thread (fewest-user-steps L5) |
