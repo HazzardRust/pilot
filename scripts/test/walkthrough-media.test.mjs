@@ -40,7 +40,7 @@ test('the rule names the deck\'s own recording limits', () => {
 });
 
 test('QA\'s prompt pin moves only by a decision of its own', () => {
-  // The bound in qa-preview.test.mjs is repeated here, so a raise is made twice and on purpose (last: run-from-deck S2, +126).
+  // The bound in qa-preview.test.mjs is repeated here, so a raise is made twice and on purpose (last: run-from-deck S4, +16.5).
   const pins = [...read('scripts/test/qa-preview.test.mjs').matchAll(/own <= ([\d.]+)/g)].map((m) => Number(m[1]));
-  assert.deepEqual(pins, [5746.5]);
+  assert.deepEqual(pins, [5763]);
 });
