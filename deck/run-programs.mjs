@@ -14,9 +14,10 @@ const BASH = ['--noprofile', '--norc', '-c'];
 const SHELLS = {
   powershell: { args: POWERSHELL, find: (env) => (isWindows() ? system32('WindowsPowerShell', 'v1.0', 'powershell.exe') : onSearchPath('pwsh', env)) },
   cmd: { args: ['/d', '/s', '/c'], find: () => (isWindows() ? system32('cmd.exe') : null) },
-  'git bash': { args: BASH, find: (env) => (isWindows() ? gitBashes(env)[0] : null) },
+  // Looked for in `process.env`, which ignores a name's case; `env` is a copy that does not, and Git Bash spells PROGRAMFILES.
+  'git bash': { args: BASH, find: () => (isWindows() ? gitBashes(process.env)[0] : null) },
   // On Windows never the one on PATH: System32's bash.exe starts Linux.
-  bash: { args: BASH, find: (env) => (isWindows() ? gitBashes(env)[0] : onSearchPath('bash', env)) },
+  bash: { args: BASH, find: (env) => (isWindows() ? gitBashes(process.env)[0] : onSearchPath('bash', env)) },
   zsh: { args: ['-f', '-c'], find: (env) => onSearchPath(isWindows() ? 'zsh.exe' : 'zsh', env) },
 };
 

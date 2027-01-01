@@ -2,6 +2,7 @@
 import './no-open.mjs';
 
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -36,6 +37,18 @@ test('bash is a full path, and on Windows Git Bash whatever PATH says', () => {
   assert.equal(programFor({ program: 'git bash', command: 'ls' }).program, bash.program);
   assert.equal(programFor({ program: 'bash.exe', command: 'ls' }).program, bash.program);
   assert.equal(programFor({ program: 'cmd', command: 'dir' }).takesLines, false);
+});
+
+test('a deck started from Git Bash, which spells the variable PROGRAMFILES, finds Git Bash', { skip: !isWindows() && 'Windows only' }, () => {
+  // In a process of its own: the deck keeps its environment as a plain copy, where a name's case counts, before it strips it.
+  const code = `const { searchPathOnly } = await import(${JSON.stringify(new URL('../../scripts/pilot-branch.mjs', import.meta.url).href)});
+    searchPathOnly();
+    const { programFor } = await import(${JSON.stringify(new URL('../run-programs.mjs', import.meta.url).href)});
+    console.log(['git bash', 'bash'].map((program) => programFor({ program }).program).join());`;
+  const env = { PROGRAMFILES: process.env.ProgramFiles, SystemRoot: process.env.SystemRoot, PATH: path.join(process.env.SystemRoot, 'System32') };
+  const found = execFileSync(process.execPath, ['--input-type=module', '-e', code], { env, encoding: 'utf8', windowsHide: true });
+  const { program } = programFor({ program: 'bash' });
+  assert.equal(found.trim(), [program, program].join());
 });
 
 test("Windows' own programs are found in its folder, whatever SystemRoot says", { skip: !isWindows() && 'Windows only' }, (t) => {
