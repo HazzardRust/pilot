@@ -22,7 +22,7 @@ const AGENTS = [
   'react-reviewer',
   'python-reviewer',
   'database-reviewer',
-  'silent-failure-hunter',
+  'language-reviewer',
   'build-error-resolver',
   'react-build-resolver',
   'code-explorer',

@@ -6,7 +6,7 @@ description: "The review contract every pilot reviewer preloads: what to flag, w
 upstream: code-review 1.0.1 - commands/code-review.md
 copyright: none stated (the LICENSE appendix is unfilled); author Anthropic, per its .claude-plugin/plugin.json
 licence: Apache-2.0 - see THIRD-PARTY-NOTICES.md
-adapted: changed by this project: the PR pipeline (skip check, haiku and Opus agents, gh and inline comments) is dropped; its high-signal rule, its false-positive list, its quoted-rule citation and its per-issue validation are kept as sections a single preloaded reviewer works by, reporting pilot's table and verdict (code-review-overhaul L1-L5); a checklist's own items are carved out of the input-dependence line (S9, S12)
+adapted: changed by this project: the PR pipeline (skip check, haiku and Opus agents, gh and inline comments) is dropped; its high-signal rule, its false-positive list, its quoted-rule citation and its per-issue validation are kept as sections a single preloaded reviewer works by, reporting pilot's table and verdict (code-review-overhaul L1-L5); a checklist's own items are carved out of the input-dependence line (S9, S12); the rules folders a brief names, and the `Rules read:` line (any-language-review S1)
 ledger: vendor/review.md
 -->
 
@@ -40,6 +40,14 @@ Potential issues that depend on specific inputs or state are not findings either
 
 The rules are the `CLAUDE.md` files on the path of each changed file (the repository root and every directory down to the file), plus the root `REVIEW.md`, all read from the base, never the head, so the diff cannot rewrite the rules it is judged by: `git show <base>:<dir>/CLAUDE.md`. A `CLAUDE.md` applies only to files under its own directory. A rules finding quotes the rule in the `Evidence` cell with its `file:line`; a rule you cannot quote is not a finding.
 
+Your brief may also give the lines `pilot reviewers` printed. You are then this diff's only language reviewer: review all
+its code, and take on what your own definition leaves to another language reviewer. What you take on counts as items of
+your own checklist, and this overrides any step of your definition that narrows the diff to your own files, stops
+without them, or expects a second reviewer. In each `rules:` folder, read every
+file, except a `hooks.md` about editor or tool hooks (React's is about React's own hooks: read it), and skip a folder whose framework this project does not use. Its rules apply to the changed
+files in that language, and are read where the folder is, not from the base. One counts as broken only where it states a
+must ("must", "never", "always", "do not"); "prefer" and "consider" do not. The project's `CLAUDE.md` and `REVIEW.md` win over it.
+
 ## Spec
 
 The slice file's `## Behaviours` (or, in an older slice file, its `## Tests`) is the spec, read from the base like the rules (`git show <base>:<slice file>`), or, unless the run is old-style, at the path in your brief, in the folder `pilot plan dir <slug>` prints; a diff that edits the slice file is one row. Report:
@@ -52,14 +60,19 @@ Quote the behaviour's line in `Evidence`. Report a missing test only for a `test
 
 ## Report
 
-The report is one table and the verdict line, nothing else: no heading, no preamble, no closing prose. Anything you want to say about scope is one row. The implementer copies the rows into its report, so a finding that is not a row is a finding lost.
+The report is one table, the `Rules read:` line below where it is due, and the verdict line, nothing else: no heading, no preamble, no closing prose. Anything you want to say about scope is one row. The implementer copies the rows into its report, so a finding that is not a row is a finding lost.
 
 | Severity | File:line | Finding | Evidence | Fix |
 | --- | --- | --- | --- | --- |
 | HIGH | `src/session.ts:42` | what is wrong, in one sentence | the quoted rule or behaviour line, the failing command, or why it fails whatever the input | the concrete change |
 
-Severities are CRITICAL, HIGH, MEDIUM, LOW and PRE-EXISTING. Give a file and line on every row. One row per unique issue. Close with `Verdict: BLOCK`, `Verdict: WARN` or `Verdict: APPROVE`: by the approval criteria your own definition states, otherwise BLOCK on any CRITICAL, WARN on any HIGH. PRE-EXISTING rows never move the verdict. An empty table and `Verdict: APPROVE` is the right answer when nothing is wrong.
+Severities are CRITICAL, HIGH, MEDIUM, LOW and PRE-EXISTING. Give a file and line on every row. One row per unique issue.
+
+Given a `rules:` or `no rules:` line, write one line just above the verdict: `Rules read: <folder names>`, only the folders you
+opened, or `Rules read: none for <files>`, only the `no rules:` files; for both, `Rules read: <folder names>; none for <files>`.
+
+Close with `Verdict: BLOCK`, `Verdict: WARN` or `Verdict: APPROVE`: by the approval criteria your own definition states, otherwise BLOCK on any CRITICAL, WARN on any HIGH. PRE-EXISTING rows never move the verdict. An empty table and `Verdict: APPROVE` is the right answer when nothing is wrong.
 
 ## Verify
 
-When your brief hands you one finding to verify rather than a diff to review, you confirm it with evidence or refute it; you do not look for new findings. Check that the stated issue is truly an issue, with high confidence, in the code at the head: a "variable is not defined" finding is checked against the definition; a rules finding is checked that the quoted rule exists at its `file:line` on the base, applies to the file's path, and is actually broken; a spec finding is checked against the slice file's line. Answer with one row of the `## Report` table and one line, `Confirmed: <why>` or `Refuted: <why>`.
+When your brief hands you one finding to verify rather than a diff to review, you confirm it with evidence or refute it; you do not look for new findings. Check that the stated issue is truly an issue, with high confidence, in the code at the head: a "variable is not defined" finding is checked against the definition; a rules finding is checked that the quoted rule exists at its `file:line` on the base (or in its rules folder), applies to the file's path, and is actually broken; a spec finding is checked against the slice file's line. Answer with one row of the `## Report` table and one line, `Confirmed: <why>` or `Refuted: <why>`.
