@@ -69,6 +69,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `host-github.mjs` | the GitHub adapter: **Host** over `gh`, and the one `gh` process start, argv only, refusing any call off its argv allowlist before a process starts (other-host spec 2, L5) |
 | `host-gitlab.mjs` | the GitLab adapter: **Host** over `glab api` REST v4 on the current project's merge requests, and the one `glab` process start, argv only, refusing any call off its own allowlist before a process starts (other-host spec 4, 6, A3) |
 | `host.mjs` | the host: reads `pilot.host` (unset is `github`) and hands back its **Host** adapter, or null at `none` (other-host spec 1-3) |
+| `http.mjs` | `http` and `getText`: `node:http` for what the daemon loads, without the fetch client an `import` of it brings along |
 | `idle.mjs` | the user's deck's idle rule: it exits after 10 minutes with no session, no landing and no request, reading the process table only when the other two hold (process-gc L2, ADR 0136) |
 | `items.mjs` | the item vocabulary: kinds, fields, open or closed, whose turn |
 | `items-answer.mjs` | `answeredBy`: whether a reply's owner kind answered it after the delivery |
@@ -146,7 +147,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `standard-steps.mjs` | the machine's one list of steps the user is often given: the shipped five with the store's changes on top, a named step written out as it is posted, a free-worded one refused (standard-steps L3) |
 | `run-program.mjs` | `runProgram`: a short program run to its end through `startProgram`, its output gathered, for telemetry's and the re-cut check's git and the backup |
 | `agent-ending.mjs` | how an agent the deck started ended, read from its own output's file; the 15-minute wait of all of them after the usage limit refused one (usage-limit-wait L1, L4) |
-| `starter.mjs` | `startProgram`: the one way the deck starts a program, on one long-lived helper thread, so no page waits for the start; the pid comes with `spawn`, a lost thread's programs are watched by pid (usage-limit-wait L5) |
+| `starter.mjs` | `startProgram`: the one way the deck starts a program, on one helper thread that ends once nothing it started runs, so no page waits for the start; the pid comes with `spawn`, a lost thread's programs are watched by pid (usage-limit-wait L5) |
 | `starter-worker.mjs` | the helper thread: starts what `starter.mjs` asks for and tells its pid, output, errors and end |
 | `steps-command.mjs` | `pilot steps [--recent]` prints the list, `pilot steps set` changes one step from a JSON object on stdin |
 | `steps-route.mjs` | `/api/steps`: GET the list and a repository's recent steps, POST one change, refused with an `Origin` |
