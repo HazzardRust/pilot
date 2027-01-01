@@ -16,5 +16,7 @@ export function getText(url, timeoutMs) {
       response.on('error', reject);
     });
     request.on('error', reject);
+    // An answer that is none, such as `101 Switching Protocols`, ends the request with neither of the above.
+    request.on('close', () => reject(new Error('the connection closed without an answer')));
   });
 }
