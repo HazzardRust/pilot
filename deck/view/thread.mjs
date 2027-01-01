@@ -4,13 +4,14 @@
  * markdown with ids read as titles (L8), so the Rune deck draws them with `rune-kit`'s `Markdown`.
  * `threadView` is pure; `seeThread` is the one write, the notice clear `GET /thread/<id>` makes.
  */
-import { labelOf } from '../../hooks/lib/deck-events.js';
+import { labelOf, wordsOf } from '../../hooks/lib/deck-events.js';
 import { itemNamed } from '../item-index.mjs';
 import {
   KIND_REPORT, KIND_SIGNOFF, KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, accentOf, authorKind, isBlocking, isGate, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
   standingOf, threadState, ticketWornBy, waitingOn,
 } from '../items.mjs';
 import { seenChain } from '../items-pass.mjs';
+import { runCard } from '../run-post.mjs';
 import { archivedItem, clearNotice, deckSnapshot } from '../store.mjs';
 import { tabFor } from '../tabs.mjs';
 import { holdsUpWords } from '../waiting.mjs';
@@ -18,6 +19,7 @@ import { stepCommandWord } from '../walkthrough-shape.mjs';
 import { GATE_NAMES, STATE_BUCKETS, chainNote, stepsKind, stepsOwedOf } from '../ui/render-cards.mjs';
 import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
 import { askedOf, foldsSteps, gateEvidence, lessonSource, skippedOf } from '../ui/render-parts.mjs';
+import { fenced } from '../ui/markdown.mjs';
 import { openWalkIn, tabsIn } from './derived.mjs';
 
 // An id, alone or as a thread's path; or a whole web address, taken first and kept as typed: a title put in place
@@ -231,7 +233,9 @@ export function threadView(reads, { id, all = false }, archived = null) {
     },
     typeNote: noteFor(item) ?? undefined,
     author: item.author === undefined ? 'pilot' : authorKind(item.author),
-    body: titled(item.body, items),
+    // A Run card's body is one line; its command goes under it for a Rune that knows no `run` (run-from-deck E18).
+    body: titled(item.body, items) + (item.run ? `\n\n${fenced(item.run.command)}` : ''),
+    run: runCard(item, Date.now()) ?? undefined,
     ...filesOf(item), // the post's own files (an agent's deck_post), under the body as a message's are under its words
     chainNote: chainNote(item),
     teaches: lessonSource(item),
@@ -240,7 +244,7 @@ export function threadView(reads, { id, all = false }, archived = null) {
       const seen = seenOf(message);
       // A deck message's label leads its text, so a Rune of any age draws it (deck-message-events A2).
       const label = labelOf(message);
-      const text = titled(message.text, items);
+      const text = titled(wordsOf(message), items);
       return { by: byOf(message), at: message.repliedAt, text: label === null ? text : `**${label}**\n\n${text}`, ...(typeof message.pickedUpAt === 'string' && { pickedUpAt: message.pickedUpAt }), ...(seen && { seen }), ...filesOf(message) };
     }),
     resolution: isOpen(item) ? undefined : titled(item.resolution, items),

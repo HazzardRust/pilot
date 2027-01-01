@@ -761,6 +761,15 @@ test('a fresh reply is quoted in full beside a short line for the thread still u
   assert.ok(gated.additionalContext.endsWith(GATE_SENTENCE), 'an unsigned gate ends the repeat with the gate sentence');
 });
 
+test("a command's end on the architect's thread is not the pilot's to answer; a landing line there is", function () {
+  const { unanswered } = require('../lib/deck.js');
+  const on = function (owner, event) {
+    return { id: owner + ' ' + event, kind: 'question', owner: owner, replies: [{ from: 'deck', event: event, text: 'x', seq: 6 }] };
+  };
+  const items = [on('architect', 'command-ended'), on('architect', 'landing-short'), on('pilot', 'command-ended')];
+  assert.deepEqual(unanswered(items, items.map(({ id }) => id), 1, null).map(({ id }) => id), ['architect landing-short', 'pilot command-ended']);
+});
+
 test('parallel tool calls deliver one reply exactly once', async function (t) {
   const home = makeHome(t);
   const deck = await deckFor(t);

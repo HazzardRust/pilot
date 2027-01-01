@@ -19,8 +19,7 @@ import {
   KIND_REPORT,
   KIND_STEPS,
   KIND_TICKET,
-  KIND_USER,
-  KIND_WALKTHROUGH,
+  KIND_USER, KIND_WALKTHROUGH,
   SIGN_OFF, SILENT_KINDS,
   authorKind,
   chosenOf,
@@ -74,6 +73,7 @@ import {
 } from './store-core.mjs';
 import { archivedItem } from './store-archive.mjs';
 import { answeredBy } from './items-answer.mjs';
+import { runFields } from './run-post.mjs';
 import { claimForExplorer, doneOn, reportCloses } from './store-steps.mjs';
 import { gate2Gaps, replacesGate } from './small.mjs';
 import { followUpGaps } from './reminders.mjs';
@@ -106,7 +106,7 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
   refusePoster(kind, author);
   requireText('title', title);
   requireText('body', body);
-  ({ kind, title, body, author, longer, ...given } = blockedStepFields({ kind, title, body, author, longer, ...given })); // a debt step loses Skip it (stuck-stash A2)
+  ({ kind, title, body, author, longer, ...given } = runFields(blockedStepFields({ kind, title, body, author, longer, ...given }))); // a debt step loses Skip it (stuck-stash A2)
   // A question is read and answered on one screen (L7); the rest belongs in a file.
   if (kind === KIND_QUESTION && questionLength(title, body) > MAX_QUESTION_CHARS) {
     throw new DeckRefusal(

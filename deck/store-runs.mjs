@@ -26,6 +26,7 @@ import {
 } from './items.mjs';
 import { answeredBy } from './items-answer.mjs';
 import { passedAt } from './items-pass.mjs';
+import { isForOwner } from '../hooks/lib/deck-events.js';
 import { smallJobsOf } from './small.mjs';
 import { itemNamed } from './item-index.mjs';
 import {
@@ -133,8 +134,8 @@ export function ownerFilter(kind) {
     // A parked green ticket's walkthrough: its QA agent has ended, so the reply is the live pilot's.
     const parked = parkedTicketOf(items, reply) !== undefined;
     if (parked && kind !== 'pilot') return false;
-    // A deck line is its `to`'s, else the pilot's whoever owns the thread (three-lanes L7); a taken default is its owner's (never-stuck spec 10).
-    if (reply?.from === 'deck' && reply.default !== true) return kind === (reply.to ?? 'pilot');
+    // A deck line is its `to`'s, else the pilot's whoever owns the thread (three-lanes L7); `isForOwner`'s are its owner's.
+    if (reply?.from === 'deck' && !isForOwner(reply)) return kind === (reply.to ?? 'pilot');
     // The Sign off is the pilot's Gate 2 too, whoever owns the thread, and handing it to
     // one of the two hides it from neither (L2).
     if (isGateReply(item, reply)) return kind === 'pilot' || ownerOf(item) === kind;
@@ -588,8 +589,7 @@ export function setSlices(runId, slices, feature, given = {}) {
   refuseCredentials('this status', stringsIn({ name, table, fields }).join('\n'));
 
   // The closing call empties the tab and its tree; the record below keeps the table.
-  const finished = fields?.finished !== undefined;
-  run.slices = finished ? [] : table;
+  run.slices = fields?.finished !== undefined ? [] : table;
   if (name !== undefined) run.feature = name;
   // A table is the session saying where it has got to, which is the plainest
   // activity there is, and the one write that names its own run — so it is the

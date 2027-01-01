@@ -173,6 +173,21 @@ export const TOOLS = [
         blocking: { type: 'boolean' },
         // A ticket-making question, taught by ticket-making: it holds no gate (yellow-lane L4).
         proposal: { const: true },
+        run: {
+          type: 'object',
+          description:
+            "a command you can't run yourself, for the user to run with one press: it needs their rights, their sign-in or their decision. " +
+            'Never one you can run, one auto mode refused (already a Blocked step), or one that asks questions. ' +
+            'The deck tells you how it ended; then close the thread.',
+          properties: {
+            command: { type: 'string' },
+            program: { type: 'string', description: 'powershell, cmd, git bash or a path' },
+            args: { type: 'array', items: { type: 'string' } },
+            dir: { type: 'string' },
+            admin: { const: true, description: 'needs administrator rights' },
+          },
+          required: ['command', 'program', 'dir'],
+        },
         url: {
           type: 'string',
           description: `${kindsWith('url')} only: any locator`,

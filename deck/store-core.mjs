@@ -334,6 +334,10 @@ function detailOf(kind, given, blockedStep = false) {
       if (value) detail[field.name] = true;
       continue;
     }
+    if (field.object) {
+      detail[field.name] = value; // `runFields` checked it
+      continue;
+    }
     detail[field.name] = field.list
       ? requireList(field.name, value, field.list)
       : requireText(field.name, value, field.most);

@@ -329,7 +329,8 @@ function storeTool(name, args, deps) {
     refuseComment(args);
     const found = foundFor(name, args, { reads, lineageTimeout, ledgerHome });
     // Neither the run, a `subdeck` nor the guard's `tokens` argument is stored on the item: a caller stamps nothing.
-    const { run, subdeck: _subdeck, tokens, ...fields } = args ?? {};
+    const { run, runCard, subdeck: _subdeck, tokens, ...rest } = args ?? {};
+    const fields = runCard === undefined ? rest : { ...rest, run: runCard }; // `run` on the wire is the caller's session
     // Whether this post is the concluding move is read off the ticket's state either side of it (yellow-never-idle spec 2).
     const stateOfNamed = ({ items }) => {
       const named = items.find((each) => each.id === fields.ticket && each.kind === KIND_TICKET);

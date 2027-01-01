@@ -115,7 +115,10 @@ test('the pilot pin holds at its new number', async (t) => {
   const pilot = rows.find((row) => row.agent === 'pilot');
   const own = (pilot.definition + pilot.skills + pilot.tools) / 4;
   // +20.5 (fewest-user-steps S3): deck_status's `strike` schema; a bare `strike` cannot fit the architect's 0 headroom either.
-  assert.ok(own <= 7721.5, `pilot's own share is ${own} tokens, over its 7721.5`);
+  // +133.75 (run-from-deck S2): deck_post's `run` schema, most of it the guidance signed at Gate 1; its field notes were cut first.
+  // +16.5 (run-from-deck S4): `admin` in deck_post's `run` schema, its note cut to three words.
+  // +3.25 (merge of walkthrough-pictures): its "or walkthrough" in pilot.md fitted the slack that run-from-deck's schema had already taken.
+  assert.ok(own <= 7875, `pilot's own share is ${own} tokens, over its 7875`);
 });
 
 // pilot-explorer's own share, in tokens. History: ADR 0251; a raise's reason: its commit (git log -L "/^  assert.*pilot-explorer's own share is/,+1:scripts/test/measure-prompt.test.mjs").
@@ -138,5 +141,7 @@ test("the architect's own share stays at or under its pin", async (t) => {
   const own = (row.definition + row.skills + row.tools) / 4;
   // +26.5 (fewest-user-steps S3): deck_status's `strike` schema, at its shortest that still states the contract.
   // -13.5 (plain-words S5): the voice section points at the plain-words skill, which carries the grammar and security lines it drops.
-  assert.ok(own <= 11246.25, `pilot-architect's own share is ${own} tokens, over its 11246.25`);
+  // +138.75 (run-from-deck S2): deck_post's `run` schema, most of it the guidance signed at Gate 1; its field notes were cut first.
+  // +16.5 (run-from-deck S4): `admin` in deck_post's `run` schema, its note cut to three words.
+  assert.ok(own <= 11401.5, `pilot-architect's own share is ${own} tokens, over its 11401.5`);
 });

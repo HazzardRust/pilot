@@ -155,6 +155,16 @@ pub enum Action {
         n: u32,
         done: bool,
     },
+    /// Starts a card's command. `print` is the fingerprint the view sent with what it drew, never worked
+    /// out here: the deck refuses the press when its stored card is another.
+    Run {
+        id: String,
+        print: String,
+    },
+    /// Ends a card's running command.
+    StopRun {
+        id: String,
+    },
     /// "Get screenshots for me" on an open walkthrough: an agent takes them, and nothing is signed.
     Pictures {
         id: String,
@@ -170,6 +180,8 @@ impl Form for Action {
             Action::DismissItem { .. } => "/dismiss-item",
             Action::DismissRun { .. } => "/dismiss",
             Action::Tick { .. } => "/step",
+            Action::Run { .. } => "/run",
+            Action::StopRun { .. } => "/run/stop",
             Action::Pictures { .. } => "/pictures",
         }
     }
@@ -195,12 +207,14 @@ impl Form for Action {
             | Action::Reopen { id }
             | Action::DismissItem { id }
             | Action::DismissRun { id }
+            | Action::StopRun { id }
             | Action::Pictures { id } => vec![("id", id.clone())],
             Action::Tick { id, n, done } => vec![
                 ("id", id.clone()),
                 ("n", n.to_string()),
                 ("done", if *done { "1" } else { "0" }.to_string()),
             ],
+            Action::Run { id, print } => vec![("id", id.clone()), ("print", print.clone())],
         }
     }
 }

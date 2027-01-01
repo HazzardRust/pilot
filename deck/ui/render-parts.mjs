@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { labelOf } from '../../hooks/lib/deck-events.js';
+import { labelOf, wordsOf } from '../../hooks/lib/deck-events.js';
 import {
   ASSUME_DEFAULT,
   CLOSABLE_KINDS,
@@ -148,8 +148,10 @@ function renderMessage(message) {
   const pickedUp = typeof message.pickedUpAt === 'string'
     ? `<p class="type-note">Picked up ${renderTime(message.pickedUpAt)} by the pilot; nothing failed.</p>`
     : '';
+  // What a command printed is on the card above; the message carries it for the agent (run-from-deck spec 4).
+  const text = wordsOf(message);
   return `<div class="reply md ${message.from === 'user' ? 'from-user' : 'from-pilot'}">` +
-    `${who}${renderMarkdown(message.text)}${renderFiles(message.files)}${pickedUp}${renderSeenBy(message)}</div>`;
+    `${who}${renderMarkdown(text)}${renderFiles(message.files)}${pickedUp}${renderSeenBy(message)}</div>`;
 }
 
 const renderMessages = (item) => messagesOf(item).map(renderMessage).join('');
@@ -518,11 +520,14 @@ const SIGNED_GATE_PLACEHOLDER = 'A comment for the pilot.';
 /** A steps thread's box (ADR 0278): the summoned explorer answers it, not the pilot. */
 const STEPS_PROMPT = { label: 'Your question', placeholder: 'Stuck on a step? Ask here; a read-only helper answers on this thread.', rows: 3 };
 
+/** A Run card offers nothing to pick: the press is its answer, and the box is for anything else (run-from-deck S2). */
+const RUN_PROMPT = { label: 'Your answer', placeholder: 'Say what you want instead, or what is wrong with it.', rows: 3 };
+
 /** What the reply box says as this item stands. */
 const promptOf = (item) =>
   (isGate(item.kind) && chosenOf(item) === SIGN_OFF
     ? { ...replyPrompt(item.kind), label: SIGNED_GATE_LABEL, placeholder: SIGNED_GATE_PLACEHOLDER }
-    : item.kind === KIND_STEPS ? STEPS_PROMPT : replyPrompt(item.kind));
+    : item.kind === KIND_STEPS ? STEPS_PROMPT : item.run ? RUN_PROMPT : replyPrompt(item.kind));
 
 function renderReplyForm(item) {
   const prompt = promptOf(item);

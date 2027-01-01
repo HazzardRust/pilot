@@ -14,6 +14,7 @@ pub mod notifications;
 pub mod queue;
 pub mod reply;
 pub mod reports;
+pub mod run_card;
 pub mod status;
 pub mod strip;
 pub mod tabs;

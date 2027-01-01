@@ -22,6 +22,7 @@ import {
 } from '../items.mjs';
 import { isReportOwed } from '../owed.mjs';
 import { copyButton, copyable, escapeHtml, renderMarkdown } from './markdown.mjs';
+import { renderRun } from './render-run.mjs';
 import { renderTime, code, titleOf, renderTicketStanding, renderAsked, renderChoice, renderChoiceRow, rendererFor, renderReplyForm, renderDismissForm, renderCloseForm, renderCardClose } from './render-parts.mjs';
 
 /** The badge a blocking question and its ticket's row carry (ticket-states spec 17, S18). */
@@ -436,6 +437,7 @@ function renderCard(item, { tab = null, back = OVERVIEW_HREF, all = false, items
     renderChainNote(item),
     renderTypeNote(item),
     renderPreview(item),
+    renderRun(item, back),
     renderAsked(item, items),
     renderCardAnswers(item, back),
     renderCardClose(item, back),

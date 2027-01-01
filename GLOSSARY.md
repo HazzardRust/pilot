@@ -436,6 +436,10 @@ _Avoid_: Denied command, stuck step
 A blocked step whose command would leave work owed if skipped: it offers `I ran it` alone, has no default, and its ticket stashes.
 _Avoid_: Unskippable step, hard block
 
+**Run card**:
+A question an agent posts on purpose for a command it can't run itself: it shows the whole command, its program and folder, and a Run button only the user presses. It takes no default. Not a Blocked step, which auto mode refused.
+_Avoid_: Command card, suggested step
+
 **Stash**:
 The deck's move of a ticket stuck on an unanswered blocking item off its lane: `paused` set, `live` cleared, its items left open; the last answer resumes it at the head of its stage.
 _Avoid_: Park, shelve

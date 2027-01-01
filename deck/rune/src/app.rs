@@ -459,9 +459,9 @@ pub fn poll(s: &mut State, clock: f64, tx: &mut Tx) -> bool {
             None => &mut r.reply,
         };
         regions::reply::answered(reply, key, reason.clone());
-        // Done's answer is for the thread it was pressed on, and shows only while that one is open.
-        let done = key.strip_prefix(regions::thread::DONE);
-        if done.is_some() && done == s.query.id.as_deref() {
+        // Done's, Run's or Stop's answer is for the thread it was pressed on, and shows only while that one is open.
+        let pressed = regions::thread::pressed_on(key);
+        if pressed.is_some() && pressed == s.query.id.as_deref() {
             r.reply.refused = reason.clone();
         }
         regions::tickets::answered(&mut r.tickets, key, reason.clone());

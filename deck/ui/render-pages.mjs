@@ -25,6 +25,7 @@ import {
   rendererFor,
   renderReopenForm,
 } from './render-parts.mjs';
+import { renderRun } from './render-run.mjs';
 import {
   renderReplySlot,
   renderResolution,
@@ -486,6 +487,7 @@ export function renderThreadPage(item, items = [], runs = [], agents = {}, all =
       // is the one path a body reaches a page by. The type note sits above it, as on the card.
       renderTypeNote(item),
       `<div class="body md">${renderByline(item.author)}${renderMarkdown(item.body)}${renderFiles(item.files)}</div>`,
+      renderRun(item),
       renderChainNote(item),
       detail,
       archived ? '' : renderPicturesForm(item),

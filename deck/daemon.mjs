@@ -24,7 +24,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { atomicWriteFileSync, privateDir } from '../hooks/lib/atomic-write.js';
 import { ensureSecret } from '../hooks/lib/deck-secret.js';
-import { hostPlatform } from '../hooks/lib/platform.js';
+import { hostPlatform, isWindows } from '../hooks/lib/platform.js';
 import { step } from '../hooks/lib/wrapper-log.js';
 import { dropOldEndings, limitHold, limitWaiting } from './agent-ending.mjs';
 import { lastHeardAt } from './agents.mjs';
@@ -40,6 +40,8 @@ import { adoptLandings, closeLandedAtStart, landingsRunning } from './landing.mj
 import { dropOldRights, rightsRunning } from './rights.mjs';
 import { tickRights } from './self-righter.mjs';
 import { announceChange, changes, CHANGED_FOR_BROWSER } from './server-wait.mjs';
+import { commandsRunning, loseRuns } from './run-command.mjs';
+import { windowsAsks } from './run-rights.mjs';
 import { judgeOffMain } from './liveness.mjs';
 import { offMain, readTable } from './off-main.mjs';
 import { oneLine } from './one-line.mjs';
@@ -144,8 +146,8 @@ export function startDaemon({ port = deckPort(), host = DECK_HOST, exit } = {}) 
   });
 }
 
-/** What keeps the deck up though no request comes: the landings, and the running self-rights, which wait on CI with no agent. */
-const workRunning = () => landingsRunning() + rightsRunning();
+/** What keeps the deck up though no request comes: the landings, the commands the user started, and the running self-rights, which wait on CI with no agent. */
+const workRunning = () => landingsRunning() + rightsRunning() + commandsRunning();
 
 /** What the idle rule counts: that, and a usage limit's wait, whose next try only an open deck makes. The computer may sleep through it. */
 const idleHolders = () => workRunning() + (limitWaiting() ? 1 : 0);
@@ -319,6 +321,11 @@ export async function main() {
   // interrupted (spec 7), in adoptLandings' one sweep, so no second sweep can interrupt a child that exits between them;
   // the queued ones start after it. A press while its list is read lands as any other (deck-never-blocks L8).
   void adoptLandings({ announce: announceChange, table: readTable, turn });
+  // A command the last deck started ended with it, and never starts again (run-from-deck spec 10).
+  turn('lost-runs')
+    .then(() => loseRuns().length > 0 && announceChange('run'))
+    .catch((err) => console.error('[deck] the commands the last deck left could not be marked:', err?.message ?? err));
+  if (isWindows()) windowsAsks(); // read now, so the first marked card drawn has the answer
   // The recorded lander is adopted, never doubled, and a hung one killed by its pid; each minute after, the same pass
   // hears an exit this daemon has no listener for (standing-lander spec 10, A4), after a try for each explorer the usage limit held back.
   const tellWait = waitTeller(announceChange);

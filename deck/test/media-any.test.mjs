@@ -143,7 +143,7 @@ test('a download-only file is always an attachment, and HTML and SVG are plain t
       await got.arrayBuffer();
       const said = Object.fromEntries(['content-type', 'content-disposition', 'x-content-type-options', 'content-security-policy'].map((header) => [header, got.headers.get(header)]));
       assert.equal(got.status, status, name);
-      assert.deepEqual(said, { 'content-type': type, 'content-disposition': disposition, 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" }, `${name} ${JSON.stringify(init)}`);
+      assert.deepEqual(said, { 'content-type': type, 'content-disposition': disposition, 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'; sandbox" }, `${name} ${JSON.stringify(init)}`);
     }
   }
 });

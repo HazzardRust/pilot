@@ -28,7 +28,7 @@ const os = require('os');
 const path = require('path');
 
 const { atomicWriteFileSync, privateDir } = require('./atomic-write.js');
-const { isReadPast } = require('./deck-events.js');
+const { isForOwner, isReadPast } = require('./deck-events.js');
 const { bearer } = require('./deck-secret.js');
 const { pathKey } = require('./platform.js');
 
@@ -438,9 +438,9 @@ function isForThisRepo(item, repo) {
 function unanswered(items, posted, baseline, repo) {
   return (Array.isArray(items) ? items : []).filter(function (item) {
     if (!item) return false;
-    // Another agent's thread is the pilot's once a short landing's `deck` line is the last thing said (L7).
+    // Another agent's thread is the pilot's once a short landing's `deck` line is the last thing said (L7); one for the owner is not.
     const last = lastMessage(item);
-    if (item.owner && item.owner !== 'pilot' && !(last && last.from === 'deck')) return false;
+    if (item.owner && item.owner !== 'pilot' && !(last && last.from === 'deck' && !isForOwner(last))) return false;
     if (posted.indexOf(item.id) !== -1) return awaitsPilot(item, -1);
     return isForThisRepo(item, repo) && awaitsPilot(item, baseline);
   });
