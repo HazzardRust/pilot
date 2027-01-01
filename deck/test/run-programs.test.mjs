@@ -47,7 +47,7 @@ test('a deck started from Git Bash, which spells the variable PROGRAMFILES, find
     console.log(['git bash', 'bash'].map((program) => programFor({ program }).program).join());`;
   const env = { PROGRAMFILES: process.env.ProgramFiles, SystemRoot: process.env.SystemRoot, PATH: path.join(process.env.SystemRoot, 'System32') };
   const found = execFileSync(process.execPath, ['--input-type=module', '-e', code], { env, encoding: 'utf8', windowsHide: true });
-  const { program } = programFor({ program: 'bash' });
+  const program = path.join(process.env.ProgramFiles, 'Git', 'bin', 'bash.exe');
   assert.equal(found.trim(), [program, program].join());
 });
 
