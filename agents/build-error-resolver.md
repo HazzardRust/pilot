@@ -1,6 +1,6 @@
 ---
 name: build-error-resolver
-description: Build and TypeScript error resolution specialist. Use PROACTIVELY when build fails or type errors occur. Fixes build/type errors only with minimal diffs, no architectural edits. Focuses on getting the build green quickly.
+description: TypeScript and JavaScript build and type error resolution specialist. Use PROACTIVELY when such a build or type check fails. Fixes only those errors, with minimal diffs, no architectural edits.
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: sonnet
 ---
@@ -9,7 +9,7 @@ model: sonnet
 upstream: ECC 2.2.0 - agents/build-error-resolver.md
 copyright: Copyright (c) 2026 Affaan Mustafa
 licence: MIT - see THIRD-PARTY-NOTICES.md
-adapted: the four agents under `## When NOT to Use` that this package does not ship dropped (A7); the one it does ship addressed `pilot:`; the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); the npm commands marked as examples and the reinstall by `pilot tools` (repo-tools S2)
+adapted: the four agents under `## When NOT to Use` that this package does not ship dropped (A7); the one it does ship addressed `pilot:`; the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); the npm commands marked as examples and the reinstall by `pilot tools` (repo-tools S2); the description names TypeScript and JavaScript only (any-language-review S1)
 ledger: vendor/toolbox.md
 -->
 

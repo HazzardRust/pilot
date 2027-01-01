@@ -301,6 +301,10 @@ _Avoid_: Toolchain, stack, toolbox
 `skills/code-review`, the one text every reviewer preloads: what to flag, what not to flag, the rules to check, the spec, the report and the verify brief. It binds a reviewer's report, not a seam, so it is not an Interface block.
 _Avoid_: Review checklist, report format
 
+**Language reviewer**:
+The one reviewer a slice gets for its language, named by `pilot reviewers`: one of the six dedicated ones, `pilot:language-reviewer` for every other language, or `pilot:database-reviewer` for SQL alone.
+_Avoid_: Fallback reviewer, generic reviewer
+
 **High-signal rule**:
 The review contract's bar for a finding: report only what is certainly wrong whatever the input, or a quoted rule broken.
 _Avoid_: Confidence threshold, nit filter

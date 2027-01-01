@@ -45,6 +45,7 @@ it was: only `pilot start` loads the pilot. `pilot reach` changes that.
 
 - **Update** with `pilot update`. If it says a session is open, run `pilot stop` first: it closes your idle pilot sessions and the deck. It leaves the session you run it in, any session with work in progress (`--force` closes those too), and the deck while a landing or one of its agents runs. **Remove** with `pilot uninstall`, which lists what it would do; add `--yes` to do it.
 - **Check** the machine with `pilot doctor`. It names what is missing and how to fix it.
+- **See** who reviews which language with `pilot reviewers`.
 - **See** how pilot installs and tests a repository with `pilot tools`, typed there. It runs none of it.
 - **Permissions.** If auto mode keeps refusing the crew in a repository you trust, type `pilot bypass on` in a terminal
   there. Its runs then start with permissions bypassed: your deny and ask rules still bind, but nothing else checks what
@@ -136,7 +137,7 @@ flowchart TD
     pilot:rust-reviewer
     pilot:cpp-reviewer
     pilot:database-reviewer
-    pilot:silent-failure-hunter
+    pilot:language-reviewer
     pilot:build-error-resolver
     pilot:react-build-resolver
     pilot:code-explorer
