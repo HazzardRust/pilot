@@ -19,7 +19,7 @@ import { isProtected, windowsAsks } from './run-rights.mjs';
 import { copyable } from './ui/markdown.mjs';
 
 /** How long a card offers Run (L6). */
-export const RUN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const RUN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 /** The most of a command's output a card keeps, its last this many characters (spec 4). */
 export const MAX_RUN_OUTPUT = 2_000;
 

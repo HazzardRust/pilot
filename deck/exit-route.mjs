@@ -18,7 +18,7 @@ import { PLUGIN_VERSION, isOlder, isVersion } from './version.mjs';
  * cuts every connection, this one included. 409 for a caller not newer, or a landing or a command live.
  * `own` is this deck's version, an argument only so a test can stand in an older deck.
  */
-export async function exitRoute(request, response, { exit, landings = landingsRunning, commands = commandsRunning, own = PLUGIN_VERSION }) {
+export async function exitRoute(request, response, { exit, landings = landingsRunning, own = PLUGIN_VERSION }) {
   const version = (await readJsonBody(request))?.version;
   if (!isVersion(version)) {
     throw new DeckRefusal('an exit request names the caller\'s plugin version as x.y.z');
@@ -29,7 +29,7 @@ export async function exitRoute(request, response, { exit, landings = landingsRu
   if (landings() > 0) {
     return sendJson(response, 409, { error: `this ${own} deck has a landing running; it keeps serving until that ends` });
   }
-  if (commands() > 0) {
+  if (commandsRunning() > 0) {
     return sendJson(response, 409, { error: `this ${own} deck runs a command the user started; it keeps serving until that ends` });
   }
   console.error(`[deck] a session on ${version} asked this ${own} deck to exit; closing`);

@@ -4,8 +4,9 @@ import path from 'node:path';
 import { gitBashes, isWindows, onSearchPath, runnable } from '../hooks/lib/platform.js';
 import { unstrippedEnv } from '../scripts/pilot-branch.mjs';
 import { DeckRefusal } from './deck-refusal.mjs';
+import { windowsFolder } from './run-rights.mjs';
 
-const system32 = (...rest) => path.win32.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', ...rest);
+const system32 = (...rest) => path.win32.join(windowsFolder(), 'System32', ...rest);
 const POWERSHELL = ['-NoProfile', '-NonInteractive', '-Command'];
 const BASH = ['--noprofile', '--norc', '-c'];
 
@@ -13,9 +14,10 @@ const BASH = ['--noprofile', '--norc', '-c'];
 const SHELLS = {
   powershell: { args: POWERSHELL, find: (env) => (isWindows() ? system32('WindowsPowerShell', 'v1.0', 'powershell.exe') : onSearchPath('pwsh', env)) },
   cmd: { args: ['/d', '/s', '/c'], find: () => (isWindows() ? system32('cmd.exe') : null) },
-  'git bash': { args: BASH, find: (env) => (isWindows() ? gitBashes(env)[0] : null) },
+  // Looked for in `process.env`, which ignores a name's case; `env` is a copy that does not, and Git Bash spells PROGRAMFILES.
+  'git bash': { args: BASH, find: () => (isWindows() ? gitBashes(process.env)[0] : null) },
   // On Windows never the one on PATH: System32's bash.exe starts Linux.
-  bash: { args: BASH, find: (env) => (isWindows() ? gitBashes(env)[0] : onSearchPath('bash', env)) },
+  bash: { args: BASH, find: (env) => (isWindows() ? gitBashes(process.env)[0] : onSearchPath('bash', env)) },
   zsh: { args: ['-f', '-c'], find: (env) => onSearchPath(isWindows() ? 'zsh.exe' : 'zsh', env) },
 };
 
@@ -52,7 +54,6 @@ function locate(program, env) {
  * puts in. `takesLines` is false for the one shell that would run only a command's first line. Throws a DeckRefusal.
  */
 export function programFor({ program, args = [] }) {
-  if (typeof program !== 'string' || program.trim() === '') throw new DeckRefusal('name the program that takes the command');
   const env = unstrippedEnv();
   const asked = program.trim().toLowerCase().replace(/\.exe$/, '');
   const name = Object.hasOwn(SHELLS, asked) ? asked : undefined;
@@ -75,10 +76,14 @@ const powershellText = (text) =>
 /** One argument as Windows programs read it back; always in quotes, or Git Bash would expand a `*`. */
 const windowsArg = (arg) => `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
 
+/** A marked command as it starts: cmd is told not to look for a program in the command's folder, where anything may have put one. */
+export const withRights = (program, text) => (shellOf(program) === 'cmd' ? `set "NoDefaultCurrentDirectoryInExePath=1"&${text}` : text);
+
 /** All the arguments `program` starts with, `text` put in as it takes it: a list, or on Windows the one line it gets. */
 export function argumentsFor(program, args, text) {
   const shell = shellOf(program);
-  if (shell === 'cmd' && isWindows() && text !== undefined) return `${args.join(' ')} "chcp 65001>nul&${text}"`;
+  // By its full path: cmd looks for a bare name in the command's folder first, where anything may have put a chcp.cmd.
+  if (shell === 'cmd' && isWindows() && text !== undefined) return `${args.join(' ')} ""${system32('chcp.com')}" 65001>nul&${text}"`;
   const all = text === undefined ? args : [...args, shell === 'powershell' ? powershellText(text) : text];
   return isWindows() ? all.map(windowsArg).join(' ') : all;
 }

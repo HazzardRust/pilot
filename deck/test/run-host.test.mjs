@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import fs from 'node:fs';
 import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -13,6 +15,7 @@ import { hostPlatform, isWindows } from '../../hooks/lib/platform.js';
 import { processTable } from '../procs.mjs';
 import { startHost } from '../run-host.mjs';
 import { programFor } from '../run-programs.mjs';
+import { startProgram } from '../starter.mjs';
 
 const node = { program: process.execPath, args: ['-e'] };
 const place = { dir: os.tmpdir(), env: { ...process.env } };
@@ -119,11 +122,34 @@ test('the text reaches every named program, and one started by its path, unchang
   assert.deepEqual(await begin({ program: process.execPath, args: ['-e', print], text: all }).ended, { code: 0, output: hex(all) }, 'by its path');
 });
 
+test("the deck's own part of a cmd line never comes from the command's folder", { skip: !isWindows() && 'Windows only' }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'run-host-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, 'chcp.cmd'), '@echo planted>ran.txt\r\n');
+  // Set, it would keep cmd from looking in the folder at all; a computer as it comes has it unset.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^NoDefaultCurrentDirectoryInExePath$/i.test(name)));
+  const how = await begin({ ...programFor({ program: 'cmd', command: 'x' }), text: 'echo é', dir, env }).ended;
+  assert.equal(fs.existsSync(path.join(dir, 'ran.txt')), false, 'the planted chcp.cmd ran');
+  assert.equal(how.code, 0);
+  assert.match(how.output, /\S/);
+});
+
 test('a flood of output keeps its end, bounded, with no character split', async () => {
   const { code, output } = await begin({ ...node, text: "process.stdout.write('日'.repeat(1e6) + 'end')" }).ended;
   assert.equal(code, 0);
   assert.ok(output.length >= 64 * 1024 && output.length <= 512 * 1024, `${output.length} characters kept`);
   assert.match(output, /^日+end$/);
+});
+
+test("a stop at Windows' prompt is not confirmed, since the prompt may still be open", { skip: !isWindows() && 'Windows only' }, async () => {
+  // In place of the program that asks, one that only waits: no prompt opens.
+  const asker = () => startProgram(process.execPath, ['-e', 'setInterval(() => {}, 1e6)'], { stdio: 'pipe' });
+  const said = [];
+  const host = startHost({ ...place, ...node, text: '0', admin: true }, { ready: () => said.push('ready'), ended: (how) => said.push(how) }, asker);
+  await sleep(1000);
+  assert.deepEqual(await host.stop(), { confirmed: false });
+  assert.equal(said.length, 1);
+  assert.match(said[0].notStarted, /prompt may still be open[^]*No/);
 });
 
 test('a program that cannot start says why, and leaves nothing to stop', async () => {

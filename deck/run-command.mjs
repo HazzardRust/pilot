@@ -17,6 +17,7 @@ import { DeckRefusal } from './deck-refusal.mjs';
 import { isOpen } from './items.mjs';
 import { MAX_RUN_OUTPUT, isFolder, isFresh, isMarked, isUnderWay, printOf, runCard } from './run-post.mjs';
 import { startHost } from './run-host.mjs';
+import { withRights } from './run-programs.mjs';
 import { isProtected } from './run-rights.mjs';
 import { sessionEnv } from './session.mjs';
 import { readDeck, storeDir, writeDeck } from './store-core.mjs';
@@ -145,7 +146,7 @@ export function pressRun(id, print, { host = startHost, now = Date.now, announce
     ended: (result) => (run.halting ? (run.result = result) : settle(id, run, result)),
   };
   try {
-    run.host = host({ program, args, text: command, dir, env: sessionEnv(unstrippedEnv(process.env)), ...(admin && { admin }) }, on);
+    run.host = host({ program, args, text: admin ? withRights(program, command) : command, dir, env: sessionEnv(unstrippedEnv(process.env)), ...(admin && { admin }) }, on);
   } catch (err) {
     settle(id, run, { notStarted: `${err?.message ?? err}` });
   }

@@ -2,6 +2,7 @@
 import './no-open.mjs';
 
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +10,7 @@ import { test } from 'node:test';
 
 import { isWindows } from '../../hooks/lib/platform.js';
 import { DeckRefusal } from '../deck-refusal.mjs';
-import { programFor } from '../run-programs.mjs';
+import { argumentsFor, programFor } from '../run-programs.mjs';
 
 const refused = (asked, why) => assert.throws(() => programFor({ command: 'x', ...asked }), (err) => err instanceof DeckRefusal && why.test(err.message), JSON.stringify(asked));
 
@@ -38,6 +39,28 @@ test('bash is a full path, and on Windows Git Bash whatever PATH says', () => {
   assert.equal(programFor({ program: 'cmd', command: 'dir' }).takesLines, false);
 });
 
+test('a deck started from Git Bash, which spells the variable PROGRAMFILES, finds Git Bash', { skip: !isWindows() && 'Windows only' }, () => {
+  // In a process of its own: the deck keeps its environment as a plain copy, where a name's case counts, before it strips it.
+  const code = `const { searchPathOnly } = await import(${JSON.stringify(new URL('../../scripts/pilot-branch.mjs', import.meta.url).href)});
+    searchPathOnly();
+    const { programFor } = await import(${JSON.stringify(new URL('../run-programs.mjs', import.meta.url).href)});
+    console.log(['git bash', 'bash'].map((program) => programFor({ program }).program).join());`;
+  const env = { PROGRAMFILES: process.env.ProgramFiles, SystemRoot: process.env.SystemRoot, PATH: path.join(process.env.SystemRoot, 'System32') };
+  const found = execFileSync(process.execPath, ['--input-type=module', '-e', code], { env, encoding: 'utf8', windowsHide: true });
+  const program = path.join(process.env.ProgramFiles, 'Git', 'bin', 'bash.exe');
+  assert.equal(found.trim(), [program, program].join());
+});
+
+test("Windows' own programs are found in its folder, whatever SystemRoot says", { skip: !isWindows() && 'Windows only' }, (t) => {
+  const { program, args } = programFor({ program: 'cmd', command: 'x' });
+  const line = argumentsFor(program, args, 'x');
+  const { SystemRoot } = process.env;
+  t.after(() => (process.env.SystemRoot = SystemRoot));
+  process.env.SystemRoot = os.tmpdir();
+  assert.equal(programFor({ program: 'cmd', command: 'x' }).program, program);
+  assert.equal(argumentsFor(program, args, 'x'), line);
+});
+
 test('a shell given by its path takes the command as the same shell by name, and neither takes args', () => {
   const { program, args } = programFor({ program: 'bash', command: 'ls' });
   assert.deepEqual(programFor({ program, command: 'ls' }), { program, args, takesLines: true });
@@ -54,7 +77,6 @@ test('a name off the list is looked up on PATH, its arguments kept', (t) => {
 
 test('what cannot be found, or is no program, is refused with the reason', (t) => {
   const dir = onPath(t, { 'batch-only.cmd': 0o755, 'plain.txt': 0o644, 'run.bat': 0o755 });
-  refused({ program: '' }, /name the program/);
   refused({ program: 'no-such-program-here' }, /no program named/);
   refused({ program: './node' }, /not a full path/);
   refused({ program: 'bin/node' }, /not a full path/);

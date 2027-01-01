@@ -9,7 +9,7 @@ import path from 'node:path';
 import { runProgram } from './run-program.mjs';
 
 /** Windows' own name for its folder, so a changed environment variable points nowhere else. */
-const windowsFolder = () => realpathSync.native('\\\\?\\GLOBALROOT\\SystemRoot');
+export const windowsFolder = () => realpathSync.native('\\\\?\\GLOBALROOT\\SystemRoot');
 
 /** Whether Windows refuses `change` to this account. Any other failure is thrown: it tells nothing about what the account may do. */
 function isDenied(change) {

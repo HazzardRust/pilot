@@ -3,6 +3,9 @@
  * and all it starts, in a job on Windows and in a process group elsewhere, and ends them when this side's pipe closes: at
  * a Stop, or because the deck died. It proves itself with a word, then says `ready`, `out`/`err <base64>`, `end <code>` or
  * `no <why>`, a line each; off Windows the output comes straight from the command.
+ *
+ * No test starts a command with administrator rights, since only the user can answer Windows' prompt. After a change to
+ * `launch`, `ASK` or run-host.ps1, have the user repeat deck/test/run-rights-proof.mjs.
  */
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
@@ -86,9 +89,9 @@ async function endGroup(pid) {
  * `code` null when it was stopped or its host was ended from outside, or `{ notStarted }` with why. `stop()` answers
  * `confirmed: true` only once nothing of the command is left, and `ended` has then fired. With `admin` Windows asks the user for
  * administrator rights first; `notStarted` is 'declined' when they say No or nothing. Windows gives such a command the user's
- * own environment, not `env`.
+ * own environment, not `env`. `start` is for a test.
  */
-export function startHost(spec, on) {
+export function startHost(spec, on, start = launch) {
   const word = randomUUID();
   const folder = isWindows() ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-run-'));
   const name = folder === null ? `\\\\.\\pipe\\pilot-run-${randomUUID()}` : path.join(folder, 'deck');
@@ -101,6 +104,7 @@ export function startHost(spec, on) {
   let output = '';
   let trouble = '';
   let proven = true; // false once a command ran and what became of it was not seen
+  let asking = false; // true once Stop ended the program that asks, whose prompt can outlive it
 
   const taker = () => {
     const decoder = new StringDecoder('utf8');
@@ -138,7 +142,7 @@ export function startHost(spec, on) {
     server.listen(name);
     await once(server, 'listening');
     if (stopping) return;
-    host = launch(spec, name, word);
+    host = start(spec, name, word);
     if (isWindows()) host.stdout.resume();
     else host.stdout.on('data', take.out);
     host.stderr.on('data', (chunk) => { trouble = (trouble + chunk).slice(0, 500); });
@@ -155,6 +159,7 @@ export function startHost(spec, on) {
     link ??= null; // a host with rights can outlive the program that asked for it, and must not start anything now
     if (folder !== null) fs.rmSync(folder, { recursive: true, force: true });
     if (started) return on.ended({ code: code ?? null, output: output.toWellFormed() });
+    if (asking) refusal ||= "it was stopped before it started. Windows' prompt may still be open: answer No.";
     const why = refusal || (stopping ? 'it was stopped before it started' : trouble.trim() || 'the program that starts commands ended early');
     return on.ended({ notStarted: why });
   });
@@ -162,7 +167,7 @@ export function startHost(spec, on) {
   const stop = async () => {
     stopping = true;
     // Still at Windows' prompt. A Yes from now on finds no pipe, unless another of the user's programs made one of that name.
-    if (isWindows() && spec.admin && !link) host?.kill();
+    if (isWindows() && spec.admin && !link) asking = host?.kill() === true;
     else if (isWindows()) link?.write('x');
     else if (host?.pid !== undefined && !host.over) signalGroup(host.pid);
     else host?.once('spawn', () => signalGroup(host.pid));
@@ -172,7 +177,7 @@ export function startHost(spec, on) {
       link?.destroy();
       host?.kill();
     }
-    return { confirmed: inTime && proven };
+    return { confirmed: inTime && proven && !asking };
   };
   return { stop };
 }
