@@ -65,7 +65,7 @@ export function programFor({ program, args = [] }) {
 }
 
 /** A command as PowerShell's own quoted text: it reads curly quotes as straight ones, so each is doubled. */
-const quoted = (text) => `'${text.replace(/['\u2018-\u201b]/g, '$&$&')}'`;
+export const quoted = (text) => `'${text.replace(/['\u2018-\u201b]/g, '$&$&')}'`;
 
 /** The command run as typed, in UTF-8, with an exit code that says whether its last line worked. `Out-Default` has what PowerShell formats itself written before the exit, which else drops it, as an `exit` in the command still does. */
 const powershellText = (text) =>
