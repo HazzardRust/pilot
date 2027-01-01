@@ -26,6 +26,7 @@ import {
 } from './items.mjs';
 import { answeredBy } from './items-answer.mjs';
 import { passedAt } from './items-pass.mjs';
+import { isForOwner } from '../hooks/lib/deck-events.js';
 import { smallJobsOf } from './small.mjs';
 import { itemNamed } from './item-index.mjs';
 import {
@@ -132,8 +133,8 @@ export function ownerFilter(kind) {
     // A parked green ticket's walkthrough: its QA agent has ended, so the reply is the live pilot's.
     const parked = parkedTicketOf(items, reply) !== undefined;
     if (parked && kind !== 'pilot') return false;
-    // A short landing's line is the pilot's whoever owns the gate2 (three-lanes L7); a taken default is its owner's (never-stuck spec 10).
-    if (reply?.from === 'deck' && reply.default !== true) return kind === 'pilot';
+    // A short landing's line is the pilot's whoever owns the gate2 (three-lanes L7); `isForOwner`'s are its owner's.
+    if (reply?.from === 'deck' && !isForOwner(reply)) return kind === 'pilot';
     // The Sign off is the pilot's Gate 2 too, whoever owns the thread, and handing it to
     // one of the two hides it from neither (L2).
     if (isGateReply(item, reply)) return kind === 'pilot' || ownerOf(item) === kind;

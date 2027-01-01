@@ -12,6 +12,8 @@
 const REPORT_DUE = 'report due: add the findings with a Findings: reply';
 
 const EVENT = Object.freeze({
+  commandEnded: 'command-ended',
+  commandPressed: 'command-pressed',
   crewWait: 'crew-wait',
   defaultTaken: 'default-taken',
   driftAfterLanding: 'drift-after-landing',
@@ -41,6 +43,8 @@ const waking = (state, says, next) => Object.freeze({ state, says, next, wakes: 
 const quiet = (state, says) => Object.freeze({ state, says, next: 'Nothing is owed.', wakes: false });
 
 const EVENTS = Object.freeze({
+  [EVENT.commandEnded]: waking('command ended', 'command ended', 'Read how it ended, then close the thread.'),
+  [EVENT.commandPressed]: quiet('command running', 'Run pressed'),
   [EVENT.crewWait]: waking('successor owed', 'successor owed', 'Grant the ticket with deck_ticket co-pilot and spawn its successor.'),
   [EVENT.defaultTaken]: waking('default taken', 'a question closed on its default', 'Carry on with the default.'),
   // It says nothing of a landing: the word would read as one that ended short (spec 2).
@@ -82,6 +86,12 @@ function readDeckLine(message, item) {
   return NOTE;
 }
 
+/**
+ * Whether a deck line is for the thread's owner, whoever that is (never-stuck spec 10, run-from-deck spec 4): a default
+ * taken, or how a command ended. Every other deck line is the pilot's.
+ */
+const isForOwner = (message) => message?.from === 'deck' && (message.default === true || message.event === EVENT.commandEnded);
+
 /** The label a thread shows on a message: a deck message's, or null, one stored before events among them. */
 const labelOf = (message) => (typeof message.event === 'string' ? readDeckLine(message).says : null);
 
@@ -106,4 +116,4 @@ function isReadPast(message, index, messages) {
   return said?.from === 'user' && !isSignOff(said);
 }
 
-module.exports = { EVENT, EVENTS, REPORT_DUE, isReadPast, labelOf, readDeckLine };
+module.exports = { EVENT, EVENTS, REPORT_DUE, isForOwner, isReadPast, labelOf, readDeckLine };

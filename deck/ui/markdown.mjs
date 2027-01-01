@@ -427,6 +427,12 @@ const HIDDEN = /[\0-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\u{AD}\u{34F}\u{61C}\u{115F}\u
 /** Whether a Copy may carry `text`: not empty, and nothing in it hidden (as `thread_table::copyable`). */
 export const copyable = (text) => text !== '' && !HIDDEN.test(text);
 
+/** `text` as a fenced block no run of backticks in it can close. */
+export function fenced(text) {
+  const fence = '`'.repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map(([run]) => run.length + 1)));
+  return `${fence}\n${text}\n${fence}`;
+}
+
 function readFence(lines, start, copy) {
   const { body, next } = fenceLines(lines, start);
   // The trailing newline is the convention for `<pre>` content and the reason a

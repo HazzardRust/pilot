@@ -151,6 +151,9 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `run-host.mjs` | `startHost`: a Run card's command started through the host for this system, its end and output reported, and a stop that says whether it was confirmed (run-from-deck A6, A8); the Windows host is `run-host.ps1` |
 | `run-host-posix.mjs` | the macOS and Linux host: leads a process group, starts the command in it, and ends the group when the command ends or the deck's socket closes |
 | `run-programs.mjs` | `programFor`: the full path and arguments of the program a Run card names, or a refusal; `argumentsFor` puts the command in as that program takes it (run-from-deck A10) |
+| `run-post.mjs` | a Run card's checks at post (`runFields`), its fingerprint (`printOf`), and what both decks draw of it (`runCard`) |
+| `run-command.mjs` | `pressRun`, `stopRun`, how a run ends and is told once, and `loseRuns` at a deck's start (run-from-deck spec 2, 4, 6, 10) |
+| `run-route.mjs` | `POST /run` and `POST /run/stop`, from the deck's own page only, and the headers that keep every page out of a frame (run-from-deck spec 5, 11) |
 | `steps-command.mjs` | `pilot steps [--recent]` prints the list, `pilot steps set` changes one step from a JSON object on stdin |
 | `steps-route.mjs` | `/api/steps`: GET the list and a repository's recent steps, POST one change, refused with an `Origin` |
 | `step-route.mjs` | `POST /step`: the user's tick on one human step, behind the trusted-origin check; a 303 back to `back` or the thread (fewest-user-steps L5) |
@@ -210,6 +213,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `ui/render-media.mjs` | `renderFiles`: a message's files from their descriptors, an image inline and lazy, opened in front of the page (deck-media S1, S16); a text file's source in a tab with a download beside it; a download-only file as a download (ADR 0318) |
 | `ui/render-strip.mjs` | the status table, git graph and tab strip with its forms |
 | `ui/render-rail.mjs` | the ticket rows and queue, reports, agents, notices, chat and usage |
+| `ui/render-run.mjs` | a Run card's command, notes, Run or Stop, and output, on the card and the thread |
 | `ui/render-pages.mjs` | the day sections, the queue, and the home, deck and thread pages |
 | `ui/render.mjs` | the facade over the render siblings |
 | `usage-switch.mjs` | the logging on/off switch file |

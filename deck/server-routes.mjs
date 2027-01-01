@@ -48,8 +48,7 @@ import {
 import { clearStarting, startSession } from './session.mjs';
 import {
   DeckRefusal, addDeck, addReply, archivedItem, coPilotFor, clearAllNotices, clearNotice, closeItem, createThread, currentSeq,
-  dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckSnapshot,
-  moveTicket, cancelSwitch, refuseLaneSwitch, requestSwitch,
+  dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckSnapshot, moveTicket, cancelSwitch, refuseLaneSwitch, requestSwitch,
   recordsFor, registerRun, releaseCoPilot, removeDeck, reopenItem, setBudget, storedTabFor,
 } from './store.mjs';
 import { addedOf } from './store-core.mjs';
@@ -69,19 +68,13 @@ import { exitRoute } from './exit-route.mjs';
 import { factRoute } from './facts.mjs';
 import { filesOfForm, mediaRoute } from './media-route.mjs';
 import { pauseRoute } from './pause-route.mjs';
+import { RUN_ROUTES, fromOwnPage, noFraming, runRoute } from './run-route.mjs';
 import { stepsRoute } from './steps-route.mjs';
 import { writeTurn } from './write-line.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
 import { failedReason, traceRows } from './trace.mjs';
 
 // --- routes ----------------------------------------------------------------
-
-/**
- * Whether a write came from the deck's own page: an Origin present and matching the
- * Host. Stricter than `isTrustedOrigin`, which lets an absent Origin through for curl
- * and the stdio client; the writes that change a whole deck take neither.
- */
-const fromOwnPage = (request) => request.headers.origin === `http://${request.headers.host}`;
 
 /** The guard's exemptions, by name and never by prefix (deck-token L4): `/open` checks its own key, the UI's files and health hold no deck data. */
 export const OPEN_ROUTES = (request, pathname) => request.method === 'GET' && (pathname === '/open' || pathname === '/api/health' || UI_ASSETS.has(pathname));
@@ -582,6 +575,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
   if (isWrite && pathname === '/api/fact') return factRoute(request, response); // what a hook or command saw (run-facts S1)
   if (isWrite && pathname === '/api/exit') return exitRoute(request, response, { exit });
   if (isWrite && pathname === '/step') return stepRoute(request, response); // a human step's tick, behind isTrustedOrigin above
+  if (isWrite && RUN_ROUTES.includes(pathname)) return runRoute(request, response, pathname); // Run and Stop on a card
   if (isWrite && (pathname === '/pause' || pathname === '/api/pause')) return pauseRoute(request, response, { api: pathname === '/api/pause', ownPage: fromOwnPage(request) });
   if ((isWrite || request.method === 'GET') && pathname === '/api/steps') return stepsRoute(request, response, query);
 
@@ -777,7 +771,7 @@ export function createDeckHttpServer({ secret, open = openDeck, start = startSes
   // A hand-off posted before the daemon started still crosses on a page that is open now.
   armHandoffs();
   return http.createServer((request, response) => {
-    markRequest(request, response);
+    markRequest(request, noFraming(response));
     route(request, response, open, start, land, exit, guard, summon).catch((err) => {
       logRefusal(request, err);
       if (err instanceof UnsupportedMediaType) {
