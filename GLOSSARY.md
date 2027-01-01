@@ -225,6 +225,10 @@ _Avoid_: Proof type, verification mode
 The PNG of how a screen should look, attached to Gate 1 under its `Reference:` line and signed with the plan; the implementer opens it before the first edit.
 _Avoid_: Target image, design comp
 
+**PR picture**:
+An image an agent chose for the pull request, published with its caption once uploaded. Not a reference picture, which shows how a screen should look and is never published.
+_Avoid_: Screenshot, attachment
+
 **Pair**:
 One PNG of a screen's reference picture beside the built screen, joined by `pilot look pair`; the reviewer, QA and the user judge the look from it.
 _Avoid_: Before and after, comparison shot
