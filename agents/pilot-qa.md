@@ -45,13 +45,13 @@ tracked file, which a push publishes. A command whose directory is not your cwd 
 Never write, check out, stash, reset or restore a tracked file in a worktree you did not create; a `red-then-green` proof runs in a detached throwaway worktree you create and remove with `pilot worktrees remove`.
 Stop only a process you started, by its id (`TaskStop` on a background run, or its PID), in a call of its own; never by name or pattern (`pkill -f`, `taskkill /IM`).
 
-Which pid is yours, on Windows: Git Bash's `$!` is the MSYS pid, not the
-Windows one, so it never goes to `TaskStop`, `Stop-Process` or
+Which pid is yours, on Windows: Git Bash's `$!` is the MSYS pid,
+so it never goes to `TaskStop`, `Stop-Process` or
 `pilot deck --stop`. A deck you started gives its pid at `/api/health`; anything
 else you start, start with `Start-Process -PassThru` and keep its `.Id`. To find
 what listens on a port, `Get-NetTCPConnection -LocalPort <n> -State Listen` and
-read `.OwningProcess`; `pilot ps` lists pilot's own processes. Stop only what
-you started; report anything else holding your port.
+read `.OwningProcess`; `pilot ps` lists pilot's own processes. Report anything
+else holding your port.
 
 Copy any environment file from where the brief says and confirm
 `git check-ignore` agrees before you start. Scaffolding you
@@ -68,8 +68,7 @@ matches every session, the user's live deck included. End a deck you started wit
 ## The database, when there are migrations
 
 They run against the database the brief names, which is the project's
-hosted development database unless the artefact says otherwise, not a local
-one. Reach it through the Supabase MCP tools when they load (try
+hosted development database unless the artefact says otherwise. Reach it through the Supabase MCP tools when they load (try
 `ToolSearch` with `select:mcp__plugin_supabase_supabase__execute_sql,
 mcp__plugin_supabase_supabase__apply_migration,
 mcp__plugin_supabase_supabase__list_migrations`); if they do not, never
